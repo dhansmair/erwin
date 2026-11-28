@@ -5,9 +5,6 @@
   --muted: #9aa0ad;
   --accent: #7fb4ff;
   --chip: #1f2128;
-  --bezel: #2c2f36;
-  --base: #3a3d45;
-  --base-edge: #2a2c32;
 
   --wallpaper: linear-gradient(135deg, #2b3a67 0%, #4f5d95 45%, #b07aa1 100%);
   --menubar: rgba(20, 22, 30, 0.55);
@@ -123,43 +120,21 @@ footer {
   white-space: nowrap;
 }
 
-/* The laptop */
+/* The display */
 
 .demo {
   margin: 0 0 24px;
   width: min(100%, 760px);
 }
 
-.laptop {
-  margin: 0 5%;
-  padding: 2.2% 2.2% 3%;
-  background: var(--bezel);
-  border-radius: 18px 18px 4px 4px;
-}
-
 .screen {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   background: var(--wallpaper);
   container-type: size;
-}
-
-.base {
-  height: 14px;
-  background: linear-gradient(var(--base), var(--base-edge));
-  border-radius: 2px 2px 14px 14px;
-}
-
-.base::after {
-  content: "";
-  display: block;
-  width: 16%;
-  height: 5px;
-  margin: 0 auto;
-  background: var(--base-edge);
-  border-radius: 0 0 6px 6px;
 }
 
 .menubar {

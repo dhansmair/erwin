@@ -1,12 +1,13 @@
 :root {
-  --bg: #f4f3ef;
-  --text: #1d1f24;
-  --muted: #5d6270;
-  --accent: #2f6fd6;
-  --chip: #e6e4dd;
-  --bezel: #23252b;
-  --base: #c9cbd1;
-  --base-edge: #a9acb4;
+  color-scheme: dark;
+  --bg: #121317;
+  --text: #e8e9ec;
+  --muted: #9aa0ad;
+  --accent: #7fb4ff;
+  --chip: #1f2128;
+  --bezel: #2c2f36;
+  --base: #3a3d45;
+  --base-edge: #2a2c32;
 
   --wallpaper: linear-gradient(135deg, #2b3a67 0%, #4f5d95 45%, #b07aa1 100%);
   --menubar: rgba(20, 22, 30, 0.55);
@@ -23,30 +24,6 @@
   --ease: cubic-bezier(0.3, 0.7, 0.2, 1);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #121317;
-    --text: #e8e9ec;
-    --muted: #9aa0ad;
-    --accent: #7fb4ff;
-    --chip: #1f2128;
-    --bezel: #2c2f36;
-    --base: #3a3d45;
-    --base-edge: #2a2c32;
-  }
-}
-
-:root[data-theme="dark"] {
-  --bg: #121317;
-  --text: #e8e9ec;
-  --muted: #9aa0ad;
-  --accent: #7fb4ff;
-  --chip: #1f2128;
-  --bezel: #2c2f36;
-  --base: #3a3d45;
-  --base-edge: #2a2c32;
 }
 
 * {

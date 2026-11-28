@@ -194,7 +194,8 @@ footer {
   --s1: var(--g);
   --s2: calc(2 * var(--g) + var(--h3));
   --s3: calc(3 * var(--g) + 2 * var(--h3));
-  --drag: 18%;
+  --dx: 10%;
+  --dy: 18%;
 }
 
 .workspace {
@@ -465,7 +466,7 @@ footer {
     0.0   F*   -R   -RB   -S3   a single window fills the display
     2.0   L    R*   -RB   -S3   open a window: it tiles beside the master
     4.5   L    RT   RB*   -S3   open another: the stack splits
-    7.0   L    RT+  RB-*  -S3   drag the edge between two windows
+    7.0   LW   RTD  RBD*  -S3   drag the corner where three windows meet
     8.5   L    RT   RB*   -S3   and back
    10.0   L    RT*  RB    -S3   tyler window focus prev
    11.5   L*   RT   RB    -S3   tyler window focus master
@@ -486,8 +487,8 @@ footer {
   12.5% { left: var(--x0); top: var(--y0); width: var(--wh); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--unfocused); }
   14.17% { left: var(--x0); top: var(--y0); width: var(--wh); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--unfocused); }
   19.44% { left: var(--x0); top: var(--y0); width: var(--wh); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--unfocused); }
-  22.22% { left: var(--x0); top: var(--y0); width: var(--wh); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--unfocused); }
-  23.61% { left: var(--x0); top: var(--y0); width: var(--wh); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--unfocused); }
+  22.22% { left: var(--x0); top: var(--y0); width: calc(var(--wh) + var(--dx)); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--unfocused); }
+  23.61% { left: var(--x0); top: var(--y0); width: calc(var(--wh) + var(--dx)); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--unfocused); }
   26.39% { left: var(--x0); top: var(--y0); width: var(--wh); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--unfocused); }
   27.78% { left: var(--x0); top: var(--y0); width: var(--wh); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--unfocused); }
   29.44% { left: var(--x0); top: var(--y0); width: var(--wh); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--unfocused); }
@@ -519,8 +520,8 @@ footer {
   12.5% { left: var(--x1); top: var(--y0); width: var(--wh); height: var(--hf); opacity: 1; transform: none; box-shadow: var(--focused); }
   14.17% { left: var(--x1); top: var(--y0); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--unfocused); }
   19.44% { left: var(--x1); top: var(--y0); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--unfocused); }
-  22.22% { left: var(--x1); top: var(--y0); width: var(--wh); height: calc(var(--hh) + var(--drag)); opacity: 1; transform: none; box-shadow: var(--unfocused); }
-  23.61% { left: var(--x1); top: var(--y0); width: var(--wh); height: calc(var(--hh) + var(--drag)); opacity: 1; transform: none; box-shadow: var(--unfocused); }
+  22.22% { left: calc(var(--x1) + var(--dx)); top: var(--y0); width: calc(var(--wh) - var(--dx)); height: calc(var(--hh) + var(--dy)); opacity: 1; transform: none; box-shadow: var(--unfocused); }
+  23.61% { left: calc(var(--x1) + var(--dx)); top: var(--y0); width: calc(var(--wh) - var(--dx)); height: calc(var(--hh) + var(--dy)); opacity: 1; transform: none; box-shadow: var(--unfocused); }
   26.39% { left: var(--x1); top: var(--y0); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--unfocused); }
   27.78% { left: var(--x1); top: var(--y0); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--unfocused); }
   29.44% { left: var(--x1); top: var(--y0); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--focused); }
@@ -552,8 +553,8 @@ footer {
   12.5% { left: var(--x1); top: var(--y1); width: var(--wh); height: var(--hh); opacity: 0; transform: scale(0.92); box-shadow: var(--unfocused); }
   14.17% { left: var(--x1); top: var(--y1); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--focused); }
   19.44% { left: var(--x1); top: var(--y1); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--focused); }
-  22.22% { left: var(--x1); top: var(--y1); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--focused); }
-  23.61% { left: var(--x1); top: var(--y1); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--focused); }
+  22.22% { left: calc(var(--x1) + var(--dx)); top: calc(var(--y1) + var(--dy)); width: calc(var(--wh) - var(--dx)); height: calc(var(--hh) - var(--dy)); opacity: 1; transform: none; box-shadow: var(--focused); }
+  23.61% { left: calc(var(--x1) + var(--dx)); top: calc(var(--y1) + var(--dy)); width: calc(var(--wh) - var(--dx)); height: calc(var(--hh) - var(--dy)); opacity: 1; transform: none; box-shadow: var(--focused); }
   26.39% { left: var(--x1); top: var(--y1); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--focused); }
   27.78% { left: var(--x1); top: var(--y1); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--focused); }
   29.44% { left: var(--x1); top: var(--y1); width: var(--wh); height: var(--hh); opacity: 1; transform: none; box-shadow: var(--unfocused); }

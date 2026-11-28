@@ -71,6 +71,48 @@ subrole, title-bar buttons and whether its size can be set:
   zooms (an option of several terminals and editors) presumably lack the full screen button
   while they can be resized, so a missing button alone doesn't make a dialog.
 
+## Native tabs
+
+Measured with Ghostty, Finder and TextEdit on macOS 26.7, November 2026, with tiling off, recording
+the Accessibility notifications and the window server's list side by side. The three apps behave
+alike except where said. The last three points were measured in Ghostty with tiling on, which still
+tiles each tab as a window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
+
+- **Each tab is a window, and `AXWindows` lists only the selected one.** The selected tab has an
+  `AXTabGroup` child with one `AXTabButton` per tab. A hidden tab keeps its window number and stays
+  in the window server's list, off screen, and nothing is destroyed when it is hidden.
+- **Selecting a tab sends `AXMainWindowChanged` and nothing else**, with no
+  `AXFocusedWindowChanged`, the same from the keyboard (`cmd+1`, `cmd+shift+]`, `ctrl+tab`), the
+  menu or a click. If the tab being shown has another frame than the one it replaces, it first
+  moves or resizes to that frame, in the same millisecond.
+- **Hidden tabs that have been shown keep the group's frame.** A tab that hasn't been shown since it
+  joined the group keeps the frame it had (see Merge All Windows below). Once tylerd writes frames
+  to hidden tabs they differ too, which is why showing a tab moved it in the first recording.
+- **A hidden tab's frame doesn't matter.** Writing it changes nothing on screen, and it is
+  replaced when the tab is shown.
+- **A new tab sends `AXMainWindowChanged`, then `AXWindowCreated`,** in the same millisecond, and
+  the new tab has the group's frame. Finder sends `AXFocusedWindowChanged` first as well.
+- **Closing the selected tab sends `AXMainWindowChanged` for the next tab, then
+  `AXUIElementDestroyed`,** in the same millisecond.
+- **Merge All Windows sends no notification at all.** `AXWindows` shrinks to the one window that
+  holds the group, which gains tabs. The windows that joined it are no longer listed and keep their
+  own frames until they are shown, so a joined tab's frame is not the group's.
+- **Move Tab to New Window sends `AXMainWindowChanged` for the group, then `AXWindowMoved`,
+  `AXFocusedWindowChanged` and `AXMainWindowChanged` for the moved tab, and no
+  `AXWindowCreated`.** Both are listed again, and the moved one sits 29 points right of and below
+  the group (Finder, TextEdit) or near the top left of the display (Ghostty).
+- **In full screen the shown tab has no `AXTabGroup` child.** Entering and leaving full screen
+  creates a transient window the size of the display, destroyed about 300–500 ms later. Selecting a
+  tab in full screen resizes the shown tab to the full screen frame, while hidden tabs keep the
+  frame from before; leaving full screen resizes the hidden tabs back.
+- **Writing a hidden tab's frame sends `AXWindowMoved` and `AXWindowResized` for it,** although
+  nothing changes on screen. When a tab is added, Ghostty also resizes the hidden tabs to the
+  group's frame.
+- **A tab shown while parked comes back on screen.** It takes the group's frame wherever its own
+  frame was, even when that frame was a parking spot.
+- **A new tab in Ghostty sends no `AXFocusedWindowChanged`**, so the window an app last reported as
+  focused can be a hidden tab.
+
 ## Speed
 
 - **An AX position write takes 1–3 ms.** A slide is limited by the number of windows and by slow

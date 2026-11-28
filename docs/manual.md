@@ -586,7 +586,7 @@ These come from how tyler works and from what macOS allows, and are not expected
 - **Displays are numbered by position**, so a different display in the same place gets the same workspaces.
 - **A crash or `kill -9` leaves windows parked** until the next `tyler start`, which tiles them again.
 - **Native fullscreen windows, windows on other macOS Spaces and menu bar apps** are left alone.
-- **A window merged into a tab group gives up its slot only when its app next changes focus** (a click, a tab selected, the app coming to the front), as macOS reports nothing for Merge All Windows. tyler can't ask macOS which Space a window is on, so a window that comes into view from another Space in the frame of its app's window before, with one tab more, would be taken for a new tab of it.
+- **A window merged into a tab group gives up its slot only when its app next changes focus** (a click, a tab selected, the app coming to the front), as macOS reports nothing for Merge All Windows. tyler can't ask macOS which Space a window is on, so a window with tabs that comes into view from another Space in exactly the frame of its app's window before would be taken for a tab of it.
 - **An app that doesn't answer slows `tylerd` down** for a second, the first time `tylerd` moves one of its windows. Its windows then stay where they are, and aren't focused, for 5 seconds (a command says so); the first switch or command after that tries again.
 - **Option-drag in apps** (Finder's copy, block selection in terminals) is tyler's while `mouse.modifier` is Option.
 - **Terminals and windows with a minimum size** don't fill their slot exactly.

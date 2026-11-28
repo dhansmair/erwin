@@ -106,6 +106,38 @@ struct MacWindowSystemTabsTests {
     #expect(events.focused.last == 1)
   }
 
+  @Test func aTabGroupOpenBeforeTylerdStartedKeepsItsSlot() async {
+    harness.addApp(100, windows: [1, 2])
+    accessibility.addWindow(id: 5, frame: WindowSystemHarness.frame(of: 5), in: 100)
+    accessibility.unlist(5)
+    accessibility.setTabs(1, 2)
+    accessibility.focus(1, in: 100)
+    await harness.start()
+    _ = await harness.takeEvents()
+    accessibility.showTab(5, inPlaceOf: 1, tabs: 2)
+    accessibility.post(kAXMainWindowChangedNotification, for: 5, in: 100)
+    let events = await harness.takeEvents()
+    #expect(events.replaced == [Replacement(old: 1, new: 5)])
+    #expect(events.created.isEmpty)
+    #expect(reported(harness) == [2, 5])
+  }
+
+  @Test func aWindowClosingAsItsAppQuitsIsReportedGone() async {
+    let harness = await started()
+    accessibility.post(kAXFocusedWindowChangedNotification, for: 1, in: 100)
+    accessibility.removeWindow(2)
+    accessibility.post(kAXUIElementDestroyedNotification, for: 2, in: 100)
+    harness.workspace.quit(100)
+    #expect(await harness.takeEvents().destroyed.sorted() == [1, 2])
+  }
+
+  @Test func theFocusOfAHiddenTabIsntReportedAsItsAppComesToTheFront() async {
+    let harness = await withNewTab()
+    accessibility.focus(1, in: 100)
+    harness.workspace.activate(100)
+    #expect(!(await harness.takeEvents().focused.contains(1)))
+  }
+
   @Test func aWindowMergedIntoAnothersGroupIsTabbed() async {
     let harness = await started()
     accessibility.unlist(2)

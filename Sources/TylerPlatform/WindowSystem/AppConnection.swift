@@ -95,14 +95,14 @@ final class AppConnection {
   /// joined tab groups meanwhile.
   func readFocus() {
     openTabs()
-    report(.focused(bridge.focusedWindow(of: application).flatMap { register(window: $0) }))
+    reportFocus(bridge.focusedWindow(of: application).flatMap { register(window: $0) })
   }
 
   /// Reports the window the app has focused, if it has one: a read can come up empty while a
   /// window opens, which says nothing about the focus known.
   func readFocusIfAny() {
     guard let window = bridge.focusedWindow(of: application) else { return }
-    report(.focused(register(window: window)))
+    reportFocus(register(window: window))
   }
 
   /// Forgets a window that is gone, and reports it.
@@ -158,8 +158,7 @@ final class AppConnection {
     }
     guard !windows.contains(windowID) else { return windowID }
 
-    windows.track(window, as: windowID, ownedBy: processID)
-    let failures = bridge.observe(window: window, processID: processID)
+    let failures = windows.track(window, as: windowID, ownedBy: processID, observingWith: bridge)
     if let info = read(windowID) {
       Self.log.info(
         "window opened - \(named(info.id)) - at \(Self.describe(info.frame)), \(info.kind)")
@@ -180,7 +179,7 @@ final class AppConnection {
       register(window: element)
     case kAXFocusedWindowChangedNotification:
       openTabs()
-      reportFocus(on: element)
+      reportFocus(register(window: element))
     case kAXMainWindowChangedNotification:
       if tabs.mainChanged(to: element, windows: &windows) { settleTabsSoon() }
     case kAXUIElementDestroyedNotification:
@@ -233,7 +232,7 @@ final class AppConnection {
   /// The shown tab of a group may be closing, which waits for its group to settle.
   private func windowDestroyed(_ element: AXUIElement) {
     guard let windowID = windows.identify(element) else { return }
-    guard tabs.holds(destroyed: windowID) else {
+    guard tabs.holds(destroyed: windowID, frame: windows.lastRead(of: windowID)?.frame) else {
       forget(windowID, because: .destroyed)
       return
     }
@@ -243,8 +242,7 @@ final class AppConnection {
 
   // MARK: - Tab groups
 
-  private func reportFocus(on element: AXUIElement) {
-    let windowID = register(window: element)
+  private func reportFocus(_ windowID: WindowID?) {
     guard !tabs.defersFocus(on: windowID) else { return }
     report(.focused(windowID))
   }
@@ -258,7 +256,9 @@ final class AppConnection {
     tabsTask = tabsTask ?? Task { [weak self] in self?.settleTabs() }
   }
 
-  private func settleTabs() {
+  /// Also before the app's connection closes, so the windows a burst holds are reported.
+  func settleTabs() {
+    tabsTask?.cancel()
     tabsTask = nil
     for change in tabs.settle(windows: &windows) { report(change) }
     if tabs.takeDeferredFocus() { readFocusIfAny() }

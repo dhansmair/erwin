@@ -11,11 +11,12 @@ extension FakeAXClient {
   private static let tabButton: pid_t = 4_000_000
 
   /// `tab`, another tab of `window`'s group, is shown in its place, which `AXWindows` now lists
-  /// instead; `window` stays a valid element, hidden. A new tab gets `window`'s frame.
+  /// instead, in `window`'s frame; `window` stays a valid element, hidden.
   func showTab(_ tab: UInt32, inPlaceOf window: UInt32, tabs: Int) {
     lock.withLock {
       guard let shown = state.windows[WindowID(window)] else { return }
       if state.windows[WindowID(tab)] == nil { state.windows[WindowID(tab)] = shown }
+      state.windows[WindowID(tab)]?.frame = shown.frame
       if let index = state.appWindows[shown.app]?.firstIndex(of: WindowID(window)) {
         state.appWindows[shown.app]?[index] = WindowID(tab)
       }

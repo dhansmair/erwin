@@ -129,9 +129,14 @@ API only, so it goes by rules of thumb (`macos-behaviour.md`, Native tabs):
   `AXUIElementDestroyed` in the same millisecond, and a new tab its main window change and its
   `AXWindowCreated` too. A destroy that arrived after the settle would be reported as a close.
 - **A window already reported never takes another's place.** Only a hidden tab does, or a window
-  first seen in the burst with exactly one tab more than the window it replaces and the same
-  frame (a new tab opens in the group's frame). A window coming into view from another Space has
-  its own frame, or no extra tab.
+  first seen in the burst that shows a tab group in the frame the window it replaces was last
+  read at: a new tab opens in the group's frame, and so does a tab of a group open since before
+  tylerd started, whose hidden tabs it has never seen. A window coming into view from another
+  Space keeps a frame of its own, unless both happen to be tiled alike.
+- **Tab counts and frames are read only when a rule needs them**: for a window first seen that
+  became main, and for the windows listed both times when one left the list. After most focus
+  changes only `AXWindows` is read again, as every read is a round trip to the app on the main
+  thread.
 - **A merge is a window listed at the last settle that left the list without closing, while the
   windows listed both times gained at least as many tabs.** Windows on other Spaces were never
   listed, so they don't count. macOS reports nothing for Merge All Windows, so it is seen at the

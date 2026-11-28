@@ -4,7 +4,8 @@ import TylerCore
 /// One app's native tab groups as the window system sees them: which tracked windows are hidden
 /// tabs, and what a burst of notifications did to them. Only the selected tab of a group is
 /// listed in `AXWindows`; hiding a tab destroys nothing, and a window on another Space leaves the
-/// list just the same, so tab counts tell them apart (`macos-behaviour.md`, Native tabs).
+/// list just the same, so tab counts and frames tell them apart (`macos-behaviour.md`, Native
+/// tabs; `delays-and-heuristics.md`, Tab groups).
 ///
 /// A burst opens with a change of main window, a focus or the app coming to the front, holds the
 /// windows created and destroyed meanwhile, and is settled once its notifications are in: closing
@@ -22,7 +23,8 @@ struct TabGroups {
     case tabbed(WindowID)
   }
 
-  /// What `AXWindows` lists, with each window's number of tabs (1 without a tab group) and frame.
+  /// What `AXWindows` lists, with the tab count (1 without a tab group) and frame of the windows
+  /// `windowsToRead` names.
   struct Listing: Equatable {
     var windows: Set<WindowID>
     var tabCounts: [WindowID: Int]
@@ -40,30 +42,43 @@ struct TabGroups {
     func tabCount(of windowID: WindowID) -> Int { tabCounts[windowID] ?? 1 }
   }
 
+  /// The windows tracked, with the frame each was last read at.
+  struct Tracked {
+    var ids: Set<WindowID>
+    var frames: [WindowID: CGRect]
+  }
+
   private struct Burst {
     var previousMain: WindowID?
     var newMain: WindowID?
     var created: [WindowID] = []
     var destroyed: [WindowID] = []
+    /// Where the destroyed windows were last read.
+    var destroyedFrames: [WindowID: CGRect] = [:]
   }
 
   private(set) var hidden: Set<WindowID> = []
   private var main: WindowID?
-  private var listing: Listing
+  private var listed: Set<WindowID>
+  /// The tab counts last read, against which a merge's gain is counted.
+  private var tabCounts: [WindowID: Int]
   private var burst: Burst?
 
   init(listing: Listing = Listing(), main: WindowID? = nil) {
-    self.listing = listing
+    listed = listing.windows
+    tabCounts = listing.tabCounts
     self.main = main
   }
 
   func isHidden(_ windowID: WindowID) -> Bool { hidden.contains(windowID) }
 
-  /// Opens a burst, or carries on the open one, with `windowID` the new main window. Returns
-  /// whether a burst opened, to be settled once its notifications are in.
-  mutating func mainChanged(to windowID: WindowID) -> Bool {
+  /// Opens a burst, or carries on the open one, with `windowID` the new main window, `isNew` if
+  /// it wasn't tracked before. Returns whether a burst opened, to be settled once its
+  /// notifications are in.
+  mutating func mainChanged(to windowID: WindowID, isNew: Bool) -> Bool {
     let opened = open()
     burst?.newMain = windowID
+    if isNew { burst?.created.append(windowID) }
     return opened
   }
 
@@ -77,24 +92,35 @@ struct TabGroups {
 
   /// Whether the window created waits for the burst to settle: it is the new main window, which
   /// may be a new tab.
-  mutating func holds(created windowID: WindowID) -> Bool {
-    guard burst?.newMain == windowID else { return false }
-    burst?.created.append(windowID)
-    return true
+  func holds(created windowID: WindowID) -> Bool {
+    burst?.created.contains(windowID) == true
   }
 
   /// Whether a destroyed window goes unreported for now: during a burst it may be the shown tab
-  /// closing, which the next tab replaces; a hidden tab is never reported.
-  mutating func holds(destroyed windowID: WindowID) -> Bool {
+  /// closing, which the next tab replaces; a hidden tab is never reported. `frame` is where it was
+  /// last read.
+  mutating func holds(destroyed windowID: WindowID, frame: CGRect?) -> Bool {
     if burst != nil {
       burst?.destroyed.append(windowID)
+      burst?.destroyedFrames[windowID] = frame
       return true
     }
     return hidden.remove(windowID) != nil
   }
 
-  /// What the burst did, given what is listed now and which windows are still tracked.
-  mutating func settle(_ now: Listing, tracked: Set<WindowID>) -> [Change] {
+  /// The windows whose tab count and frame `settle` needs: the new main window if it is first
+  /// seen, and the windows listed both times if any left the list. Every other read is saved, as
+  /// each is a round trip to the app on the main thread.
+  func windowsToRead(listed now: Set<WindowID>) -> Set<WindowID> {
+    guard let burst else { return [] }
+    var windows: Set<WindowID> = []
+    if let new = burst.newMain, burst.created.contains(new) { windows.insert(new) }
+    if !listed.subtracting(now).isEmpty { windows.formUnion(listed.intersection(now)) }
+    return windows
+  }
+
+  /// What the burst did, given what is listed now and the windows still tracked.
+  mutating func settle(_ now: Listing, tracked: Tracked) -> [Change] {
     guard var burst else { return [] }
     self.burst = nil
     var changes: [Change] = []
@@ -114,28 +140,29 @@ struct TabGroups {
       changes.append(.destroyed(windowID))
     }
     changes += merged(now: now, tracked: tracked, burst: burst)
-    listing = now
+    listed = now.windows
+    tabCounts = tabCounts.merging(now.tabCounts) { _, read in read }.filter {
+      listed.contains($0.key)
+    }
     main = burst.newMain ?? main
     return changes
   }
 
-  /// The window that left the list, or closed, and the one shown in its place: a hidden tab, or
-  /// a window first seen in this burst with one tab more than the one it replaces, in its frame (a
-  /// new tab). A window already reported is never a tab taking over, nor one with a frame of its
-  /// own, so a Space switch replaces nothing.
-  private mutating func replacement(in burst: Burst, now: Listing, tracked: Set<WindowID>)
-    -> Change?
-  {
+  /// The window that left the list, or closed, and the one shown in its place: a hidden tab, or a
+  /// window first seen that shows a tab group in the frame the other was last read at (a new tab,
+  /// or a tab of a group open since before tylerd started). A window already reported never
+  /// takes over, so a Space switch to one replaces nothing.
+  private mutating func replacement(in burst: Burst, now: Listing, tracked: Tracked) -> Change? {
     guard let old = burst.previousMain, let new = burst.newMain, old != new,
-      now.windows.contains(new),
-      !hidden.contains(old)
+      now.windows.contains(new), !hidden.contains(old)
     else { return nil }
     let isClosed = burst.destroyed.contains(old)
-    guard isClosed || (tracked.contains(old) && !now.windows.contains(old)) else { return nil }
-    let isNewTab =
-      burst.created.contains(new) && now.tabCount(of: new) == listing.tabCount(of: old) + 1
-      && now.frames[new] != nil && now.frames[new] == listing.frames[old]
-    guard hidden.contains(new) || isNewTab else { return nil }
+    guard isClosed || (tracked.ids.contains(old) && !now.windows.contains(old)) else { return nil }
+    let oldFrame = isClosed ? burst.destroyedFrames[old] : tracked.frames[old]
+    let isFirstSeenTab =
+      burst.created.contains(new) && now.tabCount(of: new) > 1
+      && now.frames[new].map { frame in oldFrame.map(frame.isClose(to:)) == true } == true
+    guard hidden.contains(new) || isFirstSeenTab else { return nil }
     hidden.remove(new)
     if !isClosed { hidden.insert(old) }
     return .replaced(old, with: new)
@@ -143,12 +170,12 @@ struct TabGroups {
 
   /// Windows listed at the last settle that left the list without closing, while windows listed
   /// both times gained at least as many tabs: they joined those tab groups.
-  private mutating func merged(now: Listing, tracked: Set<WindowID>, burst: Burst) -> [Change] {
-    let left = listing.windows.subtracting(now.windows).subtracting(hidden)
-      .subtracting(burst.destroyed).intersection(tracked)
+  private mutating func merged(now: Listing, tracked: Tracked, burst: Burst) -> [Change] {
+    let left = listed.subtracting(now.windows).subtracting(hidden)
+      .subtracting(burst.destroyed).intersection(tracked.ids)
     guard !left.isEmpty else { return [] }
-    let gained = listing.windows.intersection(now.windows).reduce(0) { total, windowID in
-      total + max(0, now.tabCount(of: windowID) - listing.tabCount(of: windowID))
+    let gained = listed.intersection(now.windows).reduce(0) { total, windowID in
+      total + max(0, now.tabCount(of: windowID) - (tabCounts[windowID] ?? 1))
     }
     guard gained >= left.count else { return [] }
     hidden.formUnion(left)

@@ -165,6 +165,7 @@ package final class MacWindowSystem: WindowSystem {
     retries[processID]?.cancel()
     retries[processID] = nil
     guard let connection = connections.removeValue(forKey: processID) else { return }
+    connection.settleTabs()
     let windowIDs = connection.windowIDs
     Self.log.info("app quit - pid \(processID) - dropping \(windowIDs.count) windows")
     for windowID in windowIDs { connection.forget(windowID, because: .appQuit) }

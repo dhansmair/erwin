@@ -75,8 +75,8 @@ subrole, title-bar buttons and whether its size can be set:
 
 Measured with Ghostty, Finder and TextEdit on macOS 26.7, November 2026, with tiling off, recording
 the Accessibility notifications and the window server's list side by side. The three apps behave
-alike except where said. A tab group on a parked workspace is not measured yet
-([#114](https://github.com/dhansmair/tyler/issues/114)).
+alike except where said. The last three points were measured in Ghostty with tiling on, which still
+tiles each tab as a window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
 
 - **Each tab is a window, and `AXWindows` lists only the selected one.** The selected tab has an
   `AXTabGroup` child with one `AXTabButton` per tab. A hidden tab keeps its window number and stays
@@ -105,6 +105,13 @@ alike except where said. A tab group on a parked workspace is not measured yet
   creates a transient window the size of the display, destroyed about 300–500 ms later. Selecting a
   tab in full screen resizes the shown tab to the full screen frame, while hidden tabs keep the
   frame from before; leaving full screen resizes the hidden tabs back.
+- **Writing a hidden tab's frame sends `AXWindowMoved` and `AXWindowResized` for it,** although
+  nothing changes on screen. When a tab is added, Ghostty also resizes the hidden tabs to the
+  group's frame.
+- **A tab shown while parked comes back on screen.** It takes the group's frame wherever its own
+  frame was, even when that frame was a parking spot.
+- **A new tab in Ghostty sends no `AXFocusedWindowChanged`**, so the window an app last reported as
+  focused can be a hidden tab.
 
 ## Speed
 

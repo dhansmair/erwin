@@ -114,5 +114,16 @@
 
     <footer>Alpha software · MIT licensed</footer>
   </main>
+  <script>
+    // The menu bar clock shows the visitor's time; without JavaScript it keeps its placeholder.
+    const clock = document.querySelector(".clock");
+    const format = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+    function tick() {
+      const now = new Date();
+      clock.textContent = format.format(now);
+      setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
+    }
+    tick();
+  </script>
 </body>
 </html>

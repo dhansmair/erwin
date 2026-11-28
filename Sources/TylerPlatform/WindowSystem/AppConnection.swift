@@ -9,28 +9,6 @@ import TylerServer
 /// window system, which it reports to, does.
 @MainActor
 final class AppConnection {
-  enum Report {
-    case created(WindowInfo)
-    case updated(WindowInfo)
-    case updatedTogether([WindowInfo])
-    case destroyed(WindowID)
-    /// The app's focused window is now this one.
-    case focused(WindowID?)
-  }
-
-  enum ForgetReason {
-    case destroyed
-    case appQuit
-    case writeRefused
-  }
-
-  /// A window and the writes that take it where it goes. An `AXUIElement` is an immutable handle
-  /// on an element of another process, and the Accessibility API may be called from any thread.
-  struct Move: @unchecked Sendable {
-    let element: AXUIElement
-    let writes: [FrameWrite]
-  }
-
   nonisolated private static let log = TylerLog(category: "ax")
 
   let processID: pid_t
@@ -42,6 +20,8 @@ final class AppConnection {
   private var windows = TrackedWindows()
   private var pendingReads = PendingReads()
   private var pendingReadsTask: Task<Void, Never>?
+  private var tabs: AppTabs
+  private var tabsTask: Task<Void, Never>?
   /// Steps are written on a queue of the app's own, so the windows of a frame move side by side,
   /// a slow app skips frames instead of holding up the others, and the main thread stays free.
   private let steps: AppWriteQueue<WindowID, Move>
@@ -56,6 +36,8 @@ final class AppConnection {
     screenLock = shared.screenLock
     pause = AppPause(clock: shared.clock)
     self.report = report
+    tabs = AppTabs(
+      bridge: bridge, reader: shared.reader, application: application, processID: processID)
     steps = AppWriteQueue(label: "tyler.moves.\(processID)") { windowID, move in
       Self.write(move, of: windowID, through: bridge)
     }
@@ -64,13 +46,16 @@ final class AppConnection {
   /// Observes the app and reports its windows. Throws if the app refuses, which is common for an
   /// app that has only just launched.
   func open() throws(AXBridge.ObservingFailure) {
-    try bridge.observe(application, processID: processID) { [weak self] notification, element in
-      self?.handle(notification, element: element)
+    let refused = try bridge.observe(application, processID: processID) { [weak self] in
+      self?.handle($0, element: $1)
+    }
+    for failure in refused {
+      Self.log.warning("app tab groups unseen - pid \(processID) - \(failure)")
     }
     _ = windows.setHidden(reader.workspace.runningApp(processID)?.isHidden ?? false)
-    for window in bridge.windows(of: application) {
-      register(window: window)
-    }
+    let listed = bridge.listedWindows(of: application)
+    for window in listed { register(window: window.element, as: window.id) }
+    tabs.start(listed: listed)
   }
 
   /// Stops observing the app and forgets its windows without reporting them.
@@ -78,11 +63,14 @@ final class AppConnection {
     bridge.stopObserving(processID: processID)
     pendingReadsTask?.cancel()
     pendingReadsTask = nil
+    tabsTask?.cancel()
+    tabsTask = nil
     _ = pendingReads.takeAll()
     windows.forgetAll()
   }
 
-  var windowIDs: [WindowID] { windows.ids }
+  /// The windows it reports: hidden tabs aren't.
+  var windowIDs: [WindowID] { windows.ids.filter { !tabs.isHidden($0) } }
 
   /// Reads the window in full. Whether it has the focus is for the window system to say.
   func read(_ windowID: WindowID) -> WindowInfo? {
@@ -92,7 +80,7 @@ final class AppConnection {
   /// Reports all its windows in one report, without asking the app, which needn't be answering:
   /// hiding or showing it changes all of them, and none of them says so itself.
   func noteHidden(_ isHidden: Bool) {
-    let changed = windows.setHidden(isHidden)
+    let changed = windows.setHidden(isHidden).filter { !tabs.isHidden($0.id) }
     guard !changed.isEmpty else {
       Self.log.debug("app hidden change skipped - pid \(processID) - no window changed")
       return
@@ -105,16 +93,20 @@ final class AppConnection {
     windows.note(frame, isFullscreen: isFullscreen, of: id)
   }
 
-  /// Reports the window the app has focused.
+  /// Reports the window the app has focused, as it comes to the front: its windows may have
+  /// joined tab groups meanwhile.
   func readFocus() {
-    report(.focused(bridge.focusedWindow(of: application).flatMap { register(window: $0) }))
+    let window = bridge.focusedWindow(of: application)
+    let windowID = window.flatMap(bridge.windowID)
+    openTabs(focusing: windowID)
+    reportFocus(window.flatMap { register(window: $0, as: windowID) })
   }
 
   /// Reports the window the app has focused, if it has one: a read can come up empty while a
   /// window opens, which says nothing about the focus known.
   func readFocusIfAny() {
     guard let window = bridge.focusedWindow(of: application) else { return }
-    report(.focused(register(window: window)))
+    reportFocus(register(window: window))
   }
 
   /// Forgets a window that is gone, and reports it.
@@ -133,7 +125,7 @@ final class AppConnection {
 
   /// The app's windows that aren't tracked, read again.
   func untrackedWindows() -> [WindowInfo] {
-    listedWindows().compactMap { window in
+    bridge.listedWindows(of: application).compactMap { window in
       guard !windows.contains(window.id),
         var info = reader.read(window.element, id: window.id, processID: processID, known: nil)
       else { return nil }
@@ -144,16 +136,9 @@ final class AppConnection {
 
   /// Starts tracking the windows the app lists that aren't tracked, reporting each as created.
   func trackUntrackedWindows() {
-    for window in listedWindows() where !windows.contains(window.id) {
-      register(window: window.element)
+    for window in bridge.listedWindows(of: application) where !windows.contains(window.id) {
+      register(window: window.element, as: window.id)
       Self.log.warning("window tracking started - \(named(window.id)) - it had been missed")
-    }
-  }
-
-  /// The windows the app lists now, with their ids.
-  private func listedWindows() -> [(id: WindowID, element: AXUIElement)] {
-    bridge.windows(of: application).compactMap { element in
-      bridge.windowID(of: element).map { (id: $0, element: element) }
     }
   }
 
@@ -161,20 +146,20 @@ final class AppConnection {
     WindowInfo.logName(windowID, windows.lastRead(of: windowID))
   }
 
-  /// Starts tracking `window` if it's new. Returns its id, or `nil` if it has none.
+  /// Starts tracking `window` if it's new. Returns its id, or `nil` if it has none. `knownID`
+  /// saves asking the app again.
   @discardableResult
-  private func register(window: AXUIElement) -> WindowID? {
-    guard let windowID = bridge.windowID(of: window) else {
+  private func register(window: AXUIElement, as knownID: WindowID? = nil) -> WindowID? {
+    guard let windowID = knownID ?? bridge.windowID(of: window) else {
       Self.log.info("window tracking skipped - pid \(processID) - it has no window number")
       return nil
     }
     guard !windows.contains(windowID) else { return windowID }
 
-    windows.track(window, as: windowID, ownedBy: processID)
-    let failures = bridge.observe(window: window, processID: processID)
-    if let info = read(windowID) {
+    let failures = windows.track(window, as: windowID, ownedBy: processID, observingWith: bridge)
+    if !tabs.holds(firstSeen: windowID), let info = read(windowID) {
       Self.log.info(
-        "window opened - \(named(info.id)) - at \(Self.describe(info.frame)), \(info.kind)")
+        "window opened - \(named(info.id)) - at \(info.frame.logDescription), \(info.kind)")
       report(.created(info))
     }
     // After the first read, so the line names the window.
@@ -191,16 +176,24 @@ final class AppConnection {
     case kAXWindowCreatedNotification:
       register(window: element)
     case kAXFocusedWindowChangedNotification:
-      report(.focused(register(window: element)))
+      let windowID = bridge.windowID(of: element)
+      openTabs(focusing: windowID)
+      reportFocus(register(window: element, as: windowID))
+    case kAXMainWindowChangedNotification:
+      _ = tabs.open()
+      settleTabsSoon()
+      if let windowID = register(window: element) { tabs.mainChanged(to: windowID) }
     case kAXUIElementDestroyedNotification:
-      // The element is already invalid, so it can't be asked for its id; find it by identity.
-      if let windowID = windows.identify(element) {
-        forget(windowID, because: .destroyed)
-      }
+      windowDestroyed(element)
     default:
       guard let windowID = bridge.windowID(of: element) ?? windows.identify(element) else {
         Self.log.info(
           "notification dropped - pid \(processID) - \(notification) of an unknown window")
+        return
+      }
+      guard !tabs.isWithheld(windowID) else {
+        Self.log.debug(
+          "notification dropped - \(named(windowID)) - \(notification) of a tab held back")
         return
       }
       if pendingReads.note(notification, for: windowID) {
@@ -221,7 +214,7 @@ final class AppConnection {
 
   private func readPending() {
     pendingReadsTask = nil
-    for (windowID, depth) in pendingReads.takeAll() {
+    for (windowID, depth) in pendingReads.takeAll() where !tabs.isWithheld(windowID) {
       guard let element = windows.element(of: windowID) else { continue }
       let info: WindowInfo? =
         switch depth {
@@ -238,6 +231,53 @@ final class AppConnection {
       }
       report(.updated(info))
     }
+  }
+
+  /// The element is already invalid, so it can't be asked for its id: it is found by identity.
+  /// The shown tab of a group may be closing, which waits for its group to settle.
+  private func windowDestroyed(_ element: AXUIElement) {
+    guard let windowID = windows.identify(element) else { return }
+    guard tabs.holds(destroyed: windowID, frame: windows.lastRead(of: windowID)?.frame) else {
+      forget(windowID, because: .destroyed)
+      return
+    }
+    _ = windows.forget(windowID)
+    pendingReads.forget(windowID)
+    settleTabsSoon()
+  }
+
+  // MARK: - Tab groups
+
+  private func reportFocus(_ windowID: WindowID?) {
+    guard !tabs.defersFocus(on: windowID) else { return }
+    report(.focused(windowID))
+  }
+
+  private func openTabs(focusing windowID: WindowID?) {
+    let isFirstSeen = windowID.map { !windows.contains($0) } ?? false
+    let opened = tabs.focusChanged(isFirstSeen: isFirstSeen, shownWindows: windowIDs.count)
+    if opened { settleTabsSoon() }
+  }
+
+  /// Settled after the notifications already waiting, which hold the rest of the burst.
+  private func settleTabsSoon() {
+    tabsTask = tabsTask ?? Task { [weak self] in self?.settleTabs() }
+  }
+
+  private func settleTabs() {
+    tabsTask = nil
+    for change in tabs.settle(windows: &windows) { report(change) }
+    guard let windowID = tabs.takeDeferredFocus() else { return }
+    guard windows.contains(windowID), !tabs.isHidden(windowID) else {
+      Self.log.info("window focus dropped - \(named(windowID)) - it closed or is a hidden tab")
+      return
+    }
+    report(.focused(windowID))
+  }
+
+  /// The app quit: the windows a burst held are reported gone, without asking it.
+  func abandonTabs() {
+    for change in tabs.abandon() { report(change) }
   }
 }
 
@@ -267,8 +307,8 @@ extension AppConnection {
     }
     if let actual, !actual.isClose(to: frame) {
       Self.log.info(
-        "window placing off - \(named(windowID)) - asked for \(Self.describe(frame)), "
-          + "got \(Self.describe(actual))")
+        "window placing off - \(named(windowID)) - asked for \(frame.logDescription), "
+          + "got \(actual.logDescription)")
     }
     // The app may have clamped the size; tell the manager what it really is.
     guard let actual, let info = note(actual, of: windowID) else { return actual }
@@ -278,10 +318,6 @@ extension AppConnection {
 
   func setPosition(_ origin: CGPoint, of windowID: WindowID) throws(WindowSystemError) {
     try move(windowID, by: [.position(origin)])
-  }
-
-  private static func describe(_ frame: CGRect) -> String {
-    "\(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))"
   }
 
   /// Ordered from the frame last read, which lags behind the steps but grows or shrinks the same
@@ -356,31 +392,9 @@ extension AppConnection {
       forget(windowID, because: .writeRefused)
       throw .windowGone(windowID)
     default:
-      if status == .cannotComplete { noteTimeout() }
+      if status == .cannotComplete { pause.start(processID: processID) }
       throw WindowSystemError(refusal: status)
     }
   }
 
-  // MARK: - Whether the app answers
-
-  /// Skips the app for a while, from now: a call to it timed out.
-  private func noteTimeout() {
-    guard pause.start() else { return }
-    Self.log.warning(
-      "app skipping started - pid \(processID) - it didn't answer within "
-        + "\(AXBridge.messagingTimeout) s; its windows aren't moved for \(AppPause.length)")
-  }
-
-  nonisolated private static func write(
-    _ move: Move, of windowID: WindowID, through bridge: AXBridge
-  ) {
-    for write in move.writes {
-      let status = bridge.write(write, to: move.element)
-      if status != .success {
-        // One missed frame is invisible; the final placement reports real failures.
-        log.debug("window stepping failed - #\(windowID) - AX error \(status.rawValue)")
-        return
-      }
-    }
-  }
 }

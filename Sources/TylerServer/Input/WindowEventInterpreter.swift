@@ -14,6 +14,10 @@ struct WindowEventInterpreter {
     /// The window closed with the focus, or while tylerd was handing the focus on after a close.
     /// Comes before the lists change, so they still hold it.
     case closedWithFocus(FocusedWindow)
+    /// Another tab took the window's place on its workspace.
+    case replaced(WindowID, with: WindowID)
+    /// The window became a hidden tab: it is forgotten, though it didn't close.
+    case tabbed(WindowID)
   }
 
   /// Windows tylerd asked to focus whose focus event hasn't arrived yet. That event must not be
@@ -84,8 +88,8 @@ struct WindowEventInterpreter {
       intents.append(.closed(windowID))
     case .created(let window):
       if closedFocus != nil { openedSinceClose.insert(window.id) }
-    case .updated, .updatedTogether:
-      break
+    case .updated, .updatedTogether, .replaced, .tabbed:
+      intents.append(contentsOf: tabIntents(for: event))
     }
     intents.append(.listsMayHaveChanged)
     if case .updated(let window) = event { intents.append(.moved(window, from: nil)) }
@@ -119,6 +123,36 @@ struct WindowEventInterpreter {
     return nil
   }
 
+  private mutating func tabIntents(for event: WindowEvent) -> [Intent] {
+    switch event {
+    case .replaced(let old, let new):
+      follow(old, to: new)
+      return [.replaced(old, with: new.id)]
+    case .tabbed(let windowID):
+      forgetFocus(of: windowID)
+      return [.tabbed(windowID)]
+    case .created, .updated, .updatedTogether, .destroyed, .focused:
+      return []
+    }
+  }
+
+  /// What is known of the window's focus is the new tab's now: the platform moves the focus with
+  /// it and reports no focus of its own.
+  private mutating func follow(_ old: WindowID, to new: WindowInfo) {
+    let replacement = FocusedWindow(id: new.id, kind: new.kind, frame: new.frame)
+    if lastFocused?.id == old { lastFocused = replacement }
+    if previousFocused?.id == old { previousFocused = replacement }
+    if expectedFocus.remove(old) != nil { expectedFocus.insert(new.id) }
+    if askedSinceClose.remove(old) != nil { askedSinceClose.insert(new.id) }
+    if openedSinceClose.remove(old) != nil { openedSinceClose.insert(new.id) }
+  }
+
+  private mutating func forgetFocus(of windowID: WindowID) {
+    expectedFocus.remove(windowID)
+    if lastFocused?.id == windowID { lastFocused = nil }
+    if previousFocused?.id == windowID { previousFocused = nil }
+  }
+
   /// A focus can arrive before its window's `created`, and what is known of it is gone with the
   /// window.
   private mutating func noteLastFocused(from event: WindowEvent) {
@@ -127,7 +161,7 @@ struct WindowEventInterpreter {
       noteLastFocused(window)
     case .updatedTogether(let windows):
       for window in windows { noteLastFocused(window) }
-    case .destroyed, .focused:
+    case .destroyed, .focused, .replaced, .tabbed:
       break
     }
   }

@@ -44,6 +44,8 @@ tyler sorts every window into one of three kinds:
 
 A floated window keeps its place in its workspace's list, so tiling it again puts it back where it was. It is parked with its workspace and comes back with it, to where it was when the workspace left the screen; dragged onto another display, it joins that display's current workspace, still floating. Never-tiled windows belong to no workspace, so they stay visible whichever workspace is on screen. Minimized windows and windows in native fullscreen leave the tiling list. A floated one floats again when it comes back, on the current workspace. When they come back, they are tiled on the current workspace. The windows of a hidden app (Cmd-H) give up their slots but keep their place: when the app is shown again, each goes back to its workspace and its place in the list, and if one of them takes the focus, its workspace comes into view.
 
+A native tab group (Ghostty, Finder, TextEdit, Terminal) is one window to tyler, the tab you see: it takes one slot, and selecting, opening or closing a tab keeps that slot. Commands act on the tab shown, so they move the whole group; `window close` closes that tab, as the close button does. A tab moved to a window of its own (Window › Move Tab to New Window) is tiled as a new window, and a window merged into a group (Window › Merge All Windows) gives up its slot.
+
 New windows are tiled on the current workspace of the focused display, wherever they first appear, right after the focused window (in `tall`, never in the master section: a window opened while a master has the focus goes to the top of the stack), unless the [config file](#configuration) assigns their app to another workspace ([`apps.<app>.workspace`](features.md#app-assignments)).
 
 ### Tiling list
@@ -584,6 +586,7 @@ These come from how tyler works and from what macOS allows, and are not expected
 - **Displays are numbered by position**, so a different display in the same place gets the same workspaces.
 - **A crash or `kill -9` leaves windows parked** until the next `tyler start`, which tiles them again.
 - **Native fullscreen windows, windows on other macOS Spaces and menu bar apps** are left alone.
+- **A window merged into a tab group gives up its slot only when its app next changes focus** (a click, a tab selected, the app coming to the front), as macOS reports nothing for Merge All Windows. tyler can't ask macOS which Space a window is on, so a window with tabs that comes into view from another Space at the top left corner and width of its app's window before would be taken for a tab of it.
 - **An app that doesn't answer slows `tylerd` down** for a second, the first time `tylerd` moves one of its windows. Its windows then stay where they are, and aren't focused, for 5 seconds (a command says so); the first switch or command after that tries again.
 - **Option-drag in apps** (Finder's copy, block selection in terminals) is tyler's while `mouse.modifier` is Option.
 - **Terminals and windows with a minimum size** don't fill their slot exactly.

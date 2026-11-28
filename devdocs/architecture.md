@@ -187,7 +187,8 @@ WindowManager, controllers      the domain: windows, apps, workspaces, displays,
 MacWindowSystem                 all apps: which run, attaching and retrying, which window is in
         │                       which app, the focused window, the event stream
 AppConnection (one per app)     one app: its windows and reading them, its notifications, its
-        │                       step queue, moving, focusing and closing, whether it answers
+        │                       step queue, moving, focusing and closing, whether it answers;
+        │                       its tab groups (AppTabs, deciding with TabGroups), hidden tabs kept back
 AXBridge                        the typed Accessibility vocabulary tylerd speaks
         │
 AXClient, WorkspaceClient       dumb one-to-one seams over the C Accessibility API and

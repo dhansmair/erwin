@@ -165,6 +165,7 @@ package final class MacWindowSystem: WindowSystem {
     retries[processID]?.cancel()
     retries[processID] = nil
     guard let connection = connections.removeValue(forKey: processID) else { return }
+    connection.abandonTabs()
     let windowIDs = connection.windowIDs
     Self.log.info("app quit - pid \(processID) - dropping \(windowIDs.count) windows")
     for windowID in windowIDs { connection.forget(windowID, because: .appQuit) }
@@ -220,6 +221,16 @@ package final class MacWindowSystem: WindowSystem {
       continuation.yield(.destroyed(windowID))
     case .focused(let windowID):
       setFocus(windowID)
+    case .replaced(let old, let info):
+      owners[old] = nil
+      owners[info.id] = processID
+      // A new tab sends no focus change of its own (`macos-behaviour.md`, Native tabs).
+      if focusedID == old { focusedID = info.id }
+      continuation.yield(.replaced(old, with: focusing(info)))
+    case .tabbed(let windowID):
+      owners[windowID] = nil
+      if focusedID == windowID { focusedID = nil }
+      continuation.yield(.tabbed(windowID))
     }
   }
 

@@ -142,6 +142,22 @@ package struct Workspace: Equatable, Sendable {
     return true
   }
 
+  /// As the tab shown in a tab group does: `new` takes `old`'s slot or place in the list, its
+  /// flags, where it floats, its layout state and the focus.
+  @discardableResult
+  package mutating func replace(_ old: WindowID, with new: WindowID) -> Bool {
+    guard let position = members.firstIndex(of: old), !holds(new) else { return false }
+    members[position] = new
+    flags[new] = flags.removeValue(forKey: old)
+    floatingFrames[new] = floatingFrames.removeValue(forKey: old)
+    layoutStates.replace(old, with: new)
+    if focused == old { focused = new }
+    if focusedFloating == old { focusedFloating = new }
+    if firstVisible == old { firstVisible = new }
+    refreshWindows()
+    return true
+  }
+
   /// The window stays a member but takes no slot. It keeps its layout state (a strip size, its
   /// place in tall's main section), so it comes back as it was. A floating window can be hidden
   /// too, and floats again when it is shown.

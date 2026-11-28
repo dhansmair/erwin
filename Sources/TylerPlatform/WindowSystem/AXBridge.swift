@@ -33,6 +33,32 @@ struct AXBridge: Sendable {
     value(kAXWindowsAttribute, of: application) as? [AXUIElement] ?? []
   }
 
+  /// The windows the app lists, with their ids; a window without one is left out.
+  func listedWindows(of application: AXUIElement) -> [(id: WindowID, element: AXUIElement)] {
+    windows(of: application).compactMap { element in
+      windowID(of: element).map { (id: $0, element: element) }
+    }
+  }
+
+  /// How many tabs the window shows: the selected tab of a native tab group has an `AXTabGroup`
+  /// child, a strip along its top, whose `AXTabs` are its tabs. 1 without a tab group. A tab
+  /// view (TextEdit's settings) is an `AXTabGroup` child too, of the window's height, and doesn't
+  /// count (`macos-behaviour.md`, Native tabs).
+  func tabCount(of window: AXUIElement) -> Int {
+    let children = value(kAXChildrenAttribute, of: window) as? [AXUIElement] ?? []
+    guard
+      let group = children.first(where: {
+        value(kAXRoleAttribute, of: $0) as? String == kAXTabGroupRole
+          && frame(of: $0).map { $0.height <= Self.tabBarHeight } != false
+      }),
+      let tabs = value(kAXTabsAttribute, of: group) as? [AXUIElement]
+    else { return 1 }
+    return max(tabs.count, 1)
+  }
+
+  /// The tallest native tab bar: 28 points measured; a tab view is hundreds.
+  private static let tabBarHeight: CGFloat = 50
+
   func focusedWindow(of application: AXUIElement) -> AXUIElement? {
     element(kAXFocusedWindowAttribute, of: application)
   }
@@ -174,6 +200,10 @@ struct AXBridge: Sendable {
     kAXFocusedWindowChangedNotification,
   ]
 
+  /// Registered on the app element too, but an app that refuses them is still observed: selecting
+  /// a native tab sends only this (`macos-behaviour.md`, Native tabs).
+  static let tabNotifications = [kAXMainWindowChangedNotification]
+
   /// Notifications registered on every window element.
   static let windowNotifications = [
     kAXUIElementDestroyedNotification,
@@ -186,12 +216,13 @@ struct AXBridge: Sendable {
 
   /// Delivers the app's notifications to `handler` on the main thread, starting with the
   /// app-level ones. Throws if the app refuses, which is common for an app that has only just
-  /// launched; callers retry.
+  /// launched; callers retry. Returns the tab notifications that couldn't be registered: the
+  /// app's tab groups then go unseen.
   @MainActor
   func observe(
     _ application: AXUIElement, processID: pid_t,
     handler: @escaping @MainActor (String, AXUIElement) -> Void
-  ) throws(ObservingFailure) {
+  ) throws(ObservingFailure) -> [ObservingFailure] {
     let status = client.createObserver(processID: processID, handler: handler)
     guard status == .success else { throw .create(status) }
     for name in Self.appNotifications {
@@ -200,6 +231,10 @@ struct AXBridge: Sendable {
         stopObserving(processID: processID)
         throw .register(name, status)
       }
+    }
+    return Self.tabNotifications.compactMap { name in
+      let status = add(name, to: application, of: processID)
+      return status == .success ? nil : .register(name, status)
     }
   }
 

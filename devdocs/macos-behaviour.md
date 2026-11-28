@@ -115,6 +115,9 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
   focused can be a hidden tab.
 - **`AXPress` on a tab button selects that tab** in Ghostty, Finder and TextEdit, whether the app is
   in front or not, and sends only `AXMainWindowChanged`. It doesn't bring the app to the front.
+- **`AXPress` on a tab of a window that isn't main switches the tab silently**, with no
+  notification at all. **A click on it** makes that window main: Ghostty sends two
+  `AXMainWindowChanged` and no `AXFocusedWindowChanged` (measured in a VM, macOS 26).
 - **Every entry of `AXTabs` is a tab, in the order shown; the selected one has `AXValue` 1.** The
   others have 0, or sometimes no `AXValue` at all (seen on tabs not yet shown, and on Ghostty tabs
   restored from its saved state), so test for 1, not for 0.
@@ -124,6 +127,14 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
   hidden tab. The window server tells them apart: `SLSCopySpacesForWindows` (SkyLight, private)
   gives a window on another Space its Space, and a hidden tab none; `CGWindowListCopyWindowInfo`
   has both off screen. A window shown on a display's current Space has that Space.
+- **Finder makes a short window taller as its tab bar appears.** In a tiled window 312 points
+  high, the first new tab opened 320 high at the same top left corner and width, and so did the
+  next (measured in a VM, macOS 26). An unconstrained window kept its frame.
+- **A native tab bar is an `AXTabGroup` child of the window, 28 points high.** A tab view is one
+  too: TextEdit's settings window has an `AXTabGroup` child 589 points high, whose two panes are
+  `AXRadioButton`/`AXTabButton` like native tabs (measured in a VM, macOS 26). The windows of
+  Firefox, VS Code, Obsidian and Microsoft Teams, which draw tab bars of their own, have none
+  among their direct children. Safari not checked.
 - **Ghostty with `macos-titlebar-style = hidden` has no tab groups.** A new tab opens a window of
   its own, with `AXFocusedWindowChanged`, `AXMainWindowChanged` and `AXWindowCreated`, listed in
   `AXWindows` like any window. With `tabs` (tabs in the title bar) the tabs behave as with the

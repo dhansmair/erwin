@@ -20,7 +20,8 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     case isSettable(String)
   }
 
-  private struct Window {
+  // Internal, with `State`, `lock` and `state`, so FakeAXClient+Tabs.swift can reach them.
+  struct Window {
     let app: pid_t
     var frame: CGRect
     var role: String? = "AXWindow"
@@ -31,7 +32,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     var minimumSize = CGSize.zero
   }
 
-  private struct State {
+  struct State {
     var appWindows: [pid_t: [WindowID]] = [:]
     var focused: [pid_t: WindowID] = [:]
     var windows: [WindowID: Window] = [:]
@@ -43,25 +44,30 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     var frontmostRequests: [pid_t] = []
     var gates: [WindowID: Gate] = [:]
     var isHidingWindows = false
+    /// The tabs of each window that shows a tab group.
+    var tabCounts: [WindowID: Int] = [:]
+    var refusedNotifications: Set<String> = []
+    var failingReads: Set<WindowID> = []
+    var tabViews: Set<WindowID> = []
   }
 
   /// A write held until the test opens it; the semaphores are safe from any thread.
-  private final class Gate: Sendable {
+  final class Gate: Sendable {
     let entered = DispatchSemaphore(value: 0)
     let open = DispatchSemaphore(value: 0)
   }
 
-  private struct Registration: Hashable {
+  struct Registration: Hashable {
     let app: pid_t
     let element: pid_t
     let notification: String
   }
 
-  private static let windowBase: pid_t = 1_000_000
+  static let windowBase: pid_t = 1_000_000
   private static let closeButtonBase: pid_t = 2_000_000
 
-  private let lock = NSLock()
-  private var state = State()
+  let lock = NSLock()
+  var state = State()
 
   // MARK: - Setting up
 
@@ -164,10 +170,12 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
         switch attribute {
         case kAXWindowsAttribute:
           return state.isHidingWindows ? [] as CFArray : windows.map(Self.element(of:)) as CFArray
-        case kAXFocusedWindowAttribute: return state.focused[key].map(Self.element(of:))
+        case kAXFocusedWindowAttribute, kAXMainWindowAttribute:
+          return state.focused[key].map(Self.element(of:))
         default: return nil
         }
       }
+      if let tabs = tabGroupValue(attribute, of: key) { return tabs }
       guard attribute == kAXCloseButtonAttribute, let id = Self.windowID(of: key),
         state.windows[id]?.buttons.contains(.close) == true
       else { return nil }
@@ -178,8 +186,9 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
   func copyAttributeValues(_ attributes: [String], of element: AXUIElement) -> [AnyObject]? {
     let key = Self.key(of: element)
     return lock.withLock { () -> [AnyObject]? in
+      if let values = tabGroupValues(attributes, of: key) { return values }
       guard error(for: key) == nil, let id = Self.windowID(of: key),
-        let window = state.windows[id]
+        let window = state.windows[id], !state.failingReads.contains(id)
       else { return nil }
       return attributes.map { Self.value(attribute: $0, of: window) ?? Self.missing }
     }
@@ -276,6 +285,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     return lock.withLock {
       if let error = error(for: key) { return error }
       guard state.handlers[processID] != nil else { return .invalidUIElementObserver }
+      if state.refusedNotifications.contains(name) { return .notificationUnsupported }
       let registration = Registration(app: processID, element: key, notification: name)
       return state.registered.insert(registration).inserted
         ? .success : .notificationAlreadyRegistered
@@ -298,29 +308,6 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     guard let id = Self.windowID(of: key), let app = state.windows[id]?.app else { return nil }
     return state.isHidingWindows ? .invalidUIElement : state.errors[app]
   }
-}
-
-// MARK: - Notifications
-
-extension FakeAXClient {
-  /// Delivers the notification, if it is registered: a window notification on the window's
-  /// element, an app notification on the app's. Returns whether it was delivered.
-  @MainActor
-  @discardableResult
-  func post(_ notification: String, for id: UInt32, in app: pid_t) -> Bool {
-    let element = Self.windowBase + pid_t(id)
-    let target = AXBridge.appNotifications.contains(notification) ? app : element
-    let handler = lock.withLock { () -> (@MainActor (String, AXUIElement) -> Void)? in
-      let registration = Registration(app: app, element: target, notification: notification)
-      return state.registered.contains(registration) ? state.handlers[app] : nil
-    }
-    handler?(notification, AXUIElementCreateApplication(element))
-    return handler != nil
-  }
-
-  func element(of id: UInt32) -> AXUIElement { Self.element(of: WindowID(id)) }
-
-  func isObserving(_ app: pid_t) -> Bool { lock.withLock { state.handlers[app] != nil } }
 }
 
 // MARK: - What was asked
@@ -347,16 +334,16 @@ extension FakeAXClient {
     return processID
   }
 
-  private static func element(of id: WindowID) -> AXUIElement {
+  static func element(of id: WindowID) -> AXUIElement {
     AXUIElementCreateApplication(windowBase + pid_t(id.rawValue))
   }
 
-  private static func windowID(of key: pid_t) -> WindowID? {
+  static func windowID(of key: pid_t) -> WindowID? {
     (windowBase..<closeButtonBase).contains(key) ? WindowID(UInt32(key - windowBase)) : nil
   }
 
   /// An attribute that can't be read, as `AXUIElementCopyMultipleAttributeValues` reports it.
-  private static var missing: AnyObject {
+  static var missing: AnyObject {
     var error = AXError.noValue
     return AXValueCreate(.axError, &error)!
   }

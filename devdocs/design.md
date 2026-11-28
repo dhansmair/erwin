@@ -219,6 +219,17 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   to three windows `layout next` from `tall` then seems to do nothing: that costs one more key
   press, and leaving it out hid a layout that suits more windows than `tall` does.
   The ratio is clamped to 0.1…0.9.
+- **A native tab group is one window, the tab shown (#114).** Each tab is a window of its own to
+  macOS, but only the shown one is listed, and the hidden ones follow it when shown, so tyler
+  tiles the group as one: the window system keeps the hidden tabs to itself, never reports them
+  and never writes to them, and reports another tab shown in its place as `replaced`, which takes
+  the old tab's slot, flags, strip size and focus (`DisplayRows.replace`). Commands act on the
+  shown tab, so on the group: `window close` closes that tab, as the app's close button does. A
+  type in TylerCore holding every tab was considered: every part that walks windows (the
+  projection, the reconciler, parking, the registry, the state file) would have had to skip the
+  hidden ones, for nothing tyler needs; the next-tab commands only need the shown tab's position
+  in its group. Hidden tabs are told from windows on another Space by public API only, from tab
+  counts and frames (`TabGroups`; `delays-and-heuristics.md`, Tab groups).
 
 ## Workspaces and parking
 

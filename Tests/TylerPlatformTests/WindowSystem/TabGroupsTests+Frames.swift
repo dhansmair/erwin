@@ -5,24 +5,25 @@ import TylerCore
 @testable import TylerPlatform
 
 /// Where a window first seen opens, which tells a new tab from a window of its own.
-extension TabGroupsTests {
+@Suite("TabGroups: frames")
+struct TabGroupsFramesTests {
   @Test func aNewTabIsRecognisedWhereverTheWindowWasMovedSince() {
-    var tabs = TabGroups(listing: listing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
     let changes = tabs.settle(
-      listing([2: 2], frames: [2: Self.elsewhere]),
-      tracked: tracked(1, 2, frames: [1: Self.elsewhere]))
-    #expect(changes == [replaced(1, with: 2)])
+      tabListing([2: 2], frames: [2: TabFrames.elsewhere]),
+      tracked: trackedTabs(1, 2, frames: [1: TabFrames.elsewhere]))
+    #expect(changes == [tabReplaced(1, with: 2)])
   }
 
   @Test func aNewTabTallerThanTheWindowItOpensOverTakesItsPlaceAsInFinder() {
-    var tabs = TabGroups(listing: listing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
     let taller = CGRect(x: 100, y: 50, width: 400, height: 308)
-    let changes = tabs.settle(listing([2: 2], frames: [2: taller]), tracked: tracked(1, 2))
-    #expect(changes == [replaced(1, with: 2)])
+    let changes = tabs.settle(tabListing([2: 2], frames: [2: taller]), tracked: trackedTabs(1, 2))
+    #expect(changes == [tabReplaced(1, with: 2)])
   }
 
   /// Measured: Terminal grows a window for its tab bar and fits it on the display, moving its
@@ -38,31 +39,32 @@ extension TabGroupsTests {
     ),
   ])
   func aFirstTabWhoseTopMovedUpTakesItsPlaceAsInTerminal(window: CGRect, tab: CGRect) {
-    var tabs = TabGroups(listing: listing([1: 1], frames: [1: window]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1], frames: [1: window]), main: WindowID(1))
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
     let changes = tabs.settle(
-      listing([2: 2], frames: [2: tab]), tracked: tracked(1, 2, frames: [1: window]))
-    #expect(changes == [replaced(1, with: 2)])
+      tabListing([2: 2], frames: [2: tab]), tracked: trackedTabs(1, 2, frames: [1: window]))
+    #expect(changes == [tabReplaced(1, with: 2)])
   }
 
   /// More than a tab bar higher, or lower at all, is a window of its own: on another Space, say.
   @Test(arguments: [-51.0, 2.0])
   func aWindowFirstSeenWithItsTopFarFromTheWindowsIsANewWindow(shift: Double) {
-    var tabs = TabGroups(listing: listing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
     tabs.mainChanged(to: WindowID(6))
     _ = tabs.holds(firstSeen: WindowID(6))
-    let moved = Self.frame.offsetBy(dx: 0, dy: shift)
-    let changes = tabs.settle(listing([6: 2], frames: [6: moved]), tracked: tracked(1, 6))
+    let moved = TabFrames.frame.offsetBy(dx: 0, dy: shift)
+    let changes = tabs.settle(tabListing([6: 2], frames: [6: moved]), tracked: trackedTabs(1, 6))
     #expect(changes == [.created(WindowID(6))])
   }
 
-  @Test(arguments: [(tabs: 2, frame: elsewhere), (tabs: 1, frame: frame)])
+  @Test(arguments: [(tabs: 2, frame: TabFrames.elsewhere), (tabs: 1, frame: TabFrames.frame)])
   func aWindowFirstSeenWithoutTabsOrInAFrameOfItsOwnIsANewWindow(tabs count: Int, frame: CGRect) {
-    var tabs = TabGroups(listing: listing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
     tabs.mainChanged(to: WindowID(6))
     _ = tabs.holds(firstSeen: WindowID(6))
-    let changes = tabs.settle(listing([6: count], frames: [6: frame]), tracked: tracked(1, 6))
+    let changes = tabs.settle(
+      tabListing([6: count], frames: [6: frame]), tracked: trackedTabs(1, 6))
     #expect(changes == [.created(WindowID(6))])
     #expect(tabs.hidden.isEmpty)
   }

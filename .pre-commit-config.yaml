@@ -51,3 +51,10 @@ repos:
         language: system
         types: [swift]
         pass_filenames: false
+
+      - id: site-keyframes
+        name: homepage keyframes match their step table
+        entry: devtools/site-keyframes --check
+        language: system
+        files: ^(site/|devtools/site-keyframes$)
+        pass_filenames: false

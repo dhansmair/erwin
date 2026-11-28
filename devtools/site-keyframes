@@ -89,20 +89,32 @@ def parse(frame):
 
 
 def validate():
-    times = [t for t, *_ in STEPS]
-    if times != sorted(times) or times[0] != 0:
-        raise StepTableError("the steps must start at 0 and go forward in time")
-    for t, frames, _, move in STEPS:
+    if STEPS[0][0] != 0:
+        raise StepTableError("the first step must be at 0")
+    for t, frames, _, _ in STEPS:
         if len(frames) != len(WINDOWS):
             raise StepTableError(f"the step at {t} has {len(frames)} frames for {len(WINDOWS)} windows")
-        focused = [f for f in frames if parse(f)[2]]
-        if len(focused) > 1:
-            raise StepTableError(f"the step at {t} focuses {len(focused)} windows")
-        if t + move > LOOP:
-            raise StepTableError(f"the step at {t} ends after the loop")
-    for t in (WORKSPACE_NEXT, WORKSPACE_PREV):
-        if t + SLIDE > LOOP:
-            raise StepTableError(f"the workspace slide at {t} ends after the loop")
+        parsed = [parse(f) for f in frames]
+        if sum(focused for _, _, focused in parsed) > 1:
+            raise StepTableError(f"the step at {t} focuses more than one window")
+        if any(hidden and focused for _, hidden, focused in parsed):
+            raise StepTableError(f"the step at {t} focuses a hidden window")
+    # Each move, slide and caption must end before the next one starts, or the keyframes come out
+    # of order and CSS sorts them, so windows jump.
+    moves = [(t, t + move, f"the step at {t}") for t, _, _, move in STEPS]
+    moves += [(t, t + SLIDE, f"the workspace slide at {t}") for t in (WORKSPACE_NEXT, WORKSPACE_PREV)]
+    moves.sort()
+    for (_, end, name), (start, _, next_name) in zip(moves, moves[1:] + [(LOOP, None, "the loop's end")]):
+        if end > start:
+            raise StepTableError(f"{name} still moves when {next_name} starts")
+    times = [t for t, _ in captions()]
+    for previous, t in zip(times, times[1:]):
+        if t - CAPTION < previous:
+            raise StepTableError(f"the captions at {previous} and {t} are less than {CAPTION} s apart")
+    # The loop starts again at its first step: a window seen at both ends must be in the same frame.
+    for name, last, first in zip(WINDOWS, STEPS[-1][1], STEPS[0][1]):
+        if not (parse(last)[1] and parse(first)[1]) and last != first:
+            raise StepTableError(f"window {name} ends the loop at {last} but starts it at {first}")
 
 
 def pct(t):
@@ -206,7 +218,9 @@ def caption_spans():
 
 
 def stylesheet(current):
-    start = current.index("@keyframes pill {")
+    start = current.find("@keyframes pill {")
+    if start < 0:
+        raise StepTableError("style.css needs `@keyframes pill {`, where the written keyframes start")
     head, count = re.subn(r"--duration: [\d.]+s;", f"--duration: {LOOP:g}s;", current[:start])
     if count != 1:
         raise StepTableError("style.css needs exactly one --duration")
@@ -215,7 +229,7 @@ def stylesheet(current):
 
 def page(current):
     new, count = re.subn(
-        r'(<span class="rail">\n).*?(        </span>\n)',
+        r'(<span class="rail">\n).*?\n( *</span>\s*</figcaption>)',
         lambda m: m[1] + caption_spans() + m[2],
         current,
         count=1,
@@ -233,14 +247,16 @@ def main():
         return 2
     try:
         validate()
-        outdated = []
+        outdated, pending = [], []
         for path, write in ((SITE / "style.css", stylesheet), (SITE / "index.html", page)):
             current = path.read_text()
             new = write(current)
             if new != current:
                 outdated.append(path.name)
-                if not check:
-                    path.write_text(new)
+                pending.append((path, new))
+        if not check:
+            for path, new in pending:
+                path.write_text(new)
     except StepTableError as error:
         print(f"site-keyframes: {error}", file=sys.stderr)
         return 1

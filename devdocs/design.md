@@ -658,6 +658,10 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   `config set log.level` and isn't undone on exit: that would take a client that stays alive to
   catch Ctrl-C, and a killed one would leave the level set anyway.
 
+## Homepage
+
+`site/` is one static page, published to GitHub Pages by `.github/workflows/pages.yml` (the repository's Pages source is set to "GitHub Actions" by hand, once). Its demo plays tyler's model on a drawn display, not a recording: terminals open, are resized, change focus, swap, go to grid and full, slide to another workspace and back, and close, with a caption naming the command behind each step. The animation is pure CSS, so the page has no build and nothing to load; the one script sets the menu bar clock to the visitor's time. Every step moves percentages in a dozen `@keyframes` blocks (one per window, the captions, the slide and each window's focus), so `devtools/site-keyframes` writes them from one step table and checks it: each frame names a slot, moves don't overlap, and the loop ends where it starts. Its `--check` runs in pre-commit on changes to `site/`. Windows move by `left`, `top`, `width` and `height`, which costs a layout per frame; a page with four small boxes doesn't need the transform-only version.
+
 ## Considered and dropped
 
 - **Focusing a workspace after its slide has started.** The focus call runs right after a slide

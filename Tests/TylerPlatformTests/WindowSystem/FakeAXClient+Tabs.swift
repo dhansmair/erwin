@@ -58,6 +58,11 @@ extension FakeAXClient {
     lock.withLock { state.tabCounts[WindowID(id)] = count }
   }
 
+  /// The window's tab bar was rebuilt: the buttons read before are invalid.
+  func makeTabButtonsStale(of id: UInt32) {
+    lock.withLock { _ = state.staleTabButtons.insert(WindowID(id)) }
+  }
+
   /// The group shown in the window has its tab at `index` selected.
   func selectTab(_ index: Int, of id: UInt32) {
     lock.withLock { state.selectedTabs[WindowID(id)] = index }
@@ -130,6 +135,7 @@ extension FakeAXClient {
   func pressTab(_ key: pid_t, _ action: String) -> AXError? {
     guard let (id, index) = Self.tabButton(key) else { return nil }
     guard action == kAXPressAction else { return .actionUnsupported }
+    if state.staleTabButtons.contains(id) { return .invalidUIElement }
     state.calls[id, default: []].append(.pressTab(index))
     return .success
   }

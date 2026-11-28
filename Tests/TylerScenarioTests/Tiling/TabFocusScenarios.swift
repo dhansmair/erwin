@@ -71,6 +71,17 @@ struct TabFocusScenarios {
       ])
   }
 
+  @Test func aGroupThatCantBeFocusedKeepsItsTab() async {
+    let scenario = await scenario(showing: 0)
+    scenario.harness.windowSystem.send(.focused(nil))
+    await scenario.runUntilQuiet()
+    scenario.harness.windowSystem.failingFocus = [WindowID(2)]
+    #expect(
+      await scenario.command("window focus next-tab")
+        == .error("cannot focus window 2: fake refusal"))
+    #expect(scenario.harness.windowSystem.selectTabCalls.isEmpty)
+  }
+
   @Test func aRefusedTabIsAnError() async {
     let scenario = await scenario(showing: 0)
     scenario.harness.windowSystem.failingSelectTab = [WindowID(2)]

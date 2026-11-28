@@ -60,7 +60,9 @@ struct AXBridge: Sendable {
   func selectTab(_ index: Int, of window: AXUIElement) -> AXError {
     let buttons = tabButtons(of: window)
     guard buttons.indices.contains(index) else { return .noValue }
-    return client.performAction(kAXPressAction, on: buttons[index])
+    let status = client.performAction(kAXPressAction, on: buttons[index])
+    // A button gone stale (the tab bar rebuilt since it was read) says nothing of the window.
+    return status == .invalidUIElement ? .failure : status
   }
 
   /// The selected tab of a native tab group has an `AXTabGroup` child, a strip along its top,

@@ -339,12 +339,11 @@ extension AppConnection {
 
   func focus(_ windowID: WindowID) throws(WindowSystemError) {
     let element = try element(of: windowID)
-    try pause.refuseIfOn()
     try check(bridge.raise(window: element, in: processID), for: windowID)
   }
 
   func close(_ windowID: WindowID) throws(WindowSystemError) {
-    try check(bridge.close(window: try element(of: windowID)), for: windowID)
+    try check(bridge.close(window: try element(of: windowID, evenIfPaused: true)), for: windowID)
   }
 
   func tabs(of windowID: WindowID) throws(WindowSystemError) -> TabPosition? {
@@ -355,17 +354,19 @@ extension AppConnection {
     try check(bridge.selectTab(index, of: try element(of: windowID)), for: windowID)
   }
 
-  private func element(of windowID: WindowID) throws(WindowSystemError) -> AXUIElement {
+  private func element(of windowID: WindowID, evenIfPaused: Bool = false)
+    throws(WindowSystemError) -> AXUIElement
+  {
     guard let element = windows.element(of: windowID) else {
       Self.log.info("window call failed - \(named(windowID)) - the app doesn't track it")
       throw .windowGone(windowID)
     }
+    if !evenIfPaused { try pause.refuseIfOn() }
     return element
   }
 
   private func move(_ windowID: WindowID, by writes: [FrameWrite]) throws(WindowSystemError) {
     let element = try element(of: windowID)
-    try pause.refuseIfOn()
     steps.submit(Move(element: element, writes: writes), for: windowID)
   }
 
@@ -373,7 +374,6 @@ extension AppConnection {
   /// dropped, and a write on the main thread then lands after every step already sent.
   private func settledElement(_ windowID: WindowID) throws(WindowSystemError) -> AXUIElement {
     let element = try element(of: windowID)
-    try pause.refuseIfOn()
     steps.discard(windowID)
     steps.waitUntilWritten()
     return element

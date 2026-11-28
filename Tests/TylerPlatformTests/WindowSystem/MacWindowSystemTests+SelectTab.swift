@@ -50,6 +50,27 @@ struct MacWindowSystemSelectTabTests {
     #expect(accessibility.calls(on: 1) == [.pressTab(2)])
   }
 
+  @Test func aStaleTabButtonIsRefusedWithoutForgettingTheWindow() async {
+    let harness = await started()
+    accessibility.makeTabButtonsStale(of: 1)
+    #expect(throws: WindowSystemError.self) {
+      try harness.windowSystem.selectTab(2, of: WindowID(1))
+    }
+    #expect(harness.windowSystem.snapshot().map(\.id.rawValue) == [1, 2])
+  }
+
+  @Test func aPausedAppIsAskedNothing() async {
+    let harness = await started()
+    accessibility.answer(.cannotComplete, fromApp: 100)
+    #expect(throws: WindowSystemError.self) { try harness.windowSystem.focus(WindowID(1)) }
+    accessibility.answer(nil, fromApp: 100)
+    #expect(harness.windowSystem.tabs(of: WindowID(1)) == nil)
+    #expect(throws: WindowSystemError.self) {
+      try harness.windowSystem.selectTab(2, of: WindowID(1))
+    }
+    #expect(!accessibility.calls(on: 1).contains(.pressTab(2)))
+  }
+
   @Test func aTabPastTheGroupIsRefused() async {
     let harness = await started()
     #expect(throws: WindowSystemError.self) {

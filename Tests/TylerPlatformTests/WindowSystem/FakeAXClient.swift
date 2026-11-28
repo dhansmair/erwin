@@ -52,6 +52,8 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     var tabViews: Set<WindowID> = []
     /// The selected tab of each group shown, counting from 0; the first if not set.
     var selectedTabs: [WindowID: Int] = [:]
+    /// Windows whose tab buttons went stale: pressing one says the element is invalid.
+    var staleTabButtons: Set<WindowID> = []
   }
 
   /// A write held until the test opens it; the semaphores are safe from any thread.

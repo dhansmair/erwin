@@ -33,6 +33,8 @@ extension WindowManager {
       case .close(let windowID):
         setbacks.actionFailure = close(windowID)
       case .selectTab(let index, let group):
+        // Its app didn't come forward, so the keys wouldn't reach the tab.
+        guard setbacks.focusFailure == nil else { break }
         setbacks.actionFailure = selectTab(index, of: group)
       case .findMissedWindows:
         windowSystem.trackUntrackedWindows()

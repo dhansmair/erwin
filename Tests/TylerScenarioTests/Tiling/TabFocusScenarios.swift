@@ -48,6 +48,20 @@ struct TabFocusScenarios {
     #expect(scenario.harness.windowSystem.focusCalls == [WindowID(expected)])
   }
 
+  /// So that `prev-tab` goes back to where `next-tab` came from.
+  @Test(arguments: [("next-tab", 2, UInt32(3), 0), ("prev-tab", 0, 1, 3)])
+  func aGroupMovedIntoIsFocusedThenShowsItsFirstOrLastTab(
+    target: String, shown: Int, neighbour: UInt32, tab: Int
+  ) async {
+    let scenario = await scenario(showing: shown)
+    let windowSystem = scenario.harness.windowSystem
+    windowSystem.tabs[WindowID(neighbour)] = TabPosition(index: 2, count: 4)
+    #expect(await scenario.command("window focus \(target)") == .ok)
+    #expect(windowSystem.focusCalls == [WindowID(neighbour)])
+    #expect(
+      windowSystem.selectTabCalls == [FakeWindowSystem.TabSelection(WindowID(neighbour), tab)])
+  }
+
   @Test func aWindowWithoutTabsIsOneTab() async {
     let scenario = await Scenario(workspaces: [1: [1, 2]])
     await scenario.focus(1)

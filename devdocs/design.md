@@ -233,8 +233,11 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
 - **Moving between tabs is a command of its own, `window focus next-tab`/`prev-tab`.** `next` and
   `prev` stay window to window: predictable with many tabs, and the same in every app (browser
   and editor tabs aren't windows). What tyler adds over the app's own `cmd+shift+]` is going on
-  past the group's last tab to the next window, on the tab it shows, so passing a group never
-  changes its tab; a window without tabs is one tab. A setting that lets `next` walk tabs too may
+  past the group's last tab to the next window. A group moved into shows its first tab going
+  `next` and its last going `prev`, so the tabs of a workspace are walked in order and `prev-tab`
+  goes back to where `next-tab` came from; landing on the tab a group shows was tried first, and
+  going back and forth felt unnatural, as it led to a different tab each way. So the command
+  reads the tabs of the window it may move to as well. A window without tabs is one tab. A setting that lets `next` walk tabs too may
   follow, built on the same decision (`Workspace.focus(_: TabTarget, shown:)`). The tab shown is
   read from the app when the command runs (`WindowSystem.tabs(of:)`), never kept: a hidden tab
   can close or move without a notification, so a kept position would go stale. Selecting is

@@ -57,9 +57,12 @@ extension WindowManager {
 
   package func focus(_ target: TabTarget) -> Response {
     if let failure = beginCommand() { return failure }
-    let tabs = model.rows.focused.current.focused.flatMap(windowSystem.tabs)
+    var tabs: [WindowID: TabPosition] = [:]
+    for windowID in model.rows.focused.current.windowsWithTabsRead(for: target) {
+      tabs[windowID] = windowSystem.tabs(of: windowID)
+    }
     return respond { () throws(Refusal) in
-      try tilingController.focus(target, shown: tabs, model: &model)
+      try tilingController.focus(target, tabs: tabs, model: &model)
     }
   }
 

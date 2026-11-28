@@ -23,20 +23,22 @@ struct TilingController {
 
   /// Shows a tab beside the shown one in the focused window's group, which needs its app in
   /// front for the keys to reach the tab; past the group's last or first tab, focuses the next
-  /// or previous window, as `focus(_: ListTarget)` does.
-  func focus(_ target: TabTarget, shown tabs: TabPosition?, model: inout Model) throws(Refusal)
-    -> Decision
+  /// or previous window, as `focus(_: ListTarget)` does, and shows its first or last tab. A tab
+  /// is selected after the focus, as a press on a window behind would switch it silently.
+  func focus(_ target: TabTarget, tabs: [WindowID: TabPosition], model: inout Model)
+    throws(Refusal) -> Decision
   {
     let before = context.viewSnapshot(of: model.rows)
-    switch model.rows.focused.current.focus(target, shown: tabs) {
+    switch model.rows.focused.current.focus(target, tabs: tabs) {
     case nil:
       throw .error("no tiled windows")
     case .tab(let index, let group):
       let front: [Effect] = context.registry.focusedID == group ? [] : [.focus(group)]
       return Decision(effects: front + [.selectTab(index, group: group)])
-    case .window(let windowID):
+    case .window(let windowID, let tab):
       let scroll = before?.scroll(to: model.rows.focused.current).map(Effect.animate)
-      return Decision(effects: (scroll.map { [$0] } ?? []) + [.focus(windowID)])
+      let select = tab.map { [Effect.selectTab($0, group: windowID)] } ?? []
+      return Decision(effects: (scroll.map { [$0] } ?? []) + [.focus(windowID)] + select)
     }
   }
 

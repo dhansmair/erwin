@@ -33,6 +33,19 @@ struct AXBridge: Sendable {
     value(kAXWindowsAttribute, of: application) as? [AXUIElement] ?? []
   }
 
+  /// How many tabs the window shows: the selected tab of a native tab group has an `AXTabGroup`
+  /// child, whose `AXTabs` are its tabs. 1 without a tab group.
+  func tabCount(of window: AXUIElement) -> Int {
+    let children = value(kAXChildrenAttribute, of: window) as? [AXUIElement] ?? []
+    guard
+      let group = children.first(where: {
+        value(kAXRoleAttribute, of: $0) as? String == kAXTabGroupRole
+      }),
+      let tabs = value(kAXTabsAttribute, of: group) as? [AXUIElement]
+    else { return 1 }
+    return max(tabs.count, 1)
+  }
+
   func focusedWindow(of application: AXUIElement) -> AXUIElement? {
     element(kAXFocusedWindowAttribute, of: application)
   }
@@ -172,6 +185,8 @@ struct AXBridge: Sendable {
   static let appNotifications = [
     kAXWindowCreatedNotification,
     kAXFocusedWindowChangedNotification,
+    // Selecting a native tab sends only this (`macos-behaviour.md`, Native tabs).
+    kAXMainWindowChangedNotification,
   ]
 
   /// Notifications registered on every window element.

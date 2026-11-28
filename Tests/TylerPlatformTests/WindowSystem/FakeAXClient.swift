@@ -20,7 +20,8 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     case isSettable(String)
   }
 
-  private struct Window {
+  // Internal, with `State`, `lock` and `state`, so FakeAXClient+Tabs.swift can reach them.
+  struct Window {
     let app: pid_t
     var frame: CGRect
     var role: String? = "AXWindow"
@@ -31,7 +32,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     var minimumSize = CGSize.zero
   }
 
-  private struct State {
+  struct State {
     var appWindows: [pid_t: [WindowID]] = [:]
     var focused: [pid_t: WindowID] = [:]
     var windows: [WindowID: Window] = [:]
@@ -43,25 +44,27 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     var frontmostRequests: [pid_t] = []
     var gates: [WindowID: Gate] = [:]
     var isHidingWindows = false
+    /// The tabs of each window that shows a tab group.
+    var tabCounts: [WindowID: Int] = [:]
   }
 
   /// A write held until the test opens it; the semaphores are safe from any thread.
-  private final class Gate: Sendable {
+  final class Gate: Sendable {
     let entered = DispatchSemaphore(value: 0)
     let open = DispatchSemaphore(value: 0)
   }
 
-  private struct Registration: Hashable {
+  struct Registration: Hashable {
     let app: pid_t
     let element: pid_t
     let notification: String
   }
 
-  private static let windowBase: pid_t = 1_000_000
+  static let windowBase: pid_t = 1_000_000
   private static let closeButtonBase: pid_t = 2_000_000
 
-  private let lock = NSLock()
-  private var state = State()
+  let lock = NSLock()
+  var state = State()
 
   // MARK: - Setting up
 
@@ -164,10 +167,12 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
         switch attribute {
         case kAXWindowsAttribute:
           return state.isHidingWindows ? [] as CFArray : windows.map(Self.element(of:)) as CFArray
-        case kAXFocusedWindowAttribute: return state.focused[key].map(Self.element(of:))
+        case kAXFocusedWindowAttribute, kAXMainWindowAttribute:
+          return state.focused[key].map(Self.element(of:))
         default: return nil
         }
       }
+      if let tabs = tabGroupValue(attribute, of: key) { return tabs }
       guard attribute == kAXCloseButtonAttribute, let id = Self.windowID(of: key),
         state.windows[id]?.buttons.contains(.close) == true
       else { return nil }
@@ -351,7 +356,7 @@ extension FakeAXClient {
     AXUIElementCreateApplication(windowBase + pid_t(id.rawValue))
   }
 
-  private static func windowID(of key: pid_t) -> WindowID? {
+  static func windowID(of key: pid_t) -> WindowID? {
     (windowBase..<closeButtonBase).contains(key) ? WindowID(UInt32(key - windowBase)) : nil
   }
 

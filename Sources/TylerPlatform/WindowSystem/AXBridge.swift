@@ -40,20 +40,41 @@ struct AXBridge: Sendable {
     }
   }
 
-  /// How many tabs the window shows: the selected tab of a native tab group has an `AXTabGroup`
-  /// child, a strip along its top, whose `AXTabs` are its tabs. 1 without a tab group. A tab
-  /// view (TextEdit's settings) is an `AXTabGroup` child too, of the window's height, and doesn't
-  /// count (`macos-behaviour.md`, Native tabs).
+  /// How many tabs the window shows; 1 without a tab group.
   func tabCount(of window: AXUIElement) -> Int {
+    max(tabButtons(of: window).count, 1)
+  }
+
+  /// Which tab the window shows, of how many; `nil` without a tab group. The selected button has
+  /// `AXValue` 1, the others 0 or no value (`macos-behaviour.md`, Native tabs).
+  func tabPosition(of window: AXUIElement) -> TabPosition? {
+    let buttons = tabButtons(of: window)
+    guard
+      let index = buttons.firstIndex(where: { value(kAXValueAttribute, of: $0) as? Int == 1 })
+    else { return nil }
+    return TabPosition(index: index, count: buttons.count)
+  }
+
+  /// Presses the window's tab button at `index`: the app shows that tab, without being activated,
+  /// and says so with `AXMainWindowChanged`.
+  func selectTab(_ index: Int, of window: AXUIElement) -> AXError {
+    let buttons = tabButtons(of: window)
+    guard buttons.indices.contains(index) else { return .noValue }
+    return client.performAction(kAXPressAction, on: buttons[index])
+  }
+
+  /// The selected tab of a native tab group has an `AXTabGroup` child, a strip along its top,
+  /// whose `AXTabs` are its tab buttons. A tab view (TextEdit's settings) is an `AXTabGroup` child
+  /// too, of the window's height, and has none of these (`macos-behaviour.md`, Native tabs).
+  private func tabButtons(of window: AXUIElement) -> [AXUIElement] {
     let children = value(kAXChildrenAttribute, of: window) as? [AXUIElement] ?? []
     guard
       let group = children.first(where: {
         value(kAXRoleAttribute, of: $0) as? String == kAXTabGroupRole
           && frame(of: $0).map { $0.height <= Self.tabBarHeight } != false
-      }),
-      let tabs = value(kAXTabsAttribute, of: group) as? [AXUIElement]
-    else { return 1 }
-    return max(tabs.count, 1)
+      })
+    else { return [] }
+    return value(kAXTabsAttribute, of: group) as? [AXUIElement] ?? []
   }
 
   /// The tallest native tab bar: 28 points measured; a tab view is hundreds.

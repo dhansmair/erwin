@@ -45,6 +45,13 @@ package protocol WindowSystem: AnyObject {
   /// Presses the window's close button. The window is gone once `events` says so: an app may
   /// first ask whether to save it.
   func close(_ windowID: WindowID) throws(WindowSystemError)
+  /// Which tab of its native tab group the window shows, read from its app now: `nil` without
+  /// tabs, or for a window it doesn't track. Kept nowhere, since a hidden tab can close or move
+  /// without a word from the app.
+  func tabs(of windowID: WindowID) -> TabPosition?
+  /// Shows the tab at `index` of the window's tab group. `events` then reports the tab shown
+  /// replacing the window.
+  func selectTab(_ index: Int, of windowID: WindowID) throws(WindowSystemError)
   /// Takes keyboard focus away from every window, so that what is typed next reaches none of
   /// them.
   func unfocus() throws(WindowSystemError)

@@ -45,6 +45,12 @@ package final class FakeWindowSystem: WindowSystem {
   package private(set) var closeCalls: [WindowID] = []
   /// Windows whose `close` throws.
   package var failingClose: Set<WindowID> = []
+  /// What `tabs(of:)` reads for each window: none for a window without tabs.
+  package var tabs: [WindowID: TabPosition] = [:]
+  /// Every `selectTab` call, in order: the window, and the tab it was asked to show.
+  package private(set) var selectTabCalls: [TabSelection] = []
+  /// Windows whose `selectTab` throws.
+  package var failingSelectTab: Set<WindowID> = []
   /// How many times `unfocus` was called, including calls that failed.
   package private(set) var unfocusCount = 0
   /// Whether `unfocus` throws.
@@ -173,6 +179,24 @@ package final class FakeWindowSystem: WindowSystem {
     continuation.yield(.destroyed(windowID))
   }
 
+  package struct TabSelection: Equatable {
+    package let window: WindowID
+    package let index: Int
+
+    package init(_ window: WindowID, _ index: Int) {
+      self.window = window
+      self.index = index
+    }
+  }
+
+  package func tabs(of windowID: WindowID) -> TabPosition? { tabs[windowID] }
+
+  /// Records the call only: the test reports the tab shown, as the app would.
+  package func selectTab(_ index: Int, of windowID: WindowID) throws(WindowSystemError) {
+    selectTabCalls.append(TabSelection(windowID, index))
+    if failingSelectTab.contains(windowID) { throw .refused("fake refusal") }
+  }
+
   package func unfocus() throws(WindowSystemError) {
     unfocusCount += 1
     if isUnfocusFailing { throw .refused("fake refusal") }
@@ -188,6 +212,7 @@ package final class FakeWindowSystem: WindowSystem {
     passingMoves = []
     focusCalls = []
     closeCalls = []
+    selectTabCalls = []
     unfocusCount = 0
   }
 }

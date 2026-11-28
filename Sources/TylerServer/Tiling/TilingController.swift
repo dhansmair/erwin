@@ -88,6 +88,14 @@ struct TilingController {
     return retiled(from: slots, model.rows, over: swapDuration)
   }
 
+  /// Another tab of a group, shown in `old`'s place, takes its slot. It moves only if it opened
+  /// elsewhere: Terminal's first tab opens taller than its window (#146).
+  func replace(_ old: WindowID, with new: WindowID, model: inout Model) -> [Effect] {
+    model.replace(old, with: new)
+    guard let location = model.rows.location(holding: new) else { return [] }
+    return [.reconcile(displays: [model.rows.entries[location.position].key])]
+  }
+
   /// A floated window keeps its place in its workspace's list without a slot, and moves a little
   /// toward the middle of its display (see `FloatedFrame`); a window tiled again goes from where
   /// it floats into its slot, in its place. Both move with the windows that make room, over

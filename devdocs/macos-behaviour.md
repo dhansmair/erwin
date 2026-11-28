@@ -75,8 +75,9 @@ subrole, title-bar buttons and whether its size can be set:
 
 Measured with Ghostty, Finder and TextEdit on macOS 26.7, November 2026, with tiling off, recording
 the Accessibility notifications and the window server's list side by side. The three apps behave
-alike except where said. The last three points were measured in Ghostty with tiling on, which still
-tiles each tab as a window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
+alike except where said. The points on hidden tabs' frames, tabs shown while parked and Ghostty's
+focus after a new tab were measured in Ghostty with tiling on, which still tiles each tab as a
+window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
 
 - **Each tab is a window, and `AXWindows` lists only the selected one.** The selected tab has an
   `AXTabGroup` child with one `AXTabButton` per tab. A hidden tab keeps its window number and stays
@@ -112,6 +113,21 @@ tiles each tab as a window of its own ([#114](https://github.com/dhansmair/tyler
   frame was, even when that frame was a parking spot.
 - **A new tab in Ghostty sends no `AXFocusedWindowChanged`**, so the window an app last reported as
   focused can be a hidden tab.
+- **`AXPress` on a tab button selects that tab** in Ghostty, Finder and TextEdit, whether the app is
+  in front or not, and sends only `AXMainWindowChanged`. It doesn't bring the app to the front.
+- **Every entry of `AXTabs` is a tab, in the order shown; the selected one has `AXValue` 1.** The
+  others have 0, or sometimes no `AXValue` at all (seen on tabs not yet shown, and on Ghostty tabs
+  restored from its saved state), so test for 1, not for 0.
+- **A window on another Space isn't listed in `AXWindows` either.** With one window of an app full
+  screen and another on the desktop Space of the same display, `AXWindows` listed only the full
+  screen one, and nothing was destroyed: to `AXWindows`, a window on another Space looks like a
+  hidden tab. The window server tells them apart: `SLSCopySpacesForWindows` (SkyLight, private)
+  gives a window on another Space its Space, and a hidden tab none; `CGWindowListCopyWindowInfo`
+  has both off screen. A window shown on a display's current Space has that Space.
+- **Ghostty with `macos-titlebar-style = hidden` has no tab groups.** A new tab opens a window of
+  its own, with `AXFocusedWindowChanged`, `AXMainWindowChanged` and `AXWindowCreated`, listed in
+  `AXWindows` like any window. With `tabs` (tabs in the title bar) the tabs behave as with the
+  default style.
 
 ## Speed
 

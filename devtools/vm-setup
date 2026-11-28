@@ -39,7 +39,7 @@ swiftlint_pin() {
 guest_setup() {
   set -euo pipefail
   local url="$1" ref="$2" swiftlint_version="$3" swiftlint_sha256="$4" checkout="$HOME/tyler"
-  local bin="$HOME/.local/bin" zip="$TMPDIR/swiftlint.zip"
+  local bin="$HOME/.local/bin" zip="${TMPDIR:-/tmp}/swiftlint.zip"
   eval "$(/opt/homebrew/bin/brew shellenv)"
   echo "== swiftlint $swiftlint_version in $bin"
   if [[ "$("$bin/swiftlint" version 2>/dev/null)" != "$swiftlint_version" ]]; then
@@ -58,7 +58,7 @@ guest_setup() {
   git -C "$checkout" log -1 --format='%h %s'
   make -C "$checkout" build
   # A link of the user's own, to another build, stays.
-  [[ -e "$HOME/.tyler/current" ]] || { mkdir -p "$HOME/.tyler" && ln -s "$checkout/.build/debug" "$HOME/.tyler/current"; }
+  [[ -e "$HOME/.tyler/current" || -L "$HOME/.tyler/current" ]] || { mkdir -p "$HOME/.tyler" && ln -s "$checkout/.build/debug" "$HOME/.tyler/current"; }
   grep -qs '.tyler/current' "$HOME/.zprofile" || echo 'export PATH="$HOME/.tyler/current:$PATH"' >>"$HOME/.zprofile"
 }
 
@@ -74,6 +74,7 @@ case "$(state)" in
     nohup tart run "$vm" >"$log" 2>&1 &
     ;;
   running) echo "== $vm is running; its size is left as it is" ;;
+  *) echo "vm-setup: $vm is $(state); start or stop it first" >&2; exit 1 ;;
 esac
 
 echo "== waiting for the guest agent"
@@ -87,11 +88,12 @@ perl -e 'alarm 10; exec @ARGV' tart exec "$vm" true ||
 tart exec "$vm" bash -c "$(declare -f guest_setup); guest_setup $(printf '%q ' "$(repo_url)" "$ref" \
   "$(swiftlint_pin SWIFTLINT_VERSION)" "$(swiftlint_pin SWIFTLINT_SHA256)")"
 
-if [[ -d "$personal/home" ]]; then
+if [[ -n "$(ls -A "$personal/home" 2>/dev/null)" ]]; then
   echo "== $personal/home into the guest's home"
   # The entries, not ".", which would give the guest's home the folder's permissions. No AppleDouble
   # files for extended attributes.
-  (cd "$personal/home" && COPYFILE_DISABLE=1 tar -chf - $(ls -A)) |
+  (cd "$personal/home" && find . -mindepth 1 -maxdepth 1 -print0 |
+    COPYFILE_DISABLE=1 xargs -0 tar -chf -) |
     tart exec -i "$vm" bash -c 'tar -xf - -C "$HOME"'
 fi
 if [[ -f "$personal/setup" ]]; then

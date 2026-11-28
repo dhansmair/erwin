@@ -6,10 +6,14 @@ import TylerProtocol
 
 @Suite("CommandLineParser: tiling commands")
 struct CommandLineParserTilingTests {
+  private static let focusTargets = "next|prev|master|next-tab|prev-tab"
+
   private static let tilingCommands: [([String], Request)] = [
     (["window", "focus", "next"], Request.focus(.next)),
     (["window", "focus", "prev"], Request.focus(.prev)),
     (["window", "focus", "master"], Request.focus(.main)),
+    (["window", "focus", "next-tab"], Request.focusTab(.next)),
+    (["window", "focus", "prev-tab"], Request.focusTab(.prev)),
     (["window", "swap", "next"], Request.swap(.next)),
     (["window", "swap", "prev"], Request.swap(.prev)),
     (["window", "swap", "master"], Request.swap(.main)),
@@ -64,11 +68,15 @@ struct CommandLineParserTilingTests {
   }
 
   @Test(arguments: [
-    (["window", "focus"], "window focus takes exactly one argument: next|prev|master"),
-    (["window", "focus", "left"], "unknown window focus argument 'left' (use next|prev|master)"),
+    (["window", "focus"], "window focus takes exactly one argument: \(focusTargets)"),
+    (["window", "focus", "left"], "unknown window focus argument 'left' (use \(focusTargets))"),
     (
       ["window", "focus", "next", "prev"],
-      "window focus takes exactly one argument: next|prev|master"
+      "window focus takes exactly one argument: \(focusTargets)"
+    ),
+    (
+      ["window", "focus", "next-tab", "x"],
+      "window focus takes exactly one argument: \(focusTargets)"
     ),
     (["window", "swap"], "window swap takes exactly one argument: next|prev|master"),
     (["window", "swap", "up"], "unknown window swap argument 'up' (use next|prev|master)"),

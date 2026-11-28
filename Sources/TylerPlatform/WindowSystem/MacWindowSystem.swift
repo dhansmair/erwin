@@ -87,6 +87,19 @@ package final class MacWindowSystem: WindowSystem {
     try owner(of: windowID).close(windowID)
   }
 
+  package func tabs(of windowID: WindowID) -> TabPosition? {
+    do {
+      return try owner(of: windowID).tabs(of: windowID)
+    } catch {
+      Self.log.info("window tabs unread - \(WindowInfo.logName(windowID, nil)) - \(error)")
+      return nil
+    }
+  }
+
+  package func selectTab(_ index: Int, of windowID: WindowID) throws(WindowSystemError) {
+    try owner(of: windowID).selectTab(index, of: windowID)
+  }
+
   /// Makes tylerd frontmost. No window of its own can become key, so keys go nowhere until the user or a command
   /// focuses a window again.
   package func unfocus() throws(WindowSystemError) {

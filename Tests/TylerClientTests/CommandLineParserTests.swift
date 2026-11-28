@@ -99,57 +99,59 @@ struct CommandLineParserTests {
 
   /// The full usage text, so a change to how it is put together can't change what users see.
   @Test func usageReadsExactlyLikeThis() {
-    #expect(
-      CommandLineParser.usage == """
-        usage: tyler <command> [arguments]
-               tyler <window|workspace|layout|display|config|debug> <command> [arguments]
-               tyler --version
-
-        commands:
-          start                          start tylerd in the background
-          stop                           stop tylerd (windows go back where they were)
-          restart                        stop tylerd and start it again, for example after a rebuild
-          status                         show whether tylerd is running, and which build
-          logs [--level debug|info|warning|error]
-                                         show tylerd's log and follow it
-          ping                           check that tylerd is running
-          tiling on|off|toggle           start or stop tiling (off unparks hidden windows)
-
-          window list [--json]           show the windows tylerd is tracking
-          window focus next|prev|master  move focus within the tiling list
-          window swap next|prev|master   swap the focused window with another slot
-          window promote                 move the focused window into the master section
-          window demote                  move the focused window out of the master section
-          window float on|off|toggle     float the focused window, or tile it again
-          window close                   close the focused window
-          window size half|full|quarter|next
-                                         size the focused window in the strip layout
-          window move-to-workspace prev|next|<n> [--follow]
-                                         send the focused window to another workspace
-          window move-to-display prev|next|<n> [--follow]
-                                         send the focused window to another display
-
-          workspace focus prev|next|<n>  switch to another workspace (prev and next wrap)
-          workspace move-to-display prev|next|<n>
-                                         move the current workspace to another display
-          workspace retile               put every tiled window back into its slot
-
-          layout set tall|grid|full|strip
-                                         choose the current workspace's layout
-          layout next                    switch to the next layout of layouts.cycle
-          layout ratio +0.05|-0.05       widen or narrow the master column
-
-          display focus prev|next|<n>    focus another display (prev and next wrap)
-
-          config get [<setting>]         show a setting, or every setting
-          config set <setting> <value>   change a setting until tylerd stops or reloads
-          config reload                  read the config file again (drops what set changed)
-          config edit                    open the config file in your editor
-
-          debug at [<x> <y>] [--json]    what tylerd sees and does at a point
-          debug windows [--json]         where tylerd's picture of the windows differs from macOS's
-        """)
+    #expect(CommandLineParser.usage == Self.usage)
   }
+
+  private static let usage = """
+    usage: tyler <command> [arguments]
+           tyler <window|workspace|layout|display|config|debug> <command> [arguments]
+           tyler --version
+
+    commands:
+      start                          start tylerd in the background
+      stop                           stop tylerd (windows go back where they were)
+      restart                        stop tylerd and start it again, for example after a rebuild
+      status                         show whether tylerd is running, and which build
+      logs [--level debug|info|warning|error]
+                                     show tylerd's log and follow it
+      ping                           check that tylerd is running
+      tiling on|off|toggle           start or stop tiling (off unparks hidden windows)
+
+      window list [--json]           show the windows tylerd is tracking
+      window focus next|prev|master|next-tab|prev-tab
+                                     move focus within the tiling list, or to another tab
+      window swap next|prev|master   swap the focused window with another slot
+      window promote                 move the focused window into the master section
+      window demote                  move the focused window out of the master section
+      window float on|off|toggle     float the focused window, or tile it again
+      window close                   close the focused window
+      window size half|full|quarter|next
+                                     size the focused window in the strip layout
+      window move-to-workspace prev|next|<n> [--follow]
+                                     send the focused window to another workspace
+      window move-to-display prev|next|<n> [--follow]
+                                     send the focused window to another display
+
+      workspace focus prev|next|<n>  switch to another workspace (prev and next wrap)
+      workspace move-to-display prev|next|<n>
+                                     move the current workspace to another display
+      workspace retile               put every tiled window back into its slot
+
+      layout set tall|grid|full|strip
+                                     choose the current workspace's layout
+      layout next                    switch to the next layout of layouts.cycle
+      layout ratio +0.05|-0.05       widen or narrow the master column
+
+      display focus prev|next|<n>    focus another display (prev and next wrap)
+
+      config get [<setting>]         show a setting, or every setting
+      config set <setting> <value>   change a setting until tylerd stops or reloads
+      config reload                  read the config file again (drops what set changed)
+      config edit                    open the config file in your editor
+
+      debug at [<x> <y>] [--json]    what tylerd sees and does at a point
+      debug windows [--json]         where tylerd's picture of the windows differs from macOS's
+    """
 
   @Test(arguments: [
     (["config", "get"], Request.configGet(nil)),

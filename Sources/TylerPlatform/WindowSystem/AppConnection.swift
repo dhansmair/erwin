@@ -4,9 +4,8 @@ import TylerRuntime
 import TylerServer
 
 /// tylerd's connection to one app: its windows, reading them, its notifications turned into
-/// reports, moving, focusing and closing its windows, and whether it answers. It knows nothing of
-/// other apps, so not which window has the focus across them: the
-/// window system, which it reports to, does.
+/// reports, acting on its windows, and whether it answers. It knows nothing of other apps, so not
+/// which window has the focus across them: the window system, which it reports to, does.
 @MainActor
 final class AppConnection {
   nonisolated private static let log = TylerLog(category: "ax")
@@ -88,11 +87,6 @@ final class AppConnection {
     report(.updatedTogether(changed))
   }
 
-  /// The last read with a new frame.
-  private func note(_ frame: CGRect, isFullscreen: Bool? = nil, of id: WindowID) -> WindowInfo? {
-    windows.note(frame, isFullscreen: isFullscreen, of: id)
-  }
-
   /// Reports the window the app has focused, as it comes to the front: its windows may have
   /// joined tab groups meanwhile.
   func readFocus() {
@@ -123,7 +117,6 @@ final class AppConnection {
     report(.destroyed(windowID))
   }
 
-  /// The app's windows that aren't tracked, read again.
   func untrackedWindows() -> [WindowInfo] {
     bridge.listedWindows(of: application).compactMap { window in
       guard !windows.contains(window.id),
@@ -218,10 +211,10 @@ final class AppConnection {
       guard let element = windows.element(of: windowID) else { continue }
       let info: WindowInfo? =
         switch depth {
-        case .frame: bridge.frame(of: element).flatMap { note($0, of: windowID) }
+        case .frame: bridge.frame(of: element).flatMap { windows.note($0, of: windowID) }
         case .frameAndFullscreen:
           bridge.frameAndFullscreen(of: element).flatMap {
-            note($0.0, isFullscreen: $0.1, of: windowID)
+            windows.note($0.0, isFullscreen: $0.1, of: windowID)
           }
         case .full: read(windowID)
         }
@@ -281,7 +274,7 @@ final class AppConnection {
   }
 }
 
-/// Moving, focusing and closing; here because it reads and updates the connection's private state.
+/// Acting on windows: here because it reads and updates the connection's private state.
 extension AppConnection {
   @discardableResult
   func setFrame(_ frame: CGRect, of windowID: WindowID) throws(WindowSystemError) -> CGRect? {
@@ -311,7 +304,7 @@ extension AppConnection {
           + "got \(actual.logDescription)")
     }
     // The app may have clamped the size; tell the manager what it really is.
-    guard let actual, let info = note(actual, of: windowID) else { return actual }
+    guard let actual, let info = windows.note(actual, of: windowID) else { return actual }
     report(.updated(info))
     return actual
   }
@@ -342,30 +335,38 @@ extension AppConnection {
     }
   }
 
-  /// What the step queue wrote since the last call.
   func takeQueuedWrites() -> AppWriteQueue<WindowID, Move>.Statistics { steps.takeStatistics() }
 
   func focus(_ windowID: WindowID) throws(WindowSystemError) {
     let element = try element(of: windowID)
-    try pause.refuseIfOn()
     try check(bridge.raise(window: element, in: processID), for: windowID)
   }
 
   func close(_ windowID: WindowID) throws(WindowSystemError) {
-    try check(bridge.close(window: try element(of: windowID)), for: windowID)
+    try check(bridge.close(window: try element(of: windowID, evenIfPaused: true)), for: windowID)
   }
 
-  private func element(of windowID: WindowID) throws(WindowSystemError) -> AXUIElement {
+  func tabs(of windowID: WindowID) throws(WindowSystemError) -> TabPosition? {
+    bridge.tabPosition(of: try element(of: windowID))
+  }
+
+  func selectTab(_ index: Int, of windowID: WindowID) throws(WindowSystemError) {
+    try check(bridge.selectTab(index, of: try element(of: windowID)), for: windowID)
+  }
+
+  private func element(of windowID: WindowID, evenIfPaused: Bool = false)
+    throws(WindowSystemError) -> AXUIElement
+  {
     guard let element = windows.element(of: windowID) else {
       Self.log.info("window call failed - \(named(windowID)) - the app doesn't track it")
       throw .windowGone(windowID)
     }
+    if !evenIfPaused { try pause.refuseIfOn() }
     return element
   }
 
   private func move(_ windowID: WindowID, by writes: [FrameWrite]) throws(WindowSystemError) {
     let element = try element(of: windowID)
-    try pause.refuseIfOn()
     steps.submit(Move(element: element, writes: writes), for: windowID)
   }
 
@@ -373,7 +374,6 @@ extension AppConnection {
   /// dropped, and a write on the main thread then lands after every step already sent.
   private func settledElement(_ windowID: WindowID) throws(WindowSystemError) -> AXUIElement {
     let element = try element(of: windowID)
-    try pause.refuseIfOn()
     steps.discard(windowID)
     steps.waitUntilWritten()
     return element

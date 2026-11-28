@@ -1,9 +1,16 @@
 /// Moving the focus and windows along the list.
 extension Workspace {
-  /// Moves focus within the list, wrapping around. With nothing focused, `next` and `master`
-  /// pick the first window and `prev` the last. Returns the newly focused window.
+  /// Moves focus within the list to `window(at:)`. Returns the newly focused window.
   @discardableResult
   package mutating func focus(_ target: ListTarget) -> WindowID? {
+    guard let window = window(at: target) else { return nil }
+    setFocus(window)
+    return focused
+  }
+
+  /// The window `target` names, wrapping around. With nothing focused, `next` and `master` name
+  /// the first window and `prev` the last.
+  package func window(at target: ListTarget) -> WindowID? {
     guard !windows.isEmpty else { return nil }
     let index: Int
     switch target {
@@ -15,8 +22,7 @@ extension Workspace {
       index =
         focusedIndex.map { $0.stepped(by: -1, wrappingAt: windows.count) } ?? windows.count - 1
     }
-    setFocus(windows[index])
-    return focused
+    return windows[index]
   }
 
   /// Swaps the focused window with its neighbour (wrapping) or with the master. If the focused

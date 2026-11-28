@@ -34,6 +34,11 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     strip.remove(windowID, from: windows)
   }
 
+  /// Only the strip keeps state per window; the others keep it by place in the list.
+  mutating func replace(_ old: WindowID, with new: WindowID) {
+    strip.replace(old, with: new)
+  }
+
   mutating func adopt(_ windowID: WindowID, from other: LayoutStates) {
     tall.adopt(windowID, from: other.tall)
     grid.adopt(windowID, from: other.grid)

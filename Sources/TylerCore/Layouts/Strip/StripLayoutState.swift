@@ -57,6 +57,10 @@ package struct StripLayoutState: LayoutState {
     sizes[windowID] = nil
   }
 
+  mutating func replace(_ old: WindowID, with new: WindowID) {
+    sizes[new] = sizes.removeValue(forKey: old)
+  }
+
   /// The window keeps its size, but a `quarter` arrives as `half`: its column mate stayed behind.
   package mutating func adopt(_ windowID: WindowID, from other: StripLayoutState) {
     let size = other.size(of: windowID)

@@ -63,11 +63,19 @@ struct WorkspaceTabsTests {
     #expect(workspace.focus(.next, tabs: tabs) == .window(WindowID(2), tab: 0))
   }
 
-  @Test func theWindowsReadAreTheFocusedOneAndTheOneItMayMoveTo() {
+  @Test(arguments: [
+    (TabTarget.next, TabPosition?(shown(2)), UInt32?(3)),
+    (.prev, shown(0), 1),
+    (.next, nil, 3),
+    (.prev, nil, 1),
+    (.next, shown(1), nil),
+    (.prev, shown(1), nil),
+  ])
+  func theWindowEnteredIsReadOnlyWhenTheFocusLeavesTheGroup(
+    target: TabTarget, shown: TabPosition?, entered: UInt32?
+  ) {
     let workspace = makeWorkspace(1, 2, 3, focus: 2)
-    #expect(workspace.windowsWithTabsRead(for: .next) == ids(2, 3))
-    #expect(workspace.windowsWithTabsRead(for: .prev) == ids(2, 1))
-    #expect(makeWorkspace(2, focus: 2).windowsWithTabsRead(for: .next) == ids(2))
+    #expect(workspace.windowToEnter(target, from: shown) == entered.map(WindowID.init))
   }
 
   @Test func anEmptyWorkspaceHasNowhereToGo() {

@@ -237,8 +237,11 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   `next` and its last going `prev`, so the tabs of a workspace are walked in order and `prev-tab`
   goes back to where `next-tab` came from; landing on the tab a group shows was tried first, and
   going back and forth felt unnatural, as it led to a different tab each way. So the command
-  reads the tabs of the window it may move to as well. A window without tabs is one tab. A setting that lets `next` walk tabs too may
-  follow, built on the same decision (`Workspace.focus(_: TabTarget, shown:)`). The tab shown is
+  also reads the tabs of the window it moves to, but only when it leaves the group
+  (`Workspace.windowToEnter`): that window's app may not answer, and a switch within a group
+  shouldn't wait on it. A window without tabs is one tab. A setting that lets `next` walk tabs
+  too may follow, built on the same decision (`Workspace.focus(_: TabTarget, tabs:)`). The tab
+  shown is
   read from the app when the command runs (`WindowSystem.tabs(of:)`), never kept: a hidden tab
   can close or move without a notification, so a kept position would go stale. Selecting is
   `AXPress` on the tab button, which needs no mapping from buttons to windows; the tab shown then

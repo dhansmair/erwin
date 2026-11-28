@@ -7,9 +7,8 @@ extension Workspace {
   /// of `windowsWithTabsRead(for:)`; a window missing from it has no tabs.
   @discardableResult
   package mutating func focus(_ target: TabTarget, tabs: [WindowID: TabPosition]) -> TabFocus? {
-    if let focused, let shown = tabs[focused] {
-      let index = shown.index + (target == .next ? 1 : -1)
-      if (0..<shown.count).contains(index) { return .tab(index, group: focused) }
+    if let focused, let index = Self.tab(target, beside: tabs[focused]) {
+      return .tab(index, group: focused)
     }
     guard let window = focus(target.listTarget) else { return nil }
     guard let shown = tabs[window] else { return .window(window, tab: nil) }
@@ -17,12 +16,16 @@ extension Workspace {
     return .window(window, tab: entered == shown.index ? nil : entered)
   }
 
-  /// The windows whose tabs `focus(_:tabs:)` needs: the focused one and the one it may move to.
-  package func windowsWithTabsRead(for target: TabTarget) -> [WindowID] {
-    var read = focused.map { [$0] } ?? []
-    if let neighbour = window(at: target.listTarget), !read.contains(neighbour) {
-      read.append(neighbour)
-    }
-    return read
+  /// Whose tabs `focus(_:tabs:)` needs besides the focused window's (`shown`): the window it
+  /// moves to, unless the focus stays in its group; that window's app may not answer, so it is
+  /// asked only when needed.
+  package func windowToEnter(_ target: TabTarget, from shown: TabPosition?) -> WindowID? {
+    Self.tab(target, beside: shown) == nil ? window(at: target.listTarget) : nil
+  }
+
+  private static func tab(_ target: TabTarget, beside shown: TabPosition?) -> Int? {
+    guard let shown else { return nil }
+    let index = shown.index + (target == .next ? 1 : -1)
+    return (0..<shown.count).contains(index) ? index : nil
   }
 }

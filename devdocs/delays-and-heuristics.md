@@ -136,6 +136,13 @@ API only, so it goes by rules of thumb (`macos-behaviour.md`, Native tabs):
   Space keeps a frame of its own, unless both happen to be tiled alike.
   When the shown tab closes, the last tab left shows no tab group, so then the corner and width
   are enough.
+- **The window a tab replaces is the previous main window if that left the list, and otherwise
+  one that left or closed where the tab opens**: a tab selected in a window that wasn't main, or
+  the shown tab of a window not in front closing (which changes no main window, so a close in an
+  app with hidden tabs opens a burst).
+- **A native tab bar is an `AXTabGroup` at most 50 points high.** It measured 28; a tab view
+  (TextEdit's settings) is an `AXTabGroup` child of the window too, but hundreds of points high,
+  and its panes would otherwise count as tabs.
 - **A focus opens a burst only where it can matter**: the window focused is first seen (Finder
   reports a new tab's focus before it becomes main), the app has hidden tabs, or it has two
   windows or more (a merge needs two). A main window change always opens one. Otherwise nothing

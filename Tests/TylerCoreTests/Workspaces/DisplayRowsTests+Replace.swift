@@ -34,11 +34,11 @@ struct DisplayRowsReplaceTests {
     #expect(rows == before)
   }
 
-  @Test func aNewWindowAlreadyOnAWorkspaceIsNoChange() {
+  @Test func aNewWindowAlreadyOnAWorkspaceLeavesItForTheOldOnesPlace() {
     var rows = rows()
-    let before = rows
     let replaced = rows.replace(WindowID(2), with: WindowID(4))
-    #expect(!replaced)
-    #expect(rows == before)
+    #expect(replaced)
+    #expect(rows[0][0].members == ids(1, 4))
+    #expect(rows[1][0].members.isEmpty)
   }
 }

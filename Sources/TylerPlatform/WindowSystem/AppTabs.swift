@@ -38,6 +38,12 @@ struct AppTabs {
 
   func isHidden(_ windowID: WindowID) -> Bool { groups.isHidden(windowID) }
 
+  /// Whether nothing about the window is reported for now: a hidden tab, or a window first seen
+  /// in a burst still open.
+  func isWithheld(_ windowID: WindowID) -> Bool {
+    groups.isHidden(windowID) || groups.holds(created: windowID)
+  }
+
   /// The app's main window changed: it may be a tab shown in another's place.
   mutating func mainChanged(to windowID: WindowID) { groups.mainChanged(to: windowID) }
 
@@ -93,8 +99,9 @@ struct AppTabs {
     for (windowID, window) in listed where toRead.contains(windowID) {
       now.tabCounts[windowID] = bridge.tabCount(of: window)
     }
-    if let new = groups.newMain, let window = listed.first(where: { $0.id == new }) {
-      now.frames[new] = bridge.frame(of: window.element)
+    let framesToRead = groups.framesToRead(listed: Set(listed.map(\.id)))
+    for (windowID, window) in listed where framesToRead.contains(windowID) {
+      now.frames[windowID] = bridge.frame(of: window)
     }
     let ids = windows.ids
     let frames = ids.compactMap { id in windows.lastRead(of: id).map { (id, $0.frame) } }
@@ -105,6 +112,15 @@ struct AppTabs {
       if let report = report(for: change, windows: &windows) { reports.append(report) }
     }
     return reports
+  }
+
+  /// The app quit: what the burst held, reported without asking it.
+  mutating func abandon() -> [AppConnection.Report] {
+    groups.abandon().compactMap { change in
+      guard case .destroyed(let windowID) = change else { return nil }
+      Self.log.info("window forgetting - \(WindowInfo.logName(windowID, nil)) - its app quit")
+      return .destroyed(windowID)
+    }
   }
 
   private mutating func report(for change: TabGroups.Change, windows: inout TrackedWindows)

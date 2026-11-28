@@ -48,6 +48,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     var tabCounts: [WindowID: Int] = [:]
     var refusedNotifications: Set<String> = []
     var failingReads: Set<WindowID> = []
+    var tabViews: Set<WindowID> = []
   }
 
   /// A write held until the test opens it; the semaphores are safe from any thread.
@@ -185,6 +186,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
   func copyAttributeValues(_ attributes: [String], of element: AXUIElement) -> [AnyObject]? {
     let key = Self.key(of: element)
     return lock.withLock { () -> [AnyObject]? in
+      if let values = tabGroupValues(attributes, of: key) { return values }
       guard error(for: key) == nil, let id = Self.windowID(of: key),
         let window = state.windows[id], !state.failingReads.contains(id)
       else { return nil }
@@ -341,7 +343,7 @@ extension FakeAXClient {
   }
 
   /// An attribute that can't be read, as `AXUIElementCopyMultipleAttributeValues` reports it.
-  private static var missing: AnyObject {
+  static var missing: AnyObject {
     var error = AXError.noValue
     return AXValueCreate(.axError, &error)!
   }

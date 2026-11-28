@@ -127,9 +127,11 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
 - **Finder makes a short window taller as its tab bar appears.** In a tiled window 312 points
   high, the first new tab opened 320 high at the same top left corner and width, and so did the
   next (measured in a VM, macOS 26). An unconstrained window kept its frame.
-- **Only native tab groups are an `AXTabGroup` child of the window.** The windows of Firefox, VS
-  Code, Obsidian and Microsoft Teams, which draw tab bars of their own, have none among their
-  direct children. Safari not checked.
+- **A native tab bar is an `AXTabGroup` child of the window, 28 points high.** A tab view is one
+  too: TextEdit's settings window has an `AXTabGroup` child 589 points high, whose two panes are
+  `AXRadioButton`/`AXTabButton` like native tabs (measured in a VM, macOS 26). The windows of
+  Firefox, VS Code, Obsidian and Microsoft Teams, which draw tab bars of their own, have none
+  among their direct children. Safari not checked.
 - **Ghostty with `macos-titlebar-style = hidden` has no tab groups.** A new tab opens a window of
   its own, with `AXFocusedWindowChanged`, `AXMainWindowChanged` and `AXWindowCreated`, listed in
   `AXWindows` like any window. With `tabs` (tabs in the title bar) the tabs behave as with the

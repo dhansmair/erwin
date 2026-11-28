@@ -52,9 +52,11 @@ struct TabGroups {
     var previousMain: WindowID?
     var newMain: WindowID?
     var created: [WindowID] = []
+    /// Shown windows destroyed, and where each was last read.
     var destroyed: [WindowID] = []
-    /// Where the destroyed windows were last read.
     var destroyedFrames: [WindowID: CGRect] = [:]
+    /// A hidden tab closed: its group's count is out of date.
+    var isHiddenClosed = false
   }
 
   private(set) var hidden: Set<WindowID> = []
@@ -78,8 +80,14 @@ struct TabGroups {
 
   var isSettling: Bool { burst != nil }
 
-  /// The window whose frame a settle needs: only a new main window is compared with another's.
-  var newMain: WindowID? { burst?.newMain }
+  /// The windows whose frame a settle needs, given what is listed now: those that may be a tab
+  /// shown in another's place (the new main window, hidden tabs listed again, windows first seen).
+  func framesToRead(listed now: Set<WindowID>) -> Set<WindowID> {
+    guard let burst else { return [] }
+    var windows = hidden.union(burst.created).intersection(now)
+    if let new = burst.newMain, now.contains(new) { windows.insert(new) }
+    return windows
+  }
 
   /// `windowID` is the new main window, in the burst open or in one it opens.
   mutating func mainChanged(to windowID: WindowID) {
@@ -109,18 +117,29 @@ struct TabGroups {
     burst?.created.contains(windowID) == true
   }
 
-  /// Whether a destroyed window goes unreported for now: during a burst it may be the shown tab
-  /// closing, which the next tab replaces; a hidden tab is never reported. `frame` is where it was
-  /// last read.
+  /// Whether a destroyed window goes unreported for now: it may be the shown tab closing, which
+  /// the next tab replaces, during a burst or in an app with hidden tabs (where a burst opens, as
+  /// closing the shown tab of a window not in front changes no main window); a hidden tab is never
+  /// reported. `frame` is where it was last read.
   mutating func holds(destroyed windowID: WindowID, frame: CGRect?) -> Bool {
-    if burst != nil {
-      burst?.destroyed.append(windowID)
-      burst?.destroyedFrames[windowID] = frame
+    if hidden.remove(windowID) != nil {
+      if burst == nil { areCountsStale = true }
+      burst?.isHiddenClosed = true
       return true
     }
-    guard hidden.remove(windowID) != nil else { return false }
-    areCountsStale = true
+    guard burst != nil || !hidden.isEmpty else { return false }
+    _ = open()
+    burst?.destroyed.append(windowID)
+    burst?.destroyedFrames[windowID] = frame
     return true
+  }
+
+  /// Ends the burst without reading the app, which quit: the windows it held that tylerd had
+  /// reported are gone.
+  mutating func abandon() -> [Change] {
+    guard let burst else { return [] }
+    self.burst = nil
+    return burst.destroyed.filter { !burst.created.contains($0) }.map(Change.destroyed)
   }
 
   /// The window settled as shown couldn't be read, so it wasn't reported: it is, at the next
@@ -147,13 +166,14 @@ struct TabGroups {
   mutating func settle(_ now: Listing, tracked: Tracked) -> [Change] {
     guard var burst else { return [] }
     self.burst = nil
-    var changes: [Change] = []
-    if let change = replacement(in: burst, now: now, tracked: tracked) {
-      changes.append(change)
-      if case .replaced(let old, let new) = change {
-        burst.created.removeAll { $0 == new }
-        burst.destroyed.removeAll { $0 == old }
-      }
+    // Opened and closed within the burst: never reported, and gone.
+    let fleeting = Set(burst.created).intersection(burst.destroyed)
+    burst.created.removeAll(where: fleeting.contains)
+    burst.destroyed.removeAll(where: fleeting.contains)
+    var changes = replacements(in: burst, now: now, tracked: tracked)
+    for case .replaced(let old, let new) in changes {
+      burst.created.removeAll { $0 == new }
+      burst.destroyed.removeAll { $0 == old }
     }
     let listedAgain = hidden.intersection(now.windows).union(unreported.intersection(now.windows))
     for windowID in listedAgain.sorted() where !burst.created.contains(windowID) {
@@ -162,44 +182,64 @@ struct TabGroups {
     }
     unreported.subtract(now.windows)
     changes += burst.created.map(Change.created)
-    var hiddenClosed = false
-    for windowID in burst.destroyed {
-      if hidden.remove(windowID) != nil {
-        hiddenClosed = true
-      } else {
-        changes.append(.destroyed(windowID))
-      }
-    }
+    changes += burst.destroyed.map(Change.destroyed)
     changes += merged(now: now, tracked: tracked, burst: burst)
     listed = now.windows
     tabCounts = tabCounts.merging(now.tabCounts) { _, read in read }.filter {
       listed.contains($0.key)
     }
-    areCountsStale = hiddenClosed
+    areCountsStale = burst.isHiddenClosed
     main = burst.newMain ?? main
     return changes
   }
 
-  /// The window that left the list, or closed, and the one shown in its place: a hidden tab, or a
-  /// window first seen that opens where the other was last read and shows a tab group (a new tab,
-  /// or a tab of a group open since before tylerd started), or shows none as the last tab left
-  /// when the shown one closed. A window already reported never takes over, so a Space switch to
-  /// one replaces nothing.
-  private mutating func replacement(in burst: Burst, now: Listing, tracked: Tracked) -> Change? {
-    guard let old = burst.previousMain, let new = burst.newMain, old != new,
-      now.windows.contains(new), !hidden.contains(old)
-    else { return nil }
-    let isClosed = burst.destroyed.contains(old)
-    guard isClosed || (tracked.ids.contains(old) && !now.windows.contains(old)) else { return nil }
-    let oldFrame = isClosed ? burst.destroyedFrames[old] : tracked.frames[old]
-    let isFirstSeenTab =
-      burst.created.contains(new) && (isClosed || now.tabCount(of: new) > 1)
-      && now.frames[new].map { frame in oldFrame.map { Self.opens(frame, over: $0) } == true }
-        == true
-    guard hidden.contains(new) || isFirstSeenTab else { return nil }
-    hidden.remove(new)
-    if !isClosed { hidden.insert(old) }
-    return .replaced(old, with: new)
+  /// The windows that left the list, or closed, and the tabs shown in their place. A tab shown is
+  /// the new main window or a hidden tab listed again; it replaces the previous main window if
+  /// that left, and otherwise a window that left or closed where the tab opens (a tab selected in
+  /// a window that wasn't main, or the shown tab of one closed). A window first seen counts only
+  /// if it shows a tab group (a new tab, or a tab of a group open since before tylerd started),
+  /// or shows none as the last tab left when the shown one closed. A window already reported never
+  /// takes over, so a Space switch to one replaces nothing.
+  private mutating func replacements(in burst: Burst, now: Listing, tracked: Tracked) -> [Change] {
+    let shown = ([burst.newMain].compactMap { $0 } + hidden.intersection(now.windows).sorted())
+      .filter { now.windows.contains($0) && (hidden.contains($0) || burst.created.contains($0)) }
+    var gone = listed.subtracting(now.windows).subtracting(hidden).intersection(tracked.ids)
+      .union(burst.destroyed)
+    var changes: [Change] = []
+    for new in Self.unique(shown) {
+      guard let old = takingPlace(of: new, among: gone, in: burst, now: now, tracked: tracked)
+      else { continue }
+      gone.remove(old)
+      hidden.remove(new)
+      if !burst.destroyed.contains(old) { hidden.insert(old) }
+      changes.append(.replaced(old, with: new))
+    }
+    return changes
+  }
+
+  /// The window among `gone` whose place `new` takes, if any.
+  private func takingPlace(
+    of new: WindowID, among gone: Set<WindowID>, in burst: Burst, now: Listing, tracked: Tracked
+  ) -> WindowID? {
+    let frame = { (old: WindowID) in burst.destroyedFrames[old] ?? tracked.frames[old] }
+    let opensOver = { (old: WindowID) in
+      now.frames[new].map { new in frame(old).map { Self.opens(new, over: $0) } == true } == true
+    }
+    let isTab = { (old: WindowID) in
+      hidden.contains(new)
+        || (now.tabCount(of: new) > 1 || burst.destroyed.contains(old)) && opensOver(old)
+    }
+    if let previous = burst.previousMain, previous != new, gone.contains(previous),
+      new == burst.newMain, hidden.contains(new) || isTab(previous)
+    {
+      return previous
+    }
+    return gone.sorted().first { $0 != new && isTab($0) && opensOver($0) }
+  }
+
+  private static func unique(_ windows: [WindowID]) -> [WindowID] {
+    var seen: Set<WindowID> = []
+    return windows.filter { seen.insert($0).inserted }
   }
 
   /// Whether a new tab in `frame` opened over a window at `other`: at its top left corner and with

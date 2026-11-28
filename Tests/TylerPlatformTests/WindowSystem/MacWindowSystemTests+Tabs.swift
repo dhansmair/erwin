@@ -193,6 +193,38 @@ struct MacWindowSystemTabsTests {
     #expect(await harness.takeEvents().created == [3])
   }
 
+  @Test func aTabSelectedInAWindowThatWasntMainTakesItsPlace() async {
+    let harness = await started()
+    accessibility.showTab(3, inPlaceOf: 2, tabs: 2)
+    accessibility.post(kAXMainWindowChangedNotification, for: 3, in: 100)
+    accessibility.post(kAXWindowCreatedNotification, for: 3, in: 100)
+    let events = await harness.takeEvents()
+    #expect(events.replaced == [Replacement(old: 2, new: 3)])
+    #expect(events.created.isEmpty)
+    #expect(reported(harness) == [1, 3])
+  }
+
+  @Test func theShownTabOfAWindowNotInFrontClosingShowsTheNextInItsPlace() async {
+    let harness = await withNewTab()
+    accessibility.showTab(1, inPlaceOf: 3, tabs: 1)
+    accessibility.removeWindow(3)
+    accessibility.post(kAXUIElementDestroyedNotification, for: 3, in: 100)
+    let events = await harness.takeEvents()
+    #expect(events.replaced == [Replacement(old: 3, new: 1)])
+    #expect(events.destroyed.isEmpty)
+  }
+
+  @Test func aNewTabIsntReportedUpdatedBeforeItsBurstSettles() async {
+    let harness = await started()
+    accessibility.post(kAXMovedNotification, for: 2, in: 100)
+    accessibility.showTab(3, inPlaceOf: 1, tabs: 2)
+    accessibility.post(kAXMainWindowChangedNotification, for: 3, in: 100)
+    accessibility.post(kAXTitleChangedNotification, for: 3, in: 100)
+    let events = await harness.takeEvents()
+    #expect(!events.updated.contains { $0.id == WindowID(3) })
+    #expect(events.replaced == [Replacement(old: 1, new: 3)])
+  }
+
   @Test func aWindowMergedIntoAnothersGroupIsTabbed() async {
     let harness = await started()
     accessibility.unlist(2)

@@ -225,6 +225,49 @@ struct TabGroupsTests {
     #expect(tabs.windowsToRead(listed: [WindowID(1), WindowID(7)]) == [WindowID(7)])
   }
 
+  @Test func aTabSelectedInAWindowThatWasntMainTakesItsPlace() {
+    var tabs = twoTabs()
+    _ = tabs.settle(listing([2: 2, 5: 1], frames: [5: Self.elsewhere]), tracked: tracked(1, 2, 5))
+    tabs.mainChanged(to: WindowID(5))
+    _ = tabs.settle(listing([2: 2, 5: 1], frames: [5: Self.elsewhere]), tracked: tracked(1, 2, 5))
+    tabs.mainChanged(to: WindowID(1))
+    let changes = tabs.settle(
+      listing([1: 2, 5: 1], frames: [5: Self.elsewhere]), tracked: tracked(1, 2, 5))
+    #expect(changes == [replaced(2, with: 1)])
+  }
+
+  @Test func theShownTabOfAWindowNotInFrontClosingShowsTheNextInItsPlace() {
+    var tabs = twoTabs()
+    let held = tabs.holds(destroyed: WindowID(2), frame: Self.frame)
+    #expect(held && tabs.isSettling, "an app with hidden tabs opens a burst")
+    let changes = tabs.settle(listing([1: 1]), tracked: tracked(1))
+    #expect(changes == [replaced(2, with: 1)])
+  }
+
+  @Test func aWindowOpenedAndClosedWithinABurstIsNeverReported() {
+    var tabs = TabGroups(listing: listing([1: 1]), main: WindowID(1))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(4))
+    _ = tabs.holds(destroyed: WindowID(4), frame: nil)
+    #expect(tabs.settle(listing([1: 1]), tracked: tracked(1)).isEmpty)
+  }
+
+  @Test func anAppQuittingReportsOnlyTheHeldWindowsItHadReported() {
+    var tabs = TabGroups(listing: listing([1: 1, 2: 1]), main: WindowID(1))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(4))
+    _ = tabs.holds(destroyed: WindowID(4), frame: nil)
+    _ = tabs.holds(destroyed: WindowID(2), frame: Self.frame)
+    #expect(tabs.abandon() == [.destroyed(WindowID(2))])
+    #expect(!tabs.isSettling)
+  }
+
+  @Test func aHiddenTabListedAgainHasItsFrameRead() {
+    var tabs = twoTabs()
+    _ = tabs.open()
+    #expect(tabs.framesToRead(listed: [WindowID(1), WindowID(2)]) == [WindowID(1)])
+  }
+
   @Test func aTabWhoseReportFailedIsReportedAtTheNextSettle() {
     var tabs = twoTabs()
     tabs.reportFailed(WindowID(2))

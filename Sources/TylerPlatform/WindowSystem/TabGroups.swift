@@ -80,6 +80,9 @@ struct TabGroups {
 
   var isSettling: Bool { burst != nil }
 
+  /// Whether the burst open changed the app's main window.
+  var hasNewMain: Bool { burst?.newMain != nil }
+
   /// The windows whose frame a settle needs, given what is listed now: those that may be a tab
   /// shown in another's place (the new main window, hidden tabs listed again, windows first seen).
   func framesToRead(listed now: Set<WindowID>) -> Set<WindowID> {

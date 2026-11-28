@@ -93,6 +93,7 @@ struct AppTabs {
   /// changes, the list of windows alone.
   mutating func settle(windows: inout TrackedWindows) -> [AppConnection.Report] {
     guard groups.isSettling else { return [] }
+    let hasNewMain = groups.hasNewMain
     let listed = bridge.listedWindows(of: application)
     let toRead = groups.windowsToRead(listed: Set(listed.map(\.id)))
     var now = TabGroups.Listing(windows: Set(listed.map(\.id)))
@@ -111,7 +112,19 @@ struct AppTabs {
     for change in groups.settle(now, tracked: tracked) {
       if let report = report(for: change, windows: &windows) { reports.append(report) }
     }
+    if hasNewMain, let focused = focusedWindow(among: windows) { reports.append(.focused(focused)) }
     return reports
+  }
+
+  /// The window the frontmost app has focused, read after its main window changed: clicking a tab
+  /// in one of its windows that wasn't main sends only main window changes, no focus change
+  /// (Ghostty, measured), and the focus would stay on the other window.
+  private func focusedWindow(among windows: TrackedWindows) -> WindowID? {
+    guard reader.workspace.frontmostProcessID == processID,
+      let focused = bridge.focusedWindow(of: application).flatMap(bridge.windowID),
+      windows.contains(focused), !groups.isHidden(focused)
+    else { return nil }
+    return focused
   }
 
   /// The app quit: what the burst held, reported without asking it.

@@ -204,6 +204,18 @@ struct MacWindowSystemTabsTests {
     #expect(reported(harness) == [1, 3])
   }
 
+  @Test func aTabClickedInAWindowThatWasntMainTakesTheFocusWithoutAFocusChange() async {
+    let harness = await started()
+    harness.workspace.activate(100)
+    _ = await harness.takeEvents()
+    accessibility.showTab(3, inPlaceOf: 2, tabs: 2)
+    accessibility.focus(3, in: 100)
+    accessibility.post(kAXMainWindowChangedNotification, for: 3, in: 100)
+    let events = await harness.takeEvents()
+    #expect(events.replaced == [Replacement(old: 2, new: 3)])
+    #expect(events.focused.last == 3)
+  }
+
   @Test func theShownTabOfAWindowNotInFrontClosingShowsTheNextInItsPlace() async {
     let harness = await withNewTab()
     accessibility.showTab(1, inPlaceOf: 3, tabs: 1)

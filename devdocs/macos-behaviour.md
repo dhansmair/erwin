@@ -115,6 +115,9 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
   focused can be a hidden tab.
 - **`AXPress` on a tab button selects that tab** in Ghostty, Finder and TextEdit, whether the app is
   in front or not, and sends only `AXMainWindowChanged`. It doesn't bring the app to the front.
+- **`AXPress` on a tab of a window that isn't main switches the tab silently**, with no
+  notification at all. **A click on it** makes that window main: Ghostty sends two
+  `AXMainWindowChanged` and no `AXFocusedWindowChanged` (measured in a VM, macOS 26).
 - **Every entry of `AXTabs` is a tab, in the order shown; the selected one has `AXValue` 1.** The
   others have 0, or sometimes no `AXValue` at all (seen on tabs not yet shown, and on Ghostty tabs
   restored from its saved state), so test for 1, not for 0.

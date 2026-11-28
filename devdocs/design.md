@@ -241,7 +241,8 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   too, for one pair of keys over everything: they then are `next-tab` and `prev-tab`, first and
   last tab included, so the two ways can't drift apart; `master` is unchanged. A string, not a
   boolean, so other ways through tabs can be added. The controller decides from the config
-  (`TilingController.tabs(walkedBy:)`); the domain needs nothing new. The tab shown is
+  (`TilingController.tabTarget(standingFor:)`); the domain only maps `next` and `prev` to their
+  tab targets (`TabTarget(walking:)`). The tab shown is
   read from the app when the command runs (`WindowSystem.tabs(of:)`), never kept: a hidden tab
   can close or move without a notification, so a kept position would go stale. Selecting is
   `AXPress` on the tab button, which needs no mapping from buttons to windows; the tab shown then

@@ -11,8 +11,8 @@ struct ConfigFocusTests {
   }
 
   @Test(arguments: [
-    ("[focus]\ntabs = \"all\"", "focus.tabs must be \"skip\" or \"within\""),
-    ("[focus]\ntabs = true", "focus.tabs must be \"skip\" or \"within\""),
+    ("[focus]\ntabs = \"all\"", "focus.tabs must be one of \"skip\", \"within\""),
+    ("[focus]\ntabs = true", "focus.tabs must be one of \"skip\", \"within\""),
     ("[focus]\norder = 1", "unknown setting 'focus.order' (use tabs)"),
   ])
   func rejectsInvalidFocus(text: String, message: String) {

@@ -51,7 +51,7 @@ extension WindowManager {
   }
 
   package func focus(_ target: ListTarget) -> Response {
-    if let tabTarget = tilingController.tabs(walkedBy: target) { return focus(tabTarget) }
+    if let tabTarget = tilingController.tabTarget(standingFor: target) { return focus(tabTarget) }
     if let failure = beginCommand() { return failure }
     return respond { () throws(Refusal) in try tilingController.focus(target, model: &model) }
   }

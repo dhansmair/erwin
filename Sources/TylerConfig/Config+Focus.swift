@@ -1,5 +1,4 @@
 extension Config {
-  /// What `window focus` goes through.
   package struct Focus: Equatable, Sendable {
     package var tabs: FocusTabs
 
@@ -20,8 +19,8 @@ extension Config.Focus {
       "tabs",
       read: { focus, value, name throws(ConfigError) in
         guard case .string(let text) = value, let tabs = FocusTabs(rawValue: text) else {
-          let names = FocusTabs.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: " or ")
-          throw .invalid("\(name) must be \(names)")
+          let names = FocusTabs.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ")
+          throw .invalid("\(name) must be one of \(names)")
         }
         focus.tabs = tabs
       }, write: { .string($0.tabs.rawValue) })

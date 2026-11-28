@@ -23,7 +23,7 @@ struct TilingController {
   }
 
   /// What `window focus next` or `prev` does instead when `focus.tabs` walks tabs.
-  func tabs(walkedBy target: ListTarget) -> TabTarget? {
+  func tabTarget(standingFor target: ListTarget) -> TabTarget? {
     guard context.config.focus.tabs == .within else { return nil }
     return TabTarget(walking: target)
   }

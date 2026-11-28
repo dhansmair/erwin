@@ -31,11 +31,28 @@ struct FocusWithinTabsScenarios {
     #expect(scenario.harness.windowSystem.focusCalls.isEmpty)
   }
 
-  @Test func pastTheLastTabTheNextWindowIsFocused() async {
-    let scenario = await scenario(.within, showing: 2)
-    #expect(await scenario.command("window focus next") == .ok)
-    #expect(scenario.harness.windowSystem.focusCalls == [WindowID(3)])
+  @Test(arguments: [("next", 2, UInt32(3)), ("prev", 0, 1)])
+  func pastTheLastOrFirstTabTheNeighbourIsFocused(
+    target: String, shown: Int, neighbour: UInt32
+  ) async {
+    let scenario = await scenario(.within, showing: shown)
+    #expect(await scenario.command("window focus \(target)") == .ok)
+    #expect(scenario.harness.windowSystem.focusCalls == [WindowID(neighbour)])
     #expect(scenario.harness.windowSystem.selectTabCalls.isEmpty)
+  }
+
+  /// As `next-tab` and `prev-tab` do, so the two ways can't drift apart.
+  @Test(arguments: [("next", 2, UInt32(3), 0), ("prev", 0, 1, 3)])
+  func aGroupMovedIntoShowsItsFirstOrLastTab(
+    target: String, shown: Int, neighbour: UInt32, tab: Int
+  ) async {
+    let scenario = await scenario(.within, showing: shown)
+    let windowSystem = scenario.harness.windowSystem
+    windowSystem.tabs[WindowID(neighbour)] = TabPosition(index: 2, count: 4)
+    #expect(await scenario.command("window focus \(target)") == .ok)
+    #expect(windowSystem.focusCalls == [WindowID(neighbour)])
+    #expect(
+      windowSystem.selectTabCalls == [FakeWindowSystem.TabSelection(WindowID(neighbour), tab)])
   }
 
   @Test func focusingTheFirstWindowLeavesTabsAlone() async {

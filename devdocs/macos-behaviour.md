@@ -74,7 +74,8 @@ subrole, title-bar buttons and whether its size can be set:
 ## Native tabs
 
 Measured with Ghostty, Finder and TextEdit on macOS 26.7, November 2026, with tiling off, recording
-the Accessibility notifications and the window server's list side by side. The three apps behave
+the Accessibility notifications and the window server's list side by side (now
+`devtools/live-check ax-events`). The three apps behave
 alike except where said. The points on hidden tabs' frames, tabs shown while parked and Ghostty's
 focus after a new tab were measured in Ghostty with tiling on, which still tiles each tab as a
 window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).

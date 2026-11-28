@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Writes the homepage's animation from the step table below.
+
+The loop in site/ is pure CSS: each window has its own @keyframes, and the captions, the workspace
+slide and each window's focus (its cursor and coloured buttons) have theirs. They all follow one
+timeline, so a change to one step moves percentages everywhere. Change the table here and run
+
+    devtools/site-keyframes          # rewrite site/style.css and the captions in site/index.html
+    devtools/site-keyframes --check  # exit 1 if the files aren't what the table gives
+
+The script replaces site/style.css from `@keyframes pill {` to the end, the `--duration` in it,
+and the spans in index.html's `.rail`.
+"""
+
+import html
+import re
+import sys
+from pathlib import Path
+
+SITE = Path(__file__).resolve().parent.parent / "site"
+
+LOOP = 36.0  # seconds
+MOVE = 0.6  # a retile, an open or a close
+DRAG = 1.0  # a resize with the pointer
+SLIDE = 0.8  # a workspace switch
+CAPTION = 0.3  # a caption comes up this long before its step
+
+# A slot is a frame in the variables of .desk in style.css: left, top, width, height.
+SLOTS = {
+    "F": ("var(--x0)", "var(--y0)", "var(--wf)", "var(--hf)"),
+    "L": ("var(--x0)", "var(--y0)", "var(--wh)", "var(--hf)"),
+    "R": ("var(--x1)", "var(--y0)", "var(--wh)", "var(--hf)"),
+    "RT": ("var(--x1)", "var(--y0)", "var(--wh)", "var(--hh)"),
+    "RB": ("var(--x1)", "var(--y1)", "var(--wh)", "var(--hh)"),
+    # The corner where L, RT and RB meet, dragged by --dx and --dy.
+    "LW": ("var(--x0)", "var(--y0)", "calc(var(--wh) + var(--dx))", "var(--hf)"),
+    "RTD": ("calc(var(--x1) + var(--dx))", "var(--y0)", "calc(var(--wh) - var(--dx))", "calc(var(--hh) + var(--dy))"),
+    "RBD": ("calc(var(--x1) + var(--dx))", "calc(var(--y1) + var(--dy))", "calc(var(--wh) - var(--dx))", "calc(var(--hh) - var(--dy))"),
+    "S1": ("var(--x1)", "var(--s1)", "var(--wh)", "var(--h3)"),
+    "S2": ("var(--x1)", "var(--s2)", "var(--wh)", "var(--h3)"),
+    "S3": ("var(--x1)", "var(--s3)", "var(--wh)", "var(--h3)"),
+    "TL": ("var(--x0)", "var(--y0)", "var(--wh)", "var(--hh)"),
+    "BL": ("var(--x0)", "var(--y1)", "var(--wh)", "var(--hh)"),
+    "TR": ("var(--x1)", "var(--y0)", "var(--wh)", "var(--hh)"),
+    "BR": ("var(--x1)", "var(--y1)", "var(--wh)", "var(--hh)"),
+}
+
+WINDOWS = "abcd"  # .win-a to .win-d, on workspace 1
+
+# (time, a frame per window, caption, how long the move takes). A frame is a slot name, "-" before
+# it hides the window there, "*" after it focuses it. A caption starting with "$" is a command.
+STEPS = [
+    (0.0, ("F*", "-R", "-RB", "-S3"), "a single window fills the display", MOVE),
+    (2.0, ("L", "R*", "-RB", "-S3"), "open a window: it tiles beside the master", MOVE),
+    (4.5, ("L", "RT", "RB*", "-S3"), "open another: the stack splits", MOVE),
+    (7.0, ("LW", "RTD", "RBD*", "-S3"), "drag the corner where three windows meet", DRAG),
+    (8.5, ("L", "RT", "RB*", "-S3"), "and back", DRAG),
+    (10.0, ("L", "RT*", "RB", "-S3"), "$tyler window focus prev", MOVE),
+    (11.5, ("L*", "RT", "RB", "-S3"), "$tyler window focus master", MOVE),
+    (13.0, ("RT*", "L", "RB", "-S3"), "$tyler window swap master", MOVE),
+    (15.5, ("S1", "L", "S2", "S3*"), "open a fourth", MOVE),
+    (18.0, ("BL", "TL", "TR", "BR*"), "$tyler layout set grid", MOVE),
+    (20.5, ("-F", "-F", "-F", "F*"), "$tyler layout set full", MOVE),
+    (28.0, ("S1", "L", "S2", "S3*"), "$tyler layout set tall", MOVE),
+    (30.0, ("RT", "L", "RB*", "-S3"), "$tyler window close", MOVE),
+    (31.5, ("R*", "L", "-RB", "-S3"), "$tyler window close", MOVE),
+    (33.0, ("F*", "-L", "-RB", "-S3"), "click a close button", MOVE),
+]
+
+# Workspace 2 slides in and out; the windows of workspace 1 stay as they are meanwhile.
+WORKSPACE_NEXT, WORKSPACE_PREV = 23.0, 25.5
+WORKSPACE_CAPTIONS = [
+    (WORKSPACE_NEXT, "$tyler workspace focus next"),
+    (WORKSPACE_PREV, "$tyler workspace focus prev"),
+]
+
+FRAME = re.compile(r"^(?P<hidden>-?)(?P<slot>[A-Z0-9]+)(?P<focused>\*?)$")
+
+
+class StepTableError(Exception):
+    pass
+
+
+def parse(frame):
+    match = FRAME.match(frame)
+    if not match or match["slot"] not in SLOTS:
+        raise StepTableError(f"no slot {frame!r}: a frame is a name from SLOTS, maybe with - before or * after")
+    return match["slot"], bool(match["hidden"]), bool(match["focused"])
+
+
+def validate():
+    times = [t for t, *_ in STEPS]
+    if times != sorted(times) or times[0] != 0:
+        raise StepTableError("the steps must start at 0 and go forward in time")
+    for t, frames, _, move in STEPS:
+        if len(frames) != len(WINDOWS):
+            raise StepTableError(f"the step at {t} has {len(frames)} frames for {len(WINDOWS)} windows")
+        focused = [f for f in frames if parse(f)[2]]
+        if len(focused) > 1:
+            raise StepTableError(f"the step at {t} focuses {len(focused)} windows")
+        if t + move > LOOP:
+            raise StepTableError(f"the step at {t} ends after the loop")
+    for t in (WORKSPACE_NEXT, WORKSPACE_PREV):
+        if t + SLIDE > LOOP:
+            raise StepTableError(f"the workspace slide at {t} ends after the loop")
+
+
+def pct(t):
+    return f"{t / LOOP * 100:.2f}".rstrip("0").rstrip(".") + "%"
+
+
+def declarations(frame):
+    slot, hidden, focused = parse(frame)
+    left, top, width, height = SLOTS[slot]
+    return "; ".join([
+        f"left: {left}", f"top: {top}", f"width: {width}", f"height: {height}",
+        "opacity: 0" if hidden else "opacity: 1",
+        "transform: scale(0.92)" if hidden else "transform: none",
+        "box-shadow: var(--focused)" if focused else "box-shadow: var(--unfocused)",
+    ]) + ";"
+
+
+def there_and_back(name, prop, home, away):
+    return "\n".join([
+        f"@keyframes {name} {{",
+        f"  0%, {pct(WORKSPACE_NEXT)} {{ {prop}: {home}; }}",
+        f"  {pct(WORKSPACE_NEXT + SLIDE)}, {pct(WORKSPACE_PREV)} {{ {prop}: {away}; }}",
+        f"  {pct(WORKSPACE_PREV + SLIDE)}, 100% {{ {prop}: {home}; }}",
+        "}",
+    ])
+
+
+def step_table():
+    lines = [
+        f"/* The loop, {LOOP:g} seconds, written by devtools/site-keyframes from its step table: change",
+        "   the table there and run it, don't edit these keyframes by hand. Each step starts at its time,",
+        "   and the windows reach their new frames when its move ends. \"-\" hides a window, \"*\" focuses it.",
+        "",
+        "   time   " + "".join(f"{w.upper():<6}" for w in WINDOWS) + "step",
+    ]
+    for t, frames, caption, _ in STEPS:
+        lines.append(f"   {t:4.1f}   " + "".join(f"{f:<6}" for f in frames) + caption.removeprefix("$"))
+    lines.append(f"   ({WORKSPACE_NEXT:g} and {WORKSPACE_PREV:g}: workspace 2 and back) */")
+    return "\n".join(lines)
+
+
+def window_keyframes(index, name):
+    lines = [f"@keyframes win-{name} {{", f"  0% {{ {declarations(STEPS[0][1][index])} }}"]
+    for previous, (t, frames, _, move) in zip(STEPS, STEPS[1:]):
+        lines.append(f"  {pct(t)} {{ {declarations(previous[1][index])} }}")
+        lines.append(f"  {pct(t + move)} {{ {declarations(frames[index])} }}")
+    lines.append(f"  100% {{ {declarations(STEPS[-1][1][index])} }}")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def captions():
+    return sorted([(t, c) for t, _, c, _ in STEPS] + WORKSPACE_CAPTIONS) + [(LOOP, STEPS[0][2])]
+
+
+def caption_keyframes():
+    lines = ["@keyframes captions {", "  0% { transform: translateY(0); }"]
+    for i, (t, _) in enumerate(captions()[1:], start=1):
+        lines.append(f"  {pct(t - CAPTION)} {{ transform: translateY(calc({i - 1} * -1 * var(--line))); }}")
+        lines.append(f"  {pct(t)} {{ transform: translateY(calc({i} * -1 * var(--line))); }}")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def focus_keyframes(index, name):
+    changes = []
+    for t, frames, _, _ in STEPS:
+        focused = parse(frames[index])[2]
+        if not changes or changes[-1][1] != focused:
+            changes.append((t, focused))
+    lines = [f"@keyframes focus-{name} {{"]
+    for k, (t, focused) in enumerate(changes):
+        key = pct(t) if k < len(changes) - 1 else f"{pct(t)}, 100%"
+        lines.append(f"  {key} {{ visibility: {'visible' if focused else 'hidden'}; }}")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def keyframes():
+    blocks = [
+        there_and_back("pill", "transform", "translateX(0)", "translateX(calc(100% + var(--ws-gap)))"),
+        there_and_back("ws-1", "transform", "translateX(0)", "translateX(-100%)"),
+        there_and_back("ws-2", "transform", "translateX(100%)", "translateX(0)"),
+        step_table(),
+        *(window_keyframes(i, w) for i, w in enumerate(WINDOWS)),
+        caption_keyframes(),
+        '/* A window\'s cursor and buttons show while it has the focus (the "*" in the table above). */',
+        *(focus_keyframes(i, w) for i, w in enumerate(WINDOWS)),
+    ]
+    return "\n\n".join(blocks) + "\n"
+
+
+def caption_spans():
+    spans = []
+    for _, caption in captions():
+        if caption.startswith("$"):
+            spans.append(f"          <span><code>{html.escape(caption[1:])}</code></span>\n")
+        else:
+            spans.append(f"          <span>{html.escape(caption)}</span>\n")
+    return "".join(spans)
+
+
+def stylesheet(current):
+    start = current.index("@keyframes pill {")
+    head, count = re.subn(r"--duration: [\d.]+s;", f"--duration: {LOOP:g}s;", current[:start])
+    if count != 1:
+        raise StepTableError("style.css needs exactly one --duration")
+    return head + keyframes()
+
+
+def page(current):
+    new, count = re.subn(
+        r'(<span class="rail">\n).*?(        </span>\n)',
+        lambda m: m[1] + caption_spans() + m[2],
+        current,
+        count=1,
+        flags=re.S,
+    )
+    if count != 1:
+        raise StepTableError('index.html needs a <span class="rail">')
+    return new
+
+
+def main():
+    check = sys.argv[1:] == ["--check"]
+    if sys.argv[1:] and not check:
+        print("usage: site-keyframes [--check]", file=sys.stderr)
+        return 2
+    try:
+        validate()
+        outdated = []
+        for path, write in ((SITE / "style.css", stylesheet), (SITE / "index.html", page)):
+            current = path.read_text()
+            new = write(current)
+            if new != current:
+                outdated.append(path.name)
+                if not check:
+                    path.write_text(new)
+    except StepTableError as error:
+        print(f"site-keyframes: {error}", file=sys.stderr)
+        return 1
+    if check and outdated:
+        verb = "differs" if len(outdated) == 1 else "differ"
+        print(f"site-keyframes: {' and '.join(outdated)} {verb} from the step table; run devtools/site-keyframes", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -470,27 +470,26 @@ footer {
   73.06%, 100% { transform: translateX(100%); }
 }
 
-/* The loop, 36 seconds. Each step starts at its time and moves the windows (0.6 s, a drag 1 s),
-   so every step has two keyframes: the old frame at its start, the new one when the move ends
-   (percent = s / 36). A slot name is a frame of the .desk variables; "-" hides the window
-   there, "*" focuses it.
+/* The loop, 36 seconds, written by devtools/site-keyframes from its step table: change
+   the table there and run it, don't edit these keyframes by hand. Each step starts at its time,
+   and the windows reach their new frames when its move ends. "-" hides a window, "*" focuses it.
 
-   time   A    B    C     D     step
-    0.0   F*   -R   -RB   -S3   a single window fills the display
-    2.0   L    R*   -RB   -S3   open a window: it tiles beside the master
-    4.5   L    RT   RB*   -S3   open another: the stack splits
-    7.0   LW   RTD  RBD*  -S3   drag the corner where three windows meet
-    8.5   L    RT   RB*   -S3   and back
-   10.0   L    RT*  RB    -S3   tyler window focus prev
-   11.5   L*   RT   RB    -S3   tyler window focus master
-   13.0   RT*  L    RB    -S3   tyler window swap master
-   15.5   S1   L    S2    S3*   open a fourth
-   18.0   BL   TL   TR    BR*   tyler layout set grid
-   20.5   -F   -F   -F    F*    tyler layout set full
-   28.0   S1   L    S2    S3*   tyler layout set tall
-   30.0   RT   L    RB*   -S3   tyler window close
-   31.5   R*   L    -RB   -S3   tyler window close
-   33.0   F*   -L   -RB   -S3   click a close button
+   time   A     B     C     D     step
+    0.0   F*    -R    -RB   -S3   a single window fills the display
+    2.0   L     R*    -RB   -S3   open a window: it tiles beside the master
+    4.5   L     RT    RB*   -S3   open another: the stack splits
+    7.0   LW    RTD   RBD*  -S3   drag the corner where three windows meet
+    8.5   L     RT    RB*   -S3   and back
+   10.0   L     RT*   RB    -S3   tyler window focus prev
+   11.5   L*    RT    RB    -S3   tyler window focus master
+   13.0   RT*   L     RB    -S3   tyler window swap master
+   15.5   S1    L     S2    S3*   open a fourth
+   18.0   BL    TL    TR    BR*   tyler layout set grid
+   20.5   -F    -F    -F    F*    tyler layout set full
+   28.0   S1    L     S2    S3*   tyler layout set tall
+   30.0   RT    L     RB*   -S3   tyler window close
+   31.5   R*    L     -RB   -S3   tyler window close
+   33.0   F*    -L    -RB   -S3   click a close button
    (23 and 25.5: workspace 2 and back) */
 
 @keyframes win-a {

@@ -147,6 +147,7 @@ icon = "terminal"                # or an SF Symbol
 | `layouts.notice` | Whether choosing a layout (a `tyler layout set` or `next`, or the menu) briefly shows its name in the middle of the display | `true` |
 | `layouts.default` | The layout every workspace starts with: `"tall"`, `"grid"`, `"full"` or `"strip"`. Workspaces that already exist keep theirs on `tyler config reload` and `tyler restart`; only new ones (from a larger `workspaces.count`, a new display) start with the new default. `tyler stop` and `tyler start` apply it everywhere | `"tall"` |
 | `workspaces.count` | How many workspaces each display has (1 to 10) | `4` |
+| `focus.tabs` | Whether `tyler window focus next` and `prev` walk the tabs of a native tab group (`"within"`, as `next-tab` and `prev-tab` do) or go from window to window (`"skip"`) | `"skip"` |
 | `displays.<n>.workspaces` | The numbers of display `<n>`'s workspaces (1 to 99, at most 10 per display) | `count` each, numbered on from the previous display |
 | `gestures.swipe` | Whether a sideways trackpad swipe moves between workspaces (`true` or `false`) | `true` |
 | `gestures.fingers` | How many fingers that swipe takes (3 or 4) | `3` |
@@ -339,7 +340,7 @@ tyler window focus prev-tab  # the previous tab
 
 Focuses a tiled window on the current workspace and brings its app to the front.
 
-`next-tab` and `prev-tab` show the tab after or before the one shown in the focused window's native tab group (Ghostty, Finder, TextEdit, Terminal), as clicking it would; the tab takes the group's slot and the focus. Past the group's last tab, `next-tab` moves on to the next window in the list and, if that is a tab group, shows its first tab; past the first tab, `prev-tab` moves to the previous window and shows its last tab. So the two walk every tab of the workspace in order, and `prev-tab` always goes back to where `next-tab` came from. A window without tabs counts as one tab, so there `next-tab` is `next`. `next` and `prev` go from window to window, never through the tabs of a group.
+`next-tab` and `prev-tab` show the tab after or before the one shown in the focused window's native tab group (Ghostty, Finder, TextEdit, Terminal), as clicking it would; the tab takes the group's slot and the focus. Past the group's last tab, `next-tab` moves on to the next window in the list and, if that is a tab group, shows its first tab; past the first tab, `prev-tab` moves to the previous window and shows its last tab. So the two walk every tab of the workspace in order, and `prev-tab` always goes back to where `next-tab` came from. A window without tabs counts as one tab, so there `next-tab` is `next`. `next` and `prev` go from window to window, never through the tabs of a group, unless `focus.tabs` in the [configuration](#configuration) is `"within"`: then they walk the tabs just as `next-tab` and `prev-tab` do, and one pair of keys goes through every window and tab. `master` always focuses the first window.
 
 ### window swap
 

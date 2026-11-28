@@ -81,14 +81,18 @@ struct AppTabs {
     return changes.compactMap { change in
       switch change {
       case .replaced(let old, let new):
-        Self.log.info("tab shown - #\(new.rawValue) - in place of #\(old.rawValue)")
-        return windows.read(new, by: reader).map { .replaced(old, $0) }
+        let info = windows.read(new, by: reader)
+        Self.log.info(
+          "tab shown - \(WindowInfo.logName(new, info)) - in place of #\(old.rawValue)")
+        return info.map { .replaced(old, $0) }
       case .created(let windowID):
         return windows.read(windowID, by: reader).map(AppConnection.Report.created)
       case .destroyed(let windowID):
         return .destroyed(windowID)
       case .tabbed(let windowID):
-        Self.log.info("window tabbed - #\(windowID.rawValue) - it joined a tab group")
+        Self.log.info(
+          "window tabbed - \(WindowInfo.logName(windowID, windows.lastRead(of: windowID))) - "
+            + "it joined a tab group")
         return .tabbed(windowID)
       }
     }

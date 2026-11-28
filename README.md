@@ -4,6 +4,8 @@ Tyler is a dynamic tiling window manager for macOS. It arranges your windows usi
 and you can rearrange them with the keyboard or the mouse. It also supports animations and
 trackpad gestures.
 
+Homepage: <https://dhansmair.github.io/tyler/>
+
 Why dynamic tiling? Because the mental model is extremely simple: each workspace is a single list of
 windows, and you move windows up and down that list. I always found tree-based tilers too
 complicated, since I rarely want more than two or three windows on a workspace.

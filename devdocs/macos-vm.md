@@ -28,24 +28,32 @@ toolchain, but no Xcode. `devtools/vm-setup <vm> [<ref>]` does the rest from the
    `~/.local/bin`: Homebrew's needs a full Xcode.
 3. Clones tyler into `~/tyler`, on the guest's own disk rather than a shared folder, over https,
    checks out the ref (`main` by default; it must be pushed) and runs `make build`.
-4. Runs a personal setup script in the guest if one exists: `$TYLER_VM_SETUP`, by default
-   `~/.config/tyler-vm/setup` on the host. It is for what only one person wants in the VM (a
-   terminal, a shell, dotfiles), so it stays out of the repository.
+4. Links the build as `~/.tyler/current` and puts that on the PATH, as `devtools/tyler-use` does on
+   the host, unless the link is already there. A hotkey daemon's config that calls
+   `~/.tyler/current/tyler` then works in the guest unchanged.
+5. Copies what is personal from `$TYLER_VM_CONFIG` (by default `~/.config/tyler-vm` on the host),
+   which stays out of the repository: `home/` into the guest's home, following symbolic links, so a
+   link there to the host's skhdrc copies the file itself; then runs `setup` in the guest, a script
+   for a terminal, a shell, a hotkey daemon and the like.
 
-Each step skips what is already there, so running it again brings the checkout to another ref in
+Each step skips what is already there (`home/` is copied again, over the guest's copies), so running it again brings the checkout to another ref in
 about two seconds plus the build. Then, once, on the VM's screen (no script can grant these):
 
-1. Give the terminal the Accessibility permission, then reopen it.
+1. Give the terminal the Accessibility permission, then reopen it; the same for a hotkey daemon
+   (skhd then needs `skhd --restart-service`).
 2. Approve the Automation prompts the first AppleScript raises (`live-check` reads windows through
    System Events).
-3. Run `~/tyler/.build/debug/tyler start`.
+3. Run `tyler start`.
 
 ### A VM to clone from
 
-Set up one VM this way, shut it down, and clone it for each piece of work:
+Set up one VM this way, shut it down, and clone the VM to work in from it:
 `tart clone tyler-base tyler-dev`. A clone takes a moment and little disk (APFS copies on write),
 and the permissions granted in `tyler-base` live on its disk, so a clone should have them too
-(not checked yet). Delete the clone when done. Set up `tyler-base` again only when the base image or the setup changes.
+(not checked yet). A working VM can live long and follow tyler with `devtools/vm-setup tyler-dev
+<ref>`. A fresh clone is for when the state it starts in matters: a run of the catalogue, where
+what was done between rows changed what later rows found (the 0.4.0 run), or after a crash left
+windows parked. Set up `tyler-base` again only when the base image or the setup changes.
 
 ## Which way to run it
 

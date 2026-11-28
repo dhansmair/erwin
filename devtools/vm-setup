@@ -1,6 +1,8 @@
 #!/bin/bash
 # Sets up a tart VM for tyler: its size, the tools `make check` needs, a checkout of tyler built
-# at a ref, then a personal setup script if there is one. Run it once on a fresh clone of the base
+# at a ref and linked as ~/.tyler/current (what devtools/tyler-use links), then what is personal:
+# the files in $TYLER_VM_CONFIG/home, copied into the guest's home, and $TYLER_VM_CONFIG/setup, run
+# in the guest. Run it once on a fresh clone of the base
 # image and keep the result to clone from (devdocs/macos-vm.md, "A VM to clone from"). Safe to run
 # again: each step skips what is already there.
 set -euo pipefail
@@ -8,14 +10,16 @@ set -euo pipefail
 usage() {
   echo "usage: vm-setup <vm> [<ref>]" >&2
   echo "  <ref>: the branch, tag or commit of tyler to build in the guest (default: main)" >&2
-  echo "  then runs \$TYLER_VM_SETUP (default ~/.config/tyler-vm/setup) in the guest, if it exists" >&2
+  echo "  then, from \$TYLER_VM_CONFIG (default ~/.config/tyler-vm), if they exist:" >&2
+  echo "    home/   copied into the guest's home, symbolic links followed" >&2
+  echo "    setup   a script run in the guest" >&2
   exit 2
 }
 
 [[ $# -ge 1 && $# -le 2 && "$1" != -* ]] || usage
 vm="$1"
 ref="${2:-main}"
-personal="${TYLER_VM_SETUP:-$HOME/.config/tyler-vm/setup}"
+personal="${TYLER_VM_CONFIG:-$HOME/.config/tyler-vm}"
 
 # The guest has no keys for an ssh remote, so it clones over https.
 repo_url() {
@@ -53,6 +57,9 @@ guest_setup() {
     git -C "$checkout" checkout --quiet --detach "$ref"
   git -C "$checkout" log -1 --format='%h %s'
   make -C "$checkout" build
+  # A link of the user's own, to another build, stays.
+  [[ -e "$HOME/.tyler/current" ]] || { mkdir -p "$HOME/.tyler" && ln -s "$checkout/.build/debug" "$HOME/.tyler/current"; }
+  grep -qs '.tyler/current' "$HOME/.zprofile" || echo 'export PATH="$HOME/.tyler/current:$PATH"' >>"$HOME/.zprofile"
 }
 
 state() { tart list | awk -v vm="$vm" '$1 == "local" && $2 == vm { print $NF }'; }
@@ -80,11 +87,18 @@ perl -e 'alarm 10; exec @ARGV' tart exec "$vm" true ||
 tart exec "$vm" bash -c "$(declare -f guest_setup); guest_setup $(printf '%q ' "$(repo_url)" "$ref" \
   "$(swiftlint_pin SWIFTLINT_VERSION)" "$(swiftlint_pin SWIFTLINT_SHA256)")"
 
-if [[ -f "$personal" ]]; then
-  echo "== $personal"
-  tart exec -i "$vm" bash -s <"$personal"
-else
-  echo "== no personal setup at $personal"
+if [[ -d "$personal/home" ]]; then
+  echo "== $personal/home into the guest's home"
+  # The entries, not ".", which would give the guest's home the folder's permissions. No AppleDouble
+  # files for extended attributes.
+  (cd "$personal/home" && COPYFILE_DISABLE=1 tar -chf - $(ls -A)) |
+    tart exec -i "$vm" bash -c 'tar -xf - -C "$HOME"'
+fi
+if [[ -f "$personal/setup" ]]; then
+  echo "== $personal/setup"
+  # From a file, not `bash -s`: a command in it that reads stdin (brew install does) would eat the
+  # rest of the script.
+  tart exec -i "$vm" bash -c 'f="$(mktemp)" && cat >"$f" && bash "$f" </dev/null' <"$personal/setup"
 fi
 
 cat <<EOF

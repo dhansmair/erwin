@@ -14,8 +14,9 @@ struct AppTabs {
   private let application: AXUIElement
   private let processID: pid_t
   private var groups = TabGroups()
-  /// A focus on a hidden tab, read again once its group has settled: it may be a tab moved out.
-  private var isFocusDeferred = false
+  /// A focus that waits until its burst has settled: on a hidden tab, which may be a tab moved
+  /// out, or on a window first seen, which may be a tab taking another's place.
+  private var deferredFocus: WindowID?
 
   init(bridge: AXBridge, reader: WindowReader, application: AXUIElement, processID: pid_t) {
     self.bridge = bridge
@@ -37,33 +38,15 @@ struct AppTabs {
 
   func isHidden(_ windowID: WindowID) -> Bool { groups.isHidden(windowID) }
 
-  /// The app's main window changed to `window`, which may be a tab shown in another's place: one
-  /// not tracked yet (a new tab, whose `AXWindowCreated` comes next) is tracked now, unreported.
-  /// Returns whether a burst opened, to be settled once its notifications are in.
-  mutating func mainChanged(to window: AXUIElement, windows: inout TrackedWindows) -> Bool {
-    guard let windowID = bridge.windowID(of: window) else {
-      Self.log.info("main window change dropped - pid \(processID) - it has no window number")
-      return false
-    }
-    let isNew = !windows.contains(windowID)
-    if isNew {
-      let failures = windows.track(
-        window, as: windowID, ownedBy: processID, observingWith: bridge)
-      for failure in failures {
-        Self.log.warning(
-          "window observing failed - #\(windowID.rawValue) - won't update live: "
-            + String(describing: failure))
-      }
-    }
-    return groups.mainChanged(to: windowID, isNew: isNew)
-  }
+  /// The app's main window changed: it may be a tab shown in another's place.
+  mutating func mainChanged(to windowID: WindowID) { groups.mainChanged(to: windowID) }
+
+  /// Whether a window just tracked goes unreported until the burst settles.
+  mutating func holds(firstSeen windowID: WindowID) -> Bool { groups.holds(firstSeen: windowID) }
 
   /// A focus or the app coming to the front, after which merged windows are looked for. Returns
   /// whether a burst opened.
   mutating func open() -> Bool { groups.open() }
-
-  /// Whether the window created waits for its burst to settle.
-  func holds(created windowID: WindowID) -> Bool { groups.holds(created: windowID) }
 
   /// Whether the destroyed window goes unreported for now, or for good if it was a hidden tab.
   mutating func holds(destroyed windowID: WindowID, frame: CGRect?) -> Bool {
@@ -71,14 +54,16 @@ struct AppTabs {
   }
 
   mutating func defersFocus(on windowID: WindowID?) -> Bool {
-    guard let windowID, groups.isHidden(windowID) else { return false }
-    isFocusDeferred = true
+    guard let windowID, groups.isHidden(windowID) || groups.holds(created: windowID) else {
+      return false
+    }
+    deferredFocus = windowID
     return true
   }
 
-  mutating func takeDeferredFocus() -> Bool {
-    defer { isFocusDeferred = false }
-    return isFocusDeferred
+  mutating func takeDeferredFocus() -> WindowID? {
+    defer { deferredFocus = nil }
+    return deferredFocus
   }
 
   /// What the burst did, as reports. Reads only what the decision needs: after most focus

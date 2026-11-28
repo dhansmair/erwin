@@ -159,7 +159,7 @@ final class AppConnection {
     guard !windows.contains(windowID) else { return windowID }
 
     let failures = windows.track(window, as: windowID, ownedBy: processID, observingWith: bridge)
-    if let info = read(windowID) {
+    if !tabs.holds(firstSeen: windowID), let info = read(windowID) {
       Self.log.info(
         "window opened - \(named(info.id)) - at \(Self.describe(info.frame)), \(info.kind)")
       report(.created(info))
@@ -181,7 +181,8 @@ final class AppConnection {
       openTabs()
       reportFocus(register(window: element))
     case kAXMainWindowChangedNotification:
-      if tabs.mainChanged(to: element, windows: &windows) { settleTabsSoon() }
+      openTabs()
+      if let windowID = register(window: element) { tabs.mainChanged(to: windowID) }
     case kAXUIElementDestroyedNotification:
       windowDestroyed(element)
     default:
@@ -261,7 +262,7 @@ final class AppConnection {
     tabsTask?.cancel()
     tabsTask = nil
     for change in tabs.settle(windows: &windows) { report(change) }
-    if tabs.takeDeferredFocus() { readFocusIfAny() }
+    if let windowID = tabs.takeDeferredFocus(), windows.contains(windowID) { reportFocus(windowID) }
   }
 }
 

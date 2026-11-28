@@ -49,6 +49,19 @@ struct MacWindowSystemTabsTests {
     #expect(reported(harness) == [2, 3])
   }
 
+  @Test func aNewTabWhoseFocusComesFirstTakesTheShownTabsPlaceAsInFinder() async {
+    let harness = await started()
+    accessibility.showTab(3, inPlaceOf: 1, tabs: 2)
+    accessibility.post(kAXFocusedWindowChangedNotification, for: 3, in: 100)
+    accessibility.post(kAXMainWindowChangedNotification, for: 3, in: 100)
+    accessibility.post(kAXWindowCreatedNotification, for: 3, in: 100)
+    let events = await harness.takeEvents()
+    #expect(events.replaced == [Replacement(old: 1, new: 3)])
+    #expect(events.created.isEmpty)
+    #expect(events.focused.last == 3, "the focus waits until the tab is known")
+    #expect(reported(harness) == [2, 3])
+  }
+
   @Test func selectingAHiddenTabShowsItInThePlaceOfTheOther() async {
     let harness = await withNewTab()
     accessibility.showTab(1, inPlaceOf: 3, tabs: 2)

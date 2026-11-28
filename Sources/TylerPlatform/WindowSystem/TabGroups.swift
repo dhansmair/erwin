@@ -72,14 +72,19 @@ struct TabGroups {
 
   func isHidden(_ windowID: WindowID) -> Bool { hidden.contains(windowID) }
 
-  /// Opens a burst, or carries on the open one, with `windowID` the new main window, `isNew` if
-  /// it wasn't tracked before. Returns whether a burst opened, to be settled once its
-  /// notifications are in.
-  mutating func mainChanged(to windowID: WindowID, isNew: Bool) -> Bool {
-    let opened = open()
+  /// `windowID` is the new main window, in the burst open or in one it opens.
+  mutating func mainChanged(to windowID: WindowID) {
+    _ = open()
     burst?.newMain = windowID
-    if isNew { burst?.created.append(windowID) }
-    return opened
+  }
+
+  /// Whether a window seen for the first time waits for the burst to settle: it may be a tab
+  /// taking another's place, however it was seen first (Finder reports a new tab's focus before
+  /// it becomes main, Ghostty its main window change before its creation).
+  mutating func holds(firstSeen windowID: WindowID) -> Bool {
+    guard burst != nil else { return false }
+    burst?.created.append(windowID)
+    return true
   }
 
   /// Opens a burst without a change of main window, to look for merged windows. Returns whether
@@ -90,8 +95,7 @@ struct TabGroups {
     return true
   }
 
-  /// Whether the window created waits for the burst to settle: it is the new main window, which
-  /// may be a new tab.
+  /// Whether the window is held by the burst, first seen in it.
   func holds(created windowID: WindowID) -> Bool {
     burst?.created.contains(windowID) == true
   }

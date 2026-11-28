@@ -129,9 +129,11 @@ API only, so it goes by rules of thumb (`macos-behaviour.md`, Native tabs):
   `AXUIElementDestroyed` in the same millisecond, and a new tab its main window change and its
   `AXWindowCreated` too. A destroy that arrived after the settle would be reported as a close.
 - **A window already reported never takes another's place.** Only a hidden tab does, or a window
-  first seen in the burst that shows a tab group at the top left corner and width the window it
-  replaces was last read at: a new tab opens over the group (Finder makes it taller when a short
-  window gets its tab bar), and so does a tab of a group open since before
+  first seen in the burst that shows a tab group at the left edge and width the window it
+  replaces was last read at, its top there or up to 50 points (a tab bar, 28 measured, and room)
+  higher: a new tab opens over the group (Finder makes it taller when a short window gets its tab
+  bar; Terminal makes it taller and moves its top up to fit it on the display, by 33 and 6
+  points measured, #146), and so does a tab of a group open since before
   tylerd started, whose hidden tabs it has never seen. A window coming into view from another
   Space keeps a frame of its own, unless both happen to be tiled alike.
   When the shown tab closes, the last tab left shows no tab group, so then the corner and width

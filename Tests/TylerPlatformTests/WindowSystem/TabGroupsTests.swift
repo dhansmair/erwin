@@ -7,13 +7,13 @@ import TylerCore
 /// The sequences of `macos-behaviour.md` (Native tabs), as `AppConnection` hands them over.
 @Suite("TabGroups")
 struct TabGroupsTests {
-  private typealias Listing = TabGroups.Listing
+  typealias Listing = TabGroups.Listing
 
-  private static let frame = CGRect(x: 100, y: 50, width: 400, height: 300)
-  private static let elsewhere = CGRect(x: 700, y: 50, width: 400, height: 300)
+  static let frame = CGRect(x: 100, y: 50, width: 400, height: 300)
+  static let elsewhere = CGRect(x: 700, y: 50, width: 400, height: 300)
 
   /// Every window in `frame`, as the tabs of one group are, unless `frames` says otherwise.
-  private func listing(_ counts: [UInt32: Int], frames: [UInt32: CGRect] = [:]) -> Listing {
+  func listing(_ counts: [UInt32: Int], frames: [UInt32: CGRect] = [:]) -> Listing {
     Listing(
       windows: Set(counts.keys.map(WindowID.init)),
       tabCounts: Dictionary(uniqueKeysWithValues: counts.map { (WindowID($0.key), $0.value) }),
@@ -22,14 +22,14 @@ struct TabGroupsTests {
   }
 
   /// The windows tracked, each last read in `frame` unless `frames` says otherwise.
-  private func tracked(_ ids: UInt32..., frames: [UInt32: CGRect] = [:]) -> TabGroups.Tracked {
+  func tracked(_ ids: UInt32..., frames: [UInt32: CGRect] = [:]) -> TabGroups.Tracked {
     TabGroups.Tracked(
       ids: Set(ids.map(WindowID.init)),
       frames: Dictionary(uniqueKeysWithValues: ids.map { (WindowID($0), frames[$0] ?? Self.frame) })
     )
   }
 
-  private func replaced(_ old: UInt32, with new: UInt32) -> TabGroups.Change {
+  func replaced(_ old: UInt32, with new: UInt32) -> TabGroups.Change {
     .replaced(WindowID(old), with: WindowID(new))
   }
 
@@ -52,25 +52,6 @@ struct TabGroupsTests {
     #expect(opened && held)
     #expect(changes == [replaced(1, with: 2)])
     #expect(tabs.hidden == [WindowID(1)])
-  }
-
-  @Test func aNewTabIsRecognisedWhereverTheWindowWasMovedSince() {
-    var tabs = TabGroups(listing: listing([1: 1]), main: WindowID(1))
-    tabs.mainChanged(to: WindowID(2))
-    _ = tabs.holds(firstSeen: WindowID(2))
-    let changes = tabs.settle(
-      listing([2: 2], frames: [2: Self.elsewhere]),
-      tracked: tracked(1, 2, frames: [1: Self.elsewhere]))
-    #expect(changes == [replaced(1, with: 2)])
-  }
-
-  @Test func aNewTabTallerThanTheWindowItOpensOverTakesItsPlaceAsInFinder() {
-    var tabs = TabGroups(listing: listing([1: 1]), main: WindowID(1))
-    tabs.mainChanged(to: WindowID(2))
-    _ = tabs.holds(firstSeen: WindowID(2))
-    let taller = CGRect(x: 100, y: 50, width: 400, height: 308)
-    let changes = tabs.settle(listing([2: 2], frames: [2: taller]), tracked: tracked(1, 2))
-    #expect(changes == [replaced(1, with: 2)])
   }
 
   @Test func aTabOfAGroupOpenSinceBeforeStartTakesTheShownTabsPlace() {
@@ -120,16 +101,6 @@ struct TabGroupsTests {
     tabs.mainChanged(to: WindowID(5))
     let changes = tabs.settle(listing([5: 2]), tracked: tracked(1, 5))
     #expect(changes.isEmpty)
-    #expect(tabs.hidden.isEmpty)
-  }
-
-  @Test(arguments: [(tabs: 2, frame: elsewhere), (tabs: 1, frame: frame)])
-  func aWindowFirstSeenWithoutTabsOrInAFrameOfItsOwnIsANewWindow(tabs count: Int, frame: CGRect) {
-    var tabs = TabGroups(listing: listing([1: 1]), main: WindowID(1))
-    tabs.mainChanged(to: WindowID(6))
-    _ = tabs.holds(firstSeen: WindowID(6))
-    let changes = tabs.settle(listing([6: count], frames: [6: frame]), tracked: tracked(1, 6))
-    #expect(changes == [.created(WindowID(6))])
     #expect(tabs.hidden.isEmpty)
   }
 

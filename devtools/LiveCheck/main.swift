@@ -57,11 +57,17 @@ enum Accessibility {
       let element = AXUIElementCreateApplication(app.processIdentifier)
       AXUIElementSetMessagingTimeout(element, 1)
       for window in value(kAXWindowsAttribute, of: element) as? [AXUIElement] ?? [] {
-        var windowID = CGWindowID(0)
-        if axGetWindow(window, &windowID) == .success, windowID != 0 { found[windowID] = window }
+        if let windowID = windowID(of: window) { found[windowID] = window }
       }
     }
     return found
+  }
+
+  /// The window number of a window element, `nil` if it has none.
+  static func windowID(of window: AXUIElement) -> CGWindowID? {
+    var windowID = CGWindowID(0)
+    guard axGetWindow(window, &windowID) == .success, windowID != 0 else { return nil }
+    return windowID
   }
 
   private static func axValue(_ attribute: String, of element: AXUIElement) -> AXValue? {
@@ -281,6 +287,8 @@ let usage = """
     display-events <seconds> [settle]
                                   log display changes, and the displays and windows after each
     pointer <seconds> [rest-ms]   the window under the pointer and any open menus at each rest
+    ax-events <seconds> <app>...  log an app's Accessibility notifications, and its windows after
+                                  each burst (and on SIGUSR1); never titles
     mod-drag <seconds> [modifier] [stall-ms]
                                   hold modifier presses in an active tap: drags are swallowed,
                                   clicks posted again (the mod-drag spike)
@@ -300,6 +308,7 @@ do {
   case "gestures": try gestures(Array(arguments.dropFirst()))
   case "display-events": try displayEvents(Array(arguments.dropFirst()))
   case "pointer": try pointer(Array(arguments.dropFirst()))
+  case "ax-events": try axEvents(Array(arguments.dropFirst()))
   case "mod-drag": try modDrag(Array(arguments.dropFirst()))
   case "key": try key(Array(arguments.dropFirst()))
   default:

@@ -47,6 +47,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     /// The tabs of each window that shows a tab group.
     var tabCounts: [WindowID: Int] = [:]
     var refusedNotifications: Set<String> = []
+    var failingReads: Set<WindowID> = []
   }
 
   /// A write held until the test opens it; the semaphores are safe from any thread.
@@ -185,7 +186,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     let key = Self.key(of: element)
     return lock.withLock { () -> [AnyObject]? in
       guard error(for: key) == nil, let id = Self.windowID(of: key),
-        let window = state.windows[id]
+        let window = state.windows[id], !state.failingReads.contains(id)
       else { return nil }
       return attributes.map { Self.value(attribute: $0, of: window) ?? Self.missing }
     }

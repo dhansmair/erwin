@@ -200,6 +200,16 @@ struct TabGroupsTests {
     #expect(changes == [.tabbed(WindowID(1))])
   }
 
+  @Test func aHiddenTabClosingHasTheCountsReadAtTheNextSettle() {
+    var tabs = twoTabs()
+    _ = tabs.holds(destroyed: WindowID(1), frame: Self.frame)
+    _ = tabs.open()
+    #expect(tabs.windowsToRead(listed: [WindowID(2)]) == [WindowID(2)])
+    _ = tabs.settle(listing([2: 1]), tracked: tracked(2))
+    _ = tabs.open()
+    #expect(tabs.windowsToRead(listed: [WindowID(2)]).isEmpty, "read once")
+  }
+
   @Test func aTabWhoseReportFailedIsReportedAtTheNextSettle() {
     var tabs = twoTabs()
     tabs.reportFailed(WindowID(2))

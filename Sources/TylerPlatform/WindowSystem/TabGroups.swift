@@ -62,7 +62,7 @@ struct TabGroups {
   private var listed: Set<WindowID>
   /// The tab counts last read, against which a merge's gain is counted.
   private var tabCounts: [WindowID: Int]
-  /// A group lost a tab without its count being read: a hidden tab closed or moved out.
+  /// A group lost a tab without its count being read: a hidden tab closed.
   private var areCountsStale = false
   /// Windows taken out of hiding whose report failed, to be reported at the next settle.
   private var unreported: Set<WindowID> = []
@@ -166,7 +166,7 @@ struct TabGroups {
     tabCounts = tabCounts.merging(now.tabCounts) { _, read in read }.filter {
       listed.contains($0.key)
     }
-    areCountsStale = !listedAgain.isEmpty
+    areCountsStale = false
     main = burst.newMain ?? main
     return changes
   }

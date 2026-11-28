@@ -160,6 +160,28 @@ struct MacWindowSystemTabsTests {
     #expect(await harness.takeEvents().created == [3])
   }
 
+  @Test func aFocusReportedAtOnceIsntFollowedByAnOlderOneThatWaited() async {
+    let harness = await started()
+    accessibility.addWindow(id: 3, frame: WindowSystemHarness.frame(of: 3), in: 100)
+    accessibility.post(kAXFocusedWindowChangedNotification, for: 3, in: 100)
+    accessibility.post(kAXFocusedWindowChangedNotification, for: 2, in: 100)
+    let events = await harness.takeEvents()
+    #expect(events.created == [3])
+    #expect(events.focused.last == 2)
+  }
+
+  @Test func aTabShownThatCantBeReadIsReportedOnceItCan() async {
+    let harness = await withNewTab()
+    accessibility.failReads(of: 1, true)
+    accessibility.showTab(1, inPlaceOf: 3, tabs: 2)
+    accessibility.post(kAXMainWindowChangedNotification, for: 1, in: 100)
+    let first = await harness.takeEvents()
+    #expect(first.tabbed == [3], "the tab hidden leaves its slot all the same")
+    accessibility.failReads(of: 1, false)
+    accessibility.post(kAXFocusedWindowChangedNotification, for: 2, in: 100)
+    #expect(await harness.takeEvents().created == [1])
+  }
+
   @Test func aWindowMergedIntoAnothersGroupIsTabbed() async {
     let harness = await started()
     accessibility.unlist(2)

@@ -31,6 +31,17 @@ extension FakeAXClient {
     lock.withLock { _ = state.refusedNotifications.insert(name) }
   }
 
+  /// Reading the window's attributes fails (`true`) or works again, while it keeps its number.
+  func failReads(of id: UInt32, _ isFailing: Bool) {
+    lock.withLock {
+      if isFailing {
+        state.failingReads.insert(WindowID(id))
+      } else {
+        state.failingReads.remove(WindowID(id))
+      }
+    }
+  }
+
   /// The window shows `count` tabs: a tab group from 2 on.
   func setTabs(_ id: UInt32, _ count: Int) {
     lock.withLock { state.tabCounts[WindowID(id)] = count }

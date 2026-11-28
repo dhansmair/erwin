@@ -78,6 +78,9 @@ struct TabGroups {
 
   var isSettling: Bool { burst != nil }
 
+  /// The window whose frame a settle needs: only a new main window is compared with another's.
+  var newMain: WindowID? { burst?.newMain }
+
   /// `windowID` is the new main window, in the burst open or in one it opens.
   mutating func mainChanged(to windowID: WindowID) {
     _ = open()
@@ -126,12 +129,13 @@ struct TabGroups {
     unreported.insert(windowID)
   }
 
-  /// The windows whose tab count and frame `settle` needs: the new main window, and the windows
-  /// listed both times if any left the list or a count may be out of date. Every other read is
-  /// saved, as each is a round trip to the app on the main thread.
+  /// The windows whose tab count `settle` needs: the new main window, the windows listed for the
+  /// first time (a count left unread would later look like a gain), and the windows listed both
+  /// times if any left the list or a count may be out of date. Every other read is saved, as each
+  /// is a round trip to the app on the main thread.
   func windowsToRead(listed now: Set<WindowID>) -> Set<WindowID> {
     guard let burst else { return [] }
-    var windows: Set<WindowID> = []
+    var windows = now.subtracting(listed)
     if let new = burst.newMain, now.contains(new) { windows.insert(new) }
     if areCountsStale || !listed.subtracting(now).isEmpty || !hidden.isDisjoint(with: now) {
       windows.formUnion(listed.intersection(now))
@@ -158,15 +162,20 @@ struct TabGroups {
     }
     unreported.subtract(now.windows)
     changes += burst.created.map(Change.created)
-    for windowID in burst.destroyed where hidden.remove(windowID) == nil {
-      changes.append(.destroyed(windowID))
+    var hiddenClosed = false
+    for windowID in burst.destroyed {
+      if hidden.remove(windowID) != nil {
+        hiddenClosed = true
+      } else {
+        changes.append(.destroyed(windowID))
+      }
     }
     changes += merged(now: now, tracked: tracked, burst: burst)
     listed = now.windows
     tabCounts = tabCounts.merging(now.tabCounts) { _, read in read }.filter {
       listed.contains($0.key)
     }
-    areCountsStale = false
+    areCountsStale = hiddenClosed
     main = burst.newMain ?? main
     return changes
   }

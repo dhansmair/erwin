@@ -61,12 +61,18 @@ struct AppTabs {
     groups.holds(destroyed: windowID, frame: frame)
   }
 
-  /// Whether a focus on the window waits until its burst has settled. A focus reported now
-  /// replaces one waiting.
+  /// Whether a focus on the window isn't reported now: it waits until its burst has settled, or
+  /// is dropped on a hidden tab with no burst open, which nothing would settle. A focus reported
+  /// now replaces one waiting.
   mutating func defersFocus(on windowID: WindowID?) -> Bool {
     guard let windowID, groups.isHidden(windowID) || groups.holds(created: windowID) else {
       deferredFocus = nil
       return false
+    }
+    guard groups.isSettling else {
+      Self.log.info("window focus dropped - #\(windowID.rawValue) - it is a hidden tab")
+      deferredFocus = nil
+      return true
     }
     deferredFocus = windowID
     return true
@@ -86,7 +92,9 @@ struct AppTabs {
     var now = TabGroups.Listing(windows: Set(listed.map(\.id)))
     for (windowID, window) in listed where toRead.contains(windowID) {
       now.tabCounts[windowID] = bridge.tabCount(of: window)
-      now.frames[windowID] = bridge.frame(of: window)
+    }
+    if let new = groups.newMain, let window = listed.first(where: { $0.id == new }) {
+      now.frames[new] = bridge.frame(of: window.element)
     }
     let ids = windows.ids
     let frames = ids.compactMap { id in windows.lastRead(of: id).map { (id, $0.frame) } }
@@ -104,20 +112,27 @@ struct AppTabs {
   {
     switch change {
     case .replaced(let old, let new):
+      let oldName = WindowInfo.logName(old, windows.lastRead(of: old))
       guard let info = windows.read(new, by: reader) else {
         // The old tab is hidden all the same; the new one is reported once it can be read.
-        Self.log.warning("tab shown dropped - #\(new.rawValue) - the read failed")
+        Self.log.warning(
+          "tab shown dropped - #\(new.rawValue) - in place of \(oldName): the read failed")
         groups.reportFailed(new)
         return .tabbed(old)
       }
-      Self.log.info("tab shown - \(WindowInfo.logName(new, info)) - in place of #\(old.rawValue)")
+      Self.log.info("tab shown - \(WindowInfo.logName(new, info)) - in place of \(oldName)")
       return .replaced(old, info)
     case .created(let windowID):
-      let info = windows.read(windowID, by: reader)
+      guard let info = windows.read(windowID, by: reader) else {
+        Self.log.warning("window opening dropped - #\(windowID.rawValue) - the read failed")
+        groups.reportFailed(windowID)
+        return nil
+      }
       Self.log.info("window opened - \(WindowInfo.logName(windowID, info)) - after a tab change")
-      return info.map(AppConnection.Report.created)
+      return .created(info)
     case .destroyed(let windowID):
-      Self.log.info("window forgetting - #\(windowID.rawValue) - it was destroyed")
+      // Forgotten when its close was held, so only its number is left to name it by.
+      Self.log.info("window forgetting - \(WindowInfo.logName(windowID, nil)) - it was destroyed")
       return .destroyed(windowID)
     case .tabbed(let windowID):
       Self.log.info(

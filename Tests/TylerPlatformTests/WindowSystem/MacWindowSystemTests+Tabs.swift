@@ -182,6 +182,17 @@ struct MacWindowSystemTabsTests {
     #expect(await harness.takeEvents().created == [1])
   }
 
+  @Test func aWindowFirstSeenThatCantBeReadIsReportedOnceItCan() async {
+    let harness = await started()
+    accessibility.addWindow(id: 3, frame: WindowSystemHarness.frame(of: 3), in: 100)
+    accessibility.failReads(of: 3, true)
+    accessibility.post(kAXFocusedWindowChangedNotification, for: 3, in: 100)
+    #expect(await harness.takeEvents().created.isEmpty)
+    accessibility.failReads(of: 3, false)
+    accessibility.post(kAXFocusedWindowChangedNotification, for: 2, in: 100)
+    #expect(await harness.takeEvents().created == [3])
+  }
+
   @Test func aWindowMergedIntoAnothersGroupIsTabbed() async {
     let harness = await started()
     accessibility.unlist(2)

@@ -210,10 +210,9 @@ struct AXBridge: Sendable {
 
   /// Delivers the app's notifications to `handler` on the main thread, starting with the
   /// app-level ones. Throws if the app refuses, which is common for an app that has only just
-  /// launched; callers retry.
+  /// launched; callers retry. Returns the tab notifications that couldn't be registered: the
+  /// app's tab groups then go unseen.
   @MainActor
-  /// Returns the tab notifications that couldn't be registered: the app's tab groups then go
-  /// unseen.
   func observe(
     _ application: AXUIElement, processID: pid_t,
     handler: @escaping @MainActor (String, AXUIElement) -> Void

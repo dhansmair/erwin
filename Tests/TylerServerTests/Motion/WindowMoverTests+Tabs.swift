@@ -17,6 +17,16 @@ struct WindowMoverTabsTests {
     registry.replaceAll(windowSystem.windows)
   }
 
+  @Test func theTabShownInAWindowsPlaceCrossesToTheDisplayTheWindowWasSentTo() {
+    let displays = FakeDisplays(displays: [FakeDisplays.main, FakeDisplays.right])
+    let mover = WindowMover(windowSystem: windowSystem, displays: displays)
+    let onTheRight = CGRect(
+      origin: FakeDisplays.right.visibleFrame.origin, size: CGSize(width: 400, height: 300))
+    mover.place([Placement(id: WindowID(1), frame: onTheRight)], known: registry)
+    mover.replace(WindowID(1), with: WindowID(9))
+    #expect(mover.crossing == [WindowID(9)])
+  }
+
   @Test func theTabShownInAWindowsPlaceGoesBackWhereTheWindowWas() {
     mover.place(
       [Placement(id: WindowID(1), frame: .init(x: 100, y: 100, width: 50, height: 50))],

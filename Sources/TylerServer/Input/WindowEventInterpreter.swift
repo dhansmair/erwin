@@ -143,6 +143,8 @@ struct WindowEventInterpreter {
     if lastFocused?.id == old { lastFocused = replacement }
     if previousFocused?.id == old { previousFocused = replacement }
     if expectedFocus.remove(old) != nil { expectedFocus.insert(new.id) }
+    if askedSinceClose.remove(old) != nil { askedSinceClose.insert(new.id) }
+    if openedSinceClose.remove(old) != nil { openedSinceClose.insert(new.id) }
   }
 
   private mutating func forgetFocus(of windowID: WindowID) {

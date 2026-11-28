@@ -171,7 +171,7 @@ final class WindowMover {
   /// The tab shown in a window's place goes back where the window was when tylerd stops.
   func replace(_ old: WindowID, with new: WindowID) {
     if let frame = originalFrames.removeValue(forKey: old) { originalFrames[new] = frame }
-    crossing.remove(old)
+    if crossing.remove(old) != nil { crossing.insert(new) }
   }
 
   /// Forgets every window.

@@ -51,7 +51,11 @@ host act on it too:
 
 `tart exec tyler-dev <command>` needs no ssh or keys. The command runs as the logged-in user in the
 GUI session (`launchctl managername` says `Aqua`). A tylerd started this way saw the windows and a
-probe opened an event tap; which grant allowed that wasn't found out.
+probe opened an event tap; which grant allowed that wasn't found out. So does a bare `tylerd`
+from a fresh build (no `Tyler.app` beside its `tyler`), started with `tyler start` through `tart
+exec`: no grant had to be switched on for it (November 2026). AppleScript through `tart exec` can
+drive apps by their menus (System Events), which is how WIN-TABS ran in the guest: a script
+there opens its own windows, gives `tyler` commands and prints `tyler window list --json`.
 
 ## What was measured
 

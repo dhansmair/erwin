@@ -149,29 +149,42 @@ footer {
   background: var(--menubar);
 }
 
+/* Each workspace is a small display: 16:10, like the screen. */
 .workspaces {
+  --ws-h: 2.6cqh;
+  --ws-gap: 0.7cqh;
   position: relative;
   display: flex;
+  gap: var(--ws-gap);
   font-family: var(--mono);
-  font-size: 2.2cqh;
+  font-size: 1.8cqh;
   color: #fff;
 }
 
 .workspaces > span:not(.pill) {
   position: relative;
-  width: 3cqh;
+  width: calc(var(--ws-h) * 1.6);
+  height: var(--ws-h);
+  border: 0.2cqh solid rgba(255, 255, 255, 0.55);
+  border-radius: 0.5cqh;
   text-align: center;
-  line-height: 3cqh;
+  line-height: calc(var(--ws-h) - 0.4cqh);
 }
 
 .pill {
   position: absolute;
   left: 0;
-  width: 3cqh;
-  height: 3cqh;
-  border-radius: 0.6cqh;
-  background: rgba(255, 255, 255, 0.3);
+  width: calc(var(--ws-h) * 1.6);
+  height: var(--ws-h);
+  border-radius: 0.5cqh;
+  background: rgba(255, 255, 255, 0.4);
   animation: pill var(--duration) var(--ease) infinite;
+}
+
+.clock {
+  margin-left: 2.4cqh;
+  font-size: 2cqh;
+  color: #fff;
 }
 
 /* The desk is the display's visible area: the screen below the menu bar. Every slot is computed
@@ -441,7 +454,7 @@ footer {
 
 @keyframes pill {
   0%, 63.89% { transform: translateX(0); }
-  66.11%, 70.83% { transform: translateX(100%); }
+  66.11%, 70.83% { transform: translateX(calc(100% + var(--ws-gap))); }
   73.06%, 100% { transform: translateX(0); }
 }
 

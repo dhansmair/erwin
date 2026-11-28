@@ -180,7 +180,7 @@ footer {
   inset: 4cqh 0 0;
   container-type: size;
 
-  --g: 1.4cqw;
+  --g: 0.9cqw;
   --x0: var(--g);
   --x1: calc(50% + var(--g) / 2);
   --wf: calc(100% - 2 * var(--g));

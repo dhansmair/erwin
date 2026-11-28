@@ -230,6 +230,17 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   hidden ones, for nothing tyler needs; the next-tab commands only need the shown tab's position
   in its group. Hidden tabs are told from windows on another Space by public API only, from tab
   counts and frames (`TabGroups`; `delays-and-heuristics.md`, Tab groups).
+- **Moving between tabs is a command of its own, `window focus next-tab`/`prev-tab`.** `next` and
+  `prev` stay window to window: predictable with many tabs, and the same in every app (browser
+  and editor tabs aren't windows). What tyler adds over the app's own `cmd+shift+]` is going on
+  past the group's last tab to the next window, on the tab it shows, so passing a group never
+  changes its tab; a window without tabs is one tab. A setting that lets `next` walk tabs too may
+  follow, built on the same decision (`Workspace.focus(_: TabTarget, shown:)`). The tab shown is
+  read from the app when the command runs (`WindowSystem.tabs(of:)`), never kept: a hidden tab
+  can close or move without a notification, so a kept position would go stale. Selecting is
+  `AXPress` on the tab button, which needs no mapping from buttons to windows; the tab shown then
+  replaces the group's window as any tab switch does. A group whose app isn't in front is
+  focused first, so keys reach the tab.
 
 ## Workspaces and parking
 

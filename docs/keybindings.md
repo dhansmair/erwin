@@ -20,6 +20,7 @@ every app; pick another modifier, such as Ctrl+Option, if you type them.
 | Keys | Command |
 | --- | --- |
 | Option+J / Option+K | `tyler window focus next` / `tyler window focus prev` |
+| Option+] / Option+[ | `tyler window focus next-tab` / `tyler window focus prev-tab` |
 | Option+Shift+J / Option+Shift+K | `tyler window swap next` / `tyler window swap prev` |
 | Option+Return | `tyler window swap master` |
 | Option+H / Option+L | `tyler layout ratio -0.05` / `tyler layout ratio +0.05` |
@@ -41,6 +42,8 @@ grant it Accessibility permission when macOS asks. Put the bindings in `~/.confi
 ```
 alt - j : ~/.local/bin/tyler window focus next
 alt - k : ~/.local/bin/tyler window focus prev
+alt - 0x1E : ~/.local/bin/tyler window focus next-tab
+alt - 0x21 : ~/.local/bin/tyler window focus prev-tab
 alt + shift - j : ~/.local/bin/tyler window swap next
 alt + shift - k : ~/.local/bin/tyler window swap prev
 alt - return : ~/.local/bin/tyler window swap master
@@ -67,7 +70,7 @@ alt + shift - 0x2B : ~/.local/bin/tyler window move-to-display prev --follow
 alt + shift - 0x2F : ~/.local/bin/tyler window move-to-display next --follow
 ```
 
-(`0x2B` and `0x2F` are the comma and period keys.) skhd reloads the file when it changes.
+(`0x1E` and `0x21` are the `]` and `[` keys, `0x2B` and `0x2F` the comma and period keys.) skhd reloads the file when it changes.
 
 ## Karabiner-Elements
 

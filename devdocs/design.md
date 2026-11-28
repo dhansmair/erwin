@@ -237,12 +237,14 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   `next` and its last going `prev`, so the tabs of a workspace are walked in order and `prev-tab`
   goes back to where `next-tab` came from; landing on the tab a group shows was tried first, and
   going back and forth felt unnatural, as it led to a different tab each way. So the command
-  reads the tabs of the window it may move to as well. A window without tabs is one tab. `focus.tabs = "within"` makes `next` and `prev` walk tabs
-  too, for one pair of keys over everything: they then are `next-tab` and `prev-tab`, first and
-  last tab included, so the two ways can't drift apart; `master` is unchanged. A string, not a
-  boolean, so other ways through tabs can be added. The controller decides from the config
-  (`TilingController.tabTarget(standingFor:)`); the domain only maps `next` and `prev` to their
-  tab targets (`TabTarget(walking:)`). The tab shown is
+  also reads the tabs of the window it moves to, but only when it leaves the group
+  (`Workspace.windowToEnter`): that window's app may not answer, and a switch within a group
+  shouldn't wait on it. A window without tabs is one tab. `focus.tabs = "within"` makes `next`
+  and `prev` walk tabs too, for one pair of keys over everything: they then are `next-tab` and
+  `prev-tab`, first and last tab included, so the two ways can't drift apart; `master` is
+  unchanged. A string, not a boolean, so other ways through tabs can be added. The controller
+  decides from the config (`TilingController.tabTarget(standingFor:)`); the domain only maps
+  `next` and `prev` to their tab targets (`TabTarget(walking:)`). The tab shown is
   read from the app when the command runs (`WindowSystem.tabs(of:)`), never kept: a hidden tab
   can close or move without a notification, so a kept position would go stale. Selecting is
   `AXPress` on the tab button, which needs no mapping from buttons to windows; the tab shown then

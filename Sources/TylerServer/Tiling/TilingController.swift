@@ -45,7 +45,10 @@ struct TilingController {
     case .window(let windowID, let tab):
       let scroll = before?.scroll(to: model.rows.focused.current).map(Effect.animate)
       let select = tab.map { [Effect.selectTab($0, group: windowID)] } ?? []
-      return Decision(effects: (scroll.map { [$0] } ?? []) + [.focus(windowID)] + select)
+      // A lone group wraps onto itself: in front already, it only needs the tab.
+      let isInFront = tab != nil && context.registry.focusedID == windowID
+      let focus: [Effect] = isInFront ? [] : [.focus(windowID)]
+      return Decision(effects: (scroll.map { [$0] } ?? []) + focus + select)
     }
   }
 

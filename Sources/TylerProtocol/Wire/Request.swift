@@ -19,6 +19,9 @@ package enum Request: Codable, Equatable, Sendable {
   case retile
   case tiling(TilingMode)
   case focus(ListTarget)
+  /// Shows the tab beside the shown one in the focused window's tab group, or past the group's
+  /// last or first tab, focuses the next or previous window.
+  case focusTab(TabTarget)
   case swap(ListTarget)
   /// Moves the focused window from the stack into the master section of `tall`.
   case promote

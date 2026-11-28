@@ -245,12 +245,18 @@ struct TabGroups {
     return windows.filter { seen.insert($0).inserted }
   }
 
-  /// Whether a new tab in `frame` opened over a window at `other`: at its top left corner and with
-  /// its width. Finder makes a short window taller as its tab bar appears.
+  /// Whether a new tab in `frame` opened over a window at `other`: at its left edge and with its
+  /// width, its top at the window's or up to a tab bar above it. As its tab bar appears, Finder
+  /// makes a short window taller; Terminal makes it taller and fits it on the display, moving its
+  /// top up (`macos-behaviour.md`, Native tabs).
   private static func opens(_ frame: CGRect, over other: CGRect) -> Bool {
-    abs(frame.minX - other.minX) <= 1 && abs(frame.minY - other.minY) <= 1
-      && abs(frame.width - other.width) <= 1
+    let rise = other.minY - frame.minY
+    return abs(frame.minX - other.minX) <= 1 && abs(frame.width - other.width) <= 1
+      && (-1...tabBarHeight).contains(rise)
   }
+
+  /// The tallest native tab bar: 28 points measured, with room for one taller.
+  private static let tabBarHeight: CGFloat = 50
 
   /// Windows listed at the last settle that left the list without closing, while windows listed
   /// both times gained at least as many tabs: they joined those tab groups.

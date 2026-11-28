@@ -17,6 +17,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     case main
     case focused
     case pressClose
+    case pressTab(Int)
     case isSettable(String)
   }
 
@@ -49,6 +50,10 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     var refusedNotifications: Set<String> = []
     var failingReads: Set<WindowID> = []
     var tabViews: Set<WindowID> = []
+    /// The selected tab of each group shown, counting from 0; the first if not set.
+    var selectedTabs: [WindowID: Int] = [:]
+    /// Windows whose tab buttons went stale: pressing one says the element is invalid.
+    var staleTabButtons: Set<WindowID> = []
   }
 
   /// A write held until the test opens it; the semaphores are safe from any thread.
@@ -251,6 +256,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
   func performAction(_ action: String, on element: AXUIElement) -> AXError {
     let key = Self.key(of: element)
     return lock.withLock {
+      if let status = pressTab(key, action) { return status }
       if key >= Self.closeButtonBase, action == kAXPressAction {
         state.calls[WindowID(UInt32(key - Self.closeButtonBase)), default: []].append(.pressClose)
         return .success

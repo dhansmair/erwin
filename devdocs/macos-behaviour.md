@@ -131,6 +131,14 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
 - **Finder makes a short window taller as its tab bar appears.** In a tiled window 312 points
   high, the first new tab opened 320 high at the same top left corner and width, and so did the
   next (measured in a VM, macOS 26). An unconstrained window kept its frame.
+- **Terminal moves a window's top up as its first tab bar appears.** It opens the first tab with
+  the window's left edge and width but taller, fitted onto the display: a tiled window in the
+  bottom half of a display (top 652 points above the display's bottom edge, 640 high) got a tab
+  33 points higher and 685 high; one filling the display, 6 points higher and 1410 high. Both
+  ended on the display's bottom edge. Later tabs keep the group's frame. Otherwise Terminal is as
+  above: one listed window with an `AXTabGroup` of 28 points, `AXTabs` buttons with `AXValue` 1
+  and 0, a new tab's `AXMainWindowChanged` then `AXWindowCreated`, a tab selected sending only
+  `AXMainWindowChanged`. Measured with `live-check ax-events`, macOS 26 (#146).
 - **A native tab bar is an `AXTabGroup` child of the window, 28 points high.** A tab view is one
   too: TextEdit's settings window has an `AXTabGroup` child 589 points high, whose two panes are
   `AXRadioButton`/`AXTabButton` like native tabs (measured in a VM, macOS 26). The windows of

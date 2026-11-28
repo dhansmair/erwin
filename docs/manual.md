@@ -143,6 +143,7 @@ icon = "terminal"                # or an SF Symbol
 | `mouse.focus-delay` | How long the pointer rests on a window or empty workspace before it gets the focus, in milliseconds (0 to 1000) | `100` |
 | `mouse.modifier` | The keys that, held while dragging anywhere in a window, move it (left button) or resize it (right): `"none"`, or names from `ctrl`, `option`, `cmd` and `shift` joined by `+` (see [Moving and resizing with the modifier](features.md#moving-and-resizing-with-the-modifier)) | `"option"` |
 | `mouse.gap-resize` | Whether dragging the gap between two tiled windows moves the divider between them (`true` or `false`, see [Resizing with the mouse](features.md#resizing-with-the-mouse)); needs `gaps.inner` | `true` |
+| `focus.tabs` | Whether `tyler window focus next` and `prev` walk the tabs of a native tab group (`"within"`, as `next-tab` and `prev-tab` do) or go from window to window (`"skip"`) | `"skip"` |
 | `layouts.cycle` | The layouts `tyler layout next` and the menu go through, in order: a list of `"tall"`, `"grid"`, `"full"` and `"strip"`, each at most once. Any layout can still be set by name | `["tall", "grid", "full"]` |
 | `layouts.notice` | Whether choosing a layout (a `tyler layout set` or `next`, or the menu) briefly shows its name in the middle of the display | `true` |
 | `layouts.default` | The layout every workspace starts with: `"tall"`, `"grid"`, `"full"` or `"strip"`. Workspaces that already exist keep theirs on `tyler config reload` and `tyler restart`; only new ones (from a larger `workspaces.count`, a new display) start with the new default. `tyler stop` and `tyler start` apply it everywhere | `"tall"` |
@@ -200,7 +201,7 @@ Commands are grouped by what they act on: `tyler window focus next` focuses a wi
 | `ping` | Check that `tylerd` is running |
 | `tiling on\|off\|toggle` | Start or stop tiling |
 | `window list [--json]` | Show the windows `tylerd` is tracking |
-| `window focus next\|prev\|master` | Move focus within the tiling list |
+| `window focus next\|prev\|master\|next-tab\|prev-tab` | Move focus within the tiling list, or to another tab |
 | `window swap next\|prev\|master` | Swap the focused window with another one |
 | `window promote` | Move the focused window into the master section of `tall` |
 | `window demote` | Move the focused window out of the master section of `tall` |
@@ -333,9 +334,13 @@ Shows every window `tylerd` knows about, one per row:
 tyler window focus next    # the next window in the list (wraps to the first)
 tyler window focus prev    # the previous window (wraps to the last)
 tyler window focus master  # the first window
+tyler window focus next-tab  # the next tab of the focused window's tab group
+tyler window focus prev-tab  # the previous tab
 ```
 
 Focuses a tiled window on the current workspace and brings its app to the front.
+
+`next-tab` and `prev-tab` show the tab after or before the one shown in the focused window's native tab group (Ghostty, Finder, TextEdit, Terminal), as clicking it would; the tab takes the group's slot and the focus. Past the group's last tab, `next-tab` moves on to the next window in the list and, if that is a tab group, shows its first tab; past the first tab, `prev-tab` moves to the previous window and shows its last tab. So the two walk every tab of the workspace in order, and `prev-tab` always goes back to where `next-tab` came from. A window without tabs counts as one tab, so there `next-tab` is `next`. `next` and `prev` go from window to window, never through the tabs of a group, unless `focus.tabs` in the [configuration](#configuration) is `"within"`: then they walk the tabs just as `next-tab` and `prev-tab` do, and one pair of keys goes through every window and tab. `master` always focuses the first window.
 
 ### window swap
 
@@ -587,6 +592,7 @@ These come from how tyler works and from what macOS allows, and are not expected
 - **A crash or `kill -9` leaves windows parked** until the next `tyler start`, which tiles them again.
 - **Native fullscreen windows, windows on other macOS Spaces and menu bar apps** are left alone.
 - **A window merged into a tab group gives up its slot only when its app next changes focus** (a click, a tab selected, the app coming to the front), as macOS reports nothing for Merge All Windows. tyler can't ask macOS which Space a window is on, so a window with tabs that comes into view from another Space at the top left corner and width of its app's window before would be taken for a tab of it.
+- **`window focus next-tab` and `prev-tab` don't see the tabs of a window in native fullscreen**, which has no tab bar to read: there they act as `next` and `prev`. Ghostty with `macos-titlebar-style = hidden` has no tab groups either; its tabs are windows, tiled as such.
 - **An app that doesn't answer slows `tylerd` down** for a second, the first time `tylerd` moves one of its windows. Its windows then stay where they are, and aren't focused, for 5 seconds (a command says so); the first switch or command after that tries again.
 - **Option-drag in apps** (Finder's copy, block selection in terminals) is tyler's while `mouse.modifier` is Option.
 - **Terminals and windows with a minimum size** don't fill their slot exactly.

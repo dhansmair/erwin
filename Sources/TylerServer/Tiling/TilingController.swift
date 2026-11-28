@@ -1,4 +1,5 @@
 import CoreGraphics
+import TylerConfig
 import TylerCore
 
 /// The tiling commands, and keeping the workspaces in step with the windows that exist.
@@ -19,6 +20,36 @@ struct TilingController {
     // In a scrolling layout, focusing a window out of view scrolls to it.
     let scroll = before?.scroll(to: model.rows.focused.current).map(Effect.animate)
     return Decision(effects: (scroll.map { [$0] } ?? []) + [.focus(windowID)])
+  }
+
+  /// What `window focus next` or `prev` does instead when `focus.tabs` walks tabs.
+  func tabTarget(standingFor target: ListTarget) -> TabTarget? {
+    guard context.config.focus.tabs == .within else { return nil }
+    return TabTarget(walking: target)
+  }
+
+  /// Shows a tab beside the shown one in the focused window's group, which needs its app in
+  /// front for the keys to reach the tab; past the group's last or first tab, focuses the next
+  /// or previous window, as `focus(_: ListTarget)` does, and shows its first or last tab. A tab
+  /// is selected after the focus, as a press on a window behind would switch it silently.
+  func focus(_ target: TabTarget, tabs: [WindowID: TabPosition], model: inout Model)
+    throws(Refusal) -> Decision
+  {
+    let before = context.viewSnapshot(of: model.rows)
+    switch model.rows.focused.current.focus(target, tabs: tabs) {
+    case nil:
+      throw .error("no tiled windows")
+    case .tab(let index, let group):
+      let front: [Effect] = context.registry.focusedID == group ? [] : [.focus(group)]
+      return Decision(effects: front + [.selectTab(index, group: group)])
+    case .window(let windowID, let tab):
+      let scroll = before?.scroll(to: model.rows.focused.current).map(Effect.animate)
+      let select = tab.map { [Effect.selectTab($0, group: windowID)] } ?? []
+      // A lone group wraps onto itself: in front already, it only needs the tab.
+      let isInFront = tab != nil && context.registry.focusedID == windowID
+      let focus: [Effect] = isInFront ? [] : [.focus(windowID)]
+      return Decision(effects: (scroll.map { [$0] } ?? []) + focus + select)
+    }
   }
 
   func swap(_ target: ListTarget, model: inout Model) throws(Refusal) -> Decision {
@@ -55,6 +86,18 @@ struct TilingController {
     }
     guard model.rows.focused.current.demote() else { throw .message("already in the stack") }
     return retiled(from: slots, model.rows, over: swapDuration)
+  }
+
+  /// Another tab of a group, shown in `old`'s place, takes its slot. Only it moves, and only if
+  /// it opened off the slot (Terminal's first tab opens taller, #146) and nothing moves it yet.
+  func replace(_ old: WindowID, with new: WindowID, model: inout Model) -> [Effect] {
+    model.replace(old, with: new)
+    guard context.isTiling(model), !context.movingWindows.contains(new),
+      let slot = TilingSnapshot(rows: model.rows, displays: context.displays, gaps: context.gaps)
+        .slot(of: new)
+    else { return [] }
+    let moves = Reconciler.moves(toward: [slot], from: context.frame(of:))
+    return moves.isEmpty ? [] : [.place(moves)]
   }
 
   /// A floated window keeps its place in its workspace's list without a slot, and moves a little

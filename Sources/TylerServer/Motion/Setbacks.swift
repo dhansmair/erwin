@@ -6,6 +6,6 @@ struct Setbacks {
   var unfocused: String?
   /// What makes the reply an error instead.
   var focusFailure: FocusFailure?
-  /// Why the window to close didn't, which also makes the reply an error.
-  var closeFailure: String?
+  /// Why the window to close, or the tab to show, didn't, which also makes the reply an error.
+  var actionFailure: String?
 }

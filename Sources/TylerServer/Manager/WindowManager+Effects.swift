@@ -31,7 +31,11 @@ extension WindowManager {
         .rememberOriginalFrames:
         updateState(effect)
       case .close(let windowID):
-        setbacks.closeFailure = close(windowID)
+        setbacks.actionFailure = close(windowID)
+      case .selectTab(let index, let group):
+        // Its app didn't come forward, so the keys wouldn't reach the tab.
+        guard setbacks.focusFailure == nil else { break }
+        setbacks.actionFailure = selectTab(index, of: group)
       case .findMissedWindows:
         windowSystem.trackUntrackedWindows()
       case .showLayoutNotice(let layout, let area):
@@ -56,7 +60,7 @@ extension WindowManager {
     case .restoreOriginalFrames(let windowIDs): restoreOriginalFrames(of: windowIDs)
     case .focus, .focusCurrentWorkspace, .endSlideOrSwipe, .forgetDrag, .releaseCrossings,
       .applyPointerSettings, .rememberOriginalFrames, .close, .findMissedWindows,
-      .showLayoutNotice:
+      .showLayoutNotice, .selectTab:
       0
     }
   }
@@ -74,7 +78,7 @@ extension WindowManager {
     case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate, .preview,
       .restoreOriginalFrames,
       .endSlideOrSwipe, .forgetDrag, .releaseCrossings, .applyPointerSettings,
-      .rememberOriginalFrames, .close, .findMissedWindows, .showLayoutNotice:
+      .rememberOriginalFrames, .close, .findMissedWindows, .showLayoutNotice, .selectTab:
       break
     }
   }
@@ -88,7 +92,7 @@ extension WindowManager {
     case .applyPointerSettings: applyPointerSettings()
     case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate, .preview,
       .restoreOriginalFrames,
-      .focus, .focusCurrentWorkspace, .close, .findMissedWindows, .showLayoutNotice:
+      .focus, .focusCurrentWorkspace, .close, .findMissedWindows, .showLayoutNotice, .selectTab:
       break
     }
   }
@@ -101,6 +105,17 @@ extension WindowManager {
     } catch {
       log.error("window closing failed - \(named(windowID)) - \(error.description)")
       return "cannot close window \(windowID.rawValue): \(error.description)"
+    }
+  }
+
+  /// Returns why the tab wasn't shown, if it wasn't.
+  private func selectTab(_ index: Int, of group: WindowID) -> String? {
+    do {
+      try mover.selectTab(index, of: group, known: registry)
+      return nil
+    } catch {
+      log.error("tab selecting failed - \(named(group)) - tab \(index + 1): \(error.description)")
+      return "cannot show tab \(index + 1) of window \(group.rawValue): \(error.description)"
     }
   }
 
@@ -153,7 +168,7 @@ extension WindowManager {
     }
     let setbacks = run(decision.effects)
     if let failure = setbacks.focusFailure { return .error(failure.description) }
-    if let failure = setbacks.closeFailure { return .error(failure) }
+    if let failure = setbacks.actionFailure { return .error(failure) }
     return outcome(decision.summary, setbacks)
   }
 

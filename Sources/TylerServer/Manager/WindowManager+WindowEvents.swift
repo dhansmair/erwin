@@ -35,8 +35,8 @@ extension WindowManager {
     case .replaced(let old, let new):
       if drag?.windowID == old { endDrag() }
       forgetMovePreview()
-      model.replace(old, with: new)
       mover.replace(old, with: new)
+      run(tilingController.replace(old, with: new, model: &model))
     }
   }
 

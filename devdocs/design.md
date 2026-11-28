@@ -223,13 +223,36 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   macOS, but only the shown one is listed, and the hidden ones follow it when shown, so tyler
   tiles the group as one: the window system keeps the hidden tabs to itself, never reports them
   and never writes to them, and reports another tab shown in its place as `replaced`, which takes
-  the old tab's slot, flags, strip size and focus (`DisplayRows.replace`). Commands act on the
+  the old tab's slot, flags, strip size and focus (`DisplayRows.replace`). Only that tab may
+  move: one that opened off its slot is put back in it (Terminal's first tab opens taller, #146),
+  while tiling runs and nothing else moves it; the display isn't reconciled as a whole, which
+  would also move windows that are mid-drag or mid-slide. Commands act on the
   shown tab, so on the group: `window close` closes that tab, as the app's close button does. A
   type in TylerCore holding every tab was considered: every part that walks windows (the
   projection, the reconciler, parking, the registry, the state file) would have had to skip the
   hidden ones, for nothing tyler needs; the next-tab commands only need the shown tab's position
   in its group. Hidden tabs are told from windows on another Space by public API only, from tab
   counts and frames (`TabGroups`; `delays-and-heuristics.md`, Tab groups).
+- **Moving between tabs is a command of its own, `window focus next-tab`/`prev-tab`.** `next` and
+  `prev` stay window to window: predictable with many tabs, and the same in every app (browser
+  and editor tabs aren't windows). What tyler adds over the app's own `cmd+shift+]` is going on
+  past the group's last tab to the next window. A group moved into shows its first tab going
+  `next` and its last going `prev`, so the tabs of a workspace are walked in order and `prev-tab`
+  goes back to where `next-tab` came from; landing on the tab a group shows was tried first, and
+  going back and forth felt unnatural, as it led to a different tab each way. So the command
+  also reads the tabs of the window it moves to, but only when it leaves the group
+  (`Workspace.windowToEnter`): that window's app may not answer, and a switch within a group
+  shouldn't wait on it. A window without tabs is one tab. `focus.tabs = "within"` makes `next`
+  and `prev` walk tabs too, for one pair of keys over everything: they then are `next-tab` and
+  `prev-tab`, first and last tab included, so the two ways can't drift apart; `master` is
+  unchanged. A string, not a boolean, so other ways through tabs can be added. The controller
+  decides from the config (`TilingController.tabTarget(standingFor:)`); the domain only maps
+  `next` and `prev` to their tab targets (`TabTarget(walking:)`). The tab shown is
+  read from the app when the command runs (`WindowSystem.tabs(of:)`), never kept: a hidden tab
+  can close or move without a notification, so a kept position would go stale. Selecting is
+  `AXPress` on the tab button, which needs no mapping from buttons to windows; the tab shown then
+  replaces the group's window as any tab switch does. A group whose app isn't in front is
+  focused first, so keys reach the tab.
 
 ## Workspaces and parking
 

@@ -134,6 +134,13 @@ final class WindowMover {
     try windowSystem.close(windowID)
   }
 
+  func selectTab(_ index: Int, of group: WindowID, known registry: WindowRegistry)
+    throws(WindowSystemError)
+  {
+    log.info("tab selecting - \(Self.named(group, registry)) - tab \(index + 1)")
+    try windowSystem.selectTab(index, of: group)
+  }
+
   /// Takes keyboard focus away from every window.
   func unfocus() throws(WindowSystemError) {
     try windowSystem.unfocus()

@@ -16,8 +16,11 @@ it is made, and change it here when it changes.
   commands, so tylerd needs no keyboard access and users keep their key tool.
 - **Windows move through the Accessibility API only.** No scripting additions, so SIP stays on.
   Private calls are kept to two small places: `_AXUIElementGetWindow` reads a window's ID, and
-  `SetsCursorInBackground` is part of the resize cursor over a gap (#16). The price: tylerd can't
-  hide a window or move it across Spaces, and every move is one AX call per window.
+  `SetsCursorInBackground` is part of the resize cursor over a gap (#16). No new private call is
+  added: where public API can't tell two cases apart, tylerd works from what it can see (tab
+  groups tell a hidden tab from a window on another Space by tab counts, not by the window
+  server's Space; `macos-behaviour.md`, Native tabs). The price: tylerd can't hide a window or move
+  it across Spaces, and every move is one AX call per window.
 
 ## Architecture
 

@@ -1,0 +1,96 @@
+#!/bin/bash
+# Sets up a tart VM for tyler: its size, the tools `make check` needs, a checkout of tyler built
+# at a ref, then a personal setup script if there is one. Run it once on a fresh clone of the base
+# image and keep the result to clone from (devdocs/macos-vm.md, "A VM to clone from"). Safe to run
+# again: each step skips what is already there.
+set -euo pipefail
+
+usage() {
+  echo "usage: vm-setup <vm> [<ref>]" >&2
+  echo "  <ref>: the branch, tag or commit of tyler to build in the guest (default: main)" >&2
+  echo "  then runs \$TYLER_VM_SETUP (default ~/.config/tyler-vm/setup) in the guest, if it exists" >&2
+  exit 2
+}
+
+[[ $# -ge 1 && $# -le 2 && "$1" != -* ]] || usage
+vm="$1"
+ref="${2:-main}"
+personal="${TYLER_VM_SETUP:-$HOME/.config/tyler-vm/setup}"
+
+# The guest has no keys for an ssh remote, so it clones over https.
+repo_url() {
+  local url
+  url="$(git -C "$(dirname "$0")" remote get-url origin)"
+  url="${url/#git@github.com:/https://github.com/}"
+  echo "$url"
+}
+
+# The SwiftLint CI pins, so the guest lints as CI does.
+swiftlint_pin() {
+  sed -n "s/^ *$1: //p" "$(dirname "$0")/../.github/workflows/check.yml"
+}
+
+# Runs in the guest. tart exec starts no login shell, so Homebrew isn't on the PATH yet. Homebrew's
+# SwiftLint needs a full Xcode, which the base image lacks; the portable build doesn't.
+guest_setup() {
+  set -euo pipefail
+  local url="$1" ref="$2" swiftlint_version="$3" swiftlint_sha256="$4" checkout="$HOME/tyler"
+  local bin="$HOME/.local/bin" zip="$TMPDIR/swiftlint.zip"
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+  echo "== swiftlint $swiftlint_version in $bin"
+  if [[ "$("$bin/swiftlint" version 2>/dev/null)" != "$swiftlint_version" ]]; then
+    curl -fsSL -o "$zip" \
+      "https://github.com/realm/SwiftLint/releases/download/$swiftlint_version/portable_swiftlint.zip"
+    echo "$swiftlint_sha256  $zip" | shasum -a 256 -c -
+    mkdir -p "$bin"
+    unzip -qo "$zip" swiftlint -d "$bin"
+  fi
+  grep -qs '.local/bin' "$HOME/.zprofile" || echo 'export PATH="$HOME/.local/bin:$PATH"' >>"$HOME/.zprofile"
+  echo "== tyler at $ref"
+  [[ -d "$checkout/.git" ]] || git clone --quiet "$url" "$checkout"
+  git -C "$checkout" fetch --quiet origin
+  git -C "$checkout" checkout --quiet --detach "origin/$ref" 2>/dev/null ||
+    git -C "$checkout" checkout --quiet --detach "$ref"
+  git -C "$checkout" log -1 --format='%h %s'
+  make -C "$checkout" build
+}
+
+state() { tart list | awk -v vm="$vm" '$1 == "local" && $2 == vm { print $NF }'; }
+
+case "$(state)" in
+  "") echo "vm-setup: no VM named $vm (tart list)" >&2; exit 1 ;;
+  stopped)
+    # The size devdocs/macos-vm.md gives; tart can only change it while the VM is stopped.
+    tart set "$vm" --cpu 6 --memory 12288 --display 1920x1080
+    log="${TMPDIR:-/tmp}/tart-$vm.log"
+    echo "== starting $vm (tart's output in $log)"
+    nohup tart run "$vm" >"$log" 2>&1 &
+    ;;
+  running) echo "== $vm is running; its size is left as it is" ;;
+esac
+
+echo "== waiting for the guest agent"
+for _ in $(seq 60); do
+  perl -e 'alarm 10; exec @ARGV' tart exec "$vm" true 2>/dev/null && break
+  sleep 3
+done
+perl -e 'alarm 10; exec @ARGV' tart exec "$vm" true ||
+  { echo "vm-setup: $vm doesn't answer tart exec" >&2; exit 1; }
+
+tart exec "$vm" bash -c "$(declare -f guest_setup); guest_setup $(printf '%q ' "$(repo_url)" "$ref" \
+  "$(swiftlint_pin SWIFTLINT_VERSION)" "$(swiftlint_pin SWIFTLINT_SHA256)")"
+
+if [[ -f "$personal" ]]; then
+  echo "== $personal"
+  tart exec -i "$vm" bash -s <"$personal"
+else
+  echo "== no personal setup at $personal"
+fi
+
+cat <<EOF
+
+$vm is set up. What a script can't do, once, on the VM's screen:
+  - give the terminal that will run tylerd the Accessibility permission, then reopen it
+  - approve the Automation prompts the first AppleScript raises (live-check uses System Events)
+Then shut the guest down and keep it to clone from: tart clone $vm <new VM>
+EOF

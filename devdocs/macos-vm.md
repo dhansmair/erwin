@@ -14,19 +14,38 @@ On the host:
 
 ```bash
 brew install openai/tools/tart
-tart clone ghcr.io/cirruslabs/macos-tahoe-base:latest tyler-dev   # about 25 GB
-tart set tyler-dev --cpu 6 --memory 12288 --display 1920x1080
-tart run --capture-system-keys tyler-dev
+tart clone ghcr.io/cirruslabs/macos-tahoe-base:latest tyler-base   # about 25 GB
+devtools/vm-setup tyler-base
 ```
 
 The guest logs in by itself as `admin`, password `admin`. The image has Homebrew and a Swift 6
-toolchain. In the guest:
+toolchain, but no Xcode. `devtools/vm-setup <vm> [<ref>]` does the rest from the host, through
+`tart exec`:
 
-1. Clone tyler onto the guest's own disk, not a shared folder, and run `make build`.
-2. Give the terminal the Accessibility permission, then reopen it.
-3. Run `.build/debug/tyler start`.
+1. With the VM stopped, sets it to 6 CPUs, 12 GB and a 1920x1080 display, and starts it. A VM that
+   is already running keeps its size.
+2. Installs the portable SwiftLint at the version CI pins (`.github/workflows/check.yml`), in
+   `~/.local/bin`: Homebrew's needs a full Xcode.
+3. Clones tyler into `~/tyler`, on the guest's own disk rather than a shared folder, over https,
+   checks out the ref (`main` by default; it must be pushed) and runs `make build`.
+4. Runs a personal setup script in the guest if one exists: `$TYLER_VM_SETUP`, by default
+   `~/.config/tyler-vm/setup` on the host. It is for what only one person wants in the VM (a
+   terminal, a shell, dotfiles), so it stays out of the repository.
 
-Shut the guest down and keep a copy to go back to: `tart clone tyler-dev tyler-dev-clean`.
+Each step skips what is already there, so running it again brings the checkout to another ref in
+about two seconds plus the build. Then, once, on the VM's screen (no script can grant these):
+
+1. Give the terminal the Accessibility permission, then reopen it.
+2. Approve the Automation prompts the first AppleScript raises (`live-check` reads windows through
+   System Events).
+3. Run `~/tyler/.build/debug/tyler start`.
+
+### A VM to clone from
+
+Set up one VM this way, shut it down, and clone it for each piece of work:
+`tart clone tyler-base tyler-dev`. A clone takes a moment and little disk (APFS copies on write),
+and the permissions granted in `tyler-base` live on its disk, so a clone should have them too
+(not checked yet). Delete the clone when done. Set up `tyler-base` again only when the base image or the setup changes.
 
 ## Which way to run it
 

@@ -16,6 +16,9 @@ struct ConfigDocumentTests {
     [editor]
     command = "open -na Ghostty --args -e nvim"
 
+    [focus]
+    tabs = "within"
+
     [gaps]
     inner = 8
     outer = 3

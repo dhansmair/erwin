@@ -84,6 +84,7 @@ package struct Config: Equatable, Sendable {
 
   package var animations: Animations
   package var editor: Editor
+  package var focus: Focus
   package var gaps: Gaps
   package var gestures: Gestures
   package var indicators: Indicators
@@ -99,7 +100,8 @@ package struct Config: Equatable, Sendable {
   package var apps: [String: App]
 
   package init(
-    animations: Animations = Animations(), editor: Editor = Editor(), gaps: Gaps = Gaps(),
+    animations: Animations = Animations(), editor: Editor = Editor(), focus: Focus = Focus(),
+    gaps: Gaps = Gaps(),
     gestures: Gestures = Gestures(),
     indicators: Indicators = Indicators(),
     layouts: Layouts = Layouts(), log: Log = Log(), mouse: Mouse = Mouse(),
@@ -108,6 +110,7 @@ package struct Config: Equatable, Sendable {
   ) {
     self.animations = animations
     self.editor = editor
+    self.focus = focus
     self.gaps = gaps
     self.gestures = gestures
     self.indicators = indicators
@@ -128,7 +131,7 @@ extension Config {
       settings.map { "\(section).\($0.key)" }
     }
     return names("animations", Animations.settings) + names("editor", Editor.settings)
-      + names("gaps", Gaps.settings)
+      + names("focus", Focus.settings) + names("gaps", Gaps.settings)
       + names("gestures", Gestures.settings)
       + names("indicators.text", Indicators.Text.settings)
       + names("indicators.map", Indicators.Map.settings) + names("layouts", Layouts.settings)
@@ -171,6 +174,9 @@ extension Config {
     Setting(
       "editor", read: { config, value, _ throws(ConfigError) in config.editor = try Editor(value) },
       write: { Section.document($0.editor, Editor.settings) }),
+    Setting(
+      "focus", read: { config, value, _ throws(ConfigError) in config.focus = try Focus(value) },
+      write: { Section.document($0.focus, Focus.settings) }),
     Setting(
       "gaps", read: { config, value, _ throws(ConfigError) in config.gaps = try Gaps(value) },
       write: { Section.document($0.gaps, Gaps.settings) }),

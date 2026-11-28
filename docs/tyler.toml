@@ -16,6 +16,9 @@ notice = true                      # briefly show a layout's name in the middle 
 [workspaces]
 count = 4   # workspaces per display, 1 to 10
 
+[focus]
+tabs = "skip"   # "within": `tyler window focus next`/`prev` also walk the tabs of a native tab group
+
 # Settings for one display, by display number (1 is the one with the menu bar), each in a table
 # of its own. A display without a list of workspaces gets `count` of them, numbered on from the
 # previous display.

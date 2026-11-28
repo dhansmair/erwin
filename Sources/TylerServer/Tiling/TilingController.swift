@@ -1,4 +1,5 @@
 import CoreGraphics
+import TylerConfig
 import TylerCore
 
 /// The tiling commands, and keeping the workspaces in step with the windows that exist.
@@ -21,6 +22,12 @@ struct TilingController {
     return Decision(effects: (scroll.map { [$0] } ?? []) + [.focus(windowID)])
   }
 
+  /// What `window focus next` or `prev` does instead when `focus.tabs` walks tabs.
+  func tabTarget(standingFor target: ListTarget) -> TabTarget? {
+    guard context.config.focus.tabs == .within else { return nil }
+    return TabTarget(walking: target)
+  }
+
   /// Shows a tab beside the shown one in the focused window's group, which needs its app in
   /// front for the keys to reach the tab; past the group's last or first tab, focuses the next
   /// or previous window, as `focus(_: ListTarget)` does, and shows its first or last tab. A tab
@@ -38,7 +45,10 @@ struct TilingController {
     case .window(let windowID, let tab):
       let scroll = before?.scroll(to: model.rows.focused.current).map(Effect.animate)
       let select = tab.map { [Effect.selectTab($0, group: windowID)] } ?? []
-      return Decision(effects: (scroll.map { [$0] } ?? []) + [.focus(windowID)] + select)
+      // A lone group wraps onto itself: in front already, it only needs the tab.
+      let isInFront = tab != nil && context.registry.focusedID == windowID
+      let focus: [Effect] = isInFront ? [] : [.focus(windowID)]
+      return Decision(effects: (scroll.map { [$0] } ?? []) + focus + select)
     }
   }
 

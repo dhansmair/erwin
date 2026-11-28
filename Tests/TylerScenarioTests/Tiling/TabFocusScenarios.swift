@@ -31,6 +31,24 @@ struct TabFocusScenarios {
     #expect(scenario.harness.manager.registry.focusedID == WindowID(9))
   }
 
+  /// Its app may not answer, which would hold up a switch within the group.
+  @Test func aTabWithinTheGroupAsksNoOtherApp() async {
+    let scenario = await scenario(showing: 0)
+    #expect(await scenario.command("window focus next-tab") == .ok)
+    #expect(scenario.harness.windowSystem.tabReads == [WindowID(2)])
+  }
+
+  @Test func aLoneGroupPastItsLastTabShowsItsFirstWithoutFocusingAgain() async {
+    let scenario = await Scenario(workspaces: [1: [2]])
+    await scenario.focus(2)
+    let windowSystem = scenario.harness.windowSystem
+    windowSystem.tabs[WindowID(2)] = TabPosition(index: 2, count: 3)
+    windowSystem.clearRecordedCalls()
+    #expect(await scenario.command("window focus next-tab") == .ok)
+    #expect(windowSystem.selectTabCalls == [FakeWindowSystem.TabSelection(WindowID(2), 0)])
+    #expect(windowSystem.focusCalls.isEmpty)
+  }
+
   @Test func thePreviousTabIsShown() async {
     let scenario = await scenario(showing: 2)
     #expect(await scenario.command("window focus prev-tab") == .ok)

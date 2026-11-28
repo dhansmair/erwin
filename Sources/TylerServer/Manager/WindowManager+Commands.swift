@@ -55,8 +55,6 @@ extension WindowManager {
     return respond { () throws(Refusal) in try tilingController.focus(target, model: &model) }
   }
 
-  /// Reads which tab the focused window shows when asked, as the app doesn't say when its hidden
-  /// tabs close or move.
   package func focus(_ target: TabTarget) -> Response {
     if let failure = beginCommand() { return failure }
     let tabs = model.rows.focused.current.focused.flatMap(windowSystem.tabs)

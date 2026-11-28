@@ -18,6 +18,7 @@ extension WindowManager {
       return unused
     }
     endSlideOrSwipe()
+    rows = context.rowsRememberingFloatingFrames(rows)
     let saved = SavedState(
       rows: rows, floated: bookkeeping.floated, tilingEnabled: tilingEnabled,
       originalFrames: mover.originalFrames, seen: bookkeeping.seen,
@@ -36,7 +37,7 @@ extension WindowManager {
     pointerPump = nil
     pointerRest.cancel()
     parkedFocus.cancel()
-    closedFocus.cancel()
+    closeFocusMemory.cancel()
     focusRequest.cancel()
     gapHover?.show(over: nil)
     pointer?.stop()
@@ -61,7 +62,7 @@ extension WindowManager {
     let inView = rows.windowsOnParkedWorkspaces.compactMap { registry.window(withID: $0) }
       .filter { window in !displays.contains { Parking.isParked(window.frame, on: $0) } }
     place(
-      inView.compactMap { tiling.parkingPlacement(of: $0.id, size: $0.frame.size) })
+      inView.compactMap { tiling.parkingPlacement(of: $0.id, from: $0.frame) })
   }
 
   /// Takes over the workspaces a previous tylerd handed over; windows not there yet get their

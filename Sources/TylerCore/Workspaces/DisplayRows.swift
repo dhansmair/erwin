@@ -101,31 +101,22 @@ package struct DisplayRows: Equatable, Sendable {
     }
   }
 
-  /// Where the workspace numbered `number` is: its display's position and its index in that row.
-  package func location(ofNumber number: Int) -> (position: Int, index: Int)? {
-    for (position, entry) in entries.enumerated() {
-      if let index = entry.row.index(ofNumber: number) { return (position, index) }
-    }
-    return nil
-  }
-
-  /// Where the window is: its display's position and its workspace's index in that row.
-  package func location(of windowID: WindowID) -> (position: Int, index: Int)? {
-    for (position, entry) in entries.enumerated() {
-      if let index = entry.row.index(containing: windowID) { return (position, index) }
-    }
-    return nil
-  }
-
   /// Every window on any workspace of any display.
   package var allWindows: Set<WindowID> {
     entries.reduce(into: []) { $0.formUnion($1.row.allWindows) }
   }
 
-  /// The windows of every workspace not in view on its display, which wait parked.
+  package var floatingWindows: Set<WindowID> {
+    entries.reduce(into: []) { result, entry in
+      for workspace in entry.row.workspaces { result.formUnion(workspace.floating) }
+    }
+  }
+
+  /// The windows of every workspace not in view on its display, which wait parked: hidden ones
+  /// too, so they don't show over another workspace when they come back.
   package var windowsOnParkedWorkspaces: [WindowID] {
     entries.flatMap { entry in
-      entry.row.indices.filter { $0 != entry.row.currentIndex }.flatMap { entry.row[$0].windows }
+      entry.row.indices.filter { $0 != entry.row.currentIndex }.flatMap { entry.row[$0].members }
     }
   }
 

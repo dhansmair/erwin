@@ -41,6 +41,9 @@ See [Features](docs/features.md) for the details.
 - macOS 14 or later. Only macOS 26 on an Apple silicon Mac has been tried so far.
 - The Xcode Command Line Tools with Swift 6 (`xcode-select --install`)
 - Accessibility permission for `Tyler.app`, which is requested on the first start.
+- One macOS Space per display. Tyler's workspaces replace Spaces: it leaves windows on other Spaces
+  alone, and with more than one Space a three-finger swipe can switch the Space too, unless macOS's
+  swipe is set to four fingers ([details](docs/troubleshooting.md#a-swipe-also-switches-spaces-or-goes-back-a-page)).
 
 ## Installation
 
@@ -145,7 +148,8 @@ workspace = 2
 - [Manual](docs/manual.md): concepts, running tylerd, the config file, every command
 - [Layouts](docs/layouts.md) and [Features](docs/features.md)
 - [Keybindings](docs/keybindings.md) and [Troubleshooting](docs/troubleshooting.md)
-- [Known issues](docs/known-issues.md) and the [changelog](CHANGELOG.md)
+- [Limits](docs/manual.md#limits), the [open issues](https://github.com/dhansmair/tyler/issues)
+  and the [changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md), and how tyler is built: [`CLAUDE.md`](CLAUDE.md),
   [`devdocs/design.md`](devdocs/design.md)
 

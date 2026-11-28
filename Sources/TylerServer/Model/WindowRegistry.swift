@@ -23,6 +23,15 @@ struct WindowRegistry: Sendable {
     storage[windowID]
   }
 
+  /// The window `event` is about, as it was before the event. A new window isn't known yet.
+  func window(before event: WindowEvent) -> WindowInfo? {
+    switch event {
+    case .updated(let updated): storage[updated.id]
+    case .focused(let windowID?), .destroyed(let windowID): storage[windowID]
+    case .created, .updatedTogether, .focused(nil): nil
+    }
+  }
+
   /// Replaces everything with `snapshot`. Focus follows the window flagged `isFocused`.
   mutating func replaceAll(_ snapshot: [WindowInfo]) {
     storage = [:]
@@ -38,6 +47,8 @@ struct WindowRegistry: Sendable {
     switch event {
     case .created(let window), .updated(let window):
       upsert(window)
+    case .updatedTogether(let windows):
+      for window in windows { upsert(window) }
     case .destroyed(let windowID):
       storage[windowID] = nil
       order.removeAll { $0 == windowID }
@@ -45,6 +56,14 @@ struct WindowRegistry: Sendable {
     case .focused(let windowID):
       // Stored even if the window isn't known yet: its `created` event may still be on the way.
       focusedID = windowID
+    }
+  }
+
+  /// Where tylerd's placements landed, read back from the apps: the frames they report a moment
+  /// later. Windows it doesn't know are left out.
+  mutating func record(_ landed: [Placement]) {
+    for placement in landed {
+      storage[placement.id]?.frame = placement.frame
     }
   }
 

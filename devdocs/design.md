@@ -119,6 +119,29 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
 
 ## Tiling
 
+- **A workspace is one list of windows, each with its flags.** `Workspace.members` is every window
+  of the workspace in order; a flag (`MemberFlags`) keeps a member out of the layout without taking
+  it off the list. `windows` is the members without a flag, kept in step inside `Workspace`, so the
+  layouts and each frame of a slide read a plain array. A workspace *holds* a window (`holds`,
+  `DisplayRows.location(holding:)`: the window list, parking, a restart) or *tiles* it (`tiles`,
+  `location(of:)`: slots, focus, the commands). Two lists kept beside each other, as first built,
+  left each reader to pick one, and several picked the wrong one. A flagged window keeps its place
+  and its layout state, so clearing the flag restores the layout exactly; a swap or a drop around it
+  leaves it where it is. It parks and comes back with its workspace like the others. The flags are
+  `hidden` and `floating`; minimized and native fullscreen are meant to be flags too, so they keep
+  their place in the same way.
+- **A hidden app's windows are flagged `hidden`.** Hiding takes all of an app's windows at once,
+  across workspaces, so Cmd-H has to be reversible: a place in the list moves with its workspace and
+  can't drift, which a place remembered beside the list couldn't promise. Unlike a minimized window,
+  it returns to its own workspace. A hidden window is parked with its workspace, nobody seeing it
+  move (`SlidePlan.park(unseen:)`), so it doesn't show over another workspace when it comes back.
+  Focus treats a hidden window as on no list: an app's focus comes before macOS says it is shown
+  (`macos-behaviour.md`), and the window is better left to arrive parked and slide in with its
+  workspace. tylerd hears of a hide from `NSWorkspace`, not Accessibility: an app need not answer,
+  and a refused AX registration would refuse the whole app. The app's tracked windows own the
+  state (`TrackedWindows.isHidden`), and all of them change in one event (`updatedTogether`), as
+  macOS reports it: one reconcile goes straight to the new layout, where one per window would move
+  the windows through each layout in between.
 - **New windows tile.** Dialogs and sheets float; `window float` switches any window. A new window
   joins the workspace the user is on, unless its app is assigned to one: macOS or the app picks
   where it appears, often on another display, and tyler can't choose before that, so it moves the
@@ -222,9 +245,19 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   focusing a parked window is the app's intent. A closed window counts for 60 ms: when an app's
   last window closes macOS focuses nothing, and a cmd-tab long after is the user's. A splash window
   closing as the main window opens on a parked workspace is declined, if the splash is standard.
-  The same goes for a focus in view on another display, checked at once since nothing slides: the
-  focus comes back to the display the user was on, even to an empty workspace, because what they
-  type or open next belongs there.
+  **After the focused window closes, the window that takes its place in the list gets the focus**
+  (#126), whichever window the app or macOS picks: the same with every app and every macOS, and
+  predictable from the layout, as in xmonad. Apps pick their most recently used window, and macOS
+  27 reports that pick before the close, macOS 26.7 about 50 ms after it, and some apps pick
+  nothing (`macos-behaviour.md`, "The focus after a close"). So the interpreter keeps the window a
+  focus nobody asked for just left, for 60 ms (`focusHandoverMemory`): a close of it counts as a
+  close of the focused window. tylerd then takes the successor from the list, which still holds
+  the closed window (`Workspace.successor(of:)`), and focuses it. For the 60 ms after, a focus in
+  view on another listed window is taken back to it (`FocusAfterCloseVerdict`), on the display the
+  user was on, even to an empty workspace, because what they type or open next belongs there. A
+  window on no workspace (a dialog) or one opened since the close is followed, and so is a pick
+  on the same display when nothing closed (a hide, a quit the window server knows of first). Rejected: focusing the successor
+  only when no focus arrives within a short wait, which keeps two behaviours depending on the app.
   A focus that lasted on a window of the app tylerd asked for another window of, up to 200 ms ago when the wait ends,
   isn't followed either: the app ended on the window it remembers, so tylerd asks for the wanted
   window again, once. If the focus stays, tylerd follows it, so keys never stay on a parked window.
@@ -232,8 +265,42 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   within about 140 ms of tylerd's own focus on that app is asked back. The next one goes through.
   tylerd ignores the focus events its own focus calls cause, so a quick `next`, `prev` doesn't
   switch back late. On an empty workspace tylerd makes itself frontmost, so keys never go to a
-  parked window. A floated window keeps the focus.
-- **Floated windows and dialogs** belong to no workspace and stay visible everywhere.
+  parked window.
+- **The registry takes where a placement landed at once.** `WindowMover.place` reads each
+  window back after writing it (the app may have rounded or refused the size), and
+  `WindowManager` records those frames in the registry straight away. The app reports the same
+  frame, but only after the current event or command is done, and a decision made before that saw
+  the frames from before: every command first ends a running slide, so a switch right after
+  `window float on` recorded the floated window's old slot as where it floats (found in the VM).
+  Reconcile had the same gap (#121): in a burst of window events, a window the last reconcile
+  moved and this one puts back looked already in place, and the app's late report, a plain move,
+  triggers no reconcile, so it stayed where the last one left it (two windows of a hidden app
+  shown one event at a time overlapped). One frame per window, so every reader agrees; a move by the user or the app arrives as a report
+  and overwrites it, as before. A slide's steps and a move in passing aren't read back, so they
+  record nothing: their final placement does. A check that reads a frame that is too new for it
+  would need the report itself; none does so far. (A first fix kept the landed frames in
+  `WindowMover` beside the registry, with a timeout; two sources for one frame disagreed, and a
+  user's move right after a placement lost to tylerd's.)
+- **A floated window belongs to its workspace**, flagged `floating`. Out of every workspace it
+  showed on all of them, and tiling it again needed its place remembered on the side; a slot
+  number drifts (float slot 3, close slot 1, and it comes back a place too late), so #49's
+  remembered slot was dropped for the flag. A floating window parks with its workspace (a switch
+  and a swipe slide it with the tiled ones) and comes back to where it was when the workspace left
+  the screen: `Workspace` remembers that frame then, and only then. While it is on screen, where
+  it is is where it should be, so `reconcile` leaves it alone; tracking every move to enforce it
+  would fight the user over a late echo. Focusing a parked one brings its workspace into view, as
+  for a tiled window. A workspace that comes back focuses the window that had the focus last,
+  floated ones included (`Workspace.lastFocused`): focusing a tiled one would raise it over a
+  floated one that overlaps it, and macOS raises a window above another app's only by focusing it
+  (`macos-behaviour.md`, "Raising without focusing"). `focus next|prev` and `swap` skip it, and while it has the focus, `swap`,
+  `promote` and `demote` change nothing: they say "the focused window", and moving tiled windows
+  the user isn't looking at surprised. One that leaves every workspace
+  (minimized, a display without a row, `tiling off`) stays in `bookkeeping.floated` and joins a
+  workspace again floating once it can. The saved state lists each workspace's floating members
+  with their frames, and its `floated` list still names every floated window, so an older tylerd
+  reads them as floated on no workspace.
+- **Dialogs** belong to no workspace and stay visible everywhere: they belong to their app's
+  window, and parking one could hide a question the user must answer.
 - **A floated window moves out of its slot** (`FloatedFrame`), sliding there with the windows
   that take its place (`animations.retile`). Left in its slot it sat flush with the tiled windows
   and didn't look floated. On each axis the slot doesn't span, it moves 30 points toward the
@@ -241,7 +308,8 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   leaving the area, so it shrinks by 60 points at both ends instead. A window shrinks only where it
   has to: shrinking on every side looked wrong for a window beside another. Tiling it again
   slides it back the same way. In the strip it stays where it is, as the strip's windows jump when
-  the list changes.
+  the list changes; floating the window at the left of the strip's view moves the view on, so the
+  view doesn't come back when it is tiled again, as for a hidden window.
 - `prev` and `next` wrap; numbers are 1-based and range-checked.
 
 ## Several displays
@@ -521,8 +589,11 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
 - **`CLAUDE.md`, `.claude/` and `devtools/` are published**: they are the honest record of how
   tyler is built.
 - **Open issues are GitHub issues**, labelled `bug`, `limitation`, `enhancement`, `question`,
-  `unchecked` (seen or suspected, not confirmed) and `strip`. The issue holds the details;
-  `known-issues.md`, `strip-layout.md` and `docs/known-issues.md` link to it.
+  `unchecked` (seen or suspected, not confirmed) and `strip`. The issue holds the details, and
+  the issues are the only list of them: no page in the repository lists them again. Two such
+  pages, one for developers and one for users, drifted from the issues in both directions (closed
+  issues still listed, open ones missing), so they were dropped. Limits that come from the design
+  and will stay are facts users need, so they are in the manual (Limits), without issue numbers.
 - **Before every release**, the whole of `testing-catalogue.md` runs on real windows, and the run is
   written to `test-runs/<version>.md`: every row passes, is skipped for want of its setup, or links
   the known issue it fails with. A tick that something once worked says nothing about the build

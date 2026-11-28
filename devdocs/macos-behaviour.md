@@ -167,6 +167,29 @@ the window server's list side by side. Finder and TextEdit not measured yet ([#1
   restored from the Dock, three times): `AXMinimized` already reads `true` when
   `kAXWindowMiniaturizedNotification` arrives, and `false` when `kAXWindowDeminiaturizedNotification`
   does, and stays so 100 and 500 ms later. Reading the attribute at the notification is reliable.
+- **Hiding an app** (measured 2026-11-02, macOS 26.7.2, TextEdit hidden with Cmd-H twice and
+  brought back from the Dock and with Cmd-Tab, then a hide by process id with System Events):
+  - A hide changes nothing a window reports and sends no notification per window: no move, no
+    resize, no minimize, no destroy.
+  - The app notifications come in this order: `AXApplicationHidden`, the next app's
+    `didActivateApplicationNotification`, then `didHideApplicationNotification`, 2 to 10 ms apart.
+    `NSRunningApplication.isHidden` could still read `false` at `AXApplicationHidden` (twice of
+    three), and read `true` at every `didHideApplicationNotification`.
+  - An unhide, the same from the Dock and with Cmd-Tab: the app's
+    `didActivateApplicationNotification` first, with `isHidden` still `true`, then
+    `AXApplicationShown` and `didUnhideApplicationNotification` 18 to 29 ms later, with `isHidden`
+    `false`. The app sends no `AXFocusedWindowChanged`: its focus has to be read at the activation.
+  - macOS activates the app used before the hidden one, and focuses that app's window even if it
+    is parked (once, in the hide by process id).
+  - `CGWindowListCopyWindowInfo` with `.optionIncludingWindow` and the id of a hidden window
+    returns an empty list, though `.optionAll` still has the window (#116). So
+    `WindowStacking.containsWindow` says a hidden window is gone, before tylerd hears of the hide,
+    and the parked window macOS focused was declined as after a close.
+  - An app launched by an AppleScript `make new document` (TextEdit, not running before) starts
+    hidden: `didHideApplicationNotification` comes about 250 ms before its first window is
+    reported (2026-11-05). So an app can be hidden from its first window on, without Cmd-H.
+  - A window taking frame writes while hidden: `tyler stop` with TextEdit hidden wrote both its
+    windows back to their original frames, and both showed there on the unhide (2026-11-05).
 - **Revoking Accessibility with an active tap alive can stop all input** (reported on Apple's
   developer forums, threads 844416 and 735204, FB24619068, macOS 15 to 27; seen once here on
   macOS 26.7, not reproduced on purpose): with a `.defaultTap` session tap in place, even one
@@ -384,6 +407,30 @@ tylerd declined these focuses:
   as focused. So when a window opens in the frontmost app and tylerd knows no focus in that app, it
   reads one.
 
+## The focus after a close
+
+Measured 2026-11-23 on macOS 27.2.1, one display, with tylerd's log at `debug` (#126): AppKit
+fixture apps and a separate Ghostty instance, each on a workspace of their own. Closed with
+`tyler window close`, the close button (pressed through Accessibility) and cmd-W (posted).
+
+| Case | What gets the focus | Its focus event, against `.destroyed` |
+|---|---|---|
+| A fixture's focused window closes, two siblings in view (3 tries each way) | The sibling focused most recently, not the window that takes the closed one's place in the list | 4 to 16 ms before, 9 of 9 |
+| The same, the other sibling parked (3 tries) | The sibling in view, which was also the more recent | 5 to 12 ms before |
+| The app's last window in view closes, a sibling parked (1 try) | The parked sibling; tylerd declined it at the end of its wait | The same millisecond |
+| The last window of an app that keeps running, another app in view (2 tries) | Nothing: no focus event | — |
+| Quitting the app with the focus (2 tries) | The next app's window, through its activation | 18 to 22 ms before |
+| Ghostty, four windows closed one after another (6 closes, all three ways) | The sibling focused most recently, here also the window before it in the list | 4 to 14 ms before in 5, the same millisecond in 1 |
+| Ghostty, the instance's last window | A window of another Ghostty process, parked; tylerd declined it | 11 ms after |
+
+- **The app's pick usually arrives before the close.** On macOS 26.7 it came about 50 ms after
+  (#126); here it came first in 17 of the 18 closes of a window with a sibling. So when the close
+  reaches tylerd, the window it last saw focused is usually the app's pick already, not the window
+  that closed.
+- **The app picks by recency, not by the list:** in every case where the two differed (9 of 9), the
+  fixture focused its most recently focused other window.
+- The two-display cases of the section above weren't repeated: only one display was connected.
+
 ## Synthetic input (for live checks)
 
 - A synthetic click on a status item only arrives after a mouse move onto it.
@@ -397,6 +444,15 @@ tylerd declined these focuses:
   (seen 2026-10-26, macOS 26.7: switching the text item on moved the map behind the notch).
 - Screen capture needs Screen Recording permission, so what the menu bar looks like needs a person's
   eyes.
+- Input a person makes can be told from posted input (measured 2026-11-01, macOS 26.7.2): in a
+  listen-only tap, a posted event carries the poster's process in `eventSourceUnixProcessID`, and a
+  person's has 0. `CGEventSource.secondsSinceLastEventType` can't tell them apart: a posted move
+  resets it, even from a private event source.
+- `NSCursor.currentSystem` reads the cursor on screen without Screen Recording (measured 2026-11-01,
+  macOS 26.7.2): its image size and hot spot tell tylerd's resize cursor over a gap (24×18) from
+  the others, so that check needs no eyes.
+- The window server's list gives the alpha of a window fading out, sampled every 20 ms, without
+  Screen Recording (the same day): enough to time the layout notice.
 
 ## Following the log
 

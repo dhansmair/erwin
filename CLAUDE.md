@@ -20,7 +20,7 @@ Where things are written down:
 - `devdocs/architecture.md`: the target architecture (the layers from input to effects, TylerCore's bounded contexts and which way their dependencies point, the rules), with a diagram, and how far the code is from it. Read it before adding a type, a folder or a dependency between parts.
 - `devdocs/design.md`: the design decisions and why. Add a decision when it is made.
 - `devdocs/macos-behaviour.md`: what macOS was measured to do (parking limits, display changes, event taps). Record new measurements there.
-- `devdocs/macos-vm.md`: running tyler in a macOS VM (setup, input from the host, `tart exec`) and what was measured there.
+- `devdocs/macos-vm.md`: running tyler in a macOS VM (setup with `devtools/vm-setup`, input from the host, `tart exec`) and what was measured there.
 - `devdocs/testing-strategy.md`: the three layers of tests (unit, scenario, end to end) and where a new test goes. Read it before writing a test.
 - `devdocs/testing-catalogue.md`: the end-to-end catalogue, what to run on real windows before every release; `devdocs/test-runs/` holds each run.
 - GitHub issues are the only list of bugs, limitations and what isn't built, labelled `bug`, `limitation`, `enhancement`, `question`, `unchecked` and `strip` (`gh issue list --label bug`, `gh issue view <n>`). No page in the repository lists them, so there is nothing to keep in step: a new one gets an issue with a label, and a commit that fixes one says `Fixes #<n>`. A limit that will stay, a fact of the design, goes in the manual (Limits).
@@ -68,7 +68,7 @@ Sources/
   TylerClient/   argv parsing, response formatting, IPC client
   tylerd/        server executable (thin)
   tyler/         CLI executable (thin)
-devtools/      live-check: checks against real windows (see .claude/skills/live-check); tyler-use: switch between installs; demo-video: the scripted part of the README's video
+devtools/      live-check: checks against real windows (see .claude/skills/live-check); tyler-use: switch between installs; vm-setup: a tart VM set up for tyler (devdocs/macos-vm.md); demo-video: the scripted part of the README's video
 Tests/         one test target per library (TylerRuntimeTests, TylerCoreTests, TylerConfigTests, TylerProtocolTests, …) that mirrors its sources: `<Type>Tests.swift` or `<Type>Tests+<Aspect>.swift` beside where `<Type>.swift` is (TylerCoreTests/Layouts/Tall/TallLayoutTests+Resize.swift); TylerScenarioTests holds the scenario tests, a folder per feature of TylerServer (`Drag/SwapScenarios.swift`); TylerTestSupport holds what the server test targets share (the fakes, `ManagerHarness`)
 ```
 

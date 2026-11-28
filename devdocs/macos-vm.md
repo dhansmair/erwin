@@ -14,19 +14,46 @@ On the host:
 
 ```bash
 brew install openai/tools/tart
-tart clone ghcr.io/cirruslabs/macos-tahoe-base:latest tyler-dev   # about 25 GB
-tart set tyler-dev --cpu 6 --memory 12288 --display 1920x1080
-tart run --capture-system-keys tyler-dev
+tart clone ghcr.io/cirruslabs/macos-tahoe-base:latest tyler-base   # about 25 GB
+devtools/vm-setup tyler-base
 ```
 
 The guest logs in by itself as `admin`, password `admin`. The image has Homebrew and a Swift 6
-toolchain. In the guest:
+toolchain, but no Xcode. `devtools/vm-setup <vm> [<ref>]` does the rest from the host, through
+`tart exec`:
 
-1. Clone tyler onto the guest's own disk, not a shared folder, and run `make build`.
-2. Give the terminal the Accessibility permission, then reopen it.
-3. Run `.build/debug/tyler start`.
+1. With the VM stopped, sets it to 6 CPUs, 12 GB and a 1920x1080 display, and starts it. A VM that
+   is already running keeps its size.
+2. Installs the portable SwiftLint at the version CI pins (`.github/workflows/check.yml`), in
+   `~/.local/bin`: Homebrew's needs a full Xcode.
+3. Clones tyler into `~/tyler`, on the guest's own disk rather than a shared folder, over https,
+   checks out the ref (`main` by default; it must be pushed) and runs `make build`.
+4. Links the build as `~/.tyler/current` and puts that on the PATH, as `devtools/tyler-use` does on
+   the host, unless the link is already there. A hotkey daemon's config that calls
+   `~/.tyler/current/tyler` then works in the guest unchanged.
+5. Copies what is personal from `$TYLER_VM_CONFIG` (by default `~/.config/tyler-vm` on the host),
+   which stays out of the repository: `home/` into the guest's home, following symbolic links, so a
+   link there to the host's skhdrc copies the file itself; then runs `setup` in the guest, a script
+   for a terminal, a shell, a hotkey daemon and the like.
 
-Shut the guest down and keep a copy to go back to: `tart clone tyler-dev tyler-dev-clean`.
+Each step skips what is already there (`home/` is copied again, over the guest's copies), so running it again brings the checkout to another ref in
+about two seconds plus the build. Then, once, on the VM's screen (no script can grant these):
+
+1. Give the terminal the Accessibility permission, then reopen it; the same for a hotkey daemon
+   (skhd then needs `skhd --restart-service`).
+2. Approve the Automation prompts the first AppleScript raises (`live-check` reads windows through
+   System Events).
+3. Run `tyler start`.
+
+### A VM to clone from
+
+Set up one VM this way, shut it down, and clone the VM to work in from it:
+`tart clone tyler-base tyler-dev`. A clone takes a moment and little disk (APFS copies on write),
+and the permissions granted in `tyler-base` live on its disk, so a clone should have them too
+(not checked yet). A working VM can live long and follow tyler with `devtools/vm-setup tyler-dev
+<ref>`. A fresh clone is for when the state it starts in matters: a run of the catalogue, where
+what was done between rows changed what later rows found (the 0.4.0 run), or after a crash left
+windows parked. Set up `tyler-base` again only when the base image or the setup changes.
 
 ## Which way to run it
 

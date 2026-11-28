@@ -34,8 +34,9 @@ extension WindowManager {
       focusedWindowClosed(closed)
     case .replaced(let old, let new):
       if drag?.windowID == old { endDrag() }
+      forgetMovePreview()
       model.replace(old, with: new)
-      mover.forget(old)
+      mover.replace(old, with: new)
     }
   }
 

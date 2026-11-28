@@ -142,9 +142,8 @@ package struct Workspace: Equatable, Sendable {
     return true
   }
 
-  /// `new` takes the member's place, as the tab shown in a tab group does: its slot or its place
-  /// in the list, its flags, where it floats, its layout state and the focus. Returns whether
-  /// `old` was a member; `new` mustn't be one.
+  /// As the tab shown in a tab group does: `new` takes `old`'s slot or place in the list, its
+  /// flags, where it floats, its layout state and the focus.
   @discardableResult
   package mutating func replace(_ old: WindowID, with new: WindowID) -> Bool {
     guard let position = members.firstIndex(of: old), !holds(new) else { return false }

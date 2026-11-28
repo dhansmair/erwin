@@ -168,6 +168,12 @@ final class WindowMover {
     crossing.remove(windowID)
   }
 
+  /// The tab shown in a window's place goes back where the window was when tylerd stops.
+  func replace(_ old: WindowID, with new: WindowID) {
+    if let frame = originalFrames.removeValue(forKey: old) { originalFrames[new] = frame }
+    crossing.remove(old)
+  }
+
   /// Forgets every window.
   func reset() {
     originalFrames = [:]

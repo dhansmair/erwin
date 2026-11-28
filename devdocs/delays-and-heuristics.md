@@ -118,6 +118,25 @@ The notice holds for 0.5 s and fades over 0.25 s (`MacLayoutNotice`): picked by 
 - A standard window that can be neither closed nor minimized counts as a dialog.
 - A window without full screen that can't be resized counts as a dialog, depending on its role.
 
+## Tab groups
+
+`TabGroups` decides what a burst of an app's notifications did to its tab groups. A hidden tab and
+a window on another Space both leave `AXWindows` without being destroyed, and tylerd uses public
+API only, so it goes by rules of thumb (`macos-behaviour.md`, Native tabs):
+
+- **A burst is settled after the notifications already waiting**, as `PendingReads` is, not after
+  a timer: closing the shown tab sends the next tab's `AXMainWindowChanged` and the closing tab's
+  `AXUIElementDestroyed` in the same millisecond, and a new tab its main window change and its
+  `AXWindowCreated` too. A destroy that arrived after the settle would be reported as a close.
+- **A window already reported never takes another's place.** Only a hidden tab does, or a window
+  first seen in the burst with exactly one tab more than the window it replaces and the same
+  frame (a new tab opens in the group's frame). A window coming into view from another Space has
+  its own frame, or no extra tab.
+- **A merge is a window listed at the last settle that left the list without closing, while the
+  windows listed both times gained at least as many tabs.** Windows on other Spaces were never
+  listed, so they don't count. macOS reports nothing for Merge All Windows, so it is seen at the
+  app's next focus, main window change or activation.
+
 ## The ones to watch
 
 `focusHandoverMemory`, `closedFocusMemory` and `focusRequestMemory` are the newest and have the least data behind them, and

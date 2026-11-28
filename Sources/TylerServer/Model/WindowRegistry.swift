@@ -27,7 +27,9 @@ struct WindowRegistry: Sendable {
   func window(before event: WindowEvent) -> WindowInfo? {
     switch event {
     case .updated(let updated): storage[updated.id]
-    case .focused(let windowID?), .destroyed(let windowID): storage[windowID]
+    case .focused(let windowID?), .destroyed(let windowID), .tabbed(let windowID),
+      .replaced(let windowID, _):
+      storage[windowID]
     case .created, .updatedTogether, .focused(nil): nil
     }
   }
@@ -49,10 +51,12 @@ struct WindowRegistry: Sendable {
       upsert(window)
     case .updatedTogether(let windows):
       for window in windows { upsert(window) }
-    case .destroyed(let windowID):
+    case .destroyed(let windowID), .tabbed(let windowID):
       storage[windowID] = nil
       order.removeAll { $0 == windowID }
       if focusedID == windowID { focusedID = nil }
+    case .replaced(let old, let new):
+      replace(old, with: new)
     case .focused(let windowID):
       // Stored even if the window isn't known yet: its `created` event may still be on the way.
       focusedID = windowID
@@ -65,6 +69,19 @@ struct WindowRegistry: Sendable {
     for placement in landed {
       storage[placement.id]?.frame = placement.frame
     }
+  }
+
+  /// The new window takes the old one's place in the order, and the focus if it had it.
+  private mutating func replace(_ old: WindowID, with new: WindowInfo) {
+    storage[old] = nil
+    storage[new.id] = new
+    order.removeAll { $0 == new.id }
+    if let index = order.firstIndex(of: old) {
+      order[index] = new.id
+    } else {
+      order.append(new.id)
+    }
+    if focusedID == old { focusedID = new.id }
   }
 
   private mutating func upsert(_ window: WindowInfo) {

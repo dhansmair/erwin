@@ -287,47 +287,4 @@ package final class WindowManager {
     }
   }
 
-  // MARK: - Events
-
-  func apply(_ event: WindowEvent) {
-    let known = registry.window(before: event)
-    if case .updated = event {
-      mover.windowUpdated()
-    } else if case .updatedTogether(let windows) = event {
-      for _ in windows { mover.windowUpdated() }
-    }
-    registry.apply(event)
-    let focusLeftBefore = interpreter.previousFocused
-    for intent in interpreter.intents(for: event, known: known, displays: displays.displays) {
-      apply(intent)
-    }
-    noteFocusLeft(since: focusLeftBefore)
-  }
-
-  private func apply(_ intent: WindowEventInterpreter.Intent) {
-    switch intent {
-    case .moved(let window, let previous):
-      followDrag(of: window, from: previous)
-    case .listsMayHaveChanged:
-      reconcile()
-    case .focused(let windowID, let isEcho, let previous):
-      log.debug(
-        "window focused - \(named(windowID)) - "
-          + (isEcho ? "tylerd's own focus coming back" : "not tylerd's own"))
-      followFocus(to: windowID, isEcho: isEcho, from: previous)
-    case .closed(let windowID):
-      if drag?.windowID == windowID { endDrag() }
-      forgetMovePreview()
-      bookkeeping.forget(windowID)
-      mover.forget(windowID)
-    case .closedWithFocus(let closed):
-      focusedWindowClosed(closed)
-    }
-  }
-
-  func reconcile(holding held: Set<WindowID> = []) {
-    guard isTiling else { return }
-    run(tilingController.reconcile(model: &model, holding: held))
-  }
-
 }

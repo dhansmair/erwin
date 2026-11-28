@@ -8,6 +8,12 @@ package enum WindowEvent: Equatable, Sendable {
   /// event, so they are tiled once, not through each layout in between.
   case updatedTogether([WindowInfo])
   case destroyed(WindowID)
+  /// Another tab of a tab group is shown where the window was, and takes its place, with the
+  /// focus if the window had it. The window replaced is now a hidden tab, which isn't reported.
+  case replaced(WindowID, with: WindowInfo)
+  /// The window became a hidden tab of another window's tab group (Merge All Windows): it leaves
+  /// the workspaces without having closed.
+  case tabbed(WindowID)
   /// The focused window changed; `nil` when no window has focus.
   case focused(WindowID?)
 }

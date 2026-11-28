@@ -7,6 +7,12 @@ struct Model: Equatable {
   var lateHandOver = LateHandOver()
   var tilingEnabled = true
 
+  /// Another tab took the window's place: on its workspace, and in what is known of it.
+  mutating func replace(_ old: WindowID, with new: WindowID) {
+    rows.replace(old, with: new)
+    bookkeeping.replace(old, with: new)
+  }
+
   /// Floating on its workspace, or floated on none.
   func isFloated(_ windowID: WindowID) -> Bool {
     bookkeeping.floated.contains(windowID)

@@ -34,6 +34,14 @@ struct WindowBookkeeping: Equatable {
     focusedOnce.remove(windowID)
   }
 
+  /// What was known of a window is the new tab's that took its place.
+  mutating func replace(_ old: WindowID, with new: WindowID) {
+    if floated.remove(old) != nil { floated.insert(new) }
+    if seen.remove(old) != nil { seen.insert(new) }
+    if foundAtStart.remove(old) != nil { foundAtStart.insert(new) }
+    if focusedOnce.remove(old) != nil { focusedOnce.insert(new) }
+  }
+
   /// Whether this is the first focus on a window that just opened. It may be on any display and
   /// about to join the focused one, so that focus says nothing about where the user is. A window
   /// that never joins a workspace, such as a dialog, gets one such focus only.

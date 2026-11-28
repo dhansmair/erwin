@@ -153,9 +153,9 @@ struct TabGroups {
   }
 
   /// The window that left the list, or closed, and the one shown in its place: a hidden tab, or a
-  /// window first seen that shows a tab group in the frame the other was last read at (a new tab,
-  /// or a tab of a group open since before tylerd started). A window already reported never
-  /// takes over, so a Space switch to one replaces nothing.
+  /// window first seen that shows a tab group where the other was last read (a new tab, or a tab
+  /// of a group open since before tylerd started). A window already reported never takes over,
+  /// so a Space switch to one replaces nothing.
   private mutating func replacement(in burst: Burst, now: Listing, tracked: Tracked) -> Change? {
     guard let old = burst.previousMain, let new = burst.newMain, old != new,
       now.windows.contains(new), !hidden.contains(old)
@@ -165,11 +165,19 @@ struct TabGroups {
     let oldFrame = isClosed ? burst.destroyedFrames[old] : tracked.frames[old]
     let isFirstSeenTab =
       burst.created.contains(new) && now.tabCount(of: new) > 1
-      && now.frames[new].map { frame in oldFrame.map(frame.isClose(to:)) == true } == true
+      && now.frames[new].map { frame in oldFrame.map { Self.opens(frame, over: $0) } == true }
+        == true
     guard hidden.contains(new) || isFirstSeenTab else { return nil }
     hidden.remove(new)
     if !isClosed { hidden.insert(old) }
     return .replaced(old, with: new)
+  }
+
+  /// Whether a new tab in `frame` opened over a window at `other`: at its top left corner and with
+  /// its width. Finder makes a short window taller as its tab bar appears.
+  private static func opens(_ frame: CGRect, over other: CGRect) -> Bool {
+    abs(frame.minX - other.minX) <= 1 && abs(frame.minY - other.minY) <= 1
+      && abs(frame.width - other.width) <= 1
   }
 
   /// Windows listed at the last settle that left the list without closing, while windows listed

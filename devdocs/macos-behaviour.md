@@ -124,6 +124,9 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
   hidden tab. The window server tells them apart: `SLSCopySpacesForWindows` (SkyLight, private)
   gives a window on another Space its Space, and a hidden tab none; `CGWindowListCopyWindowInfo`
   has both off screen. A window shown on a display's current Space has that Space.
+- **Finder makes a short window taller as its tab bar appears.** In a tiled window 312 points
+  high, the first new tab opened 320 high at the same top left corner and width, and so did the
+  next (measured in a VM, macOS 26). An unconstrained window kept its frame.
 - **Only native tab groups are an `AXTabGroup` child of the window.** The windows of Firefox, VS
   Code, Obsidian and Microsoft Teams, which draw tab bars of their own, have none among their
   direct children. Safari not checked.

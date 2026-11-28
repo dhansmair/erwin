@@ -64,6 +64,15 @@ struct TabGroupsTests {
     #expect(changes == [replaced(1, with: 2)])
   }
 
+  @Test func aNewTabTallerThanTheWindowItOpensOverTakesItsPlaceAsInFinder() {
+    var tabs = TabGroups(listing: listing([1: 1]), main: WindowID(1))
+    tabs.mainChanged(to: WindowID(2))
+    _ = tabs.holds(firstSeen: WindowID(2))
+    let taller = CGRect(x: 100, y: 50, width: 400, height: 308)
+    let changes = tabs.settle(listing([2: 2], frames: [2: taller]), tracked: tracked(1, 2))
+    #expect(changes == [replaced(1, with: 2)])
+  }
+
   @Test func aTabOfAGroupOpenSinceBeforeStartTakesTheShownTabsPlace() {
     var tabs = TabGroups(listing: listing([1: 3]), main: WindowID(1))
     tabs.mainChanged(to: WindowID(5))

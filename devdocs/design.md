@@ -223,7 +223,10 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   macOS, but only the shown one is listed, and the hidden ones follow it when shown, so tyler
   tiles the group as one: the window system keeps the hidden tabs to itself, never reports them
   and never writes to them, and reports another tab shown in its place as `replaced`, which takes
-  the old tab's slot, flags, strip size and focus (`DisplayRows.replace`). Commands act on the
+  the old tab's slot, flags, strip size and focus (`DisplayRows.replace`). Only that tab may
+  move: one that opened off its slot is put back in it (Terminal's first tab opens taller, #146),
+  while tiling runs and nothing else moves it; the display isn't reconciled as a whole, which
+  would also move windows that are mid-drag or mid-slide. Commands act on the
   shown tab, so on the group: `window close` closes that tab, as the app's close button does. A
   type in TylerCore holding every tab was considered: every part that walks windows (the
   projection, the reconciler, parking, the registry, the state file) would have had to skip the

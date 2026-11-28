@@ -73,3 +73,30 @@ extension [WindowEvent] {
     }
   }
 }
+
+/// Two frames for `TabGroups`' tests: the tabs of one group share `frame`.
+enum TabFrames {
+  static let frame = CGRect(x: 100, y: 50, width: 400, height: 300)
+  static let elsewhere = CGRect(x: 700, y: 50, width: 400, height: 300)
+}
+
+/// What `AXWindows` lists, every window in `TabFrames.frame` unless `frames` says otherwise.
+func tabListing(_ counts: [UInt32: Int], frames: [UInt32: CGRect] = [:]) -> TabGroups.Listing {
+  TabGroups.Listing(
+    windows: Set(counts.keys.map(WindowID.init)),
+    tabCounts: Dictionary(uniqueKeysWithValues: counts.map { (WindowID($0.key), $0.value) }),
+    frames: Dictionary(
+      uniqueKeysWithValues: counts.keys.map { (WindowID($0), frames[$0] ?? TabFrames.frame) }))
+}
+
+/// The windows tracked, each last read in `TabFrames.frame` unless `frames` says otherwise.
+func trackedTabs(_ ids: UInt32..., frames: [UInt32: CGRect] = [:]) -> TabGroups.Tracked {
+  TabGroups.Tracked(
+    ids: Set(ids.map(WindowID.init)),
+    frames: Dictionary(
+      uniqueKeysWithValues: ids.map { (WindowID($0), frames[$0] ?? TabFrames.frame) }))
+}
+
+func tabReplaced(_ old: UInt32, with new: UInt32) -> TabGroups.Change {
+  .replaced(WindowID(old), with: WindowID(new))
+}

@@ -88,6 +88,18 @@ struct TilingController {
     return retiled(from: slots, model.rows, over: swapDuration)
   }
 
+  /// Another tab of a group, shown in `old`'s place, takes its slot. Only it moves, and only if
+  /// it opened off the slot (Terminal's first tab opens taller, #146) and nothing moves it yet.
+  func replace(_ old: WindowID, with new: WindowID, model: inout Model) -> [Effect] {
+    model.replace(old, with: new)
+    guard context.isTiling(model), !context.movingWindows.contains(new),
+      let slot = TilingSnapshot(rows: model.rows, displays: context.displays, gaps: context.gaps)
+        .slot(of: new)
+    else { return [] }
+    let moves = Reconciler.moves(toward: [slot], from: context.frame(of:))
+    return moves.isEmpty ? [] : [.place(moves)]
+  }
+
   /// A floated window keeps its place in its workspace's list without a slot, and moves a little
   /// toward the middle of its display (see `FloatedFrame`); a window tiled again goes from where
   /// it floats into its slot, in its place. Both move with the windows that make room, over

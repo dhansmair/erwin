@@ -134,10 +134,16 @@ API only, so it goes by rules of thumb (`macos-behaviour.md`, Native tabs):
   window gets its tab bar), and so does a tab of a group open since before
   tylerd started, whose hidden tabs it has never seen. A window coming into view from another
   Space keeps a frame of its own, unless both happen to be tiled alike.
-- **Tab counts and frames are read only when a rule needs them**: for a window first seen that
-  became main, and for the windows listed both times when one left the list. After most focus
-  changes only `AXWindows` is read again, as every read is a round trip to the app on the main
-  thread.
+  When the shown tab closes, the last tab left shows no tab group, so then the corner and width
+  are enough.
+- **A focus opens a burst only where it can matter**: the window focused is first seen (Finder
+  reports a new tab's focus before it becomes main), the app has hidden tabs, or it has two
+  windows or more (a merge needs two). A main window change always opens one. Otherwise nothing
+  is read, as every read is a round trip to the app on the main thread.
+- **Tab counts and frames are read only when a rule needs them**: for the new main window, and
+  for the windows listed both times when one left the list, a hidden tab is listed again or a
+  hidden tab closed (each changes a group's count without anything leaving the list). Otherwise a
+  settle reads `AXWindows` alone.
 - **A merge is a window listed at the last settle that left the list without closing, while the
   windows listed both times gained at least as many tabs.** Windows on other Spaces were never
   listed, so they don't count. macOS reports nothing for Merge All Windows, so it is seen at the

@@ -46,6 +46,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     var isHidingWindows = false
     /// The tabs of each window that shows a tab group.
     var tabCounts: [WindowID: Int] = [:]
+    var refusedNotifications: Set<String> = []
   }
 
   /// A write held until the test opens it; the semaphores are safe from any thread.
@@ -281,6 +282,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     return lock.withLock {
       if let error = error(for: key) { return error }
       guard state.handlers[processID] != nil else { return .invalidUIElementObserver }
+      if state.refusedNotifications.contains(name) { return .notificationUnsupported }
       let registration = Registration(app: processID, element: key, notification: name)
       return state.registered.insert(registration).inserted
         ? .success : .notificationAlreadyRegistered
@@ -303,29 +305,6 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     guard let id = Self.windowID(of: key), let app = state.windows[id]?.app else { return nil }
     return state.isHidingWindows ? .invalidUIElement : state.errors[app]
   }
-}
-
-// MARK: - Notifications
-
-extension FakeAXClient {
-  /// Delivers the notification, if it is registered: a window notification on the window's
-  /// element, an app notification on the app's. Returns whether it was delivered.
-  @MainActor
-  @discardableResult
-  func post(_ notification: String, for id: UInt32, in app: pid_t) -> Bool {
-    let element = Self.windowBase + pid_t(id)
-    let target = AXBridge.appNotifications.contains(notification) ? app : element
-    let handler = lock.withLock { () -> (@MainActor (String, AXUIElement) -> Void)? in
-      let registration = Registration(app: app, element: target, notification: notification)
-      return state.registered.contains(registration) ? state.handlers[app] : nil
-    }
-    handler?(notification, AXUIElementCreateApplication(element))
-    return handler != nil
-  }
-
-  func element(of id: UInt32) -> AXUIElement { Self.element(of: WindowID(id)) }
-
-  func isObserving(_ app: pid_t) -> Bool { lock.withLock { state.handlers[app] != nil } }
 }
 
 // MARK: - What was asked
@@ -352,7 +331,7 @@ extension FakeAXClient {
     return processID
   }
 
-  private static func element(of id: WindowID) -> AXUIElement {
+  static func element(of id: WindowID) -> AXUIElement {
     AXUIElementCreateApplication(windowBase + pid_t(id.rawValue))
   }
 

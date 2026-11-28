@@ -1,3 +1,5 @@
+import Darwin
+import TylerRuntime
 import TylerServer
 
 /// Whether an app that timed out is left alone: each call to an app that doesn't answer waits the
@@ -21,13 +23,18 @@ struct AppPause {
     guard !isOn else { throw .refused("its app didn't answer a moment ago") }
   }
 
-  /// Starts the pause from now, or starts it again. Returns whether it was off.
-  mutating func start() -> Bool {
+  /// Starts the pause from now, or starts it again: a call to the app timed out.
+  mutating func start(processID: pid_t) {
     let wasOn = isOn
     let clock = clock  // Swift opens the existential from a local, not from the stored property.
     isOver = Self.deadline(Self.length, on: clock)
-    return !wasOn
+    guard !wasOn else { return }
+    Self.log.warning(
+      "app skipping started - pid \(processID) - it didn't answer within "
+        + "\(AXBridge.messagingTimeout) s; its windows aren't moved for \(Self.length)")
   }
+
+  private static let log = TylerLog(category: "ax")
 
   private static func deadline(_ duration: Duration, on clock: some Clock<Duration>) -> () -> Bool {
     let end = clock.now.advanced(by: duration)

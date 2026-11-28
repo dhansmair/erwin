@@ -159,10 +159,53 @@ struct TabGroupsTests {
     #expect(tabs.hidden.isEmpty)
   }
 
-  @Test func aFocusWithNoWindowLeavingAndNoNewMainReadsNoTabs() {
+  @Test func aFocusWithNoWindowLeavingReadsOnlyTheNewMainWindow() {
     var tabs = TabGroups(listing: listing([1: 1, 2: 1]), main: WindowID(1))
     tabs.mainChanged(to: WindowID(2))
+    #expect(tabs.windowsToRead(listed: [WindowID(1), WindowID(2)]) == [WindowID(2)])
+  }
+
+  @Test func aFocusWithoutAMainWindowChangeOrAWindowLeavingReadsNoTabs() {
+    var tabs = TabGroups(listing: listing([1: 1, 2: 1]), main: WindowID(1))
+    _ = tabs.open()
     #expect(tabs.windowsToRead(listed: [WindowID(1), WindowID(2)]).isEmpty)
+  }
+
+  @Test func closingTheShownTabOfAGroupOpenSinceBeforeStartShowsTheLastTabInItsPlace() {
+    var tabs = TabGroups(listing: listing([1: 2]), main: WindowID(1))
+    tabs.mainChanged(to: WindowID(5))
+    _ = tabs.holds(firstSeen: WindowID(5))
+    _ = tabs.holds(destroyed: WindowID(1), frame: Self.frame)
+    let changes = tabs.settle(listing([5: 1]), tracked: tracked(5))
+    #expect(changes == [replaced(1, with: 5)])
+  }
+
+  @Test func aTabShownFromHidingHasItsTabsCountedSoNoWindowLeavingLooksMerged() {
+    var tabs = twoTabs()
+    tabs.mainChanged(to: WindowID(1))
+    _ = tabs.settle(listing([1: 2, 9: 1]), tracked: tracked(1, 2, 9))
+    _ = tabs.open()
+    let changes = tabs.settle(listing([1: 2]), tracked: tracked(1, 2, 9))
+    #expect(changes.isEmpty, "window 9 went to another Space")
+  }
+
+  @Test func aMergeAfterATabMovedOutIsSeen() {
+    var tabs = twoTabs()
+    tabs.mainChanged(to: WindowID(1))
+    _ = tabs.settle(listing([1: 1, 2: 1]), tracked: tracked(1, 2))
+    _ = tabs.open()
+    let toRead = tabs.windowsToRead(listed: [WindowID(2)])
+    let changes = tabs.settle(listing([2: 2]), tracked: tracked(1, 2))
+    #expect(toRead == [WindowID(2)])
+    #expect(changes == [.tabbed(WindowID(1))])
+  }
+
+  @Test func aTabWhoseReportFailedIsReportedAtTheNextSettle() {
+    var tabs = twoTabs()
+    tabs.reportFailed(WindowID(2))
+    _ = tabs.open()
+    let changes = tabs.settle(listing([2: 2]), tracked: tracked(1, 2))
+    #expect(changes == [.created(WindowID(2))])
   }
 
   @Test func aWindowLeavingReadsTheWindowsListedBothTimes() {

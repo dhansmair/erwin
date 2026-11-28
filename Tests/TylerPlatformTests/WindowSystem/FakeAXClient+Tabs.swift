@@ -26,6 +26,11 @@ extension FakeAXClient {
     }
   }
 
+  /// Every app refuses to register `name`, as some apps refuse a notification they don't send.
+  func refuse(_ name: String) {
+    lock.withLock { _ = state.refusedNotifications.insert(name) }
+  }
+
   /// The window shows `count` tabs: a tab group from 2 on.
   func setTabs(_ id: UInt32, _ count: Int) {
     lock.withLock { state.tabCounts[WindowID(id)] = count }

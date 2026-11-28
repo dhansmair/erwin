@@ -151,6 +151,15 @@ struct MacWindowSystemTabsTests {
     #expect(!(await harness.takeEvents().focused.contains(1)))
   }
 
+  @Test func anAppRefusingMainWindowChangesIsStillObserved() async {
+    accessibility.refuse(kAXMainWindowChangedNotification)
+    let harness = await started()
+    #expect(reported(harness) == [1, 2])
+    accessibility.addWindow(id: 3, frame: WindowSystemHarness.frame(of: 3), in: 100)
+    accessibility.post(kAXWindowCreatedNotification, for: 3, in: 100)
+    #expect(await harness.takeEvents().created == [3])
+  }
+
   @Test func aWindowMergedIntoAnothersGroupIsTabbed() async {
     let harness = await started()
     accessibility.unlist(2)

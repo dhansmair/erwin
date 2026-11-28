@@ -26,10 +26,10 @@ struct AppTabs {
   }
 
   /// What the app lists when its connection opens, and its main window.
-  mutating func start() {
+  mutating func start(listed: [(id: WindowID, element: AXUIElement)]) {
     let main = bridge.element(kAXMainWindowAttribute, of: application).flatMap(bridge.windowID)
     var listing = TabGroups.Listing()
-    for (windowID, window) in listedWindows() {
+    for (windowID, window) in listed {
       listing.windows.insert(windowID)
       listing.tabCounts[windowID] = bridge.tabCount(of: window)
     }
@@ -44,17 +44,28 @@ struct AppTabs {
   /// Whether a window just tracked goes unreported until the burst settles.
   mutating func holds(firstSeen windowID: WindowID) -> Bool { groups.holds(firstSeen: windowID) }
 
-  /// A focus or the app coming to the front, after which merged windows are looked for. Returns
-  /// whether a burst opened.
+  /// A main window change, which may be a tab shown. Returns whether a burst opened.
   mutating func open() -> Bool { groups.open() }
+
+  /// A focus or the app coming to the front, after which merged windows are looked for: only
+  /// where it can matter, as settling reads the app's windows. A window first seen may be a new
+  /// tab (Finder reports its focus first); a merge needs two windows, or a group. Returns whether
+  /// a burst opened.
+  mutating func focusChanged(isFirstSeen: Bool, shownWindows: Int) -> Bool {
+    guard isFirstSeen || shownWindows > 1 || !groups.hidden.isEmpty else { return false }
+    return groups.open()
+  }
 
   /// Whether the destroyed window goes unreported for now, or for good if it was a hidden tab.
   mutating func holds(destroyed windowID: WindowID, frame: CGRect?) -> Bool {
     groups.holds(destroyed: windowID, frame: frame)
   }
 
+  /// Whether a focus on the window waits until its burst has settled. A focus reported now
+  /// replaces one waiting.
   mutating func defersFocus(on windowID: WindowID?) -> Bool {
     guard let windowID, groups.isHidden(windowID) || groups.holds(created: windowID) else {
+      deferredFocus = nil
       return false
     }
     deferredFocus = windowID
@@ -69,7 +80,8 @@ struct AppTabs {
   /// What the burst did, as reports. Reads only what the decision needs: after most focus
   /// changes, the list of windows alone.
   mutating func settle(windows: inout TrackedWindows) -> [AppConnection.Report] {
-    let listed = listedWindows()
+    guard groups.isSettling else { return [] }
+    let listed = bridge.listedWindows(of: application)
     let toRead = groups.windowsToRead(listed: Set(listed.map(\.id)))
     var now = TabGroups.Listing(windows: Set(listed.map(\.id)))
     for (windowID, window) in listed where toRead.contains(windowID) {
@@ -80,17 +92,26 @@ struct AppTabs {
     let frames = ids.compactMap { id in windows.lastRead(of: id).map { (id, $0.frame) } }
     let tracked = TabGroups.Tracked(
       ids: Set(ids), frames: Dictionary(uniqueKeysWithValues: frames))
-    return groups.settle(now, tracked: tracked).compactMap { report(for: $0, windows: &windows) }
+    var reports: [AppConnection.Report] = []
+    for change in groups.settle(now, tracked: tracked) {
+      if let report = report(for: change, windows: &windows) { reports.append(report) }
+    }
+    return reports
   }
 
-  private func report(for change: TabGroups.Change, windows: inout TrackedWindows)
+  private mutating func report(for change: TabGroups.Change, windows: inout TrackedWindows)
     -> AppConnection.Report?
   {
     switch change {
     case .replaced(let old, let new):
-      let info = windows.read(new, by: reader)
+      guard let info = windows.read(new, by: reader) else {
+        // The old tab is hidden all the same; the new one is reported once it can be read.
+        Self.log.warning("tab shown dropped - #\(new.rawValue) - the read failed")
+        groups.reportFailed(new)
+        return .tabbed(old)
+      }
       Self.log.info("tab shown - \(WindowInfo.logName(new, info)) - in place of #\(old.rawValue)")
-      return info.map { .replaced(old, $0) }
+      return .replaced(old, info)
     case .created(let windowID):
       let info = windows.read(windowID, by: reader)
       Self.log.info("window opened - \(WindowInfo.logName(windowID, info)) - after a tab change")
@@ -103,12 +124,6 @@ struct AppTabs {
         "window tabbed - \(WindowInfo.logName(windowID, windows.lastRead(of: windowID))) - "
           + "it joined a tab group")
       return .tabbed(windowID)
-    }
-  }
-
-  private func listedWindows() -> [(id: WindowID, element: AXUIElement)] {
-    bridge.windows(of: application).compactMap { element in
-      bridge.windowID(of: element).map { (id: $0, element: element) }
     }
   }
 }

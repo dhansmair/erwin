@@ -19,18 +19,29 @@ extension WindowManager {
     switch request {
     case .retile: retile()
     case .focus(let target): focus(target)
+    case .focusTab(let target): focus(target)
     case .swap(let target): swap(target)
     case .promote: promote()
     case .demote: demote()
-    case .layout(let choice): setLayout(choice)
-    case .size(let choice): setSize(choice)
-    case .ratio(let delta): adjustRatio(by: delta)
+    case .layout, .size, .ratio: handleLayoutRequest(request)
     case .float(let mode): setFloat(mode)
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .close,
       .workspace,
       .moveToWorkspace, .display, .moveToDisplay, .moveWorkspaceToDisplay, .debugAt,
       .debugWindows:
       .error("not a tiling request")
+    }
+  }
+
+  private func handleLayoutRequest(_ request: Request) -> Response {
+    switch request {
+    case .layout(let choice): setLayout(choice)
+    case .size(let choice): setSize(choice)
+    case .ratio(let delta): adjustRatio(by: delta)
+    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .retile,
+      .focus, .focusTab, .swap, .promote, .demote, .float, .close, .workspace, .moveToWorkspace,
+      .display, .moveToDisplay, .moveWorkspaceToDisplay, .debugAt, .debugWindows:
+      .error("not a layout request")
     }
   }
 
@@ -42,6 +53,16 @@ extension WindowManager {
   package func focus(_ target: ListTarget) -> Response {
     if let failure = beginCommand() { return failure }
     return respond { () throws(Refusal) in try tilingController.focus(target, model: &model) }
+  }
+
+  /// Reads which tab the focused window shows when asked, as the app doesn't say when its hidden
+  /// tabs close or move.
+  package func focus(_ target: TabTarget) -> Response {
+    if let failure = beginCommand() { return failure }
+    let tabs = model.rows.focused.current.focused.flatMap(windowSystem.tabs)
+    return respond { () throws(Refusal) in
+      try tilingController.focus(target, shown: tabs, model: &model)
+    }
   }
 
   package func swap(_ target: ListTarget) -> Response {
@@ -91,7 +112,7 @@ extension WindowManager {
     case .workspace(let target): switchWorkspace(target)
     case .moveToWorkspace(let target, let follow): moveToWorkspace(target, follow: follow)
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .retile,
-      .focus, .swap, .promote, .demote,
+      .focus, .focusTab, .swap, .promote, .demote,
       .layout, .size, .ratio, .float, .close, .display, .moveToDisplay, .moveWorkspaceToDisplay,
       .debugAt,
       .debugWindows:
@@ -119,7 +140,7 @@ extension WindowManager {
     case .moveToDisplay(let target, let follow): moveToDisplay(target, follow: follow)
     case .moveWorkspaceToDisplay(let target): moveWorkspaceToDisplay(target)
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .retile,
-      .focus, .swap, .promote, .demote,
+      .focus, .focusTab, .swap, .promote, .demote,
       .layout, .size, .ratio, .float, .close, .workspace, .moveToWorkspace, .debugAt,
       .debugWindows:
       .error("not a display request")

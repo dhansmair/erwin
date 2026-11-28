@@ -112,6 +112,7 @@ package enum CommandLineParser {
     cases.map(\.rawValue).joined(separator: "|")
   }
 
+  private static let focusTargets = choices(ListTarget.allCases) + "|" + choices(TabTarget.allCases)
   private static let workspaceTargets = "prev|next|<n>"
   private static let displayTargets = "prev|next|<n>"
 
@@ -212,6 +213,18 @@ package enum CommandLineParser {
     return (others[0], follow)
   }
 
+  private static func parseFocus(_ arguments: [String]) throws -> Invocation {
+    guard arguments.count == 1, let name = arguments.first else {
+      throw CommandLineError.usage("window focus takes exactly one argument: \(focusTargets)")
+    }
+    if let target = TabTarget(rawValue: name) { return Invocation(request: .focusTab(target)) }
+    guard let target = ListTarget(rawValue: name) else {
+      throw CommandLineError.usage(
+        "unknown window focus argument '\(name)' (use \(focusTargets))")
+    }
+    return Invocation(request: .focus(target))
+  }
+
   private static func parseChoice<Choice: CaseIterable & RawRepresentable>(
     _ arguments: [String], for command: String
   ) throws -> Choice where Choice.RawValue == String {
@@ -241,9 +254,8 @@ extension CommandLineParser {
       }
     },
     CommandSpec(
-      name: "window focus", arguments: choices(ListTarget.allCases),
-      summary: "move focus within the tiling list"
-    ) { Invocation(request: .focus(try parseChoice($0, for: "window focus"))) },
+      name: "window focus", arguments: focusTargets,
+      summary: "move focus within the tiling list, or to another tab", parse: parseFocus),
     CommandSpec(
       name: "window swap", arguments: choices(ListTarget.allCases),
       summary: "swap the focused window with another slot"

@@ -34,6 +34,9 @@ enum Effect: Equatable {
   case focusCurrentWorkspace
   /// A failure makes the command's reply an error.
   case close(WindowID)
+  /// Shows the tab at this index of the window's tab group. A failure makes the command's reply
+  /// an error.
+  case selectTab(Int, group: WindowID)
   case restoreOriginalFrames([WindowID])
   /// Where windows a previous tylerd handed over, which appeared late, were before it first moved
   /// them; before anything moves them.

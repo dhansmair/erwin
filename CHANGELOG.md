@@ -3,6 +3,41 @@
 erwin follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
 change commands, the config file and the socket protocol; the entry says how.
 
+## 0.5.0 (unreleased)
+
+tyler is now called erwin, and native tab groups tile as one window. The commands and the config
+file's settings stay as they were, under the new name; the files, the app and the Homebrew tap
+move.
+
+**Moving from tyler.** Nothing reads the old names, so it takes a few steps once:
+
+1. `tyler stop`, with the old build, so its windows go back.
+2. `tccutil reset Accessibility io.github.dhansmair.tyler`, then remove tyler: `brew uninstall
+   tyler` and `brew untap dhansmair/tyler`, or delete `~/Applications/Tyler.app` and the binaries
+   in `~/.local/bin`.
+3. Install erwin: `brew install dhansmair/tap/erwin` (the tap is now
+   [dhansmair/homebrew-tap](https://github.com/dhansmair/homebrew-tap)), or from source.
+4. Move the config: `~/.config/tyler/tyler.toml` is now `~/.config/erwin/erwin.toml`. The socket,
+   log and state files are in `~/.erwin/`; `~/.tyler/` can go.
+5. `TYLER_SOCKET` and `TYLER_CONFIG` are now `ERWIN_SOCKET` and `ERWIN_CONFIG`.
+6. Point key bindings at `erwin`, then `erwin start` and turn on `Erwin.app` under Accessibility.
+
+The rest:
+
+- The commands are `erwin` and `erwind`, the app is `Erwin.app` (bundle ID
+  `io.github.dhansmair.erwin`), and the repository is
+  [dhansmair/erwin](https://github.com/dhansmair/erwin).
+- A native tab group (Ghostty, Finder, TextEdit, Terminal) tiles as one window: its hidden tabs
+  take no slot, selecting a tab no longer swaps slots, and moving the group moves all its tabs.
+- `window focus next-tab` and `prev-tab` show the next or previous tab of the focused group, and
+  go on to the next or previous window past its last or first tab.
+- `focus.tabs = "within"` makes `window focus next` and `prev` walk tabs too; `"skip"`, the
+  default, goes window to window.
+- Closing the focused window focuses the window that takes its place in the list, instead of
+  leaving the pick to the app.
+- Known issue: `erwin restart` into another install can move a window to the other display's
+  workspace (#127).
+
 ## 0.4.0 (2026-11-08)
 
 Floated windows and the windows of a hidden app keep their workspace and their place in it.

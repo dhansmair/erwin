@@ -70,7 +70,7 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 | What | Value |
 |---|---|
 | Workspace slide | 250 ms, one frame every 8 ms |
-| `swap`, `retile` | 250 ms each (configurable) |
+| `swap`, `retile`, `drop` | 250 ms each (configurable) |
 | `drag-preview` | 200 ms (configurable) |
 
 ## Slow or unresponsive apps

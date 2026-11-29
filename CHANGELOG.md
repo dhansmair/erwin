@@ -3,6 +3,12 @@
 erwin follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
 change commands, the config file and the socket protocol; the entry says how.
 
+## 0.6.0 (unreleased)
+
+- A dropped window slides into its slot instead of jumping there, and the windows around it slide
+  with it, also onto another display and with the modifier. `animations.drop` sets how long
+  that takes (250 ms; 0 puts them there at once).
+
 ## 0.5.0 (2026-11-29)
 
 tyler is now called erwin, and native tab groups tile as one window. The commands and the config

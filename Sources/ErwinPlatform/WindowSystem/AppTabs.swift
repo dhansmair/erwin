@@ -107,6 +107,7 @@ struct AppTabs {
     guard let listed = bridge.readListedWindows(of: application) else {
       return readFailed(windows: &windows, hasNewMain: hasNewMain)
     }
+    guard !isShort(listed: Set(listed.map(\.id))) else { return nil }
     failedReads = 0
     let toRead = groups.windowsToRead(listed: Set(listed.map(\.id)))
     var now = TabGroups.Listing(windows: Set(listed.map(\.id)))
@@ -165,7 +166,21 @@ struct AppTabs {
   /// An app busy with a new tab can fail to list its windows (Finder, macOS 27.2), and taking that
   /// for an app without windows took the next new tab for a window of its own.
   static let readRetryDelay = Duration.milliseconds(100)
-  private static let readAttempts = 5
+  static let readAttempts = 5
+
+  /// Whether a read that worked comes up short, to be tried again after `readRetryDelay`: it
+  /// doesn't list a window first seen in the burst, which the app may list a moment later (Finder,
+  /// Ghostty and TextEdit notify of a new tab or the next one before listing it; #153). After
+  /// `readAttempts` such a window is taken as it is.
+  private mutating func isShort(listed now: Set<WindowID>) -> Bool {
+    guard groups.isMissingAWindowFirstSeen(listed: now), failedReads + 1 < Self.readAttempts
+    else { return false }
+    failedReads += 1
+    Self.log.info(
+      "tabs settling postponed - pid \(processID) - a window first seen isn't listed yet, "
+        + "attempt \(failedReads)")
+    return true
+  }
 
   private mutating func readFailed(windows: inout TrackedWindows, hasNewMain: Bool)
     -> [AppConnection.Report]?

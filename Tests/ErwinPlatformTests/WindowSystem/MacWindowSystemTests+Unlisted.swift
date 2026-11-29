@@ -42,7 +42,8 @@ struct MacWindowSystemUnlistedTests {
     #expect(unlisted(harness).isEmpty)
   }
 
-  /// Ghostty restores a group at launch and reports its hidden tab as focused.
+  /// Ghostty restores a group at launch and reports its hidden tab as focused. The app may list it
+  /// a moment later, so it is read again first.
   @Test func aHiddenTabFirstSeenAsFocusedIsUnlisted() async {
     harness.addApp(100, windows: [1, 2])
     accessibility.unlist(2)
@@ -51,7 +52,12 @@ struct MacWindowSystemUnlistedTests {
     await harness.start()
     _ = await harness.takeEvents()
     accessibility.post(kAXFocusedWindowChangedNotification, for: 2, in: 100)
-    let events = await harness.takeEvents()
+    var events = await harness.takeEvents()
+    #expect(events.created.isEmpty, "the read is tried again")
+    for _ in 0..<AppTabs.readAttempts {
+      harness.clock.advance(by: AppTabs.readRetryDelay)
+      events += await harness.takeEvents()
+    }
     #expect(events.created == [2])
     #expect(unlisted(harness) == [2])
   }

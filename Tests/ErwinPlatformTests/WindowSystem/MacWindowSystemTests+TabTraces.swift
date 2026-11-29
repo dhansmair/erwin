@@ -25,10 +25,22 @@ struct MacWindowSystemTabTracesTests {
   private func expectEverySplit(of trace: TabTrace) async {
     for split in trace.splits {
       let outcome = await replay(trace, split)
+      let posts = split.posts.sorted()
       #expect(
         outcome == trace.expected,
-        "burst \(split.burst) settled after posts \(split.posts.sorted())")
+        "burst \(split.burst) settled after posts \(posts), shown from post \(split.stateShown)")
     }
+  }
+
+  /// The events once every read waiting to be tried again has been: time passes between bursts,
+  /// and before erwind places what a burst did.
+  private func settledAfterRetries(_ harness: WindowSystemHarness) async -> [WindowEvent] {
+    var events = await harness.takeEvents()
+    for _ in 0..<AppTabs.readAttempts {
+      harness.clock.advance(by: AppTabs.readRetryDelay)
+      events += await harness.takeEvents()
+    }
+    return events
   }
 
   private func replay(_ trace: TabTrace, _ split: TabTrace.Split) async -> TabTrace.Outcome {
@@ -36,23 +48,44 @@ struct MacWindowSystemTabTracesTests {
     harness.addApp(TabTrace.app)
     trace.start.apply(to: harness)
     await harness.start()
+    // Recorded on tiled windows: erwind placed them where they start.
+    for window in trace.start.listed {
+      let frame = trace.start.frames[window] ?? WindowSystemHarness.frame(of: window)
+      _ = try? harness.windowSystem.setFrame(frame, of: WindowID(window))
+    }
     _ = await harness.takeEvents()
     var events: [WindowEvent] = []
+    var shown = trace.start
     for (index, burst) in trace.bursts.enumerated() {
       var post = 0
       var isSettled = false
+      var waiting: TabTrace.AppState?
       for step in burst {
         // erwind places windows once it has settled what the burst did.
         if case .placed = step, !isSettled {
-          events += await harness.takeEvents()
+          events += await settledAfterRetries(harness)
           isSettled = true
+        }
+        if case .state(let state) = step {
+          if index == split.burst, split.stateShown > 0 {
+            TabTrace.AppState.changing(from: shown, to: state).apply(to: harness)
+            waiting = state
+          } else {
+            state.apply(to: harness)
+          }
+          shown = state
+          continue
+        }
+        if step.isNotification, post == split.stateShown, let state = waiting {
+          state.apply(to: harness)
+          waiting = nil
         }
         step.apply(to: harness)
         guard step.isNotification else { continue }
         if index == split.burst, split.posts.contains(post) { events += await harness.takeEvents() }
         post += 1
       }
-      events += await harness.takeEvents()
+      events += await settledAfterRetries(harness)
     }
     return TabTrace.Outcome(
       events, shown: harness.windowSystem.snapshot().map(\.id.rawValue),
@@ -76,6 +109,18 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
     var tabs: [UInt32: Int] = [:]
     var frames: [UInt32: CGRect] = [:]
     var focused: UInt32?
+
+    /// The app part way from `before` to `after`: its new windows already there, but its list,
+    /// tab counts, frames and focus still those of before, as an app may notify of a window it
+    /// doesn't list yet (Finder, #153). Its closed windows are there until it shows `after`.
+    static func changing(from before: AppState, to after: AppState) -> AppState {
+      let windows = before.listed + before.hidden + after.listed + after.hidden
+      var seen = Set(before.listed)
+      return AppState(
+        listed: before.listed, hidden: windows.filter { seen.insert($0).inserted },
+        tabs: before.tabs, frames: after.frames.merging(before.frames) { _, old in old },
+        focused: before.focused)
+    }
 
     @MainActor
     func apply(to harness: WindowSystemHarness) {
@@ -102,6 +147,10 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
       case .post, .activate: true
       case .state, .placed: false
       }
+    }
+
+    var isClose: Bool {
+      if case .post(kAXUIElementDestroyedNotification, _) = self { true } else { false }
     }
 
     @MainActor
@@ -159,10 +208,13 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
     }
   }
 
-  /// One replay: the posts of burst `burst` that a settle follows; the other bursts whole.
+  /// One replay: the posts of burst `burst` that a settle follows, and the post from which the app
+  /// shows the burst's state, before which it shows the state it changes from; the other bursts
+  /// whole, in their state.
   struct Split {
     let burst: Int
     let posts: Set<Int>
+    let stateShown: Int
   }
 
   let name: String
@@ -179,12 +231,20 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
   var testDescription: String { name }
 
   /// Every burst split every way, any post but its last followed by a settle, as the last always
-  /// is. One burst at a time, so the replays grow with the bursts' lengths, not their product.
+  /// is, with the app showing its new state from any post up to the last, and no later than a
+  /// window's close. One burst at a time, so the replays grow with the bursts' lengths, not their
+  /// product.
   var splits: [Split] {
     bursts.indices.flatMap { index -> [Split] in
-      let points = max(0, bursts[index].filter(\.isNotification).count - 1)
-      return (0..<(1 << points)).map { mask in
-        Split(burst: index, posts: Set((0..<points).filter { mask & (1 << $0) != 0 }))
+      let posts = bursts[index].filter(\.isNotification)
+      let points = max(0, posts.count - 1)
+      let latestState = min(points, posts.firstIndex(where: \.isClose) ?? points)
+      return (0...latestState).flatMap { stateShown in
+        (0..<(1 << points)).map { mask in
+          Split(
+            burst: index, posts: Set((0..<points).filter { mask & (1 << $0) != 0 }),
+            stateShown: stateShown)
+        }
       }
     }
   }

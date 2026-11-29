@@ -109,6 +109,12 @@ struct TabGroups {
     return Set(candidates).union(groups)
   }
 
+  /// Whether the burst holds a window first seen, and still open, that `now` doesn't list.
+  func isMissingAWindowFirstSeen(listed now: Set<WindowID>) -> Bool {
+    guard let burst else { return false }
+    return burst.created.contains { !now.contains($0) && !burst.destroyed.contains($0) }
+  }
+
   /// `windowID` is the new main window, in the burst open or in one it opens.
   mutating func mainChanged(to windowID: WindowID) {
     _ = open()

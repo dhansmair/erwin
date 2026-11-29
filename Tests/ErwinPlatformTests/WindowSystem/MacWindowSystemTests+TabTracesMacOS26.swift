@@ -20,6 +20,8 @@ extension TabTrace {
     .state(tabOpenedIn1),
     .post(kAXMainWindowChangedNotification, 3),
     .post(kAXWindowCreatedNotification, 3),
+    // erwind tiles the new tab in the group's slot.
+    .placed(3, groupFrame),
   ]
 
   /// Ghostty and TextEdit, macOS 26.7; Terminal's later tabs, macOS 26.

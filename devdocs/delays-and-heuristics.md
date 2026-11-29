@@ -1,6 +1,6 @@
 # Delays and heuristics
 
-Every timer and rule of thumb in tyler, with why it is there and what it is based on. Plain visual
+Every timer and rule of thumb in erwin, with why it is there and what it is based on. Plain visual
 constants, such as the menu bar item's sizes, are left out. Keep this page current when one
 changes. The measurements behind the values are in `macos-behaviour.md`, the decisions in
 `design.md`.
@@ -12,15 +12,15 @@ that can only be measured.
 
 | What | Value | Why | Based on |
 |---|---|---|---|
-| A focus on a parked window must last before tylerd follows it (`parkedFocusSettling`) | 60 ms | Apps pass through the remembered window | Measured: passes within 21 ms |
+| A focus on a parked window must last before erwind follows it (`parkedFocusSettling`) | 60 ms | Apps pass through the remembered window | Measured: passes within 21 ms |
 | The window a focus nobody asked for left still counts as the focused one, should it close (`focusHandoverMemory`) | 60 ms | On macOS 27 the app's pick arrives before the close it answers | Measured on 27.2.1: the pick 4 to 16 ms before the close, a quit 18 to 22 ms after the next app's focus |
 | A closed window still counts as where the focus came from (`closedFocusMemory`) | 60 ms | A pick after the close is taken back to the successor; a cmd-tab later is the user's | Measured: 1 to 22 ms on macOS 26.7.2, about 50 ms in #126's log on 26.7, near the edge. The value is a judgment |
-| tylerd's request stays remembered (`focusRequestMemory`) | 200 ms | An app ending on its remembered window counts as an answer to that request | Measured: slowest 120 ms. Small sample |
+| erwind's request stays remembered (`focusRequestMemory`) | 200 ms | An app ending on its remembered window counts as an answer to that request | Measured: slowest 120 ms. Small sample |
 | Second request | Once, then a 60 ms wait, then follow | Keys never stay on a parked window | 8 of 8 held |
 
 Rules with no timer:
 
-- **tylerd's own focus:** a focus event tylerd expected is ignored once. If the app never sends it,
+- **erwind's own focus:** a focus event erwind expected is ignored once. If the app never sends it,
   the expectation can go stale (#11).
 - **Who chose the window:** if the standard window that held the focus is gone, macOS picked the
   next one. Gone means missing from the registry or from the window server.
@@ -33,7 +33,7 @@ Rules with no timer:
 
 Which window counts as new:
 
-- **New:** a window on no workspace that has never been on one, and wasn't there when tylerd started
+- **New:** a window on no workspace that has never been on one, and wasn't there when erwind started
   or when tiling came back on. It joins the focused display, unless its app has a workspace or it
   opens under the pointer: browsers open a torn-off tab's window after the button comes up, up to
   1.6 s later.
@@ -77,7 +77,7 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 
 | What | Value | Why |
 |---|---|---|
-| A single Accessibility call may block | 1 s | Stops one app freezing tylerd |
+| A single Accessibility call may block | 1 s | Stops one app freezing erwind |
 | An app that timed out is left alone for | 5 s | Otherwise it costs a second per window on every switch |
 | Connecting to a new app | 6 tries, 500 ms apart | Apps aren't always ready when launched |
 
@@ -108,7 +108,7 @@ The notice holds for 0.5 s and fades over 0.25 s (`MacLayoutNotice`): picked by 
 | Re-enable event taps macOS turned off | Every 2 s | macOS disables slow taps |
 | Check the Accessibility permission | Every 1 s | Starts, or removes taps, promptly |
 | Restart hand-over file valid for | 60 s | Window IDs get reused after a reboot |
-| `tyler start` and `stop` timeouts, access check, polling | 10 s, 10 s, 4 s, 100 ms | The client waits for `tylerd` |
+| `erwin start` and `stop` timeouts, access check, polling | 10 s, 10 s, 4 s, 100 ms | The client waits for `erwind` |
 
 ## Deciding what a window is
 
@@ -121,7 +121,7 @@ The notice holds for 0.5 s and fades over 0.25 s (`MacLayoutNotice`): picked by 
 ## Tab groups
 
 `TabGroups` decides what a burst of an app's notifications did to its tab groups. A hidden tab and
-a window on another Space both leave `AXWindows` without being destroyed, and tylerd uses public
+a window on another Space both leave `AXWindows` without being destroyed, and erwind uses public
 API only, so it goes by rules of thumb (`macos-behaviour.md`, Native tabs):
 
 - **A burst is settled after the notifications already waiting**, as `PendingReads` is, not after
@@ -134,7 +134,7 @@ API only, so it goes by rules of thumb (`macos-behaviour.md`, Native tabs):
   higher: a new tab opens over the group (Finder makes it taller when a short window gets its tab
   bar; Terminal makes it taller and moves its top up to fit it on the display, by 33 and 6
   points measured, #146), and so does a tab of a group open since before
-  tylerd started, whose hidden tabs it has never seen. A window coming into view from another
+  erwind started, whose hidden tabs it has never seen. A window coming into view from another
   Space keeps a frame of its own, unless both happen to be tiled alike.
   When the shown tab closes, the last tab left shows no tab group, so then the corner and width
   are enough.

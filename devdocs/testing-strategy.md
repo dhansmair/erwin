@@ -1,6 +1,6 @@
 # Testing strategy
 
-tyler is tested in three layers, a pyramid: many fast unit tests, fewer scenario tests of the
+erwin is tested in three layers, a pyramid: many fast unit tests, fewer scenario tests of the
 whole server on fakes, and a small end-to-end suite on real windows that runs before every
 release. This file says what each layer covers and where a new test goes.
 
@@ -8,16 +8,16 @@ release. This file says what each layer covers and where a new test goes.
 
 | Layer | Covers | Where | Run |
 |---|---|---|---|
-| Unit (`make test-unit`) | A pure decision (TylerCore), one controller on a `Model` and `ControllerContext`, a plain server type (Animator, Debounce, WindowRegistry), the window system on fake Accessibility and workspace clients, config, wire format, CLI parsing | `Tests/<Target>Tests/`, mirroring the sources (`devtools/check-test-paths`) | every commit |
-| Scenario (`make test-scenario`) | The whole server on fakes: displays, windows and workspaces given; an input (a command, a window event, a swipe, a drag, a display change); the lists, frames, focus and parking that come out, and the log lines (`logged`) | `Tests/TylerScenarioTests/<Feature>/`, built on `Scenario` | every commit |
-| End to end | Real tylerd on real macOS: the AX layer, the event taps, timing, where macOS clamps a window, the menu bar | `devdocs/testing-catalogue.md`; `devtools/live-check` | before every release, and after changing anything that moves windows |
+| Unit (`make test-unit`) | A pure decision (ErwinCore), one controller on a `Model` and `ControllerContext`, a plain server type (Animator, Debounce, WindowRegistry), the window system on fake Accessibility and workspace clients, config, wire format, CLI parsing | `Tests/<Target>Tests/`, mirroring the sources (`devtools/check-test-paths`) | every commit |
+| Scenario (`make test-scenario`) | The whole server on fakes: displays, windows and workspaces given; an input (a command, a window event, a swipe, a drag, a display change); the lists, frames, focus and parking that come out, and the log lines (`logged`) | `Tests/ErwinScenarioTests/<Feature>/`, built on `Scenario` | every commit |
+| End to end | Real erwind on real macOS: the AX layer, the event taps, timing, where macOS clamps a window, the menu bar | `devdocs/testing-catalogue.md`; `devtools/live-check` | before every release, and after changing anything that moves windows |
 
 ## Where a test goes
 
 At the lowest layer where the bug could show.
 
 - **Unit** for a single decision: where a layout puts its windows, where a swipe settles, what a
-  controller returns for an input. Decisions in TylerCore are tested without fakes.
+  controller returns for an input. Decisions in ErwinCore are tested without fakes.
 - **Scenario** for a behaviour `docs/` promises, seen from outside the server (*with three
   windows in `tall`, dragging the main window onto the stack puts it there*), and for bugs in the
   plumbing between parts: an event that reached the wrong controller, an echo that wasn't
@@ -41,14 +41,14 @@ the lowest.
 }
 ```
 
-- **The context:** `Scenario(displays:workspaces:showing:layout:config:)`. tylerd starts from it
+- **The context:** `Scenario(displays:workspaces:showing:layout:config:)`. erwind starts from it
   as after a restart, so the test doesn't replay commands to get there.
 - **The input**, in the words of `docs/`: `command("workspace focus next")` (through the real CLI
   parser), `focus`, `drag`, `swipe`. Each runs until things are quiet: the events handled and the
   clock advanced until nothing waits on it. Add an input to `Scenario` when a test needs one.
 - **What the user sees:** `list(_:)`, `frame(of:)`, `rect(_:display:)`, `isParked(_:)`, `shown`,
   `focused`, checked with plain `#expect`.
-- A scenario goes through what tylerd is given (a command, an event) and reads what it did. It
+- A scenario goes through what erwind is given (a command, an event) and reads what it did. It
   doesn't call into the manager or a controller, so the inside can be restructured without
   touching it.
 
@@ -66,7 +66,7 @@ whole catalogue is run before every release, as a regression suite, not ticked o
 that worked on an earlier build says nothing about this one. Each run is written to
 `devdocs/test-runs/` (the format is in `testing-catalogue.md`). Keep the list short. Anything that
 can be checked by a scenario test belongs there, and anything that can be checked by a script
-(`devtools/live-check`, `tyler window list --json`, `tyler debug windows`) shouldn't wait for a
+(`devtools/live-check`, `erwin window list --json`, `erwin debug windows`) shouldn't wait for a
 person.
 
 **Automate as much as possible.** A test a person has to run is skipped when time is short and

@@ -1,5 +1,5 @@
-// `slide`: replays a workspace switch on real windows, the way tylerd does it, so a change to
-// the motion can be judged by eye before it goes into tylerd.
+// `slide`: replays a workspace switch on real windows, the way erwind does it, so a change to
+// the motion can be judged by eye before it goes into erwind.
 
 import AppKit
 import ApplicationServices
@@ -53,7 +53,7 @@ private struct SlideOptions {
 /// `slide <seconds> <rounds> <out-ids> <in-id@x,y>... [--display <n>] [--park left|right]`: the
 /// `out` windows (comma-separated ids, at their current positions) slide out to the left while the
 /// `in` windows come in from the right edge into the given slots; then it all reverses. Between
-/// slides, windows that are off the page rest at the parking edge, as tylerd will park them: with
+/// slides, windows that are off the page rest at the parking edge, as erwind will park them: with
 /// `--park left`, the incoming ones jump from the left edge to the right one before sliding in.
 /// Every window ends where it started.
 func slide(_ given: [String]) throws(UsageError) {
@@ -105,7 +105,7 @@ func slide(_ given: [String]) throws(UsageError) {
   print("windows put back")
 }
 
-/// Puts the windows at their parking spot, as tylerd does once a slide ends.
+/// Puts the windows at their parking spot, as erwind does once a slide ends.
 private func park(_ movers: [Mover], at edge: ParkingEdge, on display: Display) {
   for mover in movers {
     Accessibility.setOrigin(edge.parked(mover, on: display), of: mover.element)
@@ -128,7 +128,7 @@ private func mover(
 ) throws(UsageError) -> Mover {
   guard let windowID = CGWindowID(field), let element = windows[windowID],
     let origin = Accessibility.origin(of: element), let size = Accessibility.size(of: element)
-  else { throw UsageError("no window \(field) (see `tyler window list`)") }
+  else { throw UsageError("no window \(field) (see `erwin window list`)") }
   return Mover(element: element, start: origin, slot: slot ?? origin, width: size.width)
 }
 
@@ -139,7 +139,7 @@ private func point(_ text: String) -> CGPoint? {
 }
 
 /// Moves each window from its start x by `delta` over `seconds`, eased, keeping x inside the
-/// range macOS accepts (as tyler's `Parking.allowedX` does). Progress follows the clock.
+/// range macOS accepts (as erwin's `Parking.allowedX` does). Progress follows the clock.
 private func run(
   _ movers: [(Mover, CGFloat)], by delta: CGFloat, over seconds: Double, on display: Display
 ) {

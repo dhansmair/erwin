@@ -2,13 +2,13 @@
 
 A layout turns a workspace's [tiling list](manual.md#tiling-list) into window frames, within the
 display's visible area (the screen without the menu bar and the Dock). Each workspace has its own
-layout: `tyler layout set` sets it by name, and `tyler layout next` goes to the next layout of
+layout: `erwin layout set` sets it by name, and `erwin layout next` goes to the next layout of
 `layouts.cycle` in the [config file](manual.md#configuration) (by default `tall`, `grid`, then `full`: the
 experimental `strip` is left out unless you add it). From a layout the cycle doesn't list,
 `layout next` goes to the cycle's first. The menu bar shows the current layout's symbol, and its
 menu follows the cycle too. Choosing a layout also shows its name briefly in the middle of the display
 (`layouts.notice = false` turns that off). A new workspace starts in `layouts.default` (`tall` unless you change
-it); workspaces that already exist keep their layout across `tyler config reload` and `tyler restart`.
+it); workspaces that already exist keep their layout across `erwin config reload` and `erwin restart`.
 
 ## tall (`▥`)
 
@@ -16,13 +16,13 @@ The master (the first window in the list) fills the left column, and the other w
 in the right column. One window fills the area; two sit side by side; three give one on the left
 and two on the right.
 
-The left column can hold more than one window: `tyler window promote` moves the focused window
-from the stack into the *master section*, below the windows already there, and `tyler window
+The left column can hold more than one window: `erwin window promote` moves the focused window
+from the stack into the *master section*, below the windows already there, and `erwin window
 demote` moves it back to the top of the stack (see [window promote](manual.md#window-promote-window-demote)). With
 every window promoted, there is one column. New windows always open in the stack.
 
 The *master ratio* is the master column's share of the width, 0.5 to start with and between 0.1 and
-0.9. Each workspace has its own: `tyler layout ratio +0.05` widens the master column, and dragging
+0.9. Each workspace has its own: `erwin layout ratio +0.05` widens the master column, and dragging
 the edge between the columns with the mouse sets it too. Dragging the edge between two stacked
 windows, in either column, sets their heights; see [Resizing with the mouse](features.md#resizing-with-the-mouse).
 
@@ -42,14 +42,14 @@ The columns start equally wide and the windows in a column equally high. Draggin
 two columns, or between two windows of a column, with the mouse sets their sizes; see [Resizing
 with the mouse](features.md#resizing-with-the-mouse). The grid keeps these sizes apart from
 `tall`'s, so switching between the two doesn't carry a drag over. The grid has no master ratio:
-`tyler layout ratio` says so and changes nothing.
+`erwin layout ratio` says so and changes nothing.
 
 Up to three windows the grid looks like `tall`, so `layout next` from `tall` seems to do nothing
 there. Leave it out of `layouts.cycle` if you don't want that step: `cycle = ["tall", "full"]`.
 
 ## full (`▢`)
 
-Every window fills the whole area, stacked one behind the other; the focused one is in front. `tyler
+Every window fills the whole area, stacked one behind the other; the focused one is in front. `erwin
 window focus next` brings the next one forward. Dragging a window's edges doesn't change the layout
 (the window snaps back), and dragging one window onto another never moves it, since they all share one
 place.
@@ -65,18 +65,18 @@ after a `half` one shows its first half at the right edge. Windows wholly out of
 the edge of the display, like the windows of other workspaces. At an edge with another display beside
 it, a partly visible window is parked too, so it never reaches onto that display.
 
-- **Sizes.** Each window has a size, set with `tyler window size`: `half` (half the width, the full
+- **Sizes.** Each window has a size, set with `erwin window size`: `half` (half the width, the full
   height: the default, so two windows look like `tall`), `full` (the whole area), or `quarter` (two
   windows stacked in one half-width column). Other layouts ignore the size but keep it.
-- **Scrolling.** Focusing a window out of view (`tyler window focus`, a click, Cmd-Tab) scrolls just
-  far enough to show its whole column. `tyler window swap` and `tyler window size` scroll too, when
+- **Scrolling.** Focusing a window out of view (`erwin window focus`, a click, Cmd-Tab) scrolls just
+  far enough to show its whole column. `erwin window swap` and `erwin window size` scroll too, when
   they need to.
 - **Swiping.** On a strip workspace a sideways swipe scrolls the strip, and never switches
-  workspaces: use `tyler workspace focus` to leave it. When you lift your fingers, the strip settles
+  workspaces: use `erwin workspace focus` to leave it. When you lift your fingers, the strip settles
   on the nearest whole column; a flick goes on to the next one.
 
 What the strip doesn't handle yet is in the
-[issues labelled `strip`](https://github.com/dhansmair/tyler/issues?q=is%3Aissue%20is%3Aopen%20label%3Astrip).
+[issues labelled `strip`](https://github.com/dhansmair/erwin/issues?q=is%3Aissue%20is%3Aopen%20label%3Astrip).
 
 ## Gaps
 

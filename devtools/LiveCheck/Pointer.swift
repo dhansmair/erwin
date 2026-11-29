@@ -62,12 +62,12 @@ private final class PointerProbe {
         format: "rest at %@ after %d moves, %d windows listed in %.2f ms", format(location), moves,
         windows.count, elapsed))
     print("  under the pointer: \(topmost?.summary ?? "nothing")")
-    // tylerd's MacWindowStacking skips the overlays that cover a whole display (the Dock's,
+    // erwind's MacWindowStacking skips the overlays that cover a whole display (the Dock's,
     // Notification Centre's).
     let seen = windows.first {
       $0.frame.contains(location) && !isOverlay(layer: $0.layer, frame: $0.frame)
     }
-    print("  tylerd sees: \(seen?.summary ?? "nothing")")
+    print("  erwind sees: \(seen?.summary ?? "nothing")")
     for window in windows where window.layer > 0 && window.layer != 25 {
       print("  above normal: \(window.summary)")
     }
@@ -87,7 +87,7 @@ func pointer(_ arguments: [String]) throws(UsageError) {
   _ = NSApplication.shared
   setlinebuf(stdout)  // so a log written to a file can be read while it runs
   let probe = PointerProbe(rest: restMilliseconds / 1000)
-  // A listen-only tap, as tylerd's PointerMoveListener: a global NSEvent monitor missed the moves in the
+  // A listen-only tap, as erwind's PointerMoveListener: a global NSEvent monitor missed the moves in the
   // spike. The tap's source is on the main run loop, so the callback runs on the main thread.
   let mask = CGEventMask(1) << CGEventMask(CGEventType.mouseMoved.rawValue)
   let tap = CGEvent.tapCreate(

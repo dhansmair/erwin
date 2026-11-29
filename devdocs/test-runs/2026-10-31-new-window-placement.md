@@ -18,4 +18,4 @@ On the build before, one window in a dozen or so stayed off its slot, or stopped
 right edge.
 
 Seen beside this, and not part of it: closing terminals quickly right after a burst of new ones can
-leave tylerd with no focused window, although macOS shows one.
+leave erwind with no focused window, although macOS shows one.

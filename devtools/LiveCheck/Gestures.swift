@@ -1,5 +1,5 @@
 // `gestures`: logs the trackpad touches macOS hands out, from a listen-only event tap and from a
-// global NSEvent monitor side by side, to find out which source tylerd can use for swipes.
+// global NSEvent monitor side by side, to find out which source erwind can use for swipes.
 
 import AppKit
 import CoreGraphics

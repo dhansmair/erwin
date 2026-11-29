@@ -1,6 +1,6 @@
-// The displays as tyler sees them: numbers, frames and parking edges. The numbering and the edge
-// rule copy what TylerCore computes (this tool doesn't link it), so `displays` can show where
-// tyler would park before tyler does it.
+// The displays as erwin sees them: numbers, frames and parking edges. The numbering and the edge
+// rule copy what ErwinCore computes (this tool doesn't link it), so `displays` can show where
+// erwin would park before erwin does it.
 
 import AppKit
 
@@ -19,7 +19,7 @@ struct Display {
     self = primary
   }
 
-  /// The display tyler numbers `number` (1 is the primary).
+  /// The display erwin numbers `number` (1 is the primary).
   init?(number: Int) {
     guard let display = Display.all().first(where: { $0.number == number }) else { return nil }
     self = display
@@ -59,7 +59,7 @@ struct Display {
     return CFUUIDCreateString(nil, uuid) as String? ?? "?"
   }
 
-  /// The edge tyler would park windows at: the right one unless another display lies to the
+  /// The edge erwin would park windows at: the right one unless another display lies to the
   /// right at the same height, then the left one; nil when both are taken.
   func parkingEdge(among displays: [Display]) -> String? {
     let others = displays.filter { $0.id != id && overlapsVertically($0) }
@@ -73,11 +73,11 @@ struct Display {
   }
 }
 
-/// `displays`: every display as tyler numbers it, with its parking edge.
+/// `displays`: every display as erwin numbers it, with its parking edge.
 @MainActor
 func displays() {
   // NSScreen leaves the top strip of a display without the menu bar out of its visible frame only
-  // once the process is an app, as tylerd is.
+  // once the process is an app, as erwind is.
   _ = NSApplication.shared
   let all = Display.all()
   print("displays have separate Spaces: \(NSScreen.screensHaveSeparateSpaces ? "on" : "off")")
@@ -90,7 +90,7 @@ func displays() {
   }
 }
 
-/// Whether a window is an overlay that tylerd looks past: at the cursor's layer or above (the
+/// Whether a window is an overlay that erwind looks past: at the cursor's layer or above (the
 /// cursor while the screen is shared), or above the normal layer and covering exactly a whole
 /// display, as the Dock's and Notification Centre's do. The same rule as `PointerFocus.isOverlay`
 /// in the package, which this standalone tool can't import.

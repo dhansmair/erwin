@@ -1,6 +1,6 @@
 # Changelog
 
-tyler follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
+erwin follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
 change commands, the config file and the socket protocol; the entry says how.
 
 ## 0.4.0 (2026-11-08)
@@ -23,9 +23,9 @@ differently: they no longer show on every workspace.
 - A floated window keeps its strip size.
 - The windows of a hidden app (Cmd-H) give up their slots but keep their workspace and their place
   in the list, and go back there when the app is shown again.
-- Going back to 0.3.0 with `tyler restart` can leave a floated window parked off screen: run
-  `tyler stop` from 0.4.0 first.
-- Known issue: `tyler restart` into another install (another build of `Tyler.app`) can move a
+- Going back to 0.3.0 with `erwin restart` can leave a floated window parked off screen: run
+  `erwin stop` from 0.4.0 first.
+- Known issue: `erwin restart` into another install (another build of `Erwin.app`) can move a
   window to the other display's workspace (#127).
 
 ## 0.3.0 (2026-11-01)
@@ -33,7 +33,7 @@ differently: they no longer show on every workspace.
 Focus and new windows that stay on the display in use. Commands, the config file and the socket
 protocol stay compatible.
 
-- `tyler logs` shows `tylerd`'s log and follows it, also across `tyler restart`.
+- `erwin logs` shows `erwind`'s log and follows it, also across `erwin restart`.
 - Choosing a layout briefly shows its name in the middle of the display. `layouts.notice = false`
   turns this off.
 - A new window opens on the current workspace of the focused display, wherever macOS or the app
@@ -46,7 +46,7 @@ protocol stay compatible.
   app's parked window.
 - A window moved to another display lands in its slot, instead of staying tiled in the lists but
   floating on screen.
-- After a burst of new windows, `tyler window close` closes the right window and keeps working.
+- After a burst of new windows, `erwin window close` closes the right window and keeps working.
 - From macOS 15 on, a gap between windows shows the same resize cursor as a window's own edge.
 
 ## 0.2.1 (2026-10-30)
@@ -54,27 +54,27 @@ protocol stay compatible.
 Fixes, and a Homebrew formula for each release.
 
 - A window that can't be resized, such as a popup or a reminder, floats instead of being tiled.
-- `tyler restart` while a display is unplugged keeps that display's workspaces, instead of merging
+- `erwin restart` while a display is unplugged keeps that display's workspaces, instead of merging
   them into the last workspace of the display that's left.
-- `~/.tyler/tyler.log.1` keeps the previous run's log.
+- `~/.erwin/erwin.log.1` keeps the previous run's log.
 - Homebrew: each release from now on also gets a formula that stays at it,
-  `brew install dhansmair/tyler/tyler@<version>`.
+  `brew install dhansmair/tap/erwin@<version>`.
 
 ## 0.2.0 (2026-10-25)
 
 An easier install.
 
-- Homebrew: `brew install --HEAD dhansmair/tyler/tyler` from the tap
-  [dhansmair/homebrew-tyler](https://github.com/dhansmair/homebrew-tyler).
-- `tylerd` runs as `Tyler.app`, with an Accessibility permission of its own instead of the
-  terminal's. `tyler start` copies it into `~/Applications`, where Spotlight finds it, and launches
-  it; opening Tyler from Spotlight starts `tylerd` too. Started that way, `tylerd` opens
-  `~/.tyler/tyler.log` itself.
+- Homebrew: `brew install --HEAD dhansmair/tap/erwin` from the tap
+  [dhansmair/homebrew-tap](https://github.com/dhansmair/homebrew-tap).
+- `erwind` runs as `Erwin.app`, with an Accessibility permission of its own instead of the
+  terminal's. `erwin start` copies it into `~/Applications`, where Spotlight finds it, and launches
+  it; opening Erwin from Spotlight starts `erwind` too. Started that way, `erwind` opens
+  `~/.erwin/erwin.log` itself.
 - Without a code-signing identity the app is signed ad hoc, and macOS asks for the permission again
-  after every update: `tyler restart` onto a new build puts every window back, removes the old
+  after every update: `erwin restart` onto a new build puts every window back, removes the old
   entry in System Settings, and once the permission is given the windows go back to their
   workspaces. `make install SIGN_ID=<identity>` keeps the permission across updates.
-- A second `tylerd` started while one runs quits without touching the running one's log.
+- A second `erwind` started while one runs quits without touching the running one's log.
 - A floated window slides toward the middle of its display, and back when it is tiled again.
 - Fixes after a display change or a wake: windows are placed only once the screen is unlocked, a
   window isn't forgotten because a move failed while the screen was locked, and windows missed
@@ -95,11 +95,11 @@ The first alpha release.
   them, also across displays; Option-drag anywhere in a window moves or resizes it; optional focus
   follows mouse.
 - Menu bar items: the workspace numbers as text, and a map of every workspace with its windows.
-- The `tyler` command-line client for every action, its commands grouped by what they act on
-  (`tyler window focus next`, `tyler workspace focus 2`), for binding to keys with skhd,
+- The `erwin` command-line client for every action, its commands grouped by what they act on
+  (`erwin window focus next`, `erwin workspace focus 2`), for binding to keys with skhd,
   Karabiner-Elements or Raycast.
-- A config file (`~/.config/tyler/tyler.toml`) for gaps, workspaces, displays, app assignments,
-  gestures, the mouse and the menu bar, applied with `tyler config reload`. `tyler config get` and
-  `tyler config set` read and change one setting by its name in the file, `set` until tylerd
+- A config file (`~/.config/erwin/erwin.toml`) for gaps, workspaces, displays, app assignments,
+  gestures, the mouse and the menu bar, applied with `erwin config reload`. `erwin config get` and
+  `erwin config set` read and change one setting by its name in the file, `set` until erwind
   stops.
-- `tyler restart` keeps every window where it is; `tyler stop` puts every window back.
+- `erwin restart` keeps every window where it is; `erwin stop` puts every window back.

@@ -1,18 +1,18 @@
 PREFIX ?= $(HOME)/.local/bin
-# Optional code-signing identity, e.g. `make install SIGN_ID=tyler-dev`, or set once in local.mk
-# (git-ignored). With one, `build` and `install` also build Tyler.app, which tylerd runs as with a
-# grant of its own; without, tylerd runs under the terminal's grant (devdocs/design.md, Releases).
+# Optional code-signing identity, e.g. `make install SIGN_ID=erwin-dev`, or set once in local.mk
+# (git-ignored). With one, `build` and `install` also build Erwin.app, which erwind runs as with a
+# grant of its own; without, erwind runs under the terminal's grant (devdocs/design.md, Releases).
 SIGN_ID ?=
 -include local.mk
 
-APP_ID := io.github.dhansmair.tyler
-# Builds Tyler.app in the bin folder $(1) with bundle ID $(2), name $(3) and placement $(4)
+APP_ID := io.github.dhansmair.erwin
+# Builds Erwin.app in the bin folder $(1) with bundle ID $(2), name $(3) and placement $(4)
 # (devtools/make-app). A development build is only bundled when signed, as an ad-hoc bundle would
-# need the grant after every build; otherwise an old one is removed so `tyler` doesn't launch it.
+# need the grant after every build; otherwise an old one is removed so `erwin` doesn't launch it.
 # A release is bundled either way, ad hoc without SIGN_ID: the grant is then asked for again
 # after each update.
 define bundle
-	$(if $(SIGN_ID),devtools/make-app "$(1)" "$(2)" "$(3)" "$(SIGN_ID)" $(4),rm -rf "$(1)/Tyler.app")
+	$(if $(SIGN_ID),devtools/make-app "$(1)" "$(2)" "$(3)" "$(SIGN_ID)" $(4),rm -rf "$(1)/Erwin.app")
 endef
 define release_bundle
 	devtools/make-app "$(1)" "$(2)" "$(3)" "$(or $(SIGN_ID),-)" $(4)
@@ -36,7 +36,7 @@ endif
 
 build:
 	swift build
-	$(call bundle,$(shell swift build --show-bin-path),$(APP_ID).dev,Tyler (development),in-place)
+	$(call bundle,$(shell swift build --show-bin-path),$(APP_ID).dev,Erwin (development),in-place)
 
 # FILTER, a regular expression, narrows any of the three to the tests whose name matches it:
 # `make test-scenario FILTER=FocusSwitchLog`.
@@ -45,11 +45,11 @@ test:
 
 # The layers of devdocs/testing-strategy.md on their own: `test` runs both.
 test-unit:
-	swift test $(TEST_FLAGS) --skip TylerScenarioTests $(if $(FILTER),--filter '$(FILTER)')
+	swift test $(TEST_FLAGS) --skip ErwinScenarioTests $(if $(FILTER),--filter '$(FILTER)')
 
 # One --filter, since several match any of them.
 test-scenario:
-	swift test $(TEST_FLAGS) --filter 'TylerScenarioTests\..*$(FILTER)'
+	swift test $(TEST_FLAGS) --filter 'ErwinScenarioTests\..*$(FILTER)'
 
 format:
 	swift format --in-place --recursive Sources Tests Package.swift
@@ -63,20 +63,20 @@ lint:
 # Everything the pre-commit hook checks, over the whole tree.
 check: lint test
 
-# The products only: TylerTestSupport imports TylerServer with @testable, which a release build
+# The products only: ErwinTestSupport imports ErwinServer with @testable, which a release build
 # doesn't allow.
 release:
-	swift build -c release --product tyler
-	swift build -c release --product tylerd
-	$(call release_bundle,$(shell swift build -c release --show-bin-path),$(APP_ID),Tyler,installed)
+	swift build -c release --product erwin
+	swift build -c release --product erwind
+	$(call release_bundle,$(shell swift build -c release --show-bin-path),$(APP_ID),Erwin,installed)
 
 install: release
 	mkdir -p $(PREFIX)
-	cp .build/release/tyler .build/release/tylerd $(PREFIX)/
-	rm -rf $(PREFIX)/Tyler.app
-	cp -R .build/release/Tyler.app $(PREFIX)/
+	cp .build/release/erwin .build/release/erwind $(PREFIX)/
+	rm -rf $(PREFIX)/Erwin.app
+	cp -R .build/release/Erwin.app $(PREFIX)/
 ifneq ($(SIGN_ID),)
-	codesign --force --sign "$(SIGN_ID)" $(PREFIX)/tyler $(PREFIX)/tylerd
+	codesign --force --sign "$(SIGN_ID)" $(PREFIX)/erwin $(PREFIX)/erwind
 endif
 	@echo "installed to $(PREFIX)"
 

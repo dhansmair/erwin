@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.dhansmair.tyler</string>
+	<string>io.github.dhansmair.erwin</string>
 	<key>CFBundleName</key>
-	<string>Tyler</string>
+	<string>Erwin</string>
 	<key>CFBundleExecutable</key>
-	<string>tylerd</string>
+	<string>erwind</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

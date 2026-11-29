@@ -1,6 +1,6 @@
-# Running tyler in a macOS VM
+# Running erwin in a macOS VM
 
-A VM is a place to run tylerd where it can't touch the windows in use, and where switching the
+A VM is a place to run erwind where it can't touch the windows in use, and where switching the
 Accessibility grant off can't freeze the machine. Nothing in the repository depends on one yet:
 `design.md` (Testing) has the decision to run the end-to-end catalogue in a VM, which isn't built.
 
@@ -14,8 +14,8 @@ On the host:
 
 ```bash
 brew install openai/tools/tart
-tart clone ghcr.io/cirruslabs/macos-tahoe-base:latest tyler-base   # about 25 GB
-devtools/vm-setup tyler-base
+tart clone ghcr.io/cirruslabs/macos-tahoe-base:latest erwin-base   # about 25 GB
+devtools/vm-setup erwin-base
 ```
 
 The guest logs in by itself as `admin`, password `admin`. The image has Homebrew and a Swift 6
@@ -26,12 +26,12 @@ toolchain, but no Xcode. `devtools/vm-setup <vm> [<ref>]` does the rest from the
    is already running keeps its size.
 2. Installs the portable SwiftLint at the version CI pins (`.github/workflows/check.yml`), in
    `~/.local/bin`: Homebrew's needs a full Xcode.
-3. Clones tyler into `~/tyler`, on the guest's own disk rather than a shared folder, over https,
+3. Clones erwin into `~/erwin`, on the guest's own disk rather than a shared folder, over https,
    checks out the ref (`main` by default; it must be pushed) and runs `make build`.
-4. Links the build as `~/.tyler/current` and puts that on the PATH, as `devtools/tyler-use` does on
+4. Links the build as `~/.erwin/current` and puts that on the PATH, as `devtools/erwin-use` does on
    the host, unless the link is already there. A hotkey daemon's config that calls
-   `~/.tyler/current/tyler` then works in the guest unchanged.
-5. Copies what is personal from `$TYLER_VM_CONFIG` (by default `~/.config/tyler-vm` on the host),
+   `~/.erwin/current/erwin` then works in the guest unchanged.
+5. Copies what is personal from `$ERWIN_VM_CONFIG` (by default `~/.config/erwin-vm` on the host),
    which stays out of the repository: `home/` into the guest's home, following symbolic links, so a
    link there to the host's skhdrc copies the file itself; then runs `setup` in the guest, a script
    for a terminal, a shell, a hotkey daemon and the like.
@@ -43,17 +43,17 @@ about two seconds plus the build. Then, once, on the VM's screen (no script can 
    (skhd then needs `skhd --restart-service`).
 2. Approve the Automation prompts the first AppleScript raises (`live-check` reads windows through
    System Events).
-3. Run `tyler start`.
+3. Run `erwin start`.
 
 ### A VM to clone from
 
 Set up one VM this way, shut it down, and clone the VM to work in from it:
-`tart clone tyler-base tyler-dev`. A clone takes a moment and little disk (APFS copies on write),
-and the permissions granted in `tyler-base` live on its disk, so a clone should have them too
-(not checked yet). A working VM can live long and follow tyler with `devtools/vm-setup tyler-dev
+`tart clone erwin-base erwin-dev`. A clone takes a moment and little disk (APFS copies on write),
+and the permissions granted in `erwin-base` live on its disk, so a clone should have them too
+(not checked yet). A working VM can live long and follow erwin with `devtools/vm-setup erwin-dev
 <ref>`. A fresh clone is for when the state it starts in matters: a run of the catalogue, where
 what was done between rows changed what later rows found (the 0.4.0 run), or after a crash left
-windows parked. Set up `tyler-base` again only when the base image or the setup changes.
+windows parked. Set up `erwin-base` again only when the base image or the setup changes.
 
 ## Which way to run it
 
@@ -65,24 +65,24 @@ windows parked. Set up `tyler-base` again only when the base image or the setup 
 
 ## Input from the host
 
-The host's event taps see input aimed at the VM's window, so a tylerd and a hotkey daemon on the
+The host's event taps see input aimed at the VM's window, so an erwind and a hotkey daemon on the
 host act on it too:
 
 - A hotkey daemon takes the keys before the guest gets them. skhd's `.blacklist` lets them through
   while the VM is in front: list `"tart"` and, with `--vnc`, `"screen sharing"`. Host hotkeys then
   don't work until a host window has the focus.
 - A swipe over the VM's window reaches the host's gesture tap with its touches (measured), so a
-  host tylerd can act on it. Turn `gestures.swipe` off on the host to be sure it doesn't.
+  host erwind can act on it. Turn `gestures.swipe` off on the host to be sure it doesn't.
 
 ## Running commands in the guest
 
-`tart exec tyler-dev <command>` needs no ssh or keys. The command runs as the logged-in user in the
-GUI session (`launchctl managername` says `Aqua`). A tylerd started this way saw the windows and a
-probe opened an event tap; which grant allowed that wasn't found out. So does a bare `tylerd`
-from a fresh build (no `Tyler.app` beside its `tyler`), started with `tyler start` through `tart
+`tart exec erwin-dev <command>` needs no ssh or keys. The command runs as the logged-in user in the
+GUI session (`launchctl managername` says `Aqua`). An erwind started this way saw the windows and a
+probe opened an event tap; which grant allowed that wasn't found out. So does a bare `erwind`
+from a fresh build (no `Erwin.app` beside its `erwin`), started with `erwin start` through `tart
 exec`: no grant had to be switched on for it (November 2026). AppleScript through `tart exec` can
 drive apps by their menus (System Events), which is how WIN-TABS ran in the guest: a script
-there opens its own windows, gives `tyler` commands and prints `tyler window list --json`.
+there opens its own windows, gives `erwin` commands and prints `erwin window list --json`.
 
 ## What was measured
 
@@ -98,11 +98,11 @@ Two-finger scrolling and pinching work in the guest's apps, so the guest does ge
 finished ones.
 
 **`tart run --vnc` with a Screen Sharing client gives a second display.** The guest reported two
-1920x1080 "Screen Sharing Virtual Display"s side by side, where the default view has one. tylerd
+1920x1080 "Screen Sharing Virtual Display"s side by side, where the default view has one. erwind
 numbered both, tiled a workspace on the second and switched workspaces there. With the second
 display on the right, it parked the first display's windows past its left edge (x = -950) and the
-second's past its right edge (x = 3839), the sides that touch no display. `tyler debug windows`
-showed no differences. These are the frames tylerd reports; they weren't compared on screen. The
+second's past its right edge (x = 3839), the sides that touch no display. `erwin debug windows`
+showed no differences. These are the frames erwind reports; they weren't compared on screen. The
 displays come from the Screen Sharing session, so nothing yet opens them without a person.
 
 ## What a VM can't show

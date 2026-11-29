@@ -1,7 +1,7 @@
 #!/bin/bash
-# Sets up a tart VM for tyler: its size, the tools `make check` needs, a checkout of tyler built
-# at a ref and linked as ~/.tyler/current (what devtools/tyler-use links), then what is personal:
-# the files in $TYLER_VM_CONFIG/home, copied into the guest's home, and $TYLER_VM_CONFIG/setup, run
+# Sets up a tart VM for erwin: its size, the tools `make check` needs, a checkout of erwin built
+# at a ref and linked as ~/.erwin/current (what devtools/erwin-use links), then what is personal:
+# the files in $ERWIN_VM_CONFIG/home, copied into the guest's home, and $ERWIN_VM_CONFIG/setup, run
 # in the guest. Run it once on a fresh clone of the base
 # image and keep the result to clone from (devdocs/macos-vm.md, "A VM to clone from"). Safe to run
 # again: each step skips what is already there.
@@ -9,8 +9,8 @@ set -euo pipefail
 
 usage() {
   echo "usage: vm-setup <vm> [<ref>]" >&2
-  echo "  <ref>: the branch, tag or commit of tyler to build in the guest (default: main)" >&2
-  echo "  then, from \$TYLER_VM_CONFIG (default ~/.config/tyler-vm), if they exist:" >&2
+  echo "  <ref>: the branch, tag or commit of erwin to build in the guest (default: main)" >&2
+  echo "  then, from \$ERWIN_VM_CONFIG (default ~/.config/erwin-vm), if they exist:" >&2
   echo "    home/   copied into the guest's home, symbolic links followed" >&2
   echo "    setup   a script run in the guest" >&2
   exit 2
@@ -19,7 +19,7 @@ usage() {
 [[ $# -ge 1 && $# -le 2 && "$1" != -* ]] || usage
 vm="$1"
 ref="${2:-main}"
-personal="${TYLER_VM_CONFIG:-$HOME/.config/tyler-vm}"
+personal="${ERWIN_VM_CONFIG:-$HOME/.config/erwin-vm}"
 
 # The guest has no keys for an ssh remote, so it clones over https.
 repo_url() {
@@ -38,7 +38,7 @@ swiftlint_pin() {
 # SwiftLint needs a full Xcode, which the base image lacks; the portable build doesn't.
 guest_setup() {
   set -euo pipefail
-  local url="$1" ref="$2" swiftlint_version="$3" swiftlint_sha256="$4" checkout="$HOME/tyler"
+  local url="$1" ref="$2" swiftlint_version="$3" swiftlint_sha256="$4" checkout="$HOME/erwin"
   local bin="$HOME/.local/bin" zip="${TMPDIR:-/tmp}/swiftlint.zip"
   eval "$(/opt/homebrew/bin/brew shellenv)"
   echo "== swiftlint $swiftlint_version in $bin"
@@ -50,7 +50,7 @@ guest_setup() {
     unzip -qo "$zip" swiftlint -d "$bin"
   fi
   grep -qs '.local/bin' "$HOME/.zprofile" || echo 'export PATH="$HOME/.local/bin:$PATH"' >>"$HOME/.zprofile"
-  echo "== tyler at $ref"
+  echo "== erwin at $ref"
   [[ -d "$checkout/.git" ]] || git clone --quiet "$url" "$checkout"
   git -C "$checkout" fetch --quiet origin
   git -C "$checkout" checkout --quiet --detach "origin/$ref" 2>/dev/null ||
@@ -58,8 +58,8 @@ guest_setup() {
   git -C "$checkout" log -1 --format='%h %s'
   make -C "$checkout" build
   # A link of the user's own, to another build, stays.
-  [[ -e "$HOME/.tyler/current" || -L "$HOME/.tyler/current" ]] || { mkdir -p "$HOME/.tyler" && ln -s "$checkout/.build/debug" "$HOME/.tyler/current"; }
-  grep -qs '.tyler/current' "$HOME/.zprofile" || echo 'export PATH="$HOME/.tyler/current:$PATH"' >>"$HOME/.zprofile"
+  [[ -e "$HOME/.erwin/current" || -L "$HOME/.erwin/current" ]] || { mkdir -p "$HOME/.erwin" && ln -s "$checkout/.build/debug" "$HOME/.erwin/current"; }
+  grep -qs '.erwin/current' "$HOME/.zprofile" || echo 'export PATH="$HOME/.erwin/current:$PATH"' >>"$HOME/.zprofile"
 }
 
 state() { tart list | awk -v vm="$vm" '$1 == "local" && $2 == vm { print $NF }'; }
@@ -106,7 +106,7 @@ fi
 cat <<EOF
 
 $vm is set up. What a script can't do, once, on the VM's screen:
-  - give the terminal that will run tylerd the Accessibility permission, then reopen it
+  - give the terminal that will run erwind the Accessibility permission, then reopen it
   - approve the Automation prompts the first AppleScript raises (live-check uses System Events)
 Then shut the guest down and keep it to clone from: tart clone $vm <new VM>
 EOF

@@ -1,0 +1,67 @@
+#!/bin/bash
+# Switches which erwin install is in use, and restarts erwind from it. ~/.erwin/current links to
+# the install's folder; with that link first on the PATH, `erwin` is always the install chosen
+# here, and a restart can't swap versions by accident. See docs/install-from-source.md.
+set -euo pipefail
+
+link="$HOME/.erwin/current"
+
+usage() {
+  echo "usage: erwin-use [brew|local|main|<folder or checkout>]" >&2
+  exit 2
+}
+
+# The main checkout, wherever this script runs from: the first worktree git lists.
+main_checkout() {
+  git -C "$(dirname "$0")" worktree list --porcelain | sed -n '1s/^worktree //p'
+}
+
+install_folder() {
+  case "$1" in
+    brew) echo "$(brew --prefix)/opt/erwin/libexec" ;;
+    local) echo "$HOME/.local/bin" ;;
+    main) echo "$(main_checkout)/.build/debug" ;;
+    *) if [[ -d "$1/.build/debug" ]]; then echo "$1/.build/debug"; else echo "$1"; fi ;;
+  esac
+}
+
+show() {
+  if [[ -L "$link" ]]; then
+    echo "active: $(readlink "$link")"
+    "$link/erwin" status 2>&1 | grep -E 'erwind is|version|binary|warning' || true
+  else
+    echo "active: none (run erwin-use with an install)"
+  fi
+  if [[ "$(command -v erwin || true)" != "$link/erwin" ]]; then
+    echo "note: erwin on the PATH is $(command -v erwin || echo nothing); to use the active one, add"
+    echo "  export PATH=\"\$HOME/.erwin/current:\$PATH\""
+    echo "to the end of your shell's startup file"
+  fi
+}
+
+[[ $# -le 1 ]] || usage
+if [[ $# -eq 0 ]]; then
+  show
+  exit
+fi
+[[ "$1" != -* ]] || usage
+
+folder="$(install_folder "$1")"
+if [[ ! -x "$folder/erwin" || ! -x "$folder/erwind" ]]; then
+  echo "erwin-use: no erwin and erwind in $folder" >&2
+  exit 1
+fi
+folder="$(cd "$folder" && pwd)"
+# On a locked screen a new erwind finds no windows (devdocs/macos-behaviour.md).
+if ioreg -n Root -d1 | grep -q '"IOConsoleLocked" = Yes'; then
+  echo "erwin-use: the screen is locked; try again once it is unlocked" >&2
+  exit 1
+fi
+if [[ "$folder" != "$(main_checkout)/.build/debug" && "$folder" == *"/.build/debug" ]]; then
+  echo "note: this replaces the one erwind on this machine, also for any other agent using it"
+fi
+
+mkdir -p "$(dirname "$link")"
+ln -sfn "$folder" "$link"
+"$link/erwin" restart
+show

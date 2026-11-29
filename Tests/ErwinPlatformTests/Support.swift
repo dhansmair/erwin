@@ -43,7 +43,7 @@ final class WindowSystemHarness {
   }
 
   /// A frame of its own for each window, so a test can tell them apart.
-  static func frame(of id: UInt32) -> CGRect {
+  nonisolated static func frame(of id: UInt32) -> CGRect {
     CGRect(x: 100 * CGFloat(id), y: 50, width: 400, height: 300)
   }
 }

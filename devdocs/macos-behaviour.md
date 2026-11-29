@@ -75,8 +75,9 @@ subrole, title-bar buttons and whether its size can be set:
 
 Measured with Ghostty, Finder and TextEdit on macOS 26.7, November 2026, with tiling off, recording
 the Accessibility notifications and the window server's list side by side (now
-`devtools/live-check ax-events`). The three apps behave
-alike except where said. The points on hidden tabs' frames, tabs shown while parked and Ghostty's
+`devtools/live-check ax-events`); Finder again on macOS 27.2, with tiling on. The recorded
+sequences are replayed in `MacWindowSystemTests+TabTraceRecordings.swift`, settled at every point
+a burst can be split at. The three apps behave alike except where said. The points on hidden tabs' frames, tabs shown while parked and Ghostty's
 focus after a new tab were measured in Ghostty with tiling on, which still tiles each tab as a
 window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
 
@@ -93,7 +94,9 @@ window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
 - **A hidden tab's frame doesn't matter.** Writing it changes nothing on screen, and it is
   replaced when the tab is shown.
 - **A new tab sends `AXMainWindowChanged`, then `AXWindowCreated`,** in the same millisecond, and
-  the new tab has the group's frame. Finder sends `AXFocusedWindowChanged` first as well.
+  the new tab has the group's frame. Finder sends `AXFocusedWindowChanged` first as well. On
+  macOS 27.2 Finder sends the same three a millisecond apart, not in the same millisecond, and the
+  first already reads the new tab with the group's tab count (#153).
 - **Closing the selected tab sends `AXMainWindowChanged` for the next tab, then
   `AXUIElementDestroyed`,** in the same millisecond.
 - **Merge All Windows sends no notification at all.** `AXWindows` shrinks to the one window that
@@ -102,7 +105,8 @@ window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
 - **Move Tab to New Window sends `AXMainWindowChanged` for the group, then `AXWindowMoved`,
   `AXFocusedWindowChanged` and `AXMainWindowChanged` for the moved tab, and no
   `AXWindowCreated`.** Both are listed again, and the moved one sits 29 points right of and below
-  the group (Finder, TextEdit) or near the top left of the display (Ghostty).
+  the group (Finder, TextEdit) or near the top left of the display (Ghostty). On macOS 27.2
+  Finder put it near the top left of the display too.
 - **In full screen the shown tab has no `AXTabGroup` child.** Entering and leaving full screen
   creates a transient window the size of the display, destroyed about 300–500 ms later. Selecting a
   tab in full screen resizes the shown tab to the full screen frame, while hidden tabs keep the

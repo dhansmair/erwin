@@ -30,6 +30,12 @@ At the lowest layer where the bug could show.
 A bug fix comes with a regression test at the layer the bug could have been caught at, usually
 the lowest.
 
+Where erwind reads meaning from a sequence of an app's notifications, as the window system does
+for native tabs, a unit test replays the sequence recorded on the real app (`live-check
+ax-events`) and settles it at every point it could be split at, since macOS doesn't promise which
+notifications arrive together (`MacWindowSystemTests+TabTraces.swift`). A new app or macOS version
+that behaves differently adds a recording, not a hand-written sequence.
+
 ## Writing a scenario test
 
 ```swift

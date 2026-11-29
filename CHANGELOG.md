@@ -37,6 +37,8 @@ The rest:
   leaving the pick to the app.
 - Known issue: `erwin restart` into another install can move a window to the other display's
   workspace (#127).
+- Known issue: after Window › Move Tab to New Window, the moved-out tab keeps the group's slot,
+  and the tabs left behind move to a new slot after it (#151).
 
 ## 0.4.0 (2026-11-08)
 

@@ -499,6 +499,10 @@ fixture apps and a separate Ghostty instance, each on a workspace of their own. 
 - Seen 2026-10-26 (macOS 26.7): posted moves onto erwind's map item, then a posted click or a
   150 ms press, didn't reach it (no switch, nothing logged), while posted clicks reached an app's
   menu in the same session. Clicks on the item stay manual until that is understood.
+- Seen 2026-11-29 in a tart VM (macOS 26.6.2 guest, one display): a move, a mouse down and a mouse
+  up posted at the HID tap 60 ms apart, from a process started through `tart exec`, did reach the
+  map item, and each of its four thumbnails switched to its workspace. A System Events `click at`
+  at the same points didn't.
 - On a display with a notch, a status item that doesn't fit beside it is hidden, without notice
   (seen 2026-10-26, macOS 26.7: switching the text item on moved the map behind the notch).
 - Screen capture needs Screen Recording permission, so what the menu bar looks like needs a person's

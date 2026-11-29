@@ -53,7 +53,7 @@ You can install erwin with [Homebrew](https://brew.sh):
 
 ```bash
 brew install dhansmair/tap/erwin        # builds the latest release
-brew install dhansmair/tap/erwin@v0.x.y # install specific version
+brew install dhansmair/tap/erwin@0.x.y  # a specific release
 brew install --HEAD dhansmair/tap/erwin # builds from main
 ```
 

@@ -114,14 +114,15 @@ struct AppTabs {
     guard let listed = bridge.readListedWindows(of: application) else {
       return readFailed(windows: &windows, hasNewMain: hasNewMain)
     }
-    guard !isShort(listed: Set(listed.map(\.id))) else { return nil }
+    let listedIDs = Set(listed.map(\.id))
+    guard !isShort(listed: listedIDs) else { return nil }
     failedReads = 0
-    let toRead = groups.windowsToRead(listed: Set(listed.map(\.id)))
-    var now = TabGroups.Listing(windows: Set(listed.map(\.id)))
+    let toRead = groups.windowsToRead(listed: listedIDs)
+    var now = TabGroups.Listing(windows: listedIDs)
     for (windowID, window) in listed where toRead.contains(windowID) {
       now.tabCounts[windowID] = bridge.tabCount(of: window)
     }
-    let framesToRead = groups.framesToRead(listed: Set(listed.map(\.id)))
+    let framesToRead = groups.framesToRead(listed: listedIDs)
     for (windowID, window) in listed where framesToRead.contains(windowID) {
       now.frames[windowID] = bridge.frame(of: window)
     }
@@ -137,7 +138,7 @@ struct AppTabs {
       "tabs settled - pid \(processID) - listed \(Self.numbers(now.windows)), counts "
         + "\(now.tabCounts.map { "#\($0.key.rawValue): \($0.value)" }.sorted()), changes \(changes)"
     )
-    let marked = markListed(now.windows, windows: &windows, besides: changes)
+    let marked = markListed(now.windows, among: ids, windows: &windows, besides: changes)
     for change in changes {
       if let report = report(for: change, windows: &windows) { reports.append(report) }
     }
@@ -152,9 +153,10 @@ struct AppTabs {
   /// lists nothing while the app has windows marks nothing: more likely short (an app busy with a
   /// new tab, `macos-behaviour.md`) than the whole app gone to another Space.
   private func markListed(
-    _ listed: Set<WindowID>, windows: inout TrackedWindows, besides changes: [TabGroups.Change]
+    _ listed: Set<WindowID>, among ids: [WindowID], windows: inout TrackedWindows,
+    besides changes: [TabGroups.Change]
   ) -> [WindowInfo] {
-    guard !listed.isEmpty || windows.ids.isEmpty else { return [] }
+    guard !listed.isEmpty || ids.isEmpty else { return [] }
     let reported = Set(
       changes.flatMap { change -> [WindowID] in
         switch change {
@@ -162,7 +164,7 @@ struct AppTabs {
         case .created(let id), .destroyed(let id), .tabbed(let id): [id]
         }
       })
-    let shown = windows.ids.filter { !groups.isHidden($0) }
+    let shown = ids.filter { !groups.isHidden($0) }
     return windows.noteListed(listed, among: shown).filter { !reported.contains($0.id) }
   }
 

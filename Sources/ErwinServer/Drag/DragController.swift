@@ -93,27 +93,52 @@ struct DragController {
   /// goes to its slot. A window that was moved, not resized, onto another tiled window's slot
   /// goes in there, the others making room; over another display, it joins the workspace on
   /// screen there, where the preview showed it, and that display gets the focus; moved anywhere
-  /// else, it goes back.
-  func drop(at location: CGPoint, session: inout DragSession, model: inout Model) -> [Effect] {
+  /// else, it goes back. The windows slide into their slots over `animations.drop`, those the
+  /// `preview` was still moving from where it left them.
+  func drop(
+    at location: CGPoint, session: inout DragSession, preview: DragPreview?, model: inout Model
+  ) -> [Effect] {
     let windowID = session.windowID
     guard canFollow(session, model) else {
       context.log.info("window dropped - \(named(windowID)) - on its own display; not tiling it")
-      return endingEffects(&session, model: model)
+      return [.place(preview?.finals ?? [])] + endingEffects(&session, model: model)
     }
     let frame = context.registry.window(withID: windowID)?.frame
-    switch session.drop(at: location, frame: frame, in: tiling(model.rows)) {
+    let drop = session.drop(at: location, frame: frame, in: tiling(model.rows))
+    let positions = displaysTouched(by: drop, session, model.rows)
+    apply(drop, of: windowID, at: location, model: &model)
+    session.forgetArrival()
+    session.forgetMovePreview()
+    // A scrolling layout's view moves, so the windows jump there, as they do on a retile.
+    guard !positions.contains(where: { model.rows[$0].current.scrolls }) else {
+      return [.place(preview?.finals ?? []), .reconcile()]
+    }
+    return settle(positions, after: session, at: location, preview: preview, model: model)
+  }
+
+  /// The dragged window's own display, the one it arrives on, and one an arrival preview made room
+  /// on.
+  private func displaysTouched(
+    by drop: DragDrop, _ session: DragSession, _ rows: DisplayRows
+  ) -> [Int] {
+    var positions = tiling(rows).onScreenPosition(of: session.windowID).map { [$0] } ?? []
+    if case .arrive(let arrival) = drop { positions.append(arrival.position) }
+    if let shown = session.arrival?.position { positions.append(shown) }
+    return Array(Set(positions)).sorted()
+  }
+
+  private func apply(
+    _ drop: DragDrop, of windowID: WindowID, at location: CGPoint, model: inout Model
+  ) {
+    switch drop {
     case .arrive(let arrival):
       context.log.info(
         "window dropped - \(named(windowID)) - on display \(arrival.position + 1) at "
           + "\(Int(location.x)),\(Int(location.y))")
-      // The windows there are where the drop puts them already: they stay.
-      session.forgetArrival()
-      let end = endingEffects(&session, model: model)
       let row = model.rows[arrival.position]
       model.rows.dropWindow(
         windowID, toNumber: row.number(at: row.currentIndex), at: arrival.place)
       model.rows.focus(model.rows.entries[arrival.position].key)
-      return end + [.reconcile()]
     case .resize(let position, let frame):
       logDroppedOnItsOwnDisplay(windowID)
       if let area = context.display(for: model.rows.entries[position].key)?.visibleFrame {
@@ -121,13 +146,35 @@ struct DragController {
       }
     case .move(let position, let place):
       logDroppedOnItsOwnDisplay(windowID)
-      // The windows are where the preview put them, if it showed this place: they stay.
-      session.forgetMovePreview()
       model.rows[position].current.move(windowID, to: place)
     case .back:
       logDroppedOnItsOwnDisplay(windowID)
     }
-    return endingEffects(&session, model: model) + [.reconcile()]
+  }
+
+  /// The windows of the displays at `positions` slide from where they are into their slots. A
+  /// window the preview was moving is where the preview last put it, and one moved with the
+  /// modifier where the pointer took it: the registry hears of either only later.
+  private func settle(
+    _ positions: [Int], after session: DragSession, at location: CGPoint,
+    preview: DragPreview?, model: Model
+  ) -> [Effect] {
+    let tiling = tiling(model.rows)
+    let grabbed = session.grab.flatMap { grab in
+      grab.kind == .move ? grab.frame(movedTo: location) : nil
+    }
+    let frame = { (windowID: WindowID) -> CGRect? in
+      preview?.frames[windowID] ?? (windowID == session.windowID ? grabbed : nil)
+        ?? context.registry.window(withID: windowID)?.frame
+    }
+    let moves = Reconciler.moves(
+      toward: positions.flatMap(tiling.restingPlacements(at:)), from: frame)
+    let current = moves.compactMap { move in
+      frame(move.id).map { Placement(id: move.id, frame: $0) }
+    }
+    let duration = Duration.milliseconds(context.config.animations.drop)
+    let transition = Transition(retiling: current, to: moves, duration: duration)
+    return transition.tracks.isEmpty ? [.place(moves), .reconcile()] : [.animate(transition)]
   }
 
   /// The moves that end a drag: windows the preview moved go back to their slots, so a command
@@ -217,15 +264,6 @@ struct DragController {
       guard grab.isFloated else { return ([], frame) }
       return ([.carryFrame(Placement(id: session.windowID, frame: frame))], nil)
     }
-  }
-
-  /// After the drop: a moved window's frame may not have been reported back yet, so the layout
-  /// can take it for in place. A tiled window moved with the modifier goes into its slot,
-  /// whatever the registry says; a floated one stays where it was left.
-  func settleGrabbed(_ grab: ModifierGrab, windowID: WindowID, model: Model) -> [Effect] {
-    guard grab.kind == .move, !grab.isFloated, let slot = tiling(model.rows).slot(of: windowID)
-    else { return [] }
-    return [.place([slot])]
   }
 
   /// Tiling runs, no slide or swipe, and the dragged window is still tiled on the workspace on

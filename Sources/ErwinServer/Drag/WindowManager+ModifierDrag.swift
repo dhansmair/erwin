@@ -102,20 +102,18 @@ extension WindowManager {
     if let frame { follow(session.windowID, to: frame) }
   }
 
-  /// A step still waiting is taken, then the window settles as a window dropped by its title bar
-  /// does (into its slot, swapped, or onto another display).
+  /// A step still waiting is taken, then the window is dropped as one dragged by its title bar
+  /// is (into its slot, moved, or onto another display); a floated window stays where it is.
   func endGrab(at location: CGPoint) {
     if drag?.pendingLocation != nil {
       drag?.pendingLocation = nil
       stepGrab(to: location)
     }
-    guard let drag, let grab = drag.session.grab else { return }
+    guard let drag, drag.session.grab != nil else { return }
     if let frame = drag.pendingFrame {
       self.drag?.pendingFrame = nil
       follow(drag.windowID, to: frame)
     }
     drop(at: location)
-    run(
-      DragController(context: context).settleGrabbed(grab, windowID: drag.windowID, model: model))
   }
 }

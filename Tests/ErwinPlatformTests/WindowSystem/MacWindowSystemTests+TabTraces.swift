@@ -6,15 +6,15 @@ import Testing
 
 @testable import ErwinPlatform
 
-/// Native tab sequences recorded on real apps, replayed with the burst under test settled at every
-/// point it can be split at. An app's notifications arrive apart as often as together (a
-/// millisecond each in Finder on macOS 27, #153), so what erwind makes of a burst must not depend
-/// on where a settle falls in it.
+/// Native tab sequences recorded on real apps, replayed with each burst settled at every point it
+/// can be split at. An app's notifications arrive apart as often as together (a millisecond each
+/// in Finder on macOS 27, #153), so what erwind makes of a burst must not depend on where a settle
+/// falls in it.
 @Suite("MacWindowSystem: recorded tab traces")
 @MainActor
 struct MacWindowSystemTabTracesTests {
   @Test(arguments: TabTrace.recorded)
-  func everySplitOfTheBurstEndsTheSame(_ trace: TabTrace) async {
+  func everySplitOfABurstEndsTheSame(_ trace: TabTrace) async {
     guard let issue = trace.knownIssue else {
       await expectEverySplit(of: trace)
       return
@@ -23,88 +23,111 @@ struct MacWindowSystemTabTracesTests {
   }
 
   private func expectEverySplit(of trace: TabTrace) async {
-    for splits in trace.splits {
-      let outcome = await replay(trace, settlingAfter: splits)
-      #expect(outcome == trace.expected, "settled after posts \(splits.sorted())")
+    for split in trace.splits {
+      let outcome = await replay(trace, split)
+      #expect(
+        outcome == trace.expected,
+        "burst \(split.burst) settled after posts \(split.posts.sorted())")
     }
   }
 
-  private func replay(_ trace: TabTrace, settlingAfter splits: Set<Int>) async -> TabTrace.Outcome {
+  private func replay(_ trace: TabTrace, _ split: TabTrace.Split) async -> TabTrace.Outcome {
     let harness = WindowSystemHarness()
-    harness.addApp(TabTrace.app, windows: TabTrace.windows)
-    harness.accessibility.focus(TabTrace.windows.first, in: TabTrace.app)
+    harness.addApp(TabTrace.app)
+    trace.start.apply(to: harness)
     await harness.start()
-    for step in trace.setup { step.apply(to: harness.accessibility) }
     _ = await harness.takeEvents()
     var events: [WindowEvent] = []
-    var post = 0
-    for step in trace.burst {
-      step.apply(to: harness.accessibility)
-      guard case .post = step else { continue }
-      if splits.contains(post) { events += await harness.takeEvents() }
-      post += 1
+    for (index, burst) in trace.bursts.enumerated() {
+      var post = 0
+      for step in burst {
+        step.apply(to: harness)
+        guard step.isNotification else { continue }
+        if index == split.burst, split.posts.contains(post) { events += await harness.takeEvents() }
+        post += 1
+      }
+      events += await harness.takeEvents()
     }
-    events += await harness.takeEvents()
     return TabTrace.Outcome(
       events, shown: harness.windowSystem.snapshot().map(\.id.rawValue),
       checkingFocus: trace.expected.focused != nil)
   }
 }
 
-/// What an app did in a recording (`live-check ax-events`): the state Accessibility showed, as
-/// read at the end of the burst, and the notifications in the order they came. It starts from
-/// windows 1 and 2 of one app, 1 focused, and the setup, a burst replayed whole.
+/// What one app did in a recording (`live-check ax-events --trace`): the state it started in, then
+/// bursts of notifications, each with the state the app showed once the burst was over. The
+/// notifications are replayed in that state, as an app has finished its change by the time erwind
+/// reads it.
 struct TabTrace: Sendable, CustomTestStringConvertible {
   static let app: pid_t = 100
-  static let windows: [UInt32] = [1, 2]
 
-  enum Step: Sendable {
-    /// `tab` is shown in `window`'s place, in its frame, the group's tabs `tabs`.
-    case showTab(UInt32, inPlaceOf: UInt32, tabs: Int)
-    /// `AXWindows` lists the window again, as a tab moved to a window of its own.
-    case list(UInt32)
-    case close(UInt32)
-    case move(UInt32, frame: CGRect)
-    case focus(UInt32)
-    case post(String, UInt32)
+  /// What the app shows: `AXWindows` lists `listed`, in that order; `hidden` are its windows not
+  /// listed (hidden tabs, or windows on another Space); `tabs` the tab count of each listed window
+  /// with a tab group. A window not in `frames` is in `WindowSystemHarness.frame(of:)`.
+  struct AppState: Sendable {
+    var listed: [UInt32]
+    var hidden: [UInt32] = []
+    var tabs: [UInt32: Int] = [:]
+    var frames: [UInt32: CGRect] = [:]
+    var focused: UInt32?
 
     @MainActor
-    func apply(to accessibility: FakeAXClient) {
+    func apply(to harness: WindowSystemHarness) {
+      let windows = listed + hidden
+      let frames = Dictionary(
+        uniqueKeysWithValues: windows.map {
+          ($0, self.frames[$0] ?? WindowSystemHarness.frame(of: $0))
+        })
+      harness.accessibility.setWindows(of: TabTrace.app, listed: listed, frames: frames, tabs: tabs)
+      harness.accessibility.focus(focused, in: TabTrace.app)
+    }
+  }
+
+  enum Step: Sendable {
+    /// The state the app shows from now on: windows not in it have closed.
+    case state(AppState)
+    case post(String, UInt32)
+    case activate
+
+    var isNotification: Bool {
+      if case .state = self { false } else { true }
+    }
+
+    @MainActor
+    func apply(to harness: WindowSystemHarness) {
       switch self {
-      case .showTab(let tab, let window, let tabs):
-        accessibility.showTab(tab, inPlaceOf: window, tabs: tabs)
-      case .list(let window): accessibility.list(window)
-      case .close(let window): accessibility.removeWindow(window)
-      case .move(let window, let frame): accessibility.change(window, frame: frame)
-      case .focus(let window): accessibility.focus(window, in: TabTrace.app)
+      case .state(let state): state.apply(to: harness)
       case .post(let notification, let window):
-        accessibility.post(notification, for: window, in: TabTrace.app)
+        harness.accessibility.post(notification, for: window, in: TabTrace.app)
+      case .activate: harness.workspace.activate(TabTrace.app)
       }
     }
   }
 
-  /// What the burst reported, and the windows reported at the end.
   struct Replacement: Equatable {
     let old: UInt32
     let new: UInt32
   }
 
+  /// What the bursts reported, and the windows reported at the end.
   struct Outcome: Equatable, CustomStringConvertible {
     var shown: [UInt32]
-    var replaced: [Replacement] = []
-    var created: [UInt32] = []
-    var destroyed: [UInt32] = []
+    var replaced: [Replacement]
+    var created: [UInt32]
+    var destroyed: [UInt32]
+    var tabbed: [UInt32]
     /// The last window reported focused, if the trace checks it.
     var focused: UInt32?
 
     init(
       shown: [UInt32], replaced: [Replacement] = [], created: [UInt32] = [],
-      destroyed: [UInt32] = [], focused: UInt32? = nil
+      destroyed: [UInt32] = [], tabbed: [UInt32] = [], focused: UInt32? = nil
     ) {
       self.shown = shown.sorted()
       self.replaced = replaced
       self.created = created.sorted()
       self.destroyed = destroyed.sorted()
+      self.tabbed = tabbed.sorted()
       self.focused = focused
     }
 
@@ -113,33 +136,45 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
         guard case .replaced(let old, let new) = event else { return nil }
         return Replacement(old: old.rawValue, new: new.id.rawValue)
       }
+      let tabbed = events.compactMap { event -> UInt32? in
+        guard case .tabbed(let id) = event else { return nil }
+        return id.rawValue
+      }
       self.init(
         shown: shown, replaced: replaced, created: events.created, destroyed: events.destroyed,
-        focused: checkingFocus ? events.focused.last ?? nil : nil)
+        tabbed: tabbed, focused: checkingFocus ? events.focused.last ?? nil : nil)
     }
 
     var description: String {
       let replacements = replaced.map { "\($0.old)→\($0.new)" }
       return "shown \(shown), replaced \(replacements), created \(created), "
-        + "destroyed \(destroyed), focused \(focused.map(String.init) ?? "-")"
+        + "destroyed \(destroyed), tabbed \(tabbed), focused \(focused.map(String.init) ?? "-")"
     }
   }
 
+  /// One replay: the posts of burst `burst` that a settle follows; the other bursts whole.
+  struct Split {
+    let burst: Int
+    let posts: Set<Int>
+  }
+
   let name: String
-  var setup: [Step] = []
-  let burst: [Step]
+  let start: AppState
+  let bursts: [[Step]]
   let expected: Outcome
   /// The issue of a known failure, at some split at least.
   var knownIssue: Int?
 
   var testDescription: String { name }
 
-  /// Every set of posts a settle may follow: any but the last, which is always settled after.
-  var splits: [Set<Int>] {
-    let posts = burst.filter { if case .post = $0 { true } else { false } }.count
-    let points = max(0, posts - 1)
-    return (0..<(1 << points)).map { mask in
-      Set((0..<points).filter { mask & (1 << $0) != 0 })
+  /// Every burst split every way, any post but its last followed by a settle, as the last always
+  /// is. One burst at a time, so the replays grow with the bursts' lengths, not their product.
+  var splits: [Split] {
+    bursts.indices.flatMap { index -> [Split] in
+      let points = max(0, bursts[index].filter(\.isNotification).count - 1)
+      return (0..<(1 << points)).map { mask in
+        Split(burst: index, posts: Set((0..<points).filter { mask & (1 << $0) != 0 }))
+      }
     }
   }
 }

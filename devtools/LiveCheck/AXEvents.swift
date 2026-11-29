@@ -30,7 +30,11 @@ private final class ObservedApp {
   let label: String
   let element: AXUIElement
   var observer: AXObserver?
+  /// The trace being recorded, with `--trace`.
+  var trace: TabTraceRecorder?
   private var observedWindows: Set<CGWindowID> = []
+  /// The windows registered on, by element: a destroyed element no longer answers for its number.
+  private var windowElements: [(element: AXUIElement, number: CGWindowID)] = []
   private var snapshotTimer: Timer?
   private let log: AXEventLog
 
@@ -46,6 +50,7 @@ private final class ObservedApp {
     guard let observer, let windowID = Accessibility.windowID(of: window),
       observedWindows.insert(windowID).inserted
     else { return }
+    windowElements.append((window, windowID))
     let refcon = Unmanaged.passUnretained(self).toOpaque()
     for name in windowNotifications {
       AXObserverAddNotification(observer, window, name as CFString, refcon)
@@ -54,10 +59,14 @@ private final class ObservedApp {
 
   /// A notification arrived: log it, and take a snapshot once the burst is over.
   func received(_ notification: String, element window: AXUIElement) {
-    let what =
-      notification == kAXUIElementDestroyedNotification
-      ? (Accessibility.windowID(of: window).map { "#\($0)" } ?? "(gone)") : describe(window)
+    let isDestroyed = notification == kAXUIElementDestroyedNotification
+    let number =
+      isDestroyed
+      ? windowElements.first { CFEqual($0.element, window) }?.number
+      : Accessibility.windowID(of: window)
+    let what = isDestroyed ? (number.map { "#\($0)" } ?? "(gone)") : describe(window)
     log.line("\(label) \(notification) \(what)")
+    trace?.received(notification, window: number)
     if notification != kAXUIElementDestroyedNotification { observe(window: window) }
     snapshotTimer?.invalidate()
     snapshotTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: false) { _ in
@@ -79,16 +88,48 @@ private final class ObservedApp {
       $0[kCGWindowOwnerPID as String] as? pid_t == processID
         && $0[kCGWindowLayer as String] as? Int == 0
         && ($0[kCGWindowBounds as String] as? [String: CGFloat])?["Height"] ?? 0 >= 60
-    }.map { entry -> String in
-      let number = entry[kCGWindowNumber as String] as? Int ?? 0
-      let isOn = entry[kCGWindowIsOnscreen as String] as? Bool == true
+    }.map { entry -> ServerWindow in
       let bounds = entry[kCGWindowBounds as String] as? [String: CGFloat] ?? [:]
-      let frame = CGRect(
-        x: bounds["X"] ?? 0, y: bounds["Y"] ?? 0, width: bounds["Width"] ?? 0,
-        height: bounds["Height"] ?? 0)
-      return "#\(number) \(isOn ? "on" : "off") (\(format(frame)))"
+      return ServerWindow(
+        number: CGWindowID(entry[kCGWindowNumber as String] as? Int ?? 0),
+        isOn: entry[kCGWindowIsOnscreen as String] as? Bool == true,
+        frame: CGRect(
+          x: bounds["X"] ?? 0, y: bounds["Y"] ?? 0, width: bounds["Width"] ?? 0,
+          height: bounds["Height"] ?? 0))
     }
-    log.line("\(label)   server: " + (rows.isEmpty ? "none" : rows.joined(separator: " | ")))
+    log.line(
+      "\(label)   server: " + (rows.isEmpty ? "none" : rows.map(\.line).joined(separator: " | ")))
+    recordTrace(listed: listed, server: rows)
+  }
+
+  private func recordTrace(listed: [AXUIElement], server: [ServerWindow]) {
+    guard let trace else { return }
+    let windows = listed.compactMap { window -> TracedWindow? in
+      guard Accessibility.value(kAXRoleAttribute, of: window) as? String == kAXWindowRole,
+        let number = Accessibility.windowID(of: window),
+        let origin = Accessibility.origin(of: window), let size = Accessibility.size(of: window)
+      else { return nil }
+      return TracedWindow(
+        number: number, frame: CGRect(origin: origin, size: size), tabCount: tabCount(of: window))
+    }
+    let focused = Accessibility.value(kAXFocusedWindowAttribute, of: element).flatMap { raw in
+      CFGetTypeID(raw) == AXUIElementGetTypeID()
+        ? Accessibility.windowID(of: unsafeDowncast(raw, to: AXUIElement.self)) : nil
+    }
+    trace.snapshot(
+      listed: windows,
+      server: Dictionary(
+        server.map { ($0.number, $0.frame) }, uniquingKeysWith: { first, _ in first }),
+      focused: focused)
+  }
+
+  /// A window of the app as the window server has it.
+  private struct ServerWindow {
+    let number: CGWindowID
+    let isOn: Bool
+    let frame: CGRect
+
+    var line: String { "#\(number) \(isOn ? "on" : "off") (\(format(frame)))" }
   }
 
   /// A window as one line: number, role, frame, and the tab count, main and full screen if so.
@@ -124,9 +165,14 @@ private final class ObservedApp {
 private final class AXEventLog {
   let start = Date()
   let names: Set<String>
+  /// The trace of the first process observed, with `--trace`.
+  let trace: TabTraceRecorder?
   private(set) var apps: [pid_t: ObservedApp] = [:]
 
-  init(names: Set<String>) { self.names = names }
+  init(names: Set<String>, trace: TabTraceRecorder?) {
+    self.names = names
+    self.trace = trace
+  }
 
   func line(_ message: String) {
     print(String(format: "%8.3f  ", Date().timeIntervalSince(start)) + message)
@@ -151,6 +197,7 @@ private final class AXEventLog {
       return
     }
     observed.observer = observer
+    if apps.isEmpty { observed.trace = trace }
     apps[app.processIdentifier] = observed
     let refcon = Unmanaged.passUnretained(observed).toOpaque()
     for name in appNotifications {
@@ -168,8 +215,14 @@ private final class AXEventLog {
 /// of each (and ones launched meanwhile), with a snapshot after each burst and on SIGUSR1.
 @MainActor
 func axEvents(_ arguments: [String]) throws(UsageError) {
+  var arguments = arguments
+  let isTracing = arguments.contains("--trace")
+  arguments.removeAll { $0 == "--trace" }
   guard arguments.count >= 2, let seconds = Double(arguments[0]), seconds > 0 else {
-    throw UsageError("ax-events <seconds> <app>...")
+    throw UsageError("ax-events <seconds> [--trace] <app>...")
+  }
+  guard !isTracing || arguments.count == 2 else {
+    throw UsageError("ax-events --trace records one app")
   }
   guard AXIsProcessTrusted() else {
     throw UsageError("no Accessibility permission for this terminal")
@@ -179,7 +232,8 @@ func axEvents(_ arguments: [String]) throws(UsageError) {
   let app = NSApplication.shared
   app.setActivationPolicy(.accessory)
   app.finishLaunching()
-  let log = AXEventLog(names: Set(arguments.dropFirst()))
+  let log = AXEventLog(
+    names: Set(arguments.dropFirst()), trace: isTracing ? TabTraceRecorder() : nil)
   signal(SIGUSR1) { _ in isSnapshotAsked = 1 }
 
   log.line("logging for \(Int(seconds)) s: \(log.names.sorted().joined(separator: ", "))")
@@ -209,4 +263,5 @@ func axEvents(_ arguments: [String]) throws(UsageError) {
   }
   NSWorkspace.shared.notificationCenter.removeObserver(launches)
   log.line("done")
+  if let trace = log.trace { print("\n" + trace.swift()) }
 }

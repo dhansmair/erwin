@@ -32,7 +32,7 @@ the lowest.
 
 Where erwind reads meaning from a sequence of an app's notifications, as the window system does
 for native tabs, a unit test replays the sequence recorded on the real app (`live-check
-ax-events`) and settles it at every point it could be split at, since macOS doesn't promise which
+ax-events --trace` prints it as a `TabTrace`) and settles it at every point it could be split at, since macOS doesn't promise which
 notifications arrive together (`MacWindowSystemTests+TabTraces.swift`). A new app or macOS version
 that behaves differently adds a recording, not a hand-written sequence.
 

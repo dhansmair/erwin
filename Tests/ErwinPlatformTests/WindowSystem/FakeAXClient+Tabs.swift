@@ -28,6 +28,27 @@ extension FakeAXClient {
     }
   }
 
+  /// The app's windows are those `frames` names, in those frames; `AXWindows` lists `listed`, in
+  /// that order; each shows the tabs `tabs` gives, 1 if not named. Windows of the app not named
+  /// close. A state recorded from a real app (`MacWindowSystemTests+TabTraces.swift`).
+  func setWindows(
+    of app: pid_t, listed: [UInt32], frames: [UInt32: CGRect], tabs: [UInt32: Int]
+  ) {
+    lock.withLock {
+      for (id, window) in state.windows where window.app == app && frames[id.rawValue] == nil {
+        state.windows[id] = nil
+        if state.focused[app] == id { state.focused[app] = nil }
+      }
+      for (id, frame) in frames {
+        let opened = Window(
+          app: app, frame: frame, subrole: "AXStandardWindow", buttons: .all, isResizable: true)
+        state.windows[WindowID(id), default: opened].frame = frame
+        state.tabCounts[WindowID(id)] = tabs[id] ?? 1
+      }
+      state.appWindows[app] = listed.map(WindowID.init)
+    }
+  }
+
   /// Every app refuses to register `name`, as some apps refuse a notification they don't send.
   func refuse(_ name: String) {
     lock.withLock { _ = state.refusedNotifications.insert(name) }

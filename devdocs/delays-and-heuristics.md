@@ -164,9 +164,9 @@ report the focus afterwards.
 - **The slot follows the group's frame (#151).** A tab shown where a window still listed was, while
   that window has moved away, takes its place, and the moved window is new: Move Tab to New Window
   moves the shown tab out, and the group shows its next tab where the moved one was. Only a window
-  that showed a tab group counts, as any other may just not have been read back since erwind moved
-  it. Where the moved window was is where erwind last placed it, which no move of the app's
-  changes, so its move may be read before or after the burst opens; for a window erwind hasn't
+  that lost tabs counts, as the moved tab is alone in its window afterwards, and any other may just
+  not have been read back since erwind moved it. Where the moved window was is where erwind last
+  set its frame, which no move of the app's changes, so its move may be read before or after the burst opens; for a window erwind hasn't
   placed, where it was last read.
 - **None of these guesses decides whether a slot exists.** Each settle marks every window the
   app doesn't list as unlisted, which gives up its slot (`design.md`), so a wrong guess costs a

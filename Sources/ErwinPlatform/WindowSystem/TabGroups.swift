@@ -302,16 +302,17 @@ struct TabGroups {
 
   /// The window among `stayed`, listed both times, that `new` was moved out of: `new` is where it
   /// was, and it has left that place (Move Tab to New Window moves the shown tab out, and the
-  /// group shows its next tab where the moved one was). Only a window that showed a tab group had a
-  /// tab to move out: any other may just not have been read back since erwind moved it. Where it
-  /// was is where erwind placed it, as the moved tab's own move may have been read already, or
-  /// where it was last read, for a window erwind hasn't placed.
+  /// group shows its next tab where the moved one was). It lost tabs, as the moved tab is alone
+  /// in its window now; a window that didn't may just not have been read back since erwind moved
+  /// it. Where it was is where erwind last placed it, as the moved tab's own move may have been
+  /// read already, or where it was last read, for a window erwind hasn't placed.
   private func movedOut(
     by new: WindowID, among stayed: Set<WindowID>, now: Listing, tracked: Tracked
   ) -> WindowID? {
     guard let newFrame = now.frames[new] else { return nil }
     return stayed.sorted().first { old in
-      guard old != new, tabCounts[old] ?? 1 > 1, let isNow = now.frames[old] else { return false }
+      guard old != new, now.tabCount(of: old) < tabCounts[old] ?? 1, let isNow = now.frames[old]
+      else { return false }
       return [tracked.placed[old], tracked.frames[old]].contains { was in
         was.map { Self.opens(newFrame, over: $0) && !Self.opens(isNow, over: $0) } == true
       }

@@ -10,7 +10,8 @@ struct TrackedWindows {
     var lastRead: WindowInfo?
     /// Whether its app didn't list it at the last read of the app's windows.
     var isUnlisted = false
-    /// Where erwind last placed it, which no move of the app's changes.
+    /// Where erwind last set its frame and read it back: a tile, or a resize the user made with
+    /// the modifier. No move of the app's, and no step of a slide, changes it.
     var placedFrame: CGRect?
   }
 

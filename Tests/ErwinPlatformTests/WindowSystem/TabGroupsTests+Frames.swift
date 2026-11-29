@@ -81,6 +81,17 @@ struct TabGroupsFramesTests {
     #expect(changes == [.created(WindowID(2))])
   }
 
+  /// A group that kept its tabs had none moved out: a window first seen where it was is a window
+  /// of its own, though the group has moved away since (a floating group the user carried off).
+  @Test func aWindowFirstSeenWhereAGroupThatKeptItsTabsWasIsANewWindow() {
+    var tabs = TabGroups(listing: tabListing([1: 2]))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(2))
+    let changes = tabs.settle(
+      tabListing([1: 2, 2: 1], frames: [1: TabFrames.elsewhere]), tracked: trackedTabs(1, 2))
+    #expect(changes == [.created(WindowID(2))])
+  }
+
   /// Beside a window first seen, only a window with a tab group may have had a tab moved out of
   /// it, so only its frame is read with the new one's.
   @Test func aWindowFirstSeenHasItsFrameReadWithOnlyTheWindowsWithTabs() {

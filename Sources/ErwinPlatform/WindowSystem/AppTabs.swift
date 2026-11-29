@@ -158,7 +158,9 @@ struct AppTabs {
         groups.reportFailed(windowID)
         return nil
       }
-      Self.log.info("window opened - \(WindowInfo.logName(windowID, info)) - after a tab change")
+      Self.log.info(
+        "window opened - \(WindowInfo.logName(windowID, info)) - at \(info.frame.logDescription), "
+          + "\(info.kind)")
       return .created(info)
     case .destroyed(let windowID):
       // Forgotten when its close was held, so only its number is left to name it by.

@@ -54,6 +54,8 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
     var selectedTabs: [WindowID: Int] = [:]
     /// Windows whose tab buttons went stale: pressing one says the element is invalid.
     var staleTabButtons: Set<WindowID> = []
+    /// Apps whose `AXWindows` can't be read, as a busy app's sometimes can't.
+    var failingWindowLists: Set<pid_t> = []
   }
 
   /// A write held until the test opens it; the semaphores are safe from any thread.
@@ -173,8 +175,7 @@ final class FakeAXClient: AXClient, @unchecked Sendable {
       guard error(for: key) == nil else { return nil }
       if let windows = state.appWindows[key] {
         switch attribute {
-        case kAXWindowsAttribute:
-          return state.isHidingWindows ? [] as CFArray : windows.map(Self.element(of:)) as CFArray
+        case kAXWindowsAttribute: return windowList(windows, of: key)
         case kAXFocusedWindowAttribute, kAXMainWindowAttribute:
           return state.focused[key].map(Self.element(of:))
         default: return nil

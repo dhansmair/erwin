@@ -127,6 +127,10 @@ about states, never about which notifications came or in which order: what the a
 counts and frames, and the windows tracked and destroyed. Which window became main is read only to
 report the focus afterwards.
 
+| What | Value | Why | Based on |
+|---|---|---|---|
+| A tab burst whose app couldn't list its windows is read again (`AppTabs.readRetryDelay`), up to 5 times, then what it held is reported as it is | 100 ms | A failed read isn't an app without windows: taking it for one took the next new tab for a window of its own and left an empty slot | Finder busy with a new tab on macOS 27.2 listed nothing for a moment; how long such a spell lasts isn't measured, so the values are a judgment |
+
 - **A burst is settled after the notifications already waiting**, as `PendingReads` is, not after
   a timer. It opens on a main window change, a window created, a close in an app with a tab group,
   and some focus changes; windows first seen and shown windows destroyed wait for it. macOS
@@ -142,10 +146,14 @@ report the focus afterwards.
   points measured, #146). A window first seen counts only if it shows a tab group (a new tab, or a
   tab of a group open since before erwind started, whose hidden tabs erwind has never seen), or if
   it is the last tab left as the shown one closed: then the closed one was destroyed, or has the
-  very same frame, its close still to come (#157). A window coming into view from another Space
+  very same frame and showed a tab group, its close still to come (#157); a window leaving full
+  screen leaves a transient window of its frame behind, so a frame alone isn't enough. A window coming into view from another Space
   keeps a frame of its own, unless both happen to be tiled alike.
-- **A hidden tab listed again takes the place of the one window that left**, if none left where it
-  opens.
+- **Every window reported but not listed may be the one a tab replaces**, those that left since the
+  last read first. A read that came up short (an app busy with a new tab listed nothing) then
+  can't hide the shown tab from the next new tab.
+- **A hidden tab listed again takes the place of the one window that left since the last read**,
+  if none is where it opens.
 - **The slot follows the group's frame (#151).** A tab shown where a window still listed was, while
   that window has moved away, takes its place, and the moved window is new: Move Tab to New Window
   moves the shown tab out, and the group shows its next tab where the moved one was. The moved

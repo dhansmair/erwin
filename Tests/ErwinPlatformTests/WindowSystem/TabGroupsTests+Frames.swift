@@ -58,10 +58,10 @@ struct TabGroupsFramesTests {
     #expect(changes == [.created(WindowID(6))])
   }
 
-  /// Without a tab bar, only the very frame of the window that left makes a window first seen a
-  /// tab: the last one left of a group whose shown tab is closing (#157).
-  @Test func aWindowFirstSeenWithoutTabsInTheFrameOfOneThatLeftTakesItsPlace() {
-    var tabs = TabGroups(listing: tabListing([1: 1]))
+  /// Without a tab bar, only the very frame of a window that left, which showed a tab group, makes
+  /// a window first seen a tab: the last one left of a group whose shown tab is closing (#157).
+  @Test func aWindowFirstSeenWithoutTabsInTheFrameOfAGroupThatLeftTakesItsPlace() {
+    var tabs = TabGroups(listing: tabListing([1: 2]))
     tabs.mainChanged(to: WindowID(6))
     _ = tabs.holds(firstSeen: WindowID(6))
     let changes = tabs.settle(tabListing([6: 1]), tracked: trackedTabs(1, 6))
@@ -69,10 +69,9 @@ struct TabGroupsFramesTests {
     #expect(tabs.hidden == [WindowID(1)])
   }
 
-  @Test(arguments: [
-    (tabs: 2, frame: TabFrames.elsewhere),
-    (tabs: 1, frame: TabFrames.frame.offsetBy(dx: 0, dy: -20)),
-  ])
+  /// The window that left showed no tab group in the second case: as a window leaving full screen
+  /// leaves a window of its frame behind.
+  @Test(arguments: [(tabs: 2, frame: TabFrames.elsewhere), (tabs: 1, frame: TabFrames.frame)])
   func aWindowFirstSeenWithoutTabsOrInAFrameOfItsOwnIsANewWindow(tabs count: Int, frame: CGRect) {
     var tabs = TabGroups(listing: tabListing([1: 1]))
     tabs.mainChanged(to: WindowID(6))

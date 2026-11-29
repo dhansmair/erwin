@@ -152,6 +152,10 @@ window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
   was never listed, so erwind never saw it): only the shown tab's `AXResized` and `AXMoved`, as
   its tab bar goes (TextEdit, macOS 27.2, a tab closed with AppleScript). A hidden tab that was
   once shown sends its `AXUIElementDestroyed`.
+- **An app busy with a new tab can list no windows for a moment.** Finder on macOS 27.2 answered
+  `AXWindows` with none, once in a millisecond poll beside a new tab and once in a tab settle of
+  erwind's, while its window was open the whole time; whether the read failed or returned an
+  empty list wasn't told apart. erwind takes a failed read for no information and reads again.
 - **erwind's moves come 4 ms after the notification they answer**, while an app's own moves
   after a tab change come within 1 or 2 ms (TextEdit moving a tab out, macOS 27.2). Recording a
   burst with tiling on mixes the two, so `ax-events --trace` takes frames from the burst's first

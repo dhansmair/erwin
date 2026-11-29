@@ -3,9 +3,8 @@ import ErwinCore
 import ErwinRuntime
 import ErwinServer
 
-/// erwind's connection to one app: its windows, reading them, its notifications turned into
-/// reports, acting on its windows, and whether it answers. It knows nothing of other apps, so not
-/// which window has the focus across them: the window system, which it reports to, does.
+/// erwind's connection to one app: its windows, its notifications turned into reports, acting on
+/// its windows. It knows nothing of other apps, so not which window has the focus across them.
 @MainActor
 final class AppConnection {
   nonisolated private static let log = ErwinLog(category: "ax")
@@ -21,8 +20,8 @@ final class AppConnection {
   private var pendingReadsTask: Task<Void, Never>?
   private var tabs: AppTabs
   private var tabsTask: Task<Void, Never>?
-  /// Steps are written on a queue of the app's own, so the windows of a frame move side by side,
-  /// a slow app skips frames instead of holding up the others, and the main thread stays free.
+  private let clock: any Clock<Duration>
+  /// The app's own queue: a frame's windows move together, a slow app skips frames, alone.
   private let steps: AppWriteQueue<WindowID, Move>
   private var pause: AppPause
 
@@ -34,6 +33,7 @@ final class AppConnection {
     reader = shared.reader
     screenLock = shared.screenLock
     pause = AppPause(clock: shared.clock)
+    clock = shared.clock
     self.report = report
     tabs = AppTabs(
       bridge: bridge, reader: shared.reader, application: application, processID: processID)
@@ -42,8 +42,7 @@ final class AppConnection {
     }
   }
 
-  /// Observes the app and reports its windows. Throws if the app refuses, which is common for an
-  /// app that has only just launched.
+  /// Throws if the app refuses to be observed, as one that has only just launched often does.
   func open() throws(AXBridge.ObservingFailure) {
     let refused = try bridge.observe(application, processID: processID) { [weak self] in
       self?.handle($0, element: $1)
@@ -71,7 +70,7 @@ final class AppConnection {
   /// The windows it reports: hidden tabs aren't.
   var windowIDs: [WindowID] { windows.ids.filter { !tabs.isHidden($0) } }
 
-  /// Reads the window in full. Whether it has the focus is for the window system to say.
+  /// Whether the window has the focus is for the window system to say.
   func read(_ windowID: WindowID) -> WindowInfo? {
     windows.read(windowID, by: reader)
   }
@@ -87,8 +86,7 @@ final class AppConnection {
     report(.updatedTogether(changed))
   }
 
-  /// Reports the window the app has focused, as it comes to the front: its windows may have
-  /// joined tab groups meanwhile.
+  /// As the app comes to the front: its windows may have joined tab groups meanwhile.
   func readFocus() {
     let window = bridge.focusedWindow(of: application)
     let windowID = window.flatMap(bridge.windowID)
@@ -96,14 +94,12 @@ final class AppConnection {
     reportFocus(window.flatMap { register(window: $0, as: windowID) })
   }
 
-  /// Reports the window the app has focused, if it has one: a read can come up empty while a
-  /// window opens, which says nothing about the focus known.
+  /// A read can come up empty while a window opens, which says nothing about the focus known.
   func readFocusIfAny() {
     guard let window = bridge.focusedWindow(of: application) else { return }
     reportFocus(register(window: window))
   }
 
-  /// Forgets a window that is gone, and reports it.
   func forget(_ windowID: WindowID, because reason: ForgetReason) {
     let name = named(windowID)
     guard windows.forget(windowID) else { return }
@@ -127,7 +123,6 @@ final class AppConnection {
     }
   }
 
-  /// Starts tracking the windows the app lists that aren't tracked, reporting each as created.
   func trackUntrackedWindows() {
     for window in bridge.listedWindows(of: application) where !windows.contains(window.id) {
       register(window: window.element, as: window.id)
@@ -139,8 +134,7 @@ final class AppConnection {
     WindowInfo.logName(windowID, windows.lastRead(of: windowID))
   }
 
-  /// Starts tracking `window` if it's new. Returns its id, or `nil` if it has none. `knownID`
-  /// saves asking the app again.
+  /// Starts tracking `window` if it's new; returns its id, if any. `knownID` saves a call.
   @discardableResult
   private func register(window: AXUIElement, as knownID: WindowID? = nil) -> WindowID? {
     guard let windowID = knownID ?? bridge.windowID(of: window) else {
@@ -194,8 +188,7 @@ final class AppConnection {
         pendingReadsTask = pendingReadsTask ?? Task { [weak self] in self?.readPending() }
         return
       }
-      // Minimized or deminimized: a missed one leaves a window tiled, so it is read at once and
-      // a failure is worth seeing by default.
+      // A missed (de)minimize leaves a window tiled: read at once, a failure worth a warning.
       guard let info = read(windowID) else {
         Self.log.warning(
           "notification dropped - \(named(windowID)) - \(notification): the read failed")
@@ -226,8 +219,7 @@ final class AppConnection {
     }
   }
 
-  /// The element is already invalid, so it can't be asked for its id: it is found by identity.
-  /// The shown tab of a group may be closing, which waits for its group to settle.
+  /// Found by identity, as an invalid element has no id; a group's shown tab may be closing.
   private func windowDestroyed(_ element: AXUIElement) {
     guard let windowID = windows.identify(element) else { return }
     guard tabs.holds(destroyed: windowID, frame: windows.lastRead(of: windowID)?.frame) else {
@@ -260,7 +252,15 @@ final class AppConnection {
 
   private func settleTabs() {
     tabsTask = nil
-    for change in tabs.settle(windows: &windows) { report(change) }
+    guard let changes = tabs.settle(windows: &windows) else {
+      let clock = clock  // Swift opens the existential from a local, not from the stored property.
+      tabsTask = Task { [weak self] in
+        do { try await clock.sleep(for: AppTabs.readRetryDelay) } catch { return }  // Closed.
+        self?.settleTabs()
+      }
+      return
+    }
+    for change in changes { report(change) }
     guard let windowID = tabs.takeDeferredFocus() else { return }
     guard windows.contains(windowID), !tabs.isHidden(windowID) else {
       Self.log.info("window focus dropped - \(named(windowID)) - it closed or is a hidden tab")
@@ -386,9 +386,8 @@ extension AppConnection {
     case .invalidUIElement:
       // While the screen is locked, the windows of every app are invalid: none closed.
       guard !screenLock.isLocked else { throw .refused("the screen is locked") }
-      // The window closed under us. Its destroyed notification may never come (registering for
-      // it can fail right after an app launches), so forget it here: the manager then drops it
-      // from its workspace instead of keeping an empty slot for it.
+      // Closed under us; its destroyed notification may never come (registering can fail just
+      // after launch), so it is forgotten here rather than left as an empty slot.
       forget(windowID, because: .writeRefused)
       throw .windowGone(windowID)
     default:

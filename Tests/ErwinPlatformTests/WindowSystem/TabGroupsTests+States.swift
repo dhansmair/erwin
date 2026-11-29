@@ -65,4 +65,27 @@ struct TabGroupsStatesTests {
     let isHeld = tabs.holds(destroyed: WindowID(1), frame: TabFrames.frame)
     #expect(!isHeld)
   }
+
+  /// A read that came up short (an app busy with a new tab listing nothing) mustn't hide the
+  /// shown tab from the next new tab.
+  @Test func aNewTabAfterAReadThatListedNothingTakesTheShownTabsPlace() {
+    var tabs = TabGroups(listing: tabListing([1: 1]))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(2))
+    _ = tabs.settle(tabListing([2: 2]), tracked: trackedTabs(1, 2))
+    _ = tabs.open()
+    #expect(tabs.settle(tabListing([:]), tracked: trackedTabs(1, 2)).isEmpty)
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(3))
+    let changes = tabs.settle(tabListing([3: 3]), tracked: trackedTabs(1, 2, 3))
+    #expect(changes == [tabReplaced(2, with: 3)])
+  }
+
+  @Test func aBurstGivenUpReportsWhatItHeldAsItIs() {
+    var tabs = TabGroups(listing: tabListing([1: 1]))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(2))
+    #expect(tabs.giveUp() == [.created(WindowID(2))])
+    #expect(!tabs.isSettling)
+  }
 }

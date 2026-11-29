@@ -149,6 +149,16 @@ struct TabGroups {
     return true
   }
 
+  /// Ends the burst without a read of the app, which didn't answer: what it held is reported as it
+  /// is, and the last read stays the one to compare the next with.
+  mutating func giveUp() -> [Change] {
+    guard let burst else { return [] }
+    self.burst = nil
+    let fleeting = Set(burst.created).intersection(burst.destroyed)
+    return burst.created.filter { !fleeting.contains($0) }.map(Change.created)
+      + burst.destroyed.filter { !fleeting.contains($0) }.map(Change.destroyed)
+  }
+
   /// Ends the burst without reading the app, which quit: the windows it held that erwind had
   /// reported are gone.
   mutating func abandon() -> [Change] {
@@ -217,17 +227,22 @@ struct TabGroups {
     unique(hidden.intersection(now).sorted() + created.filter(now.contains))
   }
 
-  /// The windows that left the list, or closed, and the tabs shown in their place; then the
-  /// windows still listed but moved away from a place a tab now shows in.
+  /// The windows reported but not listed now, or closed, and the tabs shown in their place; then
+  /// the windows still listed but moved away from a place a tab now shows in. Those that left
+  /// since the last read come first, but every window reported counts: a read that came up short
+  /// mustn't hide a window that left before it.
   private mutating func replacements(in burst: Burst, now: Listing, tracked: Tracked) -> Placed {
     let candidates = Self.candidates(hidden: hidden, created: burst.created, listed: now.windows)
-    var gone = listed.subtracting(now.windows).subtracting(hidden).intersection(tracked.ids)
-      .union(burst.destroyed)
+    let justLeft = listed.subtracting(now.windows).intersection(tracked.ids)
+      .union(burst.destroyed).subtracting(hidden)
+    let unlisted = tracked.ids.subtracting(now.windows).subtracting(burst.created)
+      .subtracting(hidden)
+    var gone = Self.unique(justLeft.sorted() + unlisted.sorted())
     var placed = Placed()
     for new in candidates {
       guard let old = takingPlace(of: new, among: gone, in: burst, now: now, tracked: tracked)
       else { continue }
-      gone.remove(old)
+      gone.removeAll { $0 == old }
       hidden.remove(new)
       if !burst.destroyed.contains(old) { hidden.insert(old) }
       placed.changes.append(.replaced(old, with: new))
@@ -248,10 +263,12 @@ struct TabGroups {
   /// The window among `gone` whose place `new` takes, if any: one it opens over. A hidden tab
   /// always may, a window first seen only if it shows a tab group (a new tab, or a tab of a group
   /// open since before erwind started), or is the last tab left as the shown one closed: then the
-  /// closed one was destroyed in the burst, or has the very frame, its close still to come (#157).
-  /// A hidden tab takes the place of the one window that left if none is where it opens.
+  /// closed one was destroyed in the burst, or showed a tab group and has the very frame, its close
+  /// still to come (#157); a window leaving full screen leaves a window of its frame behind too.
+  /// A hidden tab takes the place of the one window that left since the last read if none is
+  /// where it opens.
   private func takingPlace(
-    of new: WindowID, among gone: Set<WindowID>, in burst: Burst, now: Listing, tracked: Tracked
+    of new: WindowID, among gone: [WindowID], in burst: Burst, now: Listing, tracked: Tracked
   ) -> WindowID? {
     let frame = { (old: WindowID) in burst.destroyedFrames[old] ?? tracked.frames[old] }
     let newFrame = now.frames[new]
@@ -260,13 +277,13 @@ struct TabGroups {
     }
     let isTab = { (old: WindowID) in
       self.hidden.contains(new) || now.tabCount(of: new) > 1 || burst.destroyed.contains(old)
-        || newFrame.map { new in frame(old).map { Self.isSame(new, $0) } == true } == true
+        || self.tabCounts[old] ?? 1 > 1
+          && newFrame.map { new in frame(old).map { Self.isSame(new, $0) } == true } == true
     }
-    if let old = gone.sorted().first(where: { $0 != new && isTab($0) && opensOver($0) }) {
-      return old
-    }
-    guard hidden.contains(new), gone.count == 1 else { return nil }
-    return gone.first
+    if let old = gone.first(where: { $0 != new && isTab($0) && opensOver($0) }) { return old }
+    let left = gone.filter { listed.contains($0) || burst.destroyed.contains($0) }
+    guard hidden.contains(new), left.count == 1 else { return nil }
+    return left.first
   }
 
   /// The window among `stayed`, listed both times, that `new` was moved out of: `new` is where it

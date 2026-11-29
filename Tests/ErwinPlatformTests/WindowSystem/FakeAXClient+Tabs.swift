@@ -49,6 +49,24 @@ extension FakeAXClient {
     }
   }
 
+  /// Reading the app's `AXWindows` fails (`true`) or works again; its windows still answer.
+  func failWindowList(of app: pid_t, _ isFailing: Bool) {
+    lock.withLock {
+      if isFailing {
+        state.failingWindowLists.insert(app)
+      } else {
+        state.failingWindowLists.remove(app)
+      }
+    }
+  }
+
+  /// What the app answers for `AXWindows`: nothing if its list fails, none while windows are
+  /// hidden. Call with the lock held.
+  func windowList(_ windows: [WindowID], of app: pid_t) -> CFTypeRef? {
+    if state.failingWindowLists.contains(app) { return nil }
+    return state.isHidingWindows ? [] as CFArray : windows.map(Self.element(of:)) as CFArray
+  }
+
   /// Every app refuses to register `name`, as some apps refuse a notification they don't send.
   func refuse(_ name: String) {
     lock.withLock { _ = state.refusedNotifications.insert(name) }

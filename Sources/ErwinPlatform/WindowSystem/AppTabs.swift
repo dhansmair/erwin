@@ -14,6 +14,8 @@ struct AppTabs {
   private let application: AXUIElement
   private let processID: pid_t
   private var groups = TabGroups()
+  /// Reads of the app's windows that failed in a row, for the burst waiting to be settled.
+  private var failedReads = 0
   /// A focus that waits until its burst has settled: on a hidden tab, which may be a tab moved
   /// out, or on a window first seen, which may be a tab taking another's place.
   private var deferredFocus: WindowID?
@@ -90,12 +92,16 @@ struct AppTabs {
     return deferredFocus
   }
 
-  /// What the burst did, as reports. Reads only what the decision needs: after most focus
-  /// changes, the list of windows alone.
-  mutating func settle(windows: inout TrackedWindows) -> [AppConnection.Report] {
+  /// What the burst did, as reports, or `nil` if the app's windows couldn't be read, to be tried
+  /// again after `readRetryDelay`. Reads only what the decision needs: after most focus changes,
+  /// the list of windows alone.
+  mutating func settle(windows: inout TrackedWindows) -> [AppConnection.Report]? {
     guard groups.isSettling else { return [] }
     let hasNewMain = groups.hasNewMain
-    let listed = bridge.listedWindows(of: application)
+    guard let listed = bridge.readListedWindows(of: application) else {
+      return readFailed(windows: &windows)
+    }
+    failedReads = 0
     let toRead = groups.windowsToRead(listed: Set(listed.map(\.id)))
     var now = TabGroups.Listing(windows: Set(listed.map(\.id)))
     for (windowID, window) in listed where toRead.contains(windowID) {
@@ -110,11 +116,40 @@ struct AppTabs {
     let tracked = TabGroups.Tracked(
       ids: Set(ids), frames: Dictionary(uniqueKeysWithValues: frames))
     var reports: [AppConnection.Report] = []
-    for change in groups.settle(now, tracked: tracked) {
+    let changes = groups.settle(now, tracked: tracked)
+    Self.log.debug(
+      "tabs settled - pid \(processID) - listed \(Self.numbers(now.windows)), counts "
+        + "\(now.tabCounts.map { "#\($0.key.rawValue): \($0.value)" }.sorted()), changes \(changes)"
+    )
+    for change in changes {
       if let report = report(for: change, windows: &windows) { reports.append(report) }
     }
     if hasNewMain, let focused = focusedWindow(among: windows) { reports.append(.focused(focused)) }
     return reports
+  }
+
+  private static func numbers(_ windows: Set<WindowID>) -> String {
+    windows.map { "#\($0.rawValue)" }.sorted().joined(separator: " ")
+  }
+
+  /// An app busy with a new tab can fail to list its windows (Finder, macOS 27.2), and taking that
+  /// for an app without windows took the next new tab for a window of its own.
+  static let readRetryDelay = Duration.milliseconds(100)
+  private static let readAttempts = 5
+
+  private mutating func readFailed(windows: inout TrackedWindows) -> [AppConnection.Report]? {
+    failedReads += 1
+    guard failedReads >= Self.readAttempts else {
+      Self.log.info(
+        "tabs settling postponed - pid \(processID) - its windows couldn't be read, "
+          + "attempt \(failedReads)")
+      return nil
+    }
+    failedReads = 0
+    Self.log.warning(
+      "tabs settling given up - pid \(processID) - its windows couldn't be read "
+        + "\(Self.readAttempts) times; what the burst held is reported as it is")
+    return groups.giveUp().compactMap { report(for: $0, windows: &windows) }
   }
 
   /// The window the frontmost app has focused, read after its main window changed: clicking a tab

@@ -96,6 +96,7 @@ struct AppTabs {
       return true
     }
     deferredFocus = windowID
+    groups.focused(windowID)
     return true
   }
 
@@ -175,12 +176,14 @@ struct AppTabs {
   static let readAttempts = 5
 
   /// Whether a read that worked comes up short, to be tried again after `readRetryDelay`: it
-  /// doesn't list a window first seen in the burst, which the app may list a moment later (Finder,
-  /// Ghostty and TextEdit notify of a new tab or the next one before listing it; #153). After
+  /// doesn't list a window first seen in the burst that became main or has the focus, which the
+  /// app may list a moment later (Finder, Ghostty and TextEdit notify of a new tab or the next one
+  /// before listing it; #153). A tab opened in the background is neither, and never listed. After
   /// `readAttempts` such a window is taken as it is.
   private mutating func isShort(listed now: Set<WindowID>) -> Bool {
-    guard groups.isMissingAWindowFirstSeen(listed: now), failedReads + 1 < Self.readAttempts
-    else { return false }
+    guard groups.isMissingAWindowInFront(listed: now), failedReads + 1 < Self.readAttempts else {
+      return false
+    }
     failedReads += 1
     Self.log.info(
       "tabs settling postponed - pid \(processID) - a window first seen isn't listed yet, "

@@ -72,6 +72,21 @@ struct MacWindowSystemUnlistedTests {
     #expect(unlisted(harness).isEmpty)
   }
 
+  /// A tab opened in the background (Finder's Open in New Tab) is never listed, nor main or
+  /// focused: it doesn't hold its burst for the reads tried again.
+  @Test func aTabOpenedInTheBackgroundIsReportedUnlistedAtOnce() async {
+    harness.addApp(100, windows: [1, 2])
+    accessibility.setTabs(1, 2)
+    accessibility.focus(1, in: 100)
+    await harness.start()
+    _ = await harness.takeEvents()
+    accessibility.addWindow(id: 5, frame: WindowSystemHarness.frame(of: 1), in: 100)
+    accessibility.unlist(5)
+    accessibility.post(kAXWindowCreatedNotification, for: 5, in: 100)
+    #expect(await harness.takeEvents().created == [5])
+    #expect(unlisted(harness) == [5])
+  }
+
   /// Ghostty restores a group at launch and reports its hidden tab as focused. The app may list it
   /// a moment later, so it is read again first.
   @Test func aHiddenTabFirstSeenAsFocusedIsUnlisted() async {

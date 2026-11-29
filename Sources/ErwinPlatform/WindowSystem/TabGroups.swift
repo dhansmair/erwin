@@ -55,6 +55,8 @@ struct TabGroups {
   private struct Burst {
     /// Read only to report the focus afterwards, never to decide what the burst did.
     var newMain: WindowID?
+    /// The windows that became main or had the focus in the burst.
+    var inFront: Set<WindowID> = []
     var created: [WindowID] = []
     /// Shown windows destroyed, and where each was last read.
     var destroyed: [WindowID] = []
@@ -109,16 +111,25 @@ struct TabGroups {
     return Set(candidates).union(groups)
   }
 
-  /// Whether the burst holds a window first seen, and still open, that `now` doesn't list.
-  func isMissingAWindowFirstSeen(listed now: Set<WindowID>) -> Bool {
+  /// Whether the burst holds a window first seen, and still open, that became main or had the
+  /// focus in it and that `now` doesn't list.
+  func isMissingAWindowInFront(listed now: Set<WindowID>) -> Bool {
     guard let burst else { return false }
-    return burst.created.contains { !now.contains($0) && !burst.destroyed.contains($0) }
+    return burst.inFront.contains {
+      burst.created.contains($0) && !now.contains($0) && !burst.destroyed.contains($0)
+    }
+  }
+
+  /// `windowID` has the focus, in the burst open.
+  mutating func focused(_ windowID: WindowID) {
+    burst?.inFront.insert(windowID)
   }
 
   /// `windowID` is the new main window, in the burst open or in one it opens.
   mutating func mainChanged(to windowID: WindowID) {
     _ = open()
     burst?.newMain = windowID
+    burst?.inFront.insert(windowID)
   }
 
   /// Whether a window seen for the first time waits for the burst to settle: it may be a tab

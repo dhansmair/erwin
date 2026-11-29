@@ -69,6 +69,18 @@ struct TabGroupsFramesTests {
     #expect(tabs.hidden == [WindowID(1)])
   }
 
+  /// Only a tab group has a tab to move out: in an app without one, a window first seen where a
+  /// window was last read, which has moved since (erwind's own move, not read back yet), is a
+  /// window of its own.
+  @Test func aWindowFirstSeenWhereAWindowWithoutTabsWasIsANewWindow() {
+    var tabs = TabGroups(listing: tabListing([1: 1]))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(2))
+    let changes = tabs.settle(
+      tabListing([1: 1, 2: 1], frames: [1: TabFrames.elsewhere]), tracked: trackedTabs(1, 2))
+    #expect(changes == [.created(WindowID(2))])
+  }
+
   /// The window that left showed no tab group in the second case: as a window leaving full screen
   /// leaves a window of its frame behind.
   @Test(arguments: [(tabs: 2, frame: TabFrames.elsewhere), (tabs: 1, frame: TabFrames.frame)])

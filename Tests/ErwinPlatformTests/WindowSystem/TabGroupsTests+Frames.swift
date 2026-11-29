@@ -81,6 +81,16 @@ struct TabGroupsFramesTests {
     #expect(changes == [.created(WindowID(2))])
   }
 
+  /// Beside a window first seen, only a window with a tab group may have had a tab moved out of
+  /// it, so only its frame is read with the new one's.
+  @Test func aWindowFirstSeenHasItsFrameReadWithOnlyTheWindowsWithTabs() {
+    var tabs = TabGroups(listing: tabListing([1: 1, 2: 2]))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(3))
+    let frames = tabs.framesToRead(listed: [WindowID(1), WindowID(2), WindowID(3)])
+    #expect(frames == [WindowID(2), WindowID(3)])
+  }
+
   /// The window that left showed no tab group in the second case: as a window leaving full screen
   /// leaves a window of its frame behind.
   @Test(arguments: [(tabs: 2, frame: TabFrames.elsewhere), (tabs: 1, frame: TabFrames.frame)])

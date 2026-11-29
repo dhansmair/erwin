@@ -99,13 +99,14 @@ struct TabGroups {
 
   /// The windows whose frame a settle needs, given what is listed now: those that may be a tab
   /// shown in another's place (hidden tabs listed again, windows first seen), and, when one of
-  /// those is listed, the windows listed both times, one of which may have been moved out of its
-  /// group (Move Tab to New Window).
+  /// those is listed, the windows listed both times with a tab group, which may have had a tab
+  /// moved out (Move Tab to New Window).
   func framesToRead(listed now: Set<WindowID>) -> Set<WindowID> {
     guard let burst else { return [] }
     let candidates = Self.candidates(hidden: hidden, created: burst.created, listed: now)
     guard !candidates.isEmpty else { return [] }
-    return Set(candidates).union(listed.intersection(now).subtracting(hidden))
+    let groups = listed.intersection(now).subtracting(hidden).filter { tabCounts[$0] ?? 1 > 1 }
+    return Set(candidates).union(groups)
   }
 
   /// `windowID` is the new main window, in the burst open or in one it opens.

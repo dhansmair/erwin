@@ -179,7 +179,7 @@ report the focus afterwards.
   the first time, and for the windows listed both times when one left the list, a window is new in
   an app with a tab group (it may have left a group), a hidden tab is listed again or a hidden tab
   closed; frames for the windows that may take another's place and, beside them, the windows
-  listed both times. Otherwise a settle reads `AXWindows` alone.
+  listed both times with a tab group. Otherwise a settle reads `AXWindows` alone.
 - **A merge is a window listed at the last settle that left the list without closing, while the
   windows listed both times gained at least as many tabs.** Windows on other Spaces were never
   listed, so they don't count. macOS reports nothing for Merge All Windows, so it is seen at the

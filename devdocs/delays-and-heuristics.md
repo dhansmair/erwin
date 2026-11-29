@@ -149,9 +149,11 @@ report the focus afterwards.
   very same frame and showed a tab group, its close still to come (#157); a window leaving full
   screen leaves a transient window of its frame behind, so a frame alone isn't enough. A window coming into view from another Space
   keeps a frame of its own, unless both happen to be tiled alike.
-- **Every window reported but not listed may be the one a tab replaces**, those that left since the
-  last read first. A read that came up short (an app busy with a new tab listed nothing) then
-  can't hide the shown tab from the next new tab.
+- **Every window reported but not listed may be the one a tab replaces**, but those that left
+  since the last read come first, then a tab moved out (below), and only then those that left
+  before. A read that came up short (an app busy with a new tab listed nothing) then can't hide
+  the shown tab from the next new tab, while a window away on another Space in the group's place
+  isn't taken for the tab a group shows after a move out.
 - **A hidden tab listed again takes the place of the one window that left since the last read**,
   if none is where it opens.
 - **The slot follows the group's frame (#151).** A tab shown where a window still listed was, while

@@ -229,28 +229,31 @@ struct TabGroups {
     unique(hidden.intersection(now).sorted() + created.filter(now.contains))
   }
 
-  /// The windows reported but not listed now, or closed, and the tabs shown in their place; then
-  /// the windows still listed but moved away from a place a tab now shows in. Those that left
-  /// since the last read come first, but every window reported counts: a read that came up short
-  /// mustn't hide a window that left before it.
+  /// The tabs shown in the place of windows that left the list or closed since the last read; then
+  /// in the place of windows still listed but moved away (a tab moved out); then in the place of
+  /// windows that left before. Those last count as a read may have come up short, and mustn't hide
+  /// a window that left before it, but a window away longer (on another Space) is only a guess.
   private mutating func replacements(in burst: Burst, now: Listing, tracked: Tracked) -> Placed {
     let candidates = Self.candidates(hidden: hidden, created: burst.created, listed: now.windows)
     let justLeft = listed.subtracting(now.windows).intersection(tracked.ids)
       .union(burst.destroyed).subtracting(hidden)
-    let unlisted = tracked.ids.subtracting(now.windows).subtracting(burst.created)
-      .subtracting(hidden)
-    var gone = Self.unique(justLeft.sorted() + unlisted.sorted())
+    let awayLonger = tracked.ids.subtracting(now.windows).subtracting(burst.created)
+      .subtracting(hidden).subtracting(justLeft)
     var placed = Placed()
-    for new in candidates {
-      guard let old = takingPlace(of: new, among: gone, in: burst, now: now, tracked: tracked)
-      else { continue }
-      gone.removeAll { $0 == old }
-      hidden.remove(new)
-      if !burst.destroyed.contains(old) { hidden.insert(old) }
-      placed.changes.append(.replaced(old, with: new))
-      placed.shown.insert(new)
-      placed.replaced.insert(old)
+    func takePlaces(among gone: [WindowID]) {
+      var gone = gone
+      for new in candidates where !placed.shown.contains(new) {
+        guard let old = takingPlace(of: new, among: gone, in: burst, now: now, tracked: tracked)
+        else { continue }
+        gone.removeAll { $0 == old }
+        hidden.remove(new)
+        if !burst.destroyed.contains(old) { hidden.insert(old) }
+        placed.changes.append(.replaced(old, with: new))
+        placed.shown.insert(new)
+        placed.replaced.insert(old)
+      }
     }
+    takePlaces(among: justLeft.sorted())
     var stayed = listed.intersection(now.windows).subtracting(hidden).intersection(tracked.ids)
     for new in candidates where !placed.shown.contains(new) {
       guard let old = movedOut(by: new, among: stayed, now: now, tracked: tracked) else { continue }
@@ -259,6 +262,7 @@ struct TabGroups {
       placed.changes += [.replaced(old, with: new), .created(old)]
       placed.shown.insert(new)
     }
+    takePlaces(among: awayLonger.sorted())
     return placed
   }
 

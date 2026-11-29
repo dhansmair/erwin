@@ -81,6 +81,22 @@ struct TabGroupsStatesTests {
     #expect(changes == [tabReplaced(2, with: 3)])
   }
 
+  /// Window 3 left the list before (to another Space) in the group's place: a tab moved out of the
+  /// group, the tab shown takes the moved one's place, not 3's.
+  @Test func aTabShownAfterAMoveOutLeavesAWindowAwayLongerAlone() {
+    var tabs = TabGroups(listing: tabListing([1: 1, 3: 1]))
+    _ = tabs.open()
+    _ = tabs.settle(tabListing([1: 1]), tracked: trackedTabs(1, 3))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(2))
+    _ = tabs.settle(tabListing([2: 2]), tracked: trackedTabs(1, 2, 3))
+    _ = tabs.open()
+    let changes = tabs.settle(
+      tabListing([1: 1, 2: 1], frames: [2: TabFrames.elsewhere]), tracked: trackedTabs(1, 2, 3))
+    #expect(changes == [tabReplaced(2, with: 1), .created(WindowID(2))])
+    #expect(tabs.hidden.isEmpty)
+  }
+
   @Test func aBurstGivenUpReportsWhatItHeldAsItIs() {
     var tabs = TabGroups(listing: tabListing([1: 1]))
     _ = tabs.open()

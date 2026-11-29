@@ -87,8 +87,10 @@ struct MacWindowSystemTabTracesTests {
       }
       events += await settledAfterRetries(harness)
     }
+    let snapshot = harness.windowSystem.snapshot()
     return TabTrace.Outcome(
-      events, shown: harness.windowSystem.snapshot().map(\.id.rawValue),
+      events, shown: snapshot.map(\.id.rawValue),
+      unlisted: snapshot.filter(\.isUnlisted).map(\.id.rawValue),
       checkingFocus: trace.expected.focused != nil)
   }
 }
@@ -172,9 +174,11 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
     let new: UInt32
   }
 
-  /// What the bursts reported, and the windows reported at the end.
+  /// What the bursts reported, and the windows reported at the end, with those of them unlisted,
+  /// which have no slot.
   struct Outcome: Equatable, CustomStringConvertible {
     var shown: [UInt32]
+    var unlisted: [UInt32]
     var replaced: [Replacement]
     var created: [UInt32]
     var destroyed: [UInt32]
@@ -183,10 +187,12 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
     var focused: UInt32?
 
     init(
-      shown: [UInt32], replaced: [Replacement] = [], created: [UInt32] = [],
-      destroyed: [UInt32] = [], tabbed: [UInt32] = [], focused: UInt32? = nil
+      shown: [UInt32], unlisted: [UInt32] = [], replaced: [Replacement] = [],
+      created: [UInt32] = [], destroyed: [UInt32] = [], tabbed: [UInt32] = [],
+      focused: UInt32? = nil
     ) {
       self.shown = shown.sorted()
+      self.unlisted = unlisted.sorted()
       self.replaced = replaced
       self.created = created.sorted()
       self.destroyed = destroyed.sorted()
@@ -194,16 +200,16 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
       self.focused = focused
     }
 
-    init(_ events: [WindowEvent], shown: [UInt32], checkingFocus: Bool) {
+    init(_ events: [WindowEvent], shown: [UInt32], unlisted: [UInt32], checkingFocus: Bool) {
       self.init(
-        shown: shown, replaced: events.replaced, created: events.created,
+        shown: shown, unlisted: unlisted, replaced: events.replaced, created: events.created,
         destroyed: events.destroyed, tabbed: events.tabbed,
         focused: checkingFocus ? events.focused.last ?? nil : nil)
     }
 
     var description: String {
       let replacements = replaced.map { "\($0.old)→\($0.new)" }
-      return "shown \(shown), replaced \(replacements), created \(created), "
+      return "shown \(shown), unlisted \(unlisted), replaced \(replacements), created \(created), "
         + "destroyed \(destroyed), tabbed \(tabbed), focused \(focused.map(String.init) ?? "-")"
     }
   }

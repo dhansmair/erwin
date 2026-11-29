@@ -3,7 +3,7 @@
 erwin follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
 change commands, the config file and the socket protocol; the entry says how.
 
-## 0.5.0 (unreleased)
+## 0.5.0 (2026-11-29)
 
 tyler is now called erwin, and native tab groups tile as one window. The commands and the config
 file's settings stay as they were, under the new name; the files, the app and the Homebrew tap
@@ -39,6 +39,8 @@ The rest:
   workspace (#127).
 - Known issue: after Window › Move Tab to New Window, the moved-out tab keeps the group's slot,
   and the tabs left behind move to a new slot after it (#151).
+- Known issue: on macOS 27 with two displays, clicking any map thumbnail switches to workspace 2
+  (#152). `erwin workspace focus <n>` and its key bindings are unaffected.
 
 ## 0.4.0 (2026-11-08)
 

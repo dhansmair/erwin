@@ -9,7 +9,7 @@ import Testing
 struct TabGroupsTests {
   /// Window 1 with a second tab, 2, shown: 1 is hidden.
   private func twoTabs() -> TabGroups {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
     _ = tabs.settle(tabListing([2: 2]), tracked: trackedTabs(1, 2))
@@ -17,7 +17,7 @@ struct TabGroupsTests {
   }
 
   @Test func aNewTabTakesTheShownTabsPlace() {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     let opened = tabs.open()
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
@@ -29,7 +29,7 @@ struct TabGroupsTests {
   }
 
   @Test func aTabOfAGroupOpenSinceBeforeStartTakesTheShownTabsPlace() {
-    var tabs = TabGroups(listing: tabListing([1: 3]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 3]))
     tabs.mainChanged(to: WindowID(5))
     _ = tabs.holds(firstSeen: WindowID(5))
     let changes = tabs.settle(tabListing([5: 3]), tracked: trackedTabs(1, 5))
@@ -71,7 +71,7 @@ struct TabGroupsTests {
   }
 
   @Test func aWindowAlreadyReportedNeverTakesOverAsOnASpaceSwitch() {
-    var tabs = TabGroups(listing: tabListing([1: 2]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 2]))
     tabs.mainChanged(to: WindowID(5))
     let changes = tabs.settle(tabListing([5: 2]), tracked: trackedTabs(1, 5))
     #expect(changes.isEmpty)
@@ -79,7 +79,7 @@ struct TabGroupsTests {
   }
 
   @Test func aWindowClosingAsAnotherBecomesMainIsDestroyed() {
-    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]))
     tabs.mainChanged(to: WindowID(2))
     let held = tabs.holds(destroyed: WindowID(1), frame: TabFrames.frame)
     let changes = tabs.settle(tabListing([2: 1]), tracked: trackedTabs(2))
@@ -88,7 +88,7 @@ struct TabGroupsTests {
   }
 
   @Test func aWindowMergedIntoAnothersGroupIsTabbed() {
-    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]))
     let opened = tabs.open()
     let changes = tabs.settle(tabListing([1: 2]), tracked: trackedTabs(1, 2))
     #expect(opened)
@@ -97,27 +97,28 @@ struct TabGroupsTests {
   }
 
   @Test func aWindowLeavingWhileNoTabsAreGainedIsLeftAloneAsOnAnotherSpace() {
-    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]))
     _ = tabs.open()
     let changes = tabs.settle(tabListing([1: 1]), tracked: trackedTabs(1, 2))
     #expect(changes.isEmpty)
     #expect(tabs.hidden.isEmpty)
   }
 
-  @Test func aFocusWithNoWindowLeavingReadsOnlyTheNewMainWindow() {
-    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]), main: WindowID(1))
+  /// Which window became main decides nothing, so it is read no more than another.
+  @Test func aMainWindowChangeWithNoWindowLeavingReadsNoTabs() {
+    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]))
     tabs.mainChanged(to: WindowID(2))
-    #expect(tabs.windowsToRead(listed: [WindowID(1), WindowID(2)]) == [WindowID(2)])
+    #expect(tabs.windowsToRead(listed: [WindowID(1), WindowID(2)]).isEmpty)
   }
 
   @Test func aFocusWithoutAMainWindowChangeOrAWindowLeavingReadsNoTabs() {
-    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]))
     _ = tabs.open()
     #expect(tabs.windowsToRead(listed: [WindowID(1), WindowID(2)]).isEmpty)
   }
 
   @Test func closingTheShownTabOfAGroupOpenSinceBeforeStartShowsTheLastTabInItsPlace() {
-    var tabs = TabGroups(listing: tabListing([1: 2]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 2]))
     tabs.mainChanged(to: WindowID(5))
     _ = tabs.holds(firstSeen: WindowID(5))
     _ = tabs.holds(destroyed: WindowID(1), frame: TabFrames.frame)
@@ -165,7 +166,7 @@ struct TabGroupsTests {
   }
 
   @Test func aWindowListedForTheFirstTimeHasItsTabsCounted() {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     _ = tabs.open()
     #expect(tabs.windowsToRead(listed: [WindowID(1), WindowID(7)]) == [WindowID(7)])
   }
@@ -192,7 +193,7 @@ struct TabGroupsTests {
   }
 
   @Test func aWindowOpenedAndClosedWithinABurstIsNeverReported() {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     _ = tabs.open()
     _ = tabs.holds(firstSeen: WindowID(4))
     _ = tabs.holds(destroyed: WindowID(4), frame: nil)
@@ -200,7 +201,7 @@ struct TabGroupsTests {
   }
 
   @Test func anAppQuittingReportsOnlyTheHeldWindowsItHadReported() {
-    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1]))
     _ = tabs.open()
     _ = tabs.holds(firstSeen: WindowID(4))
     _ = tabs.holds(destroyed: WindowID(4), frame: nil)
@@ -209,10 +210,11 @@ struct TabGroupsTests {
     #expect(!tabs.isSettling)
   }
 
-  @Test func aHiddenTabListedAgainHasItsFrameRead() {
+  /// With the windows listed both times: the group's window may have been moved out of it.
+  @Test func aHiddenTabListedAgainHasItsFrameReadWithTheWindowsListedBothTimes() {
     var tabs = twoTabs()
     _ = tabs.open()
-    #expect(tabs.framesToRead(listed: [WindowID(1), WindowID(2)]) == [WindowID(1)])
+    #expect(tabs.framesToRead(listed: [WindowID(1), WindowID(2)]) == [WindowID(1), WindowID(2)])
   }
 
   @Test func aTabWhoseReportFailedIsReportedAtTheNextSettle() {
@@ -224,7 +226,7 @@ struct TabGroupsTests {
   }
 
   @Test func aWindowLeavingReadsTheWindowsListedBothTimes() {
-    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1, 3: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1, 2: 1, 3: 1]))
     tabs.mainChanged(to: WindowID(4))
     _ = tabs.holds(firstSeen: WindowID(4))
     #expect(
@@ -233,7 +235,7 @@ struct TabGroupsTests {
   }
 
   @Test func outsideABurstNothingIsHeld() {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     let heldCreated = tabs.holds(firstSeen: WindowID(3))
     let heldDestroyed = tabs.holds(destroyed: WindowID(1), frame: TabFrames.frame)
     let changes = tabs.settle(tabListing([1: 1]), tracked: trackedTabs(1))

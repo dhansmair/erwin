@@ -232,7 +232,12 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   projection, the reconciler, parking, the registry, the state file) would have had to skip the
   hidden ones, for nothing erwin needs; the next-tab commands only need the shown tab's position
   in its group. Hidden tabs are told from windows on another Space by public API only, from tab
-  counts and frames (`TabGroups`; `delays-and-heuristics.md`, Tab groups).
+  counts and frames (`TabGroups`; `delays-and-heuristics.md`, Tab groups). What a tab change did
+  is decided from states, what the app lists and the tab counts and frames, compared with what was
+  tracked, never from which notifications came or in which order: macOS doesn't promise either,
+  and rules that read meaning into a burst's order broke on each new app or macOS version (#146,
+  #151, #153). The sequences recorded on real apps (`live-check ax-events --trace`) are replayed
+  with a settle at every point a burst can be split at, and must end the same.
 - **Moving between tabs is a command of its own, `window focus next-tab`/`prev-tab`.** `next` and
   `prev` stay window to window: predictable with many tabs, and the same in every app (browser
   and editor tabs aren't windows). What erwin adds over the app's own `cmd+shift+]` is going on

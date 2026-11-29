@@ -167,13 +167,13 @@ final class AppConnection {
   private func handle(_ notification: String, element: AXUIElement) {
     switch notification {
     case kAXWindowCreatedNotification:
+      settleTabsSoon()
       register(window: element)
     case kAXFocusedWindowChangedNotification:
       let windowID = bridge.windowID(of: element)
       openTabs(focusing: windowID)
       reportFocus(register(window: element, as: windowID))
     case kAXMainWindowChangedNotification:
-      _ = tabs.open()
       settleTabsSoon()
       if let windowID = register(window: element) { tabs.mainChanged(to: windowID) }
     case kAXUIElementDestroyedNotification:
@@ -252,8 +252,9 @@ final class AppConnection {
     if opened { settleTabsSoon() }
   }
 
-  /// Settled after the notifications already waiting, which hold the rest of the burst.
+  /// Opens a burst if none is open, settled once the notifications already waiting are in.
   private func settleTabsSoon() {
+    _ = tabs.open()
     tabsTask = tabsTask ?? Task { [weak self] in self?.settleTabs() }
   }
 
@@ -279,9 +280,8 @@ extension AppConnection {
   @discardableResult
   func setFrame(_ frame: CGRect, of windowID: WindowID) throws(WindowSystemError) -> CGRect? {
     let element = try settledElement(windowID)
-    // A window that already has the size only needs moving: one write instead of three. Should
-    // the size turn out to differ after all (the last read is out of date), the full move
-    // follows.
+    // A window that already has the size only needs moving, one write instead of three; should
+    // the size differ after all (the last read is out of date), the full move follows.
     var current = windows.lastRead(of: windowID)?.frame
     var actual: CGRect?
     if current?.size == frame.size {

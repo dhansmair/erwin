@@ -25,15 +25,14 @@ struct AppTabs {
     self.processID = processID
   }
 
-  /// What the app lists when its connection opens, and its main window.
+  /// What the app lists when its connection opens.
   mutating func start(listed: [(id: WindowID, element: AXUIElement)]) {
-    let main = bridge.element(kAXMainWindowAttribute, of: application).flatMap(bridge.windowID)
     var listing = TabGroups.Listing()
     for (windowID, window) in listed {
       listing.windows.insert(windowID)
       listing.tabCounts[windowID] = bridge.tabCount(of: window)
     }
-    groups = TabGroups(listing: listing, main: main)
+    groups = TabGroups(listing: listing)
   }
 
   func isHidden(_ windowID: WindowID) -> Bool { groups.isHidden(windowID) }
@@ -50,7 +49,9 @@ struct AppTabs {
   /// Whether a window just tracked goes unreported until the burst settles.
   mutating func holds(firstSeen windowID: WindowID) -> Bool { groups.holds(firstSeen: windowID) }
 
-  /// A main window change, which may be a tab shown. Returns whether a burst opened.
+  /// Opens a burst, unless one is open: a main window change, a window created (a new tab may be
+  /// created before it is main) or destroyed, any of which may be a tab shown. Returns whether one
+  /// opened.
   mutating func open() -> Bool { groups.open() }
 
   /// A focus or the app coming to the front, after which merged windows are looked for: only

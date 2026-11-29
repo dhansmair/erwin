@@ -8,7 +8,7 @@ import Testing
 @Suite("TabGroups: frames")
 struct TabGroupsFramesTests {
   @Test func aNewTabIsRecognisedWhereverTheWindowWasMovedSince() {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
     let changes = tabs.settle(
@@ -18,7 +18,7 @@ struct TabGroupsFramesTests {
   }
 
   @Test func aNewTabTallerThanTheWindowItOpensOverTakesItsPlaceAsInFinder() {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
     let taller = CGRect(x: 100, y: 50, width: 400, height: 308)
@@ -39,7 +39,7 @@ struct TabGroupsFramesTests {
     ),
   ])
   func aFirstTabWhoseTopMovedUpTakesItsPlaceAsInTerminal(window: CGRect, tab: CGRect) {
-    var tabs = TabGroups(listing: tabListing([1: 1], frames: [1: window]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1], frames: [1: window]))
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
     let changes = tabs.settle(
@@ -50,7 +50,7 @@ struct TabGroupsFramesTests {
   /// More than a tab bar higher, or lower at all, is a window of its own: on another Space, say.
   @Test(arguments: [-51.0, 2.0])
   func aWindowFirstSeenWithItsTopFarFromTheWindowsIsANewWindow(shift: Double) {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     tabs.mainChanged(to: WindowID(6))
     _ = tabs.holds(firstSeen: WindowID(6))
     let moved = TabFrames.frame.offsetBy(dx: 0, dy: shift)
@@ -58,9 +58,23 @@ struct TabGroupsFramesTests {
     #expect(changes == [.created(WindowID(6))])
   }
 
-  @Test(arguments: [(tabs: 2, frame: TabFrames.elsewhere), (tabs: 1, frame: TabFrames.frame)])
+  /// Without a tab bar, only the very frame of the window that left makes a window first seen a
+  /// tab: the last one left of a group whose shown tab is closing (#157).
+  @Test func aWindowFirstSeenWithoutTabsInTheFrameOfOneThatLeftTakesItsPlace() {
+    var tabs = TabGroups(listing: tabListing([1: 1]))
+    tabs.mainChanged(to: WindowID(6))
+    _ = tabs.holds(firstSeen: WindowID(6))
+    let changes = tabs.settle(tabListing([6: 1]), tracked: trackedTabs(1, 6))
+    #expect(changes == [tabReplaced(1, with: 6)])
+    #expect(tabs.hidden == [WindowID(1)])
+  }
+
+  @Test(arguments: [
+    (tabs: 2, frame: TabFrames.elsewhere),
+    (tabs: 1, frame: TabFrames.frame.offsetBy(dx: 0, dy: -20)),
+  ])
   func aWindowFirstSeenWithoutTabsOrInAFrameOfItsOwnIsANewWindow(tabs count: Int, frame: CGRect) {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     tabs.mainChanged(to: WindowID(6))
     _ = tabs.holds(firstSeen: WindowID(6))
     let changes = tabs.settle(

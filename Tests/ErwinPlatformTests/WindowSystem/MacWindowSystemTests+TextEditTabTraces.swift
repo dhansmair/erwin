@@ -106,8 +106,7 @@ extension TabTrace {
         .placed(2, CGRect(x: 100, y: 121, width: 1317, height: 275)),
       ]
     ],
-    expected: Outcome(shown: [1, 2], replaced: [.init(old: 1, new: 2)], created: [1], focused: 1),
-    knownIssue: 151)
+    expected: Outcome(shown: [1, 2], replaced: [.init(old: 1, new: 2)], created: [1], focused: 1))
 
   /// TextEdit: Close Tab on the shown tab of two: the last tab left shows no tab bar.
   static let textEditShownTabClosed = TabTrace(
@@ -127,8 +126,7 @@ extension TabTrace {
         .placed(2, CGRect(x: 100, y: 149, width: 1317, height: 206)),
       ]
     ],
-    expected: Outcome(shown: [2], replaced: [.init(old: 1, new: 2)]),
-    knownIssue: 157)
+    expected: Outcome(shown: [2], replaced: [.init(old: 1, new: 2)]))
 
   /// TextEdit: a hidden tab erwind never saw closed (AppleScript): only the shown tab's resize, as
   /// its tab bar goes.

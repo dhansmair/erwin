@@ -51,8 +51,7 @@ extension TabTrace {
         .placed(1, CGRect(x: 100, y: 50, width: 1317, height: 288)),
       ],
     ],
-    expected: Outcome(shown: [1], replaced: [.init(old: 1, new: 2), .init(old: 2, new: 1)]),
-    knownIssue: 153)
+    expected: Outcome(shown: [1], replaced: [.init(old: 1, new: 2), .init(old: 2, new: 1)]))
 
   /// Finder: the other tab of a group open before start selected.
   static let finderTabSelected = TabTrace(
@@ -120,6 +119,5 @@ extension TabTrace {
       ],
     ],
     expected: Outcome(
-      shown: [1], replaced: [.init(old: 1, new: 2)], created: [1], tabbed: [2], focused: 1),
-    knownIssue: 151)
+      shown: [1], replaced: [.init(old: 1, new: 2)], created: [1], tabbed: [2], focused: 1))
 }

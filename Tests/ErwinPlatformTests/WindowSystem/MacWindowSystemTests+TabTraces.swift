@@ -40,7 +40,13 @@ struct MacWindowSystemTabTracesTests {
     var events: [WindowEvent] = []
     for (index, burst) in trace.bursts.enumerated() {
       var post = 0
+      var isSettled = false
       for step in burst {
+        // erwind places windows once it has settled what the burst did.
+        if case .placed = step, !isSettled {
+          events += await harness.takeEvents()
+          isSettled = true
+        }
         step.apply(to: harness)
         guard step.isNotification else { continue }
         if index == split.burst, split.posts.contains(post) { events += await harness.takeEvents() }

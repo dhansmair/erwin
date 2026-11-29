@@ -41,8 +41,7 @@ extension TabTrace {
         .post(kAXWindowCreatedNotification, 3),
       ]
     ],
-    expected: Outcome(shown: [2, 3], replaced: [.init(old: 1, new: 3)], focused: 3),
-    knownIssue: 153)
+    expected: Outcome(shown: [2, 3], replaced: [.init(old: 1, new: 3)], focused: 3))
 
   /// Terminal, macOS 26 (#146): the first tab opens taller, its top 33 points higher.
   static let firstTabOpeningTaller = TabTrace(
@@ -116,7 +115,6 @@ extension TabTrace {
     ],
     expected: Outcome(
       shown: [1, 2, 3], replaced: [.init(old: 1, new: 3), .init(old: 3, new: 1)], created: [3],
-      focused: 3),
-    knownIssue: 151)
+      focused: 3))
 
 }

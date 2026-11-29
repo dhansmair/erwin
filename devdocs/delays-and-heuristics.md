@@ -120,43 +120,48 @@ The notice holds for 0.5 s and fades over 0.25 s (`MacLayoutNotice`): picked by 
 
 ## Tab groups
 
-`TabGroups` decides what a burst of an app's notifications did to its tab groups. A hidden tab and
-a window on another Space both leave `AXWindows` without being destroyed, and erwind uses public
-API only, so it goes by rules of thumb (`macos-behaviour.md`, Native tabs):
+`TabGroups` decides what changed in an app's tab groups between two reads of the app. A hidden tab
+and a window on another Space both leave `AXWindows` without being destroyed, and erwind uses
+public API only, so it goes by rules of thumb (`macos-behaviour.md`, Native tabs). The rules are
+about states, never about which notifications came or in which order: what the app lists, the tab
+counts and frames, and the windows tracked and destroyed. Which window became main is read only to
+report the focus afterwards.
 
 - **A burst is settled after the notifications already waiting**, as `PendingReads` is, not after
-  a timer: closing the shown tab sends the next tab's `AXMainWindowChanged` and the closing tab's
-  `AXUIElementDestroyed` in the same millisecond, and a new tab its main window change and its
-  `AXWindowCreated` too. A destroy that arrived after the settle would be reported as a close.
-  The same millisecond is not the same delivery: Finder on macOS 27.2 sends a new tab's three
-  notifications a millisecond apart, and a settle between them takes the tab for a new window
-  (#153), and closing the shown tab of two splits the same way (#157). The recorded traces are
-  replayed with every split (`MacWindowSystemTests+TabTraces`).
-- **A window already reported never takes another's place.** Only a hidden tab does, or a window
-  first seen in the burst that shows a tab group at the left edge and width the window it
-  replaces was last read at, its top there or up to 50 points (a tab bar, 28 measured, and room)
-  higher: a new tab opens over the group (Finder makes it taller when a short window gets its tab
-  bar; Terminal makes it taller and moves its top up to fit it on the display, by 33 and 6
-  points measured, #146), and so does a tab of a group open since before
-  erwind started, whose hidden tabs it has never seen. A window coming into view from another
-  Space keeps a frame of its own, unless both happen to be tiled alike.
-  When the shown tab closes, the last tab left shows no tab group, so then the corner and width
-  are enough.
-- **The window a tab replaces is the previous main window if that left the list, and otherwise
-  one that left or closed where the tab opens**: a tab selected in a window that wasn't main, or
-  the shown tab of a window not in front closing (which changes no main window, so a close in an
-  app with hidden tabs opens a burst).
+  a timer. It opens on a main window change, a window created, a close in an app with a tab group,
+  and some focus changes; windows first seen and shown windows destroyed wait for it. macOS
+  doesn't promise which notifications arrive together: Finder on macOS 27.2 sends a new tab's
+  three a millisecond apart (#153), so a settle can fall between any two, and each settle must
+  conclude the same from what it reads. The recorded traces are replayed with every split
+  (`MacWindowSystemTests+TabTraces`).
+- **A window already reported never takes another's place.** Only a hidden tab listed again does,
+  or a window first seen in the burst, and only over a window that left the list or closed: at its
+  left edge and width, its top there or up to 50 points (a tab bar, 28 measured, and room) higher.
+  A new tab opens over the group (Finder makes it taller when a short window gets its tab bar;
+  Terminal makes it taller, on macOS 26 moving its top up to fit it on the display, by 33 and 6
+  points measured, #146). A window first seen counts only if it shows a tab group (a new tab, or a
+  tab of a group open since before erwind started, whose hidden tabs erwind has never seen), or if
+  it is the last tab left as the shown one closed: then the closed one was destroyed, or has the
+  very same frame, its close still to come (#157). A window coming into view from another Space
+  keeps a frame of its own, unless both happen to be tiled alike.
+- **A hidden tab listed again takes the place of the one window that left**, if none left where it
+  opens.
+- **The slot follows the group's frame (#151).** A tab shown where a window still listed was, while
+  that window has moved away, takes its place, and the moved window is new: Move Tab to New Window
+  moves the shown tab out, and the group shows its next tab where the moved one was. The moved
+  window's frame before is the one erwind last read; its move arrives after the main window change
+  that opens the burst, so the settle comes first.
 - **A native tab bar is an `AXTabGroup` at most 50 points high.** It measured 28; a tab view
   (TextEdit's settings) is an `AXTabGroup` child of the window too, but hundreds of points high,
   and its panes would otherwise count as tabs.
-- **A focus opens a burst only where it can matter**: the window focused is first seen (Finder
-  reports a new tab's focus before it becomes main), the app has hidden tabs, or it has two
-  windows or more (a merge needs two). A main window change always opens one. Otherwise nothing
-  is read, as every read is a round trip to the app on the main thread.
-- **Tab counts and frames are read only when a rule needs them**: for the new main window, and
-  for the windows listed both times when one left the list, a hidden tab is listed again or a
-  hidden tab closed (each changes a group's count without anything leaving the list). Otherwise a
-  settle reads `AXWindows` alone.
+- **A focus opens a burst only where it can matter**: the window focused is first seen, the app has
+  hidden tabs, or it has two windows or more (a merge needs two). Otherwise nothing is read, as
+  every read is a round trip to the app on the main thread.
+- **Tab counts and frames are read only when a rule needs them**: counts for the windows listed for
+  the first time, and for the windows listed both times when one left the list, a window is new in
+  an app with a tab group (it may have left a group), a hidden tab is listed again or a hidden tab
+  closed; frames for the windows that may take another's place and, beside them, the windows
+  listed both times. Otherwise a settle reads `AXWindows` alone.
 - **A merge is a window listed at the last settle that left the list without closing, while the
   windows listed both times gained at least as many tabs.** Windows on other Spaces were never
   listed, so they don't count. macOS reports nothing for Merge All Windows, so it is seen at the

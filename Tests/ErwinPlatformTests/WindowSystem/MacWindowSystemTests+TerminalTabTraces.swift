@@ -99,8 +99,7 @@ extension TabTrace {
         .placed(2, CGRect(x: 100, y: 376, width: 1318, height: 160)),
       ]
     ],
-    expected: Outcome(shown: [1, 2], replaced: [.init(old: 1, new: 2)], created: [1], focused: 1),
-    knownIssue: 151)
+    expected: Outcome(shown: [1, 2], replaced: [.init(old: 1, new: 2)], created: [1], focused: 1))
 
   /// Terminal: Close Tab on the shown tab of three.
   static let terminalShownTabClosed = TabTrace(

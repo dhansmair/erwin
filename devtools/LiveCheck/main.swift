@@ -289,7 +289,8 @@ let usage = """
     pointer <seconds> [rest-ms]   the window under the pointer and any open menus at each rest
     ax-events <seconds> [--trace] <app>...
                                   log an app's Accessibility notifications, and its windows after
-                                  each burst (and on SIGUSR1); never titles. --trace: one app, and
+                                  each burst (and on SIGUSR1); never titles. An app is a name or
+                                  pid:<n>, one process. --trace: one app, and
                                   at the end the recording as a TabTrace for the replay tests
     mod-drag <seconds> [modifier] [stall-ms]
                                   hold modifier presses in an active tap: drags are swallowed,

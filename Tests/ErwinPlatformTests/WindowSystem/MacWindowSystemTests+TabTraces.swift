@@ -88,9 +88,14 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
     case state(AppState)
     case post(String, UInt32)
     case activate
+    /// erwind moved the window there in reply, as `WindowMover` does, through the window system.
+    case placed(UInt32, CGRect)
 
     var isNotification: Bool {
-      if case .state = self { false } else { true }
+      switch self {
+      case .post, .activate: true
+      case .state, .placed: false
+      }
     }
 
     @MainActor
@@ -100,6 +105,9 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
       case .post(let notification, let window):
         harness.accessibility.post(notification, for: window, in: TabTrace.app)
       case .activate: harness.workspace.activate(TabTrace.app)
+      case .placed(let window, let frame):
+        // Refused for a window the window system holds as a hidden tab, as erwind's move would be.
+        _ = try? harness.windowSystem.setFrame(frame, of: WindowID(window))
       }
     }
   }
@@ -164,6 +172,10 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
   let expected: Outcome
   /// The issue of a known failure, at some split at least.
   var knownIssue: Int?
+
+  static let recorded =
+    transcribedOnMacOS26 + finderOnMacOS27 + textEditOnMacOS27 + terminalOnMacOS27
+    + ghosttyOnMacOS27
 
   var testDescription: String { name }
 

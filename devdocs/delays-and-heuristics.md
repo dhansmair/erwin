@@ -130,7 +130,8 @@ API only, so it goes by rules of thumb (`macos-behaviour.md`, Native tabs):
   `AXWindowCreated` too. A destroy that arrived after the settle would be reported as a close.
   The same millisecond is not the same delivery: Finder on macOS 27.2 sends a new tab's three
   notifications a millisecond apart, and a settle between them takes the tab for a new window
-  (#153). The recorded traces are replayed with every split (`MacWindowSystemTests+TabTraces`).
+  (#153), and closing the shown tab of two splits the same way (#157). The recorded traces are
+  replayed with every split (`MacWindowSystemTests+TabTraces`).
 - **A window already reported never takes another's place.** Only a hidden tab does, or a window
   first seen in the burst that shows a tab group at the left edge and width the window it
   replaces was last read at, its top there or up to 50 points (a tab bar, 28 measured, and room)

@@ -6,6 +6,7 @@
 
 import ApplicationServices
 import CoreGraphics
+import Foundation
 
 /// One window as a snapshot reads it.
 struct TracedWindow {
@@ -21,13 +22,35 @@ final class TabTraceRecorder {
   /// Windows listed at some point: the only unlisted ones a trace names, as hidden.
   private var everListed: Set<CGWindowID> = []
   private var start: String?
+  /// The burst under way: every window's frame as its first notification came, and the frames
+  /// read at notifications in its first 3 ms. erwind answers a notification by moving windows
+  /// from 4 ms on (measured), before the burst is over, while an app's own moves come within 1 or
+  /// 2 ms (TextEdit moving a tab out); a replay without tiling must see the app's frames only.
+  private var baseline: [CGWindowID: CGRect]?
+  private var burstStart = Date()
+  private var appFrames: [CGWindowID: CGRect] = [:]
+  private var burstState: String?
+  /// Frames that changed after the app's own: erwind's moves in reply, which the replay makes
+  /// through the window system as erwind does, so it knows where the windows went.
+  private var placements: [String] = []
   private var bursts: [[String]] = []
   private var posts: [String] = []
+
+  var isInBurst: Bool { baseline != nil }
+
+  func beginBurst(frames: [CGWindowID: CGRect]) {
+    baseline = frames
+    burstStart = Date()
+    appFrames = [:]
+  }
 
   /// A move or resize is kept once per window and burst: the replay posts every notification in
   /// the state the burst ended in, so a repeat (erwind's own moves during a slide, dozens of them)
   /// would only multiply the splits.
-  func received(_ notification: String, window: CGWindowID?) {
+  func received(_ notification: String, window: CGWindowID?, frame: CGRect?) {
+    if let window, let frame, Date().timeIntervalSince(burstStart) <= 0.003 {
+      appFrames[window] = frame
+    }
     let step: String
     if notification == kAXApplicationActivatedNotification {
       step = ".activate,"
@@ -41,9 +64,11 @@ final class TabTraceRecorder {
     posts.append(step)
   }
 
-  /// The state after a burst, or the start if it is the first: what the app lists, the window
-  /// server's frames of its windows, and the window focused.
-  func snapshot(listed: [TracedWindow], server: [CGWindowID: CGRect], focused: CGWindowID?) {
+  /// The state the burst ended in, or the start: what the app lists, the window server's frames of
+  /// its windows, and the window focused. Frames are the app's (see `baseline`); where the end
+  /// differs, the difference is erwind's placement. A late move of the app's own would be taken
+  /// for one too.
+  func state(listed: [TracedWindow], server: [CGWindowID: CGRect], focused: CGWindowID?) {
     if offset == nil, let first = listed.first {
       offset = CGPoint(x: 100 - first.frame.minX, y: 50 - first.frame.minY)
     }
@@ -52,8 +77,16 @@ final class TabTraceRecorder {
     let listedNumbers = Set(listed.map(\.number))
     let hidden = everListed.subtracting(listedNumbers).filter { server[$0] != nil }
       .sorted { number($0) < number($1) }
-    var frames = listed.map { (number($0.number), $0.frame) }
-    frames += hidden.compactMap { window in server[window].map { (number(window), $0) } }
+    let early = { (window: CGWindowID) in self.appFrames[window] ?? self.baseline?[window] }
+    var ends = listed.map { ($0.number, $0.frame) }
+    ends += hidden.compactMap { window in server[window].map { (window, $0) } }
+    let frames = ends.map { window, end in (number(window), early(window) ?? end) }
+    let moved = ends.filter { window, end in
+      early(window).map {
+        abs($0.minX - end.minX) + abs($0.minY - end.minY) + abs($0.width - end.width)
+          + abs($0.height - end.height) > 1
+      } == true
+    }
     let tabs = listed.filter { $0.tabCount > 1 }.map { "\(number($0.number)): \($0.tabCount)" }
     var parts = ["listed: [\(listed.map { String(number($0.number)) }.joined(separator: ", "))]"]
     if !hidden.isEmpty {
@@ -69,7 +102,21 @@ final class TabTraceRecorder {
       posts = []
       return
     }
-    bursts.append([".state(\(state)),"] + posts)
+    if burstState == nil {
+      burstState = state
+      placements = moved.sorted { number($0.0) < number($1.0) }.map { window, frame in
+        ".placed(\(number(window)), \(literal(frame))),"
+      }
+    }
+  }
+
+  /// The burst is over: its state and the notifications it brought.
+  func endBurst() {
+    guard let burstState else { return }
+    bursts.append([".state(\(burstState)),"] + posts + placements)
+    self.burstState = nil
+    placements = []
+    baseline = nil
     posts = []
   }
 

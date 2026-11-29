@@ -66,7 +66,10 @@ private final class ObservedApp {
       : Accessibility.windowID(of: window)
     let what = isDestroyed ? (number.map { "#\($0)" } ?? "(gone)") : describe(window)
     log.line("\(label) \(notification) \(what)")
-    trace?.received(notification, window: number)
+    if let trace {
+      if !trace.isInBurst { trace.beginBurst(frames: currentFrames()) }
+      trace.received(notification, window: number, frame: isDestroyed ? nil : frame(of: window))
+    }
     if notification != kAXUIElementDestroyedNotification { observe(window: window) }
     snapshotTimer?.invalidate()
     snapshotTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: false) { _ in
@@ -74,13 +77,42 @@ private final class ObservedApp {
     }
   }
 
-  /// What the app lists, and what the window server has of the app's normal windows.
+  /// What the app lists, and what the window server has of the app's normal windows; for a
+  /// trace, the end of the burst.
   func snapshot() {
     let listed = Accessibility.value(kAXWindowsAttribute, of: element) as? [AXUIElement] ?? []
     listed.forEach(observe(window:))
     log.line(
       "\(label)   listed: "
         + (listed.isEmpty ? "none" : listed.map(describe).joined(separator: " | ")))
+    let rows = serverWindows()
+    log.line(
+      "\(label)   server: " + (rows.isEmpty ? "none" : rows.map(\.line).joined(separator: " | ")))
+    guard let trace else { return }
+    recordTraceState()
+    trace.endBurst()
+  }
+
+  /// Every window's frame: as the app lists them, and the window server's for the others.
+  private func currentFrames() -> [CGWindowID: CGRect] {
+    var frames = Dictionary(
+      serverWindows().map { ($0.number, $0.frame) }, uniquingKeysWith: { first, _ in first })
+    let listed = Accessibility.value(kAXWindowsAttribute, of: element) as? [AXUIElement] ?? []
+    for window in listed {
+      if let number = Accessibility.windowID(of: window), let frame = frame(of: window) {
+        frames[number] = frame
+      }
+    }
+    return frames
+  }
+
+  private func frame(of window: AXUIElement) -> CGRect? {
+    guard let origin = Accessibility.origin(of: window), let size = Accessibility.size(of: window)
+    else { return nil }
+    return CGRect(origin: origin, size: size)
+  }
+
+  private func serverWindows() -> [ServerWindow] {
     let server =
       CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
     // Strips under 60 points high (Finder's desktop, title bar helpers) aren't windows to tile.
@@ -97,26 +129,24 @@ private final class ObservedApp {
           x: bounds["X"] ?? 0, y: bounds["Y"] ?? 0, width: bounds["Width"] ?? 0,
           height: bounds["Height"] ?? 0))
     }
-    log.line(
-      "\(label)   server: " + (rows.isEmpty ? "none" : rows.map(\.line).joined(separator: " | ")))
-    recordTrace(listed: listed, server: rows)
+    return rows
   }
 
-  private func recordTrace(listed: [AXUIElement], server: [ServerWindow]) {
+  private func recordTraceState() {
     guard let trace else { return }
+    let listed = Accessibility.value(kAXWindowsAttribute, of: element) as? [AXUIElement] ?? []
+    let server = serverWindows()
     let windows = listed.compactMap { window -> TracedWindow? in
       guard Accessibility.value(kAXRoleAttribute, of: window) as? String == kAXWindowRole,
-        let number = Accessibility.windowID(of: window),
-        let origin = Accessibility.origin(of: window), let size = Accessibility.size(of: window)
+        let number = Accessibility.windowID(of: window), let frame = frame(of: window)
       else { return nil }
-      return TracedWindow(
-        number: number, frame: CGRect(origin: origin, size: size), tabCount: tabCount(of: window))
+      return TracedWindow(number: number, frame: frame, tabCount: tabCount(of: window))
     }
     let focused = Accessibility.value(kAXFocusedWindowAttribute, of: element).flatMap { raw in
       CFGetTypeID(raw) == AXUIElementGetTypeID()
         ? Accessibility.windowID(of: unsafeDowncast(raw, to: AXUIElement.self)) : nil
     }
-    trace.snapshot(
+    trace.state(
       listed: windows,
       server: Dictionary(
         server.map { ($0.number, $0.frame) }, uniquingKeysWith: { first, _ in first }),
@@ -178,9 +208,13 @@ private final class AXEventLog {
     print(String(format: "%8.3f  ", Date().timeIntervalSince(start)) + message)
   }
 
-  /// Observes the app if it is one of those named and not observed yet.
+  /// Observes the app if it is one of those named, by name or as `pid:<n>` (one process of an app
+  /// that runs several), and not observed yet.
   func observe(_ app: NSRunningApplication) {
-    guard app.localizedName.map(names.contains) == true, apps[app.processIdentifier] == nil
+    let isNamed =
+      app.localizedName.map(names.contains) == true
+      || names.contains("pid:\(app.processIdentifier)")
+    guard isNamed, apps[app.processIdentifier] == nil
     else { return }
     let observed = ObservedApp(app, log: self)
     let callback: AXObserverCallback = { _, element, notification, refcon in

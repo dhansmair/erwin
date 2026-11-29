@@ -55,23 +55,23 @@ STEPS = [
     (4.5, ("L", "RT", "RB*", "-S3"), "open another: the stack splits", MOVE),
     (7.0, ("LW", "RTD", "RBD*", "-S3"), "drag the corner where three windows meet", DRAG),
     (8.5, ("L", "RT", "RB*", "-S3"), "and back", DRAG),
-    (10.0, ("L", "RT*", "RB", "-S3"), "$tyler window focus prev", MOVE),
-    (11.5, ("L*", "RT", "RB", "-S3"), "$tyler window focus master", MOVE),
-    (13.0, ("RT*", "L", "RB", "-S3"), "$tyler window swap master", MOVE),
+    (10.0, ("L", "RT*", "RB", "-S3"), "$erwin window focus prev", MOVE),
+    (11.5, ("L*", "RT", "RB", "-S3"), "$erwin window focus master", MOVE),
+    (13.0, ("RT*", "L", "RB", "-S3"), "$erwin window swap master", MOVE),
     (15.5, ("S1", "L", "S2", "S3*"), "open a fourth", MOVE),
-    (18.0, ("BL", "TL", "TR", "BR*"), "$tyler layout set grid", MOVE),
-    (20.5, ("-F", "-F", "-F", "F*"), "$tyler layout set full", MOVE),
-    (28.0, ("S1", "L", "S2", "S3*"), "$tyler layout set tall", MOVE),
-    (30.0, ("RT", "L", "RB*", "-S3"), "$tyler window close", MOVE),
-    (31.5, ("R*", "L", "-RB", "-S3"), "$tyler window close", MOVE),
+    (18.0, ("BL", "TL", "TR", "BR*"), "$erwin layout set grid", MOVE),
+    (20.5, ("-F", "-F", "-F", "F*"), "$erwin layout set full", MOVE),
+    (28.0, ("S1", "L", "S2", "S3*"), "$erwin layout set tall", MOVE),
+    (30.0, ("RT", "L", "RB*", "-S3"), "$erwin window close", MOVE),
+    (31.5, ("R*", "L", "-RB", "-S3"), "$erwin window close", MOVE),
     (33.0, ("F*", "-L", "-RB", "-S3"), "click a close button", MOVE),
 ]
 
 # Workspace 2 slides in and out; the windows of workspace 1 stay as they are meanwhile.
 WORKSPACE_NEXT, WORKSPACE_PREV = 23.0, 25.5
 WORKSPACE_CAPTIONS = [
-    (WORKSPACE_NEXT, "$tyler workspace focus next"),
-    (WORKSPACE_PREV, "$tyler workspace focus prev"),
+    (WORKSPACE_NEXT, "$erwin workspace focus next"),
+    (WORKSPACE_PREV, "$erwin workspace focus prev"),
 ]
 
 FRAME = re.compile(r"^(?P<hidden>-?)(?P<slot>[A-Z0-9]+)(?P<focused>\*?)$")

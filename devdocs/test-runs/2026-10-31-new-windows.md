@@ -11,7 +11,7 @@ fixes of the focus staying on its display; the catalogue's rows weren't run.
 
 By hand, with terminals opened by a shortcut running `open -n` on an empty workspace of the built-in
 display, then closed one by one, over about a minute: about 10 windows. Each joined that workspace,
-also the one opened after the workspace had been left empty. No workspace switched, tylerd declined
+also the one opened after the workspace had been left empty. No workspace switched, erwind declined
 3 focuses on the other display, and no placing or focusing failed.
 
 The window shows on the other display for a moment before it moves. It is noticeable, and acceptable.

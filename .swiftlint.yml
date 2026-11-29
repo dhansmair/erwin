@@ -30,47 +30,47 @@ identifier_name:
     - ok
     - on
 
-# The boundaries of devdocs/architecture.md: only TylerPlatform, TylerIndicators and the
-# executables talk to macOS, and inside TylerCore a context uses only the contexts below it (the
-# targets around TylerCore are kept apart by the compiler).
+# The boundaries of devdocs/architecture.md: only ErwinPlatform, ErwinIndicators and the
+# executables talk to macOS, and inside ErwinCore a context uses only the contexts below it (the
+# targets around ErwinCore are kept apart by the compiler).
 custom_rules:
   no_macos_frameworks:
     name: "No macOS frameworks"
-    included: "Sources/(TylerRuntime|TylerCore|TylerConfig|TylerProtocol|TylerServer|TylerClient)/.*\\.swift"
+    included: "Sources/(ErwinRuntime|ErwinCore|ErwinConfig|ErwinProtocol|ErwinServer|ErwinClient)/.*\\.swift"
     regex: "^\\s*(@\\w+\\s+)*import\\s+(\\w+\\s+)?(AppKit|ApplicationServices|Cocoa)\\b"
-    message: "Only TylerPlatform, TylerIndicators and the executables talk to macOS (devdocs/architecture.md)."
+    message: "Only ErwinPlatform, ErwinIndicators and the executables talk to macOS (devdocs/architecture.md)."
     severity: error
   tiling_below_placement:
     name: "Tiling knows nothing above it"
-    included: "Sources/TylerCore/(Layouts|Workspaces)/.*\\.swift"
+    included: "Sources/ErwinCore/(Layouts|Workspaces)/.*\\.swift"
     regex: "\\b(Parking|TilingSnapshot|Reconciler|Track|Easing|Transition|SlidePlan|ScrollPlan|ViewScroll|ViewSnapshot|SwipeSession|DragSession|SwipeRecognizer|ModifierGesture|PointerCheck|SavedState|WindowDrift|PointerDiagnosis)\\b"
     match_kinds: [identifier, typeidentifier]
     message: "Tiling knows nothing of placement, motion, input, sessions, persistence or diagnostics (devdocs/architecture.md)."
     severity: error
   placement_below_motion:
     name: "Placement knows nothing above it"
-    included: "Sources/TylerCore/Placement/.*\\.swift"
+    included: "Sources/ErwinCore/Placement/.*\\.swift"
     regex: "\\b(Track|Easing|Transition|SlidePlan|ScrollPlan|ViewScroll|ViewSnapshot|SwipeSession|DragSession|SwipeRecognizer|ModifierGesture|PointerCheck|SavedState|WindowDrift|PointerDiagnosis)\\b"
     match_kinds: [identifier, typeidentifier]
     message: "Placement knows nothing of motion, input, sessions, persistence or diagnostics (devdocs/architecture.md)."
     severity: error
   motion_below_sessions:
     name: "Motion knows nothing above it"
-    included: "Sources/TylerCore/Motion/.*\\.swift"
+    included: "Sources/ErwinCore/Motion/.*\\.swift"
     regex: "\\b(SwipeSession|DragSession|SwipeRecognizer|ModifierGesture|PointerCheck|SavedState|WindowDrift|PointerDiagnosis)\\b"
     match_kinds: [identifier, typeidentifier]
     message: "Motion knows nothing of input, sessions, persistence or diagnostics (devdocs/architecture.md)."
     severity: error
   windows_and_displays_at_the_bottom:
     name: "Windows and displays know nothing above them"
-    included: "Sources/TylerCore/(Windows|Displays|Geometry)/.*\\.swift"
+    included: "Sources/ErwinCore/(Windows|Displays|Geometry)/.*\\.swift"
     regex: "\\b(Workspace|WorkspaceRow|DisplayRows|WorkspaceSync|ScrollDirection|ListTarget|WorkspaceTarget|DisplayTarget|LayoutKind|LayoutStates|Parking|TilingSnapshot|Reconciler|Track|Easing|Transition|SlidePlan|ScrollPlan|ViewScroll|ViewSnapshot|SwipeSession|DragSession|SwipeRecognizer|OneEuroFilter|Snap|ModifierGesture|ModifierKeys|PointerCheck|PointerFocus|StackedWindow|SavedState|WindowDrift|PointerDiagnosis)\\b"
     match_kinds: [identifier, typeidentifier]
     message: "Windows, displays and geometry are the domain's shared vocabulary and know nothing of the contexts built on them (devdocs/architecture.md)."
     severity: error
   input_on_windows_and_displays:
     name: "Input recognisers build on windows and displays only"
-    included: "Sources/TylerCore/(Pointer/.*|Swipe/(SwipeRecognizer|OneEuroFilter|Snap))\\.swift"
+    included: "Sources/ErwinCore/(Pointer/.*|Swipe/(SwipeRecognizer|OneEuroFilter|Snap))\\.swift"
     regex: "\\b(Workspace|WorkspaceRow|DisplayRows|LayoutKind|LayoutStates|Parking|TilingSnapshot|Reconciler|Track|Transition|SlidePlan|ScrollPlan|ViewScroll|SwipeSession|DragSession|SavedState)\\b"
     match_kinds: [identifier, typeidentifier]
     message: "Input recognisers turn raw input into gestures and know nothing of the tiling (devdocs/architecture.md)."
@@ -80,27 +80,27 @@ custom_rules:
     included: "Sources/.*\\.swift"
     regex: "\\bpublic\\b"
     match_kinds: [attribute.builtin, keyword]
-    message: "Nothing in tyler is a published API: a declaration other targets use is `package`."
+    message: "Nothing in erwin is a published API: a declaration other targets use is `package`."
     severity: error
   one_writer:
     name: "One place moves windows"
-    included: "Sources/TylerServer/.*\\.swift"
-    excluded: "Sources/TylerServer/Motion/WindowMover\\.swift"
+    included: "Sources/ErwinServer/.*\\.swift"
+    excluded: "Sources/ErwinServer/Motion/WindowMover\\.swift"
     regex: "\\bwindowSystem\\s*\\??\\s*\\.\\s*(setFrame|setPosition|focus|unfocus)\\b"
     excluded_match_kinds: [comment, doccomment, string]
     message: "Only WindowMover moves and focuses windows (devdocs/architecture.md)."
     severity: error
   focus_through_the_manager:
     name: "Focus requests are recorded"
-    included: "Sources/TylerServer/.*\\.swift"
-    excluded: "Sources/TylerServer/Motion/WindowManager\\+Placement\\.swift"
+    included: "Sources/ErwinServer/.*\\.swift"
+    excluded: "Sources/ErwinServer/Motion/WindowManager\\+Placement\\.swift"
     regex: "\\bmover\\s*\\.\\s*focus\\("
     excluded_match_kinds: [comment, doccomment, string]
-    message: "Focus a window with requestFocus, which records the focus event that will come back as tylerd's own."
+    message: "Focus a window with requestFocus, which records the focus event that will come back as erwind's own."
     severity: error
   controllers_decide:
     name: "Controllers decide, the manager acts"
-    included: "Sources/TylerServer/.*Controller\\.swift"
+    included: "Sources/ErwinServer/.*Controller\\.swift"
     regex: "\\b(WindowManager|WindowMover|mover|windowSystem|WindowSystem|pointer|animator|Interaction)\\b"
     match_kinds: [identifier, typeidentifier]
     message: "A controller returns effects; it never reaches the manager, the mover, the window system, the pointer or the running interaction (devdocs/architecture.md)."

@@ -505,15 +505,15 @@ footer {
     4.5   L     RT    RB*   -S3   open another: the stack splits
     7.0   LW    RTD   RBD*  -S3   drag the corner where three windows meet
     8.5   L     RT    RB*   -S3   and back
-   10.0   L     RT*   RB    -S3   tyler window focus prev
-   11.5   L*    RT    RB    -S3   tyler window focus master
-   13.0   RT*   L     RB    -S3   tyler window swap master
+   10.0   L     RT*   RB    -S3   erwin window focus prev
+   11.5   L*    RT    RB    -S3   erwin window focus master
+   13.0   RT*   L     RB    -S3   erwin window swap master
    15.5   S1    L     S2    S3*   open a fourth
-   18.0   BL    TL    TR    BR*   tyler layout set grid
-   20.5   -F    -F    -F    F*    tyler layout set full
-   28.0   S1    L     S2    S3*   tyler layout set tall
-   30.0   RT    L     RB*   -S3   tyler window close
-   31.5   R*    L     -RB   -S3   tyler window close
+   18.0   BL    TL    TR    BR*   erwin layout set grid
+   20.5   -F    -F    -F    F*    erwin layout set full
+   28.0   S1    L     S2    S3*   erwin layout set tall
+   30.0   RT    L     RB*   -S3   erwin window close
+   31.5   R*    L     -RB   -S3   erwin window close
    33.0   F*    -L    -RB   -S3   click a close button
    (23 and 25.5: workspace 2 and back) */
 

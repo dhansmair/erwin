@@ -15,13 +15,13 @@ strip changes.
 A niri-like layout. A workspace's windows form one long row of columns, left to right in list
 order, and the display shows a view of that row: as many whole columns as fit. Focusing a window
 out of view scrolls the row, and so does a 3-finger swipe. It's `LayoutKind.strip`, shown as `↔`
-in the menu bar, and `tyler layout next` cycles tall → full → strip.
+in the menu bar, and `erwin layout next` cycles tall → full → strip.
 
 ## Behaviour
 
 ### Sizes and columns
 
-Each window has a size (`WindowSize`), set with `tyler window size half|full|quarter|next`:
+Each window has a size (`WindowSize`), set with `erwin window size half|full|quarter|next`:
 
 | Size | Column width | Height |
 |---|---|---|
@@ -38,7 +38,7 @@ Each window has a size (`WindowSize`), set with `tyler window size half|full|qua
   the next already shares a column or there is none. With neither free it is an error.
 - Leaving a pair puts the mate back to `half`. That happens on another size, closing, floating,
   minimizing, or moving the window to another workspace (it arrives there as `half`).
-- Sizes are kept in every layout (`tall` and `full` ignore them) and survive `tyler restart`. A
+- Sizes are kept in every layout (`tall` and `full` ignore them) and survive `erwin restart`. A
   window forgets its size when it leaves tiling.
 
 ### The view
@@ -54,7 +54,7 @@ Each window has a size (`WindowSize`), set with `tyler window size half|full|qua
 - The columns follow each other without gaps, and the view always starts at a column boundary.
   If the next column doesn't fit (a full column after a half one), the view shows the part of it
   that fits, hanging off the display's edge.
-- The view survives `tyler restart`.
+- The view survives `erwin restart`.
 
 ### Windows out of view
 
@@ -66,8 +66,8 @@ Each window has a size (`WindowSize`), set with `tyler window size half|full|qua
 - A column wholly out of view lies wholly off the area, also with an outer gap wider than the inner
   one (`StripGeometry.left(ofColumnAt:halves:)`).
 - They stay on their workspace even when the parked frame lies mostly on a display to the right.
-- They don't move when you switch workspaces (only windows in view slide), and `tyler tiling off`
-  brings them back to where they were before tylerd moved them.
+- They don't move when you switch workspaces (only windows in view slide), and `erwin tiling off`
+  brings them back to where they were before erwind moved them.
 
 ### Scrolling
 
@@ -82,7 +82,7 @@ Each window has a size (`WindowSize`), set with `tyler window size half|full|qua
 
 - On a strip workspace, the 3-finger swipe **scrolls the strip and never switches workspaces**,
   even when every window fits. Leaving a strip workspace takes
-  `tyler workspace focus`. On an empty strip the swipe has nothing to scroll, so it does nothing
+  `erwin workspace focus`. On an empty strip the swipe has nothing to scroll, so it does nothing
   at all (#40).
 - When the swipe begins, the views it can rest at are worked out (`ViewScroll`). The windows follow
   the fingers along the scroll between the two views the position lies between.
@@ -96,20 +96,20 @@ Each window has a size (`WindowSize`), set with `tyler window size half|full|qua
 
 | Piece | Where |
 |---|---|
-| `WindowSize`, `StripLayoutState` (sizes, pairing with `setSizeWithPartner`, `Codable`) | `Sources/TylerCore/Layouts/Strip/StripLayoutState.swift` |
-| `StripLayout` (a `ScrollingLayout`) | `Sources/TylerCore/Layouts/Strip/StripLayout.swift` |
-| `StripColumns` (packing, fit, end clamp, snap points), `StripGeometry` | `Sources/TylerCore/Layouts/Strip/StripColumns.swift` |
-| `ScrollingLayout`, `LayoutStates.strip`, `LayoutKind.strip` | `Sources/TylerCore/Layouts/Layout.swift` |
-| `Workspace.update(_:_:)` (changing a layout's state, then refitting), `adopt` (a window keeping its size on another workspace) | `Sources/TylerCore/Workspaces/Workspace.swift` |
-| The view of any scrolling layout (`scrolls`, `refitView`, `scroll(toFirstVisible:)`, `views`) | `Sources/TylerCore/Workspaces/Workspace+View.swift` |
-| `arrangement`, `placements` (in view only), `offView` | `Sources/TylerCore/Workspaces/Workspace.swift` |
-| `restingPlacements` (parking what is out of view) | `Sources/TylerCore/Placement/Workspace+Parking.swift` |
-| `ScrollPlan` (one scroll between two arrangements), `ViewSnapshot` (the view before a change) | `Sources/TylerCore/Motion/ScrollPlan.swift`, `ViewSnapshot.swift` |
-| `ViewScroll` (a swipe: views, positions, segments) | `Sources/TylerCore/Motion/ViewScroll.swift` |
-| `DisplayInfo.shows(_:)` (the in-view rule) | `Sources/TylerCore/Displays/DisplayInfo.swift` |
-| The view in the state file | `Sources/TylerCore/Lifecycle/SavedState.swift` |
-| `tyler window size` | `Sources/TylerServer/Layouts/LayoutController.swift` |
-| `SwipeTarget.view`, where a swipe along the view puts the windows and where it settles (`SwipeSession`) | `Sources/TylerCore/Swipe/SwipeSession.swift` |
-| How a swipe begins and settles; the swipe in progress and its pacing | `Sources/TylerServer/Swipe/SwipeController.swift`, `Swipe.swift`, `WindowManager+Swipe.swift` |
-| Scrolling when a command or a focus change moves the view | `Sources/TylerServer/Tiling/TilingController.swift`, `Workspaces/WorkspaceController.swift` |
-| Tests | `Layouts/Strip/` (`StripColumnsTests`, `StripLayoutTests`, `WindowSizeTests`), `WorkspaceTests+View`, `ScrollPlanTests`, `ViewScrollTests`, `SwipeSessionTests` (TylerCore); `StripScenarios`, `StripSwipeScenarios` (TylerScenarioTests) |
+| `WindowSize`, `StripLayoutState` (sizes, pairing with `setSizeWithPartner`, `Codable`) | `Sources/ErwinCore/Layouts/Strip/StripLayoutState.swift` |
+| `StripLayout` (a `ScrollingLayout`) | `Sources/ErwinCore/Layouts/Strip/StripLayout.swift` |
+| `StripColumns` (packing, fit, end clamp, snap points), `StripGeometry` | `Sources/ErwinCore/Layouts/Strip/StripColumns.swift` |
+| `ScrollingLayout`, `LayoutStates.strip`, `LayoutKind.strip` | `Sources/ErwinCore/Layouts/Layout.swift` |
+| `Workspace.update(_:_:)` (changing a layout's state, then refitting), `adopt` (a window keeping its size on another workspace) | `Sources/ErwinCore/Workspaces/Workspace.swift` |
+| The view of any scrolling layout (`scrolls`, `refitView`, `scroll(toFirstVisible:)`, `views`) | `Sources/ErwinCore/Workspaces/Workspace+View.swift` |
+| `arrangement`, `placements` (in view only), `offView` | `Sources/ErwinCore/Workspaces/Workspace.swift` |
+| `restingPlacements` (parking what is out of view) | `Sources/ErwinCore/Placement/Workspace+Parking.swift` |
+| `ScrollPlan` (one scroll between two arrangements), `ViewSnapshot` (the view before a change) | `Sources/ErwinCore/Motion/ScrollPlan.swift`, `ViewSnapshot.swift` |
+| `ViewScroll` (a swipe: views, positions, segments) | `Sources/ErwinCore/Motion/ViewScroll.swift` |
+| `DisplayInfo.shows(_:)` (the in-view rule) | `Sources/ErwinCore/Displays/DisplayInfo.swift` |
+| The view in the state file | `Sources/ErwinCore/Lifecycle/SavedState.swift` |
+| `erwin window size` | `Sources/ErwinServer/Layouts/LayoutController.swift` |
+| `SwipeTarget.view`, where a swipe along the view puts the windows and where it settles (`SwipeSession`) | `Sources/ErwinCore/Swipe/SwipeSession.swift` |
+| How a swipe begins and settles; the swipe in progress and its pacing | `Sources/ErwinServer/Swipe/SwipeController.swift`, `Swipe.swift`, `WindowManager+Swipe.swift` |
+| Scrolling when a command or a focus change moves the view | `Sources/ErwinServer/Tiling/TilingController.swift`, `Workspaces/WorkspaceController.swift` |
+| Tests | `Layouts/Strip/` (`StripColumnsTests`, `StripLayoutTests`, `WindowSizeTests`), `WorkspaceTests+View`, `ScrollPlanTests`, `ViewScrollTests`, `SwipeSessionTests` (ErwinCore); `StripScenarios`, `StripSwipeScenarios` (ErwinScenarioTests) |

@@ -1,6 +1,6 @@
 # Design decisions
 
-The decisions that shape tyler, each with its reason. What macOS was measured to do is in
+The decisions that shape erwin, each with its reason. What macOS was measured to do is in
 `macos-behaviour.md`; the strip layout's design is in `strip-layout.md`. Add a decision here when
 it is made, and change it here when it changes.
 
@@ -11,39 +11,39 @@ it is made, and change it here when it changes.
   type, not a new model.
 - **Workspaces side by side in a row, like pages**, one row per display. Moving between them slides
   and snaps.
-- **Server plus CLI.** `tylerd` owns all window state; `tyler` sends one command and prints the
-  reply. **No hotkeys in tylerd**: skhd, Karabiner-Elements or Raycast bind keys to `tyler`
-  commands, so tylerd needs no keyboard access and users keep their key tool.
+- **Server plus CLI.** `erwind` owns all window state; `erwin` sends one command and prints the
+  reply. **No hotkeys in erwind**: skhd, Karabiner-Elements or Raycast bind keys to `erwin`
+  commands, so erwind needs no keyboard access and users keep their key tool.
 - **Windows move through the Accessibility API only.** No scripting additions, so SIP stays on.
   Private calls are kept to two small places: `_AXUIElementGetWindow` reads a window's ID, and
   `SetsCursorInBackground` is part of the resize cursor over a gap (#16). No new private call is
-  added: where public API can't tell two cases apart, tylerd works from what it can see (tab
+  added: where public API can't tell two cases apart, erwind works from what it can see (tab
   groups tell a hidden tab from a window on another Space by tab counts, not by the window
-  server's Space; `macos-behaviour.md`, Native tabs). The price: tylerd can't hide a window or move
+  server's Space; `macos-behaviour.md`, Native tabs). The price: erwind can't hide a window or move
   it across Spaces, and every move is one AX call per window.
 
 ## Architecture
 
 - **The target architecture** (an input, intent, update, effects loop over a pure core, desired
-  frames reconciled with what macOS reports, TylerCore's bounded contexts) is in
+  frames reconciled with what macOS reports, ErwinCore's bounded contexts) is in
   `architecture.md`. Chosen over classic MVC because the "view" is other apps' windows, which
-  tyler can only ask to move and which answer back.
+  erwin can only ask to move and which answer back.
 - **Design principles** (feature slices, one owner per piece of state, deciding apart from doing,
   dependencies pointing one way) are in `CLAUDE.md`; this section records the decisions taken
   under them.
-- **A target for the running program, folders for the domain.** Logging, the paths of tyler's
-  files and the version are in `TylerRuntime`, which `TylerCore` doesn't depend on: the compiler
+- **A target for the running program, folders for the domain.** Logging, the paths of erwin's
+  files and the version are in `ErwinRuntime`, which `ErwinCore` doesn't depend on: the compiler
   keeps the pure core from logging or touching files, the rule worth a target. Windows, displays
-  and geometry are the domain's shared vocabulary and live in `TylerCore` as its bottom context,
-  kept apart by a SwiftLint rule like the contexts above them. They were once a `TylerFoundation`
-  target holding both, which no target used without `TylerCore`, under a name that said neither.
+  and geometry are the domain's shared vocabulary and live in `ErwinCore` as its bottom context,
+  kept apart by a SwiftLint rule like the contexts above them. They were once a `ErwinFoundation`
+  target holding both, which no target used without `ErwinCore`, under a name that said neither.
 - **Thin executables.** Logic lives in libraries; everything that touches macOS (AX, NSScreen,
-  event taps, timers) sits behind a protocol so tests use fakes. `TylerPlatform` is the only
+  event taps, timers) sits behind a protocol so tests use fakes. `ErwinPlatform` is the only
   untested layer and stays thin.
 - **One actor owns the state.** `WindowManager` is `@MainActor`. GCD is used only in `IPCServer`
-  (blocking socket I/O), for `tylerd`'s signal sources and in `AppWriteQueue`;
+  (blocking socket I/O), for `erwind`'s signal sources and in `AppWriteQueue`;
   `IPCServer.runBlocking` is the single bridge into async code. Its cost: anything that blocks the
-  main thread (an AX call to a busy app, up to the 1 s messaging timeout) also stalls every `tyler`
+  main thread (an AX call to a busy app, up to the 1 s messaging timeout) also stalls every `erwin`
   command.
 - **The steps of a slide, swipe or move don't wait for the apps.** `setPosition` and
   `setFrameStep` hand each step to a serial queue per app (each `AppConnection`'s `AppWriteQueue`), which
@@ -58,30 +58,30 @@ it is made, and change it here when it changes.
   to a closure and never learns about workspaces, layouts or other apps. Before, one 400-line
   class joined six helpers by process ID, and following one app meant joining them in your head.
 - **Accessibility and `NSWorkspace` sit behind dumb seams.** `AXClient` and `WorkspaceClient`
-  forward one to one to the C Accessibility API and to `NSWorkspace`, with no tyler logic, so
+  forward one to one to the C Accessibility API and to `NSWorkspace`, with no erwin logic, so
   everything above them (`AXBridge` included) is unit tested against `FakeAXClient`, a small AX
   emulator, and `FakeWorkspaceClient`. The window system holds `any AXClient`, an existential on
   the path of every step: each call is a round trip to an app that takes milliseconds, so the
   dispatch is noise.
 - **Types are named after their responsibility, not their technology.** Only the lowest layer,
   whose responsibility is a technology, is named after it (`AXBridge`, `AXClient`). A port's real
-  implementation is `Mac<Port>` and its fake `Fake<Port>`; the ports are in `TylerServer/Ports/`,
-  and TylerPlatform has a folder per port. "Backend" said nothing about what was behind it.
+  implementation is `Mac<Port>` and its fake `Fake<Port>`; the ports are in `ErwinServer/Ports/`,
+  and ErwinPlatform has a folder per port. "Backend" said nothing about what was behind it.
 - **One place moves and focuses windows** (`WindowMover`). It remembers what moving needs: each
-  window's frame before tylerd first moved it, the windows on their way to another display, and
-  the focus events that are tylerd's own echo. A window the user grabs with the modifier goes
-  through it too (`carry`), but isn't remembered as tylerd's move, so `stop` doesn't undo the
+  window's frame before erwind first moved it, the windows on their way to another display, and
+  the focus events that are erwind's own echo. A window the user grabs with the modifier goes
+  through it too (`carry`), but isn't remembered as erwind's move, so `stop` doesn't undo the
   user's own drag. The rest of the per-window state (`WindowBookkeeping`) stays with the manager,
   which forgets a closed window in both at once.
 - **IPC:** one newline-delimited JSON request and one response per connection over a Unix socket,
-  `~/.tyler/tyler.sock` (`TYLER_SOCKET` overrides it). A server that can't decode a request answers
+  `~/.erwin/erwin.sock` (`ERWIN_SOCKET` overrides it). A server that can't decode a request answers
   that it is probably older than the client.
-- **Commands are defined once**, in the command table in `TylerClient/CommandLineParser.swift`, which
+- **Commands are defined once**, in the command table in `ErwinClient/CommandLineParser.swift`, which
   builds the usage text and the parsing; a test checks that `docs/manual.md` has a heading for each.
-  Commands are grouped by what they act on, `tyler <noun> <verb>` (`window focus next`,
+  Commands are grouped by what they act on, `erwin <noun> <verb>` (`window focus next`,
   `workspace move-to-display 2`): the first word is the thing that changes, so where a new command
-  goes isn't a judgement call, and `tyler window` alone can list what a window can do. Commands
-  about tylerd itself (`start`, `stop`, `restart`, `status`, `ping`) and the global `tiling` mode
+  goes isn't a judgement call, and `erwin window` alone can list what a window can do. Commands
+  about erwind itself (`start`, `stop`, `restart`, `status`, `ping`) and the global `tiling` mode
   stay at the top; reading and changing settings is `config get|set|reload`. One spelling per action, no aliases. The CLI and wire format say
   `master` (the xmonad word); Swift code says `main`
   (SwiftLint's `inclusive_language`).
@@ -140,16 +140,16 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   move (`SlidePlan.park(unseen:)`), so it doesn't show over another workspace when it comes back.
   Focus treats a hidden window as on no list: an app's focus comes before macOS says it is shown
   (`macos-behaviour.md`), and the window is better left to arrive parked and slide in with its
-  workspace. tylerd hears of a hide from `NSWorkspace`, not Accessibility: an app need not answer,
+  workspace. erwind hears of a hide from `NSWorkspace`, not Accessibility: an app need not answer,
   and a refused AX registration would refuse the whole app. The app's tracked windows own the
   state (`TrackedWindows.isHidden`), and all of them change in one event (`updatedTogether`), as
   macOS reports it: one reconcile goes straight to the new layout, where one per window would move
   the windows through each layout in between.
 - **New windows tile.** Dialogs and sheets float; `window float` switches any window. A new window
   joins the workspace the user is on, unless its app is assigned to one: macOS or the app picks
-  where it appears, often on another display, and tyler can't choose before that, so it moves the
+  where it appears, often on another display, and erwin can't choose before that, so it moves the
   window. Windows an app restores at launch can't be told apart and join too; windows open when
-  tylerd starts keep their display, and so does a window opening under the pointer, as a tab torn
+  erwind starts keep their display, and so does a window opening under the pointer, as a tab torn
   off a browser, whose window appears only after the button comes up. A new window goes after the
   focused one; windows present at startup are ordered left to right. What is a
   dialog comes from the subrole and the title bar together: a window with a full screen button
@@ -163,9 +163,9 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   tracked; native fullscreen windows are left alone.
 - **`tiling off`** brings every parked window back and keeps the current workspace's list, so
   `tiling on` restores its order.
-- **Restore on exit.** SIGINT and SIGTERM put every window tylerd moved back to its *original
-  frame*: the frame just before tylerd first moved it. Windows tylerd never moved are left alone. A
-  crash or `kill -9` skips this. The next tylerd tiles the windows it finds parked, and remembers
+- **Restore on exit.** SIGINT and SIGTERM put every window erwind moved back to its *original
+  frame*: the frame just before erwind first moved it. Windows erwind never moved are left alone. A
+  crash or `kill -9` skips this. The next erwind tiles the windows it finds parked, and remembers
   each one's original frame pulled sideways into view (`Parking.isParked`, `Parking.pulledIn`),
   so `stop` and `tiling off` don't send them back to the parking spot.
 - **Layouts** implement `Layout`: a pure function from the workspace's windows (in list order),
@@ -175,7 +175,7 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   survives switching away and back. A closed struct rather than a dictionary: every layout lives
   in this repository, and the compiler asks for the field when a layout is added.
   `LayoutKind.bound` binds each layout to its field with a key path: the one switch that
-  dispatches. Each layout lives in a folder of its own under `Sources/TylerCore/Layouts/`.
+  dispatches. Each layout lives in a folder of its own under `Sources/ErwinCore/Layouts/`.
 - **State kept per window** (the strip's sizes) follows the window, not its slot: a state is
   keyed by `WindowID` and implements `LayoutState`'s two hooks, `remove(_:from:)` when a window
   leaves the list (a `quarter`'s column mate goes back to `half`) and `adopt(_:from:)` when it
@@ -220,7 +220,7 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   press, and leaving it out hid a layout that suits more windows than `tall` does.
   The ratio is clamped to 0.1…0.9.
 - **A native tab group is one window, the tab shown (#114).** Each tab is a window of its own to
-  macOS, but only the shown one is listed, and the hidden ones follow it when shown, so tyler
+  macOS, but only the shown one is listed, and the hidden ones follow it when shown, so erwin
   tiles the group as one: the window system keeps the hidden tabs to itself, never reports them
   and never writes to them, and reports another tab shown in its place as `replaced`, which takes
   the old tab's slot, flags, strip size and focus (`DisplayRows.replace`). Only that tab may
@@ -228,14 +228,14 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   while tiling runs and nothing else moves it; the display isn't reconciled as a whole, which
   would also move windows that are mid-drag or mid-slide. Commands act on the
   shown tab, so on the group: `window close` closes that tab, as the app's close button does. A
-  type in TylerCore holding every tab was considered: every part that walks windows (the
+  type in ErwinCore holding every tab was considered: every part that walks windows (the
   projection, the reconciler, parking, the registry, the state file) would have had to skip the
-  hidden ones, for nothing tyler needs; the next-tab commands only need the shown tab's position
+  hidden ones, for nothing erwin needs; the next-tab commands only need the shown tab's position
   in its group. Hidden tabs are told from windows on another Space by public API only, from tab
   counts and frames (`TabGroups`; `delays-and-heuristics.md`, Tab groups).
 - **Moving between tabs is a command of its own, `window focus next-tab`/`prev-tab`.** `next` and
   `prev` stay window to window: predictable with many tabs, and the same in every app (browser
-  and editor tabs aren't windows). What tyler adds over the app's own `cmd+shift+]` is going on
+  and editor tabs aren't windows). What erwin adds over the app's own `cmd+shift+]` is going on
   past the group's last tab to the next window. A group moved into shows its first tab going
   `next` and its last going `prev`, so the tabs of a workspace are walked in order and `prev-tab`
   goes back to where `next-tab` came from; landing on the tab a group shows was tried first, and
@@ -272,10 +272,10 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   report the window it remembers on the way to the one asked for, and no order of the focus calls
   avoids it (`macos-behaviour.md`, "An app's focus across displays"). Waiting rather than ignoring
   the app's other windows for a while means a focus that stays is late, never lost (a newer focus
-  or a command replaces it), and covers clicks, where tylerd asked for nothing.
+  or a command replaces it), and covers clicks, where erwind asked for nothing.
   A focus that lasted isn't followed if the standard window that held the focus before it is gone:
   no longer in the registry (a close) or no longer known to the window server (a quit, before
-  Accessibility reports it). macOS chose that window, not the user, so tylerd focuses the current
+  Accessibility reports it). macOS chose that window, not the user, so erwind focuses the current
   workspace instead (`ParkedFocusVerdict`). Asking once, when the wait ends, works in either order
   of close and focus and adds no delay. Only the window holding the focus counts, so a background
   window closing takes nothing away, and only a standard one, since a dialog closing and then
@@ -288,20 +288,20 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   27 reports that pick before the close, macOS 26.7 about 50 ms after it, and some apps pick
   nothing (`macos-behaviour.md`, "The focus after a close"). So the interpreter keeps the window a
   focus nobody asked for just left, for 60 ms (`focusHandoverMemory`): a close of it counts as a
-  close of the focused window. tylerd then takes the successor from the list, which still holds
+  close of the focused window. erwind then takes the successor from the list, which still holds
   the closed window (`Workspace.successor(of:)`), and focuses it. For the 60 ms after, a focus in
   view on another listed window is taken back to it (`FocusAfterCloseVerdict`), on the display the
   user was on, even to an empty workspace, because what they type or open next belongs there. A
   window on no workspace (a dialog) or one opened since the close is followed, and so is a pick
   on the same display when nothing closed (a hide, a quit the window server knows of first). Rejected: focusing the successor
   only when no focus arrives within a short wait, which keeps two behaviours depending on the app.
-  A focus that lasted on a window of the app tylerd asked for another window of, up to 200 ms ago when the wait ends,
-  isn't followed either: the app ended on the window it remembers, so tylerd asks for the wanted
-  window again, once. If the focus stays, tylerd follows it, so keys never stay on a parked window.
+  A focus that lasted on a window of the app erwind asked for another window of, up to 200 ms ago when the wait ends,
+  isn't followed either: the app ended on the window it remembers, so erwind asks for the wanted
+  window again, once. If the focus stays, erwind follows it, so keys never stay on a parked window.
   cmd-` to a parked window is a real move and is followed: the 200 ms is short so that only one
-  within about 140 ms of tylerd's own focus on that app is asked back. The next one goes through.
-  tylerd ignores the focus events its own focus calls cause, so a quick `next`, `prev` doesn't
-  switch back late. On an empty workspace tylerd makes itself frontmost, so keys never go to a
+  within about 140 ms of erwind's own focus on that app is asked back. The next one goes through.
+  erwind ignores the focus events its own focus calls cause, so a quick `next`, `prev` doesn't
+  switch back late. On an empty workspace erwind makes itself frontmost, so keys never go to a
   parked window.
 - **The registry takes where a placement landed at once.** `WindowMover.place` reads each
   window back after writing it (the app may have rounded or refused the size), and
@@ -317,7 +317,7 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   record nothing: their final placement does. A check that reads a frame that is too new for it
   would need the report itself; none does so far. (A first fix kept the landed frames in
   `WindowMover` beside the registry, with a timeout; two sources for one frame disagreed, and a
-  user's move right after a placement lost to tylerd's.)
+  user's move right after a placement lost to erwind's.)
 - **A floated window belongs to its workspace**, flagged `floating`. Out of every workspace it
   showed on all of them, and tiling it again needed its place remembered on the side; a slot
   number drifts (float slot 3, close slot 1, and it comes back a place too late), so #49's
@@ -334,7 +334,7 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   the user isn't looking at surprised. One that leaves every workspace
   (minimized, a display without a row, `tiling off`) stays in `bookkeeping.floated` and joins a
   workspace again floating once it can. The saved state lists each workspace's floating members
-  with their frames, and its `floated` list still names every floated window, so an older tylerd
+  with their frames, and its `floated` list still names every floated window, so an older erwind
   reads them as floated on no workspace.
 - **Dialogs** belong to no workspace and stay visible everywhere: they belong to their app's
   window, and parking one could hide a question the user must answer.
@@ -366,21 +366,21 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
 - **Commands and the menu bar act on the focused display; swipes on the display under the
   pointer.** Each display's menu bar can't show different content through public API (the other
   copy is a replicant), so the items show the focused display's row.
-- **Displays that come and go.** tylerd acts 1 s after the last screen-parameters notification.
+- **Displays that come and go.** erwind acts 1 s after the last screen-parameters notification.
   Until then the lists hold still. A display's workspaces join display 1 when it goes away and go
   home when it returns: home is the configured display, or the one `move-workspace-to-display`
   pinned. Then every window is placed again, parked ones included, since macOS moves them.
-  Before that, every observed app's windows are read again: a window tylerd stopped tracking
+  Before that, every observed app's windows are read again: a window erwind stopped tracking
   while it stayed open joins as a new window (on the current workspace of its display), since
   nothing else would find it before an event names it.
 - **Displays that settle at the lock screen wait for the unlock.** A wake that changes the
   displays settles them while the screen is still locked, when macOS shows no windows (#43).
-  tylerd looks again every second and places the windows once the screen is unlocked.
+  erwind looks again every second and places the windows once the screen is unlocked.
 - **A write that says the window is invalid forgets it, unless the screen is locked**: then every
   window answers so, and none closed.
 - **Moving windows between displays.** A window dragged onto another display takes the slot under
   the pointer, with a preview. One that changes display any other way goes last in that display's
-  current workspace. tylerd notes each window it sends to another display and holds it on its
+  current workspace. erwind notes each window it sends to another display and holds it on its
   workspace until the move is reported, so several moves at once don't pull windows apart.
 
 ## Mouse and trackpad
@@ -406,39 +406,39 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   the registry says: queued steps are reported back late, so the registry can't tell where a
   window the preview moved is.
 - **Moving and resizing with a modifier** (Option by default): an active event tap holds back the
-  mouse-down; past 4 points it becomes tyler's move or resize and the rest of the gesture is
+  mouse-down; past 4 points it becomes erwin's move or resize and the rest of the gesture is
   swallowed, otherwise the held click is posted again so it reaches the app. The tap runs on the
-  main thread like the other taps; if macOS turns it off for being slow, tylerd turns it back on
+  main thread like the other taps; if macOS turns it off for being slow, erwind turns it back on
   and drops the held press. A tap on its own thread is the fallback if that happens in practice.
-- **The active tap exists only while a press may be tyler's** (`PressTakeover`): while exactly the
+- **The active tap exists only while a press may be erwin's** (`PressTakeover`): while exactly the
   modifier is held (a listen-only `flagsChanged` tap tells), while the gap cursor shows, and until
   a gesture's button comes up. Removing the Accessibility grant from a process with an active tap
   in place can stop all input until a forced restart (reported, seen once), and listen-only taps
   are not affected; most of the time there is now no active tap to freeze on, and ordinary clicks
-  don't wait for tylerd's main thread. Arming costs 0.04 ms and is live about 1 ms after the key
+  don't wait for erwind's main thread. Arming costs 0.04 ms and is live about 1 ms after the key
   (measured); a modifier-click made before then, or while the main thread is busy, goes to the
   app. Arming on a thread of its own would close that gap, if it shows in daily use. The tap is
   invalidated, not just disabled, since whether a disabled active tap is safe is unknown.
-- **tylerd follows the Accessibility permission for as long as it runs**, not only until it is
+- **erwind follows the Accessibility permission for as long as it runs**, not only until it is
   first granted: at the `com.apple.accessibility.api` notification and every second, and once it
   is gone it hands over to itself (every tap and observer goes, the windows stay where they are)
   and carries on with the workspaces when it is back. Removing the entry from the list posts
-  nothing and leaves `AXIsProcessTrusted()` true, so only the docs (`tyler stop` first) guard that.
+  nothing and leaves `AXIsProcessTrusted()` true, so only the docs (`erwin stop` first) guard that.
 - **Resizing by dragging a gap** goes through the same active tap: a left press with no keys is held
   when `GapGrab` finds it between two slots in view and the window server has nothing in front of
   it there, and a drag then resizes the window before the gap (its right or bottom edge) through
   the layout, as a resize with the modifier does. The tap is armed only while the gap cursor shows,
-  the same decision as the press's, so other clicks never reach tylerd. Not chosen: invisible windows in the gaps (a
+  the same decision as the press's, so other clicks never reach erwind. Not chosen: invisible windows in the gaps (a
   window per gap per display, kept in step with every layout change, slide and swipe, and stacked
   above the desktop but below every other window, which macOS can't promise across apps), or one
   window behind all others (it would take every click on the desktop). Neither shows a resize
   cursor for sure either: an app in the background may not be able to set it.
-- **The gap under the pointer shows the resize cursor**, set by an empty window of tylerd's over
+- **The gap under the pointer shows the resize cursor**, set by an empty window of erwind's over
   the gap, at the normal level (another app's window brought over the gap covers it). It follows
   the pointer's moves, which are watched while `mouse.gap-resize` is on, and is checked again
   after anything that moves windows and when a slide, swipe or drag starts or ends (hidden
   meanwhile; during a gap drag it follows the gap, so the cursor stays). The window list is read
-  only when the pointer comes to another gap. The window server's stacking leaves tylerd's own
+  only when the pointer comes to another gap. The window server's stacking leaves erwind's own
   windows out, or that window would be in front of the gap it marks. The cursor needs the window
   to take mouse events (so a click in a gap lands on it, not the desktop) and the private
   `SetsCursorInBackground` call; `NSCursor.set()` alone, from the background, is undone at once
@@ -447,13 +447,13 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   bar between its arrows, since dragging a gap resizes windows too; macOS 14, which lacks that
   cursor, gets the older one with the bar.
 - **Focus follows mouse** (off by default): focus and raise the window the pointer comes to rest
-  over, through the same call as `tyler window focus`. Only pointer movement triggers it, so a keyboard
+  over, through the same call as `erwin window focus`. Only pointer movement triggers it, so a keyboard
   focus is never undone by a still pointer; only windows in view count, and only inside a display's
   visible frame. No pointer warping.
 - **Swipes**: a listen-only gesture tap feeds a `SwipeRecognizer` (touches to an offset, locked
   sideways), a `OneEuroFilter` smooths it, the windows follow the fingers, and on release `Snap`
   picks the neighbour or the way back. The swipe's target is an enum (`SwipeTarget`): the workspace row
-  or a scrolling layout's view. `SwipeSession` (TylerCore) decides each step and the ending as
+  or a scrolling layout's view. `SwipeSession` (ErwinCore) decides each step and the ending as
   values (`SwipeStep`, `SwipeEnding`); the server only paces the steps and carries them out, so the
   swipe is unit tested without a manager. A drag works the same way: `DragSession` decides what
   the preview moves and what a drop does (`DragDrop`), and `+Drag` carries it out.
@@ -465,7 +465,7 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
 ## Menu bar
 
 - **Indicators get a snapshot.** The server hands every menu bar item an `IndicatorSnapshot`
-  through the `Indicator` protocol whenever it changes; the items live in `TylerIndicators` and
+  through the `Indicator` protocol whenever it changes; the items live in `ErwinIndicators` and
   redraw only when what they show changed. Menu items send ordinary `Request`s, so the menu behaves
   exactly like the CLI.
 - **The workspace map** fills the status item's height; the current workspace is bright and the
@@ -474,80 +474,80 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
 
 ## Configuration and running
 
-- **`~/.config/tyler/tyler.toml`**, optional (`TYLER_CONFIG` overrides it). A small built-in TOML
+- **`~/.config/erwin/erwin.toml`**, optional (`ERWIN_CONFIG` overrides it). A small built-in TOML
   parser supports what the config needs and rejects the rest with an error; no dependency. Unknown
   keys are errors. A broken file at startup logs the error and uses the defaults; a broken file on
   `config reload` is an error and keeps the current settings.
-- **`tyler config set` lasts for the running tylerd only.** It is for trying a setting out; the
+- **`erwin config set` lasts for the running erwind only.** It is for trying a setting out; the
   file stays the one place settings are kept, so `config reload`, `stop` and `restart` drop what
   `set` changed (the handed-over state holds no config). `set` changes the key in the config's
   TOML document and parses the whole document again, rather than running the one setting's
   reader, so the checks between settings (an app's workspace against the displays' lists) and the
   error messages are exactly the file's. A word without quotes is a string, so
-  `layouts.default tall` needs no shell quoting. `tyler status` lists what `set` changed.
-- **`tyler config edit` edits in the terminal it runs in, or asks tylerd.** A terminal editor
+  `layouts.default tall` needs no shell quoting. `erwin status` lists what `set` changed.
+- **`erwin config edit` edits in the terminal it runs in, or asks erwind.** A terminal editor
   (`$VISUAL`, `$EDITOR`) needs a terminal, which only the client has, so in one the client runs it
-  in the foreground on the file tylerd reads (from `status`) and reloads after. From a hotkey there
-  is no terminal, so the client sends `configEdit` and tylerd opens the file as the menu's Open
+  in the foreground on the file erwind reads (from `status`) and reloads after. From a hotkey there
+  is no terminal, so the client sends `configEdit` and erwind opens the file as the menu's Open
   config does; the menu sends the same request, so the two can't drift apart. Opening an editor is
-  platform code, so tylerd hands it to `CommandRouter` as a closure rather than TylerServer
+  platform code, so erwind hands it to `CommandRouter` as a closure rather than ErwinServer
   reaching for it.
 - **One rule for where a setting goes.** Feature sections hold global settings (`[gaps]`,
   `[mouse]`, one section per menu bar item under `[indicators]`); tables keyed by a thing hold the
   settings of that thing (`[apps."<app>"]`, `[displays.<n>]`). So every setting has one dotted
-  path (`indicators.map.enabled`), which the file, the manual and `tyler config get|set` share,
+  path (`indicators.map.enabled`), which the file, the manual and `erwin config get|set` share,
   and a new setting for one item, app or display has an obvious home.
-- **`tyler start`** spawns the `tylerd` next to `tyler`, detached, with its output in
-  `~/.tyler/tyler.log`. The terminal stays the process responsible for Accessibility, so rebuilds
+- **`erwin start`** spawns the `erwind` next to `erwin`, detached, with its output in
+  `~/.erwin/erwin.log`. The terminal stays the process responsible for Accessibility, so rebuilds
   need no new grant. A LaunchAgent would need its own grant and a stable code signature, so
-  `service install` is left for later. Started by LaunchServices (`open`, a login item), tylerd's
-  output goes to /dev/null, so then tylerd opens the log itself (`LogFile`); a terminal or a pipe
+  `service install` is left for later. Started by LaunchServices (`open`, a login item), erwind's
+  output goes to /dev/null, so then erwind opens the log itself (`LogFile`); a terminal or a pipe
   keeps its output.
-- **tylerd as an app of its own, when signed.** A `Tyler.app` next to `tyler` (`Info.plist` from
+- **erwind as an app of its own, when signed.** A `Erwin.app` next to `erwin` (`Info.plist` from
   `packaging/`, built by `devtools/make-app`) is launched with `open -n -g`, so launchd starts it
   and it holds its own Accessibility grant, under the bundle ID and signature, not the path
-  (`macos-behaviour.md`, "tylerd as an app of its own"); `-g` keeps the focus where it is. `make`
+  (`macos-behaviour.md`, "erwind as an app of its own"); `-g` keeps the focus where it is. `make`
   builds it only with `SIGN_ID`: an ad-hoc signature is the code's hash, so every build would need
   the grant again, and until a restart onto a new build puts windows back first, a restart would
-  leave them parked meanwhile. Without `SIGN_ID`, an old bundle is removed and the bare tylerd runs
-  under the terminal's grant. Development builds use the bundle ID `….tyler.dev`, so their grant
-  and an installed tylerd's don't collide. `open` passes no environment, so the client hands on
-  `TYLER_SOCKET` and what a spawned tylerd inherited and uses (`TYLER_CONFIG`, `PATH`, `EDITOR`,
-  `VISUAL`). The running tylerd names its app in `status` (`appName`), by its file name as System
+  leave them parked meanwhile. Without `SIGN_ID`, an old bundle is removed and the bare erwind runs
+  under the terminal's grant. Development builds use the bundle ID `….erwin.dev`, so their grant
+  and an installed erwind's don't collide. `open` passes no environment, so the client hands on
+  `ERWIN_SOCKET` and what a spawned erwind inherited and uses (`ERWIN_CONFIG`, `PATH`, `EDITOR`,
+  `VISUAL`). The running erwind names its app in `status` (`appName`), by its file name as System
   Settings lists it, so the advice names what to turn on.
-- **A restart onto a tylerd under another grant puts the windows back and still hands over.**
-  The new tylerd may not have its grant yet and couldn't move parked windows until it does, so
+- **A restart onto an erwind under another grant puts the windows back and still hands over.**
+  The new erwind may not have its grant yet and couldn't move parked windows until it does, so
   windows waiting parked meanwhile would look lost. The old one (SIGUSR2,
   `handOver(puttingWindowsBack:)`) restores every original frame, as `stop` does, and writes the
   same state; the new one, once granted, tiles the current workspaces and parks the windows of the
   others that are in view (`parkHandedOverWindows`; after an ordinary hand-over none are, so
-  nothing moves). `ServerStatus.putsWindowsBackOnHandOver` says a tylerd knows SIGUSR2: an older
+  nothing moves). `ServerStatus.putsWindowsBackOnHandOver` says an erwind knows SIGUSR2: an older
   one would die of it without cleaning up, so it gets SIGTERM. Which restart needs it is, for
-  now, one from another place (the bare tylerd and the app, two copies of the app); comparing the
+  now, one from another place (the bare erwind and the app, two copies of the app); comparing the
   grants themselves (the designated requirement) is next.
-- **An installed Tyler.app is signed ad hoc without a certificate, and `restart` deals with the
+- **An installed Erwin.app is signed ad hoc without a certificate, and `restart` deals with the
   stale entry.** `make install` bundles a release either way (development builds only when
   signed, as each build would need the grant again); `make-app` marks an ad-hoc bundle
-  (`TylerSignedAdHoc`). `restart` onto another build of the same ad-hoc app (`appBundleID` and
+  (`ErwinSignedAdHoc`). `restart` onto another build of the same ad-hoc app (`appBundleID` and
   `appBuild` in `status` against the new `Info.plist`) puts the windows back and hands over
-  (SIGUSR2), then resets the entry with `tccutil` once the old tylerd has quit: its switch stays
+  (SIGUSR2), then resets the entry with `tccutil` once the old erwind has quit: its switch stays
   on but no longer works, and toggling doesn't fix it (measured). Which signature a build has is
   read from that key, not from the code signature itself: `make-app` knows, and reading the
   designated requirement would need the Security framework for the same answer.
-- **An installed Tyler.app runs from a copy in `~/Applications`, which `tyler` makes.** Spotlight
+- **An installed Erwin.app runs from a copy in `~/Applications`, which `erwin` makes.** Spotlight
   finds a real app there, not one under Homebrew's Cellar, nor a symlink, and shows a Finder alias
-  as "alias" (`macos-behaviour.md`, "tylerd as an app of its own"), while a formula can't install
-  outside its prefix. So `tyler start` and `restart` copy the release next to `tyler` into
+  as "alias" (`macos-behaviour.md`, "erwind as an app of its own"), while a formula can't install
+  outside its prefix. So `erwin start` and `restart` copy the release next to `erwin` into
   `~/Applications` when the copy is missing or another build, and launch the copy; the path stays
   the same across updates, so they hand over. The copy is staged beside it before `restart` stops
-  the old tylerd (a failing copy then stops nothing) and swapped in atomically once it has quit;
+  the old erwind (a failing copy then stops nothing) and swapped in atomically once it has quit;
   if the swap fails, the copy that was there runs, so a hand-over always has a successor. A
   build stamp in `CFBundleVersion` tells builds apart (between releases every build has the same
-  version), and `TylerInstallsInApplications` marks a release: a development build runs where it
+  version), and `ErwinInstallsInApplications` marks a release: a development build runs where it
   was built, so it never replaces the installed app.
-- **`tyler start` checks that tylerd can reach the windows** (`WindowAccess`). A grant can look
-  fine and not work: after a restart of the Mac or a new login, a stale entry left tylerd
-  tracking no windows while `status` said `tiling on`. Before tracking, tylerd needs
+- **`erwin start` checks that erwind can reach the windows** (`WindowAccess`). A grant can look
+  fine and not work: after a restart of the Mac or a new login, a stale entry left erwind
+  tracking no windows while `status` said `tiling on`. Before tracking, erwind needs
   `AXIsProcessTrusted()`, an unlocked screen, and one Accessibility read (the focused app,
   through the system-wide element) that macOS doesn't refuse; until then it waits, as for a
   missing permission, and starts on its own once all three hold, so no event tap is alive while
@@ -555,11 +555,11 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   (`CGWindowListCopyWindowInfo`, which needs no permission): seeing none of the on-screen windows
   of regular apps is reported, not acted on, since stopping would only start again at the next
   check. `status` carries the verdict; `start` and `restart` wait for apps still being retried
-  (up to 4 s) and exit 1 with the fix for a verdict that needs one, leaving tylerd running. A
-  locked screen is a note: tylerd starts once it is unlocked. The check runs in tylerd, not in
-  the client before it spawns tylerd: what matters is what the running tylerd sees.
-- **`tyler restart` keeps windows in place**: tylerd writes its workspaces to
-  `~/.tyler/tyler.state.json` (version 3: a row per display, and each workspace's `LayoutStates`
+  (up to 4 s) and exit 1 with the fix for a verdict that needs one, leaving erwind running. A
+  locked screen is a note: erwind starts once it is unlocked. The check runs in erwind, not in
+  the client before it spawns erwind: what matters is what the running erwind sees.
+- **`erwin restart` keeps windows in place**: erwind writes its workspaces to
+  `~/.erwin/erwin.state.json` (version 3: a row per display, and each workspace's `LayoutStates`
   as one value, so a new layout or a new piece of layout state needs no change to the file's
   format) and exits without moving anything; the next one matches windows by `CGWindowID` and
   carries on. A window not there yet (its app answers late, or the screen is locked and macOS
@@ -579,7 +579,7 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
 - **A scenario reads as context, input, what the user sees.** `Scenario` places windows on
   workspaces directly instead of replaying commands, gives one input in the words of `docs/`, and
   reads lists, frames and focus. It never calls into the manager or a controller, so the inside
-  can be restructured without touching it. Scenario tests sit in `TylerScenarioTests/<Feature>/`,
+  can be restructured without touching it. Scenario tests sit in `ErwinScenarioTests/<Feature>/`,
   named after the behaviour, since a behaviour crosses controllers.
 - **Expected values don't come from the code under test**: a frame is a literal or a region worked
   out from the display, never the layout's own result. No golden files.
@@ -589,8 +589,8 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
 - **Automate as much as possible.** A manual check is skipped when time is short and judged
   differently each time, so a row needs a person only when macOS gives no way to post its input
   or read its result back.
-- **End-to-end runs belong in a macOS virtual machine.** Only the socket keeps a second tylerd out,
-  so a test tylerd beside the developer's would tile the same windows, and rows that stop tylerd
+- **End-to-end runs belong in a macOS virtual machine.** Only the socket keeps a second erwind out,
+  so a test erwind beside the developer's would tile the same windows, and rows that stop erwind
   or turn tiling off act on every window on screen. In a VM nothing reaches the machine in use,
   and switching the Accessibility grant off can't freeze it. Not built yet; `macos-vm.md` has
   how to run one by hand and what was measured in it.
@@ -599,32 +599,32 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
 
 - **MIT license**: short, permissive, and usual for macOS tools.
 - **SemVer, from `0.1.0`** (tag `v<version>`). Before 1.0 a minor version may change the CLI,
-  the config file and the wire format, and `CHANGELOG.md` says how. One constant, `TylerVersion`
-  in `TylerRuntime`, holds the version.
+  the config file and the wire format, and `CHANGELOG.md` says how. One constant, `ErwinVersion`
+  in `ErwinRuntime`, holds the version.
 - **Releases ship as source**, installed with `make install`. A prebuilt binary needs a Developer
   ID and notarization to get past Gatekeeper, and an unsigned or ad-hoc-signed one loses its
   Accessibility grant on every update.
-- **A Homebrew tap that builds from source** (`dhansmair/homebrew-tyler`). The formula builds the
-  binaries and an ad-hoc signed `Tyler.app` into `libexec`, and links only `tyler` into `bin`:
-  `tyler` finds the app next to its own binary once the symlink is resolved, and an app in `bin`
-  would be linked into Homebrew's `bin` too. `tyler@<version>` stays at one release, keg-only as
+- **A Homebrew tap that builds from source** (`dhansmair/homebrew-tap`). The formula builds the
+  binaries and an ad-hoc signed `Erwin.app` into `libexec`, and links only `erwin` into `bin`:
+  `erwin` finds the app next to its own binary once the symlink is resolved, and an app in `bin`
+  would be linked into Homebrew's `bin` too. `erwin@<version>` stays at one release, keg-only as
   Homebrew wants a versioned formula.
 - **A pushed tag makes the release.** `.github/workflows/release.yml` runs on a tag `v<version>`:
-  `devtools/release-notes` refuses a tag whose version isn't `TylerVersion`'s or whose
+  `devtools/release-notes` refuses a tag whose version isn't `ErwinVersion`'s or whose
   `CHANGELOG.md` entry is missing or still `(unreleased)`, the release is built, and the GitHub
   release gets that entry as its notes. So a release is a commit that sets the version and dates
   its entry, merged, then `git tag v<version> && git push origin v<version>`. A tag
   `v<version>-<suffix>` (`v0.2.0-pre`) makes a GitHub pre-release of that version, to try a
   release before dating it: its entry may still be `(unreleased)`, and the build still reports
-  plain `<version>`, which `TylerVersionTests` keeps to `x.y.z`. A release, not a pre-release,
-  then points the formula at the tag's source archive and adds `tyler@<version>`, a formula that
+  plain `<version>`, which `ErwinVersionTests` keeps to `x.y.z`. A release, not a pre-release,
+  then points the formula at the tag's source archive and adds `erwin@<version>`, a formula that
   stays at that version (`devtools/update-tap`), with a token
   in the secret `HOMEBREW_TAP_TOKEN` that can write to the tap only; without it the formula stays
   as it is.
 - **The history was squashed before the repository went public**: it named the developer's own
   setup in commit messages and old devdocs. The rule against that is in `CLAUDE.md`.
 - **`CLAUDE.md`, `.claude/` and `devtools/` are published**: they are the honest record of how
-  tyler is built.
+  erwin is built.
 - **Open issues are GitHub issues**, labelled `bug`, `limitation`, `enhancement`, `question`,
   `unchecked` (seen or suspected, not confirmed) and `strip`. The issue holds the details, and
   the issues are the only list of them: no page in the repository lists them again. Two such
@@ -640,19 +640,19 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
 
 ## Diagnostics
 
-- **`tyler debug at` and the real code share one decision.** Whether a press with the modifier
+- **`erwin debug at` and the real code share one decision.** Whether a press with the modifier
   grabs and whether focus follows the pointer are one pure function (`PointerCheck`) that returns
-  the window or the reason for refusing it, so the diagnosis can't drift from what tylerd does.
+  the window or the reason for refusing it, so the diagnosis can't drift from what erwind does.
   The client sends the point (the pointer's, from `CGEvent`, if none is given).
-- **`tyler debug windows` only reports.** It reads every window afresh and shows where tylerd's
+- **`erwin debug windows` only reports.** It reads every window afresh and shows where erwind's
   picture differs; fixing drift on each sync waits until it shows what drifts and how often.
-- **The log is the file tylerd already writes**, `~/.tyler/tyler.log`, by level (`log.level`,
-  default `warning`): nothing grows in memory, `tyler logs` watches it, and it starts empty at each
+- **The log is the file erwind already writes**, `~/.erwin/erwin.log`, by level (`log.level`,
+  default `warning`): nothing grows in memory, `erwin logs` watches it, and it starts empty at each
   start. Writes are plain and synchronous (a write to a regular file only copies into the page
   cache), and lines below the level aren't built (`@autoclosure`). The `debug` commands' output
   may change in any release.
-- **`tyler logs` runs `tail -F` on that file**, and streams nothing over the socket: the file
-  already is the live output, it can be read while tylerd is down or after a crash, and it holds
+- **`erwin logs` runs `tail -F` on that file**, and streams nothing over the socket: the file
+  already is the live output, it can be read while erwind is down or after a crash, and it holds
   macOS's own lines too. The socket's one request, one reply would need a streaming mode for
   nothing more. It follows only in a terminal, so a script doesn't wait forever. `--level` is
   `config set log.level` and isn't undone on exit: that would take a client that stays alive to
@@ -660,7 +660,7 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
 
 ## Homepage
 
-`site/` is one static page, published to GitHub Pages by `.github/workflows/pages.yml` (the repository's Pages source is set to "GitHub Actions" by hand, once). Its demo plays tyler's model on a drawn display, not a recording: terminals open, are resized, change focus, swap, go to grid and full, slide to another workspace and back, and close, with a caption naming the command behind each step. The animation is pure CSS, so the page has no build and nothing to load; the one script sets the menu bar clock to the visitor's time. Every step moves percentages in a dozen `@keyframes` blocks (one per window, the captions, the slide and each window's focus), so `devtools/site-keyframes` writes them from one step table and checks it: each frame names a slot, moves don't overlap, and the loop ends where it starts. Its `--check` runs in pre-commit on changes to `site/`. Windows move by `left`, `top`, `width` and `height`, which costs a layout per frame; a page with four small boxes doesn't need the transform-only version.
+`site/` is one static page, published to GitHub Pages by `.github/workflows/pages.yml` (the repository's Pages source is set to "GitHub Actions" by hand, once). Its demo plays erwin's model on a drawn display, not a recording: terminals open, are resized, change focus, swap, go to grid and full, slide to another workspace and back, and close, with a caption naming the command behind each step. The animation is pure CSS, so the page has no build and nothing to load; the one script sets the menu bar clock to the visitor's time. Every step moves percentages in a dozen `@keyframes` blocks (one per window, the captions, the slide and each window's focus), so `devtools/site-keyframes` writes them from one step table and checks it: each frame names a slot, moves don't overlap, and the loop ends where it starts. Its `--check` runs in pre-commit on changes to `site/`. Windows move by `left`, `top`, `width` and `height`, which costs a layout per frame; a page with four small boxes doesn't need the transform-only version.
 
 ## Considered and dropped
 
@@ -671,8 +671,8 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
 - **Reading the focus from macOS before each command**, instead of trusting the focus
   notifications. It would cover any missed notification, but every command would then wait on
   the frontmost app (a hung app stalls each command until the Accessibility timeout), the focus
-  would change along two paths that must agree (a read can lag tylerd's own focus call), and it
-  would hide why a notification went missing. `tyler debug windows` reads the focus afresh and
+  would change along two paths that must agree (a read can lag erwind's own focus call), and it
+  would hide why a notification went missing. `erwin debug windows` reads the focus afresh and
   shows a missed one instead; revisit if it keeps finding them.
 - **Pacing a resize from the start of each step** (as swipes are): with several neighbours, the
   writes of a step fill the interval, their echoes pile up, and the divider lags the pointer.

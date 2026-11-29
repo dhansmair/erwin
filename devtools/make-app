@@ -1,7 +1,7 @@
 #!/bin/sh
-# Builds Tyler.app next to the tylerd in <bin dir>: packaging/Info.plist with the bundle ID, name,
+# Builds Erwin.app next to the erwind in <bin dir>: packaging/Info.plist with the bundle ID, name,
 # version and a build stamp set, the bundle signed with <sign id>. <placement> is `installed` for
-# a release, which `tyler start` copies into ~/Applications and runs from there, or `in-place` for
+# a release, which `erwin start` copies into ~/Applications and runs from there, or `in-place` for
 # a development build, which it runs where it is.
 #
 #   devtools/make-app <bin dir> <bundle id> <name> <sign id> <placement>
@@ -10,27 +10,27 @@ set -eu
 bin=$1 id=$2 name=$3 sign=$4 placement=$5
 case $placement in installed|in-place) ;; *) echo "$0: placement must be installed or in-place" >&2; exit 2 ;; esac
 root=$(cd "$(dirname "$0")/.." && pwd)
-app="$bin/Tyler.app"
-version=$("$bin/tyler" --version | sed 's/^tyler //')
+app="$bin/Erwin.app"
+version=$("$bin/erwin" --version | sed 's/^erwin //')
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
-cp "$bin/tylerd" "$app/Contents/MacOS/tylerd"
+cp "$bin/erwind" "$app/Contents/MacOS/erwind"
 plist="$app/Contents/Info.plist"
 cp "$root/packaging/Info.plist" "$plist"
 plutil -replace CFBundleIdentifier -string "$id" "$plist"
 plutil -replace CFBundleName -string "$name" "$plist"
 plutil -replace CFBundleShortVersionString -string "$version" "$plist"
-# Every build between releases is the same version; the stamp tells `tyler` whether the copy in
+# Every build between releases is the same version; the stamp tells `erwin` whether the copy in
 # ~/Applications is this build.
 plutil -replace CFBundleVersion -string "$(date -u +%Y%m%d.%H%M%S)" "$plist"
-# An ad-hoc signature is the code's hash: `tyler restart` onto a new build of it asks for the grant
+# An ad-hoc signature is the code's hash: `erwin restart` onto a new build of it asks for the grant
 # again.
 if [ "$sign" = - ]; then
-  plutil -replace TylerSignedAdHoc -bool true "$plist"
+  plutil -replace ErwinSignedAdHoc -bool true "$plist"
 fi
 if [ "$placement" = installed ]; then
-  plutil -replace TylerInstallsInApplications -bool true "$plist"
+  plutil -replace ErwinInstallsInApplications -bool true "$plist"
 fi
 codesign --force --sign "$sign" "$app"
 echo "built $app ($id, signed $( [ "$sign" = - ] && echo ad hoc || echo "by $sign"))"

@@ -12,20 +12,20 @@ Repeats by hand, with VS Code windows on both displays and focus follows mouse o
 holding the window last used away, then rest the pointer on the window on the other display.
 
 - About 10 repeats, then a few minutes of normal use. The focus ended on the remembered window 3
-  times. tylerd asked again each time, the wanted window's focus came back in 9 to 12 ms, and no
+  times. erwind asked again each time, the wanted window's focus came back in 9 to 12 ms, and no
   display switched. The focus stayed on the wanted window until the next action.
 - In 16 other cases a focus passed through a parked window and the wait dropped it.
 - No `window focus not held`, and no failed focus.
-- One switch, to VS Code's workspace, with no request from tylerd before it: going to VS Code while
+- One switch, to VS Code's workspace, with no request from erwind before it: going to VS Code while
   setting up. It is followed as it should be.
 
-On 0246dfb, the same repeats: the focus ended on the remembered window 4 times, tylerd asked again each
+On 0246dfb, the same repeats: the focus ended on the remembered window 4 times, erwind asked again each
 time, the wanted window's focus came back in 1 to 12 ms, and no display switched. No `window focus not
 held`, and no failed focus.
 
 cmd-` from VS Code on the built-in display to its window parked on the external display, twice, more
-than a second after tylerd's last focus: the display switched to that workspace at once, and nothing
+than a second after erwind's last focus: the display switched to that workspace at once, and nothing
 was asked back.
 
-Not run: cmd-` within the 140 ms or so of tylerd's own focus on the app, where a real move is asked
+Not run: cmd-` within the 140 ms or so of erwind's own focus on the app, where a real move is asked
 back once.

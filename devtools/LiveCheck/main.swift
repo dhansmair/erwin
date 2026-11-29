@@ -1,6 +1,6 @@
-// Checks tyler's assumptions against real windows. Run it through `devtools/live-check`, which
+// Checks erwin's assumptions against real windows. Run it through `devtools/live-check`, which
 // compiles this directory into .build on first use. Needs Accessibility permission for the terminal (the
-// same grant tylerd uses). Every command that moves a window puts it back where it was.
+// same grant erwind uses). Every command that moves a window puts it back where it was.
 
 import AppKit
 import ApplicationServices
@@ -110,7 +110,7 @@ func positions(_ given: [String]) throws(UsageError) {
   }
   guard let window = Accessibility.windows()[windowID], let home = Accessibility.origin(of: window),
     let size = Accessibility.size(of: window)
-  else { throw UsageError("no window \(windowID) (see `tyler window list`)") }
+  else { throw UsageError("no window \(windowID) (see `erwin window list`)") }
 
   print("window \(windowID), size \(Int(size.width))x\(Int(size.height)), at \(format(home))")
   print(
@@ -154,11 +154,11 @@ private func edgeRequests(
   ]
 }
 
-/// `stacking`: the on-screen windows from front to back, with tyler's workspace for each.
+/// `stacking`: the on-screen windows from front to back, with erwin's workspace for each.
 func stacking() {
   let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
   let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
-  let tyler = TylerWindows.load()
+  let erwin = ErwinWindows.load()
   print("front to back (normal windows only):")
   for entry in list where entry[kCGWindowLayer as String] as? Int == 0 {
     guard let number = entry[kCGWindowNumber as String] as? Int else { continue }
@@ -167,14 +167,14 @@ func stacking() {
     let frame = CGRect(
       x: bounds["X"] ?? 0, y: bounds["Y"] ?? 0, width: bounds["Width"] ?? 0,
       height: bounds["Height"] ?? 0)
-    let info = tyler[number]
+    let info = erwin[number]
     let workspace = info?.workspace.map { "workspace \($0)" } ?? "no workspace"
     print("  \(number)  \(owner)  \(format(frame))  \(workspace)  \(info?.title ?? "")")
   }
 }
 
-/// What `tyler window list --json` says about each window, by id; empty if tylerd isn't running.
-enum TylerWindows {
+/// What `erwin window list --json` says about each window, by id; empty if erwind isn't running.
+enum ErwinWindows {
   struct Info {
     let workspace: Int?
     let title: String
@@ -184,7 +184,7 @@ enum TylerWindows {
 
   static func load() -> [Int: Info] {
     let process = Process()
-    process.executableURL = URL(fileURLWithPath: tylerPath())
+    process.executableURL = URL(fileURLWithPath: erwinPath())
     process.arguments = ["window", "list", "--json"]
     let pipe = Pipe()
     process.standardOutput = pipe
@@ -192,7 +192,7 @@ enum TylerWindows {
     do {
       try process.run()
     } catch {
-      print("(cannot run tyler: \(error.localizedDescription))")
+      print("(cannot run erwin: \(error.localizedDescription))")
       return [:]
     }
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
@@ -209,24 +209,24 @@ enum TylerWindows {
     return result
   }
 
-  /// The `tyler` built next to this tool (both live in .build).
-  private static func tylerPath() -> String {
+  /// The `erwin` built next to this tool (both live in .build).
+  private static func erwinPath() -> String {
     let tool = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
-    return tool.deletingLastPathComponent().appendingPathComponent("debug/tyler").path
+    return tool.deletingLastPathComponent().appendingPathComponent("debug/erwin").path
   }
 }
 
-/// `menubar`: what tylerd's menu bar item shows, read through Accessibility.
+/// `menubar`: what erwind's menu bar item shows, read through Accessibility.
 func menubar() throws(UsageError) {
-  let tylerd = NSWorkspace.shared.runningApplications.first {
-    $0.executableURL?.lastPathComponent == "tylerd"
+  let erwind = NSWorkspace.shared.runningApplications.first {
+    $0.executableURL?.lastPathComponent == "erwind"
   }
-  guard let tylerd else { throw UsageError("tylerd is not running") }
-  let element = AXUIElementCreateApplication(tylerd.processIdentifier)
+  guard let erwind else { throw UsageError("erwind is not running") }
+  let element = AXUIElementCreateApplication(erwind.processIdentifier)
   guard let raw = Accessibility.value("AXExtrasMenuBar", of: element),
     CFGetTypeID(raw) == AXUIElementGetTypeID()
   else {
-    print("tylerd (pid \(tylerd.processIdentifier)) has no menu bar item")
+    print("erwind (pid \(erwind.processIdentifier)) has no menu bar item")
     return
   }
   let bar = unsafeDowncast(raw, to: AXUIElement.self)
@@ -273,10 +273,10 @@ func format(_ rect: CGRect) -> String {
 
 let usage = """
   usage: devtools/live-check <command>
-    stacking                      on-screen windows front to back, with tyler's workspace
-    menubar                       what tylerd's menu bar item shows
-    displays                      every display as tyler numbers it, with its parking edge
-    kinds [window-id]             what tyler reads to tell documents from dialogs, per window
+    stacking                      on-screen windows front to back, with erwin's workspace
+    menubar                       what erwind's menu bar item shows
+    displays                      every display as erwin numbers it, with its parking edge
+    kinds [window-id]             what erwin reads to tell documents from dialogs, per window
     positions <window-id> [x y] [--display <n>]
                                   where macOS really puts a window at a display's edges
     resize <window-id> <x> <y> <width> <height> [--order size-first|move-first]

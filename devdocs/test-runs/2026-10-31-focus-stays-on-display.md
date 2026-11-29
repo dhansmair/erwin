@@ -12,7 +12,7 @@ run.
 By hand, closing a terminal on the built-in display after focusing a terminal on the external one:
 
 - With another window left on the workspace, 2 tries: macOS focused the external terminal 11 to 22 ms
-  after the close, tylerd declined it at once, and the focus was back on the built-in display 38 to
+  after the close, erwind declined it at once, and the focus was back on the built-in display 38 to
   43 ms later. The external display's window shows as focused for that long.
 - With the workspace left empty, 1 try: declined, and the focus stayed off the external terminal.
 

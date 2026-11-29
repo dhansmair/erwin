@@ -1,7 +1,7 @@
 # What macOS does
 
 Measured with `devtools/live-check` on macOS 26.7 (Apple silicon), October 2026, unless noted.
-These facts are why tyler parks and slides the way it does (`design.md`); they are hard to find in
+These facts are why erwin parks and slides the way it does (`design.md`); they are hard to find in
 Apple's documentation. Re-measure after a major macOS update, and record new findings here with the
 macOS version and the setup described in general terms.
 
@@ -13,7 +13,7 @@ macOS version and the setup described in general terms.
   a 56-point strip of the window beside the Dock.
 - **Vertically, macOS clamps in both directions.** A position above the menu bar lands just below
   it; one below the screen lands at `maxY − 32`. So a window can't slide out through the top or
-  bottom, which is why tyler's slide is horizontal.
+  bottom, which is why erwin's slide is horizontal.
 - **A display without the menu bar still keeps a strip clear at the top** (30 points measured on an
   external display). Maximised windows there stop below it.
 - **`NSScreen.visibleFrame` is only right once the process has created `NSApplication.shared`**;
@@ -43,8 +43,8 @@ macOS version and the setup described in general terms.
   to the next whole row, even with `window-step-resize` off (asked for 630 points it took 640, for
   643 it took 662), so a bottom window can reach a few points past its display.
 
-- **While the screen is locked, the Accessibility API reports no windows**: a `tylerd` started
-  then found none (`tyler window list`: "no windows", `tyler debug windows`: 0 windows), while the
+- **While the screen is locked, the Accessibility API reports no windows**: an `erwind` started
+  then found none (`erwin window list`: "no windows", `erwin debug windows`: 0 windows), while the
   window server still listed every one (`live-check stacking`). Seen 2026-10-13 on macOS 26.7,
   checked with `ioreg -n Root -d1 | grep IOConsoleLocked`.
 
@@ -62,7 +62,7 @@ subrole, title-bar buttons and whether its size can be set:
 | The Open panel (File > Open) | `AXStandardWindow` | no | no | yes |
 | Outlook's reminder popup (measured 2026-10-27) | `AXStandardWindow` | no | yes | no |
 
-- **The subrole changes when the app first becomes active**, with no notification tylerd hears, so
+- **The subrole changes when the app first becomes active**, with no notification erwind hears, so
   a kind read from the subrole once stays wrong. The buttons are there from the start (read
   0.3 s after the window appeared).
 - **The normal windows of the other apps checked** (a terminal, an editor, browsers, Office apps,
@@ -78,7 +78,7 @@ the Accessibility notifications and the window server's list side by side (now
 `devtools/live-check ax-events`). The three apps behave
 alike except where said. The points on hidden tabs' frames, tabs shown while parked and Ghostty's
 focus after a new tab were measured in Ghostty with tiling on, which still tiles each tab as a
-window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
+window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
 
 - **Each tab is a window, and `AXWindows` lists only the selected one.** The selected tab has an
   `AXTabGroup` child with one `AXTabButton` per tab. A hidden tab keeps its window number and stays
@@ -88,7 +88,7 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
   menu or a click. If the tab being shown has another frame than the one it replaces, it first
   moves or resizes to that frame, in the same millisecond.
 - **Hidden tabs that have been shown keep the group's frame.** A tab that hasn't been shown since it
-  joined the group keeps the frame it had (see Merge All Windows below). Once tylerd writes frames
+  joined the group keeps the frame it had (see Merge All Windows below). Once erwind writes frames
   to hidden tabs they differ too, which is why showing a tab moved it in the first recording.
 - **A hidden tab's frame doesn't matter.** Writing it changes nothing on screen, and it is
   replaced when the tab is shown.
@@ -153,7 +153,7 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
 
 - **An AX position write takes 1–3 ms.** A slide is limited by the number of windows and by slow
   apps, not by AX itself. An app that doesn't answer blocks the caller up to the messaging timeout
-  (tylerd sets 1 s).
+  (erwind sets 1 s).
 - **The window list** (`CGWindowListCopyWindowInfo`, on-screen only) takes about 0.6 ms with 50
   windows, and 20–30 ms on the first call in a process.
 - **The window under a mouse-down** takes 1–5 ms.
@@ -190,7 +190,7 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
 - **Clamshell mode** makes the external display the main one at (0, 0); the Dock and the built-in
   display's windows move to it.
 - **macOS pulls parked windows back on screen when the displays change**, even on a display that
-  stayed. So after every change tylerd places every window again.
+  stayed. So after every change erwind places every window again.
 - **Plugging a display in also sends `activeSpaceDidChange`.**
 - **A short sleep and wake** sends only `willSleep`, `screensDidSleep`, `screensDidWake` and
   `didWake`.
@@ -218,9 +218,9 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
   mouse-up without the mouse-down. The callback is told late: in a probe (2026-10-21, macOS 26.7,
   a listen-only `flagsChanged` tap sleeping 1.5 s per event, events posted every 0.5 s),
   `CGEvent.tapIsEnabled` read `false` 2.5 s in, and the `tapDisabledByTimeout` event reached the
-  callback about 5 s after that, once the queued events had drained. A tylerd whose callback
+  callback about 5 s after that, once the queued events had drained. An erwind whose callback
   turned its gesture tap back on at that event was found, after a wake from sleep, with the
-  gesture tap off and nothing more in the log: swipes stayed dead until a restart. tylerd now
+  gesture tap off and nothing more in the log: swipes stayed dead until a restart. erwind now
   checks its taps every 2 s with `tapIsEnabled` instead of waiting to be told.
 - **Minimizing** (measured 2026-10-12, macOS 26.7, a terminal window minimized with Cmd-M and
   restored from the Dock, three times): `AXMinimized` already reads `true` when
@@ -242,12 +242,12 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
     is parked (once, in the hide by process id).
   - `CGWindowListCopyWindowInfo` with `.optionIncludingWindow` and the id of a hidden window
     returns an empty list, though `.optionAll` still has the window (#116). So
-    `WindowStacking.containsWindow` says a hidden window is gone, before tylerd hears of the hide,
+    `WindowStacking.containsWindow` says a hidden window is gone, before erwind hears of the hide,
     and the parked window macOS focused was declined as after a close.
   - An app launched by an AppleScript `make new document` (TextEdit, not running before) starts
     hidden: `didHideApplicationNotification` comes about 250 ms before its first window is
     reported (2026-11-05). So an app can be hidden from its first window on, without Cmd-H.
-  - A window taking frame writes while hidden: `tyler stop` with TextEdit hidden wrote both its
+  - A window taking frame writes while hidden: `erwin stop` with TextEdit hidden wrote both its
     windows back to their original frames, and both showed there on the unhide (2026-11-05).
 - **Revoking Accessibility with an active tap alive can stop all input** (reported on Apple's
   developer forums, threads 844416 and 735204, FB24619068, macOS 15 to 27; seen once here on
@@ -256,9 +256,9 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
   responsible app's grant leaves the pointer moving but clicks and keys undelivered, until a forced
   restart. Listen-only taps are not affected. Per the reports, removing the entry with `−` leaves
   `AXIsProcessTrusted()` true and posts no `com.apple.accessibility.api` notification; switching
-  it off does both. Never try it with an active tap in place on a Mac in use. With tylerd's
+  it off does both. Never try it with an active tap in place on a Mac in use. With erwind's
   interceptor disarmed (no active tap; listen-only taps still in place), revoking the terminal's
-  grant left input working, and tylerd noticed and removed its taps (2026-10-15, twice).
+  grant left input working, and erwind noticed and removed its taps (2026-10-15, twice).
 - **Arming the active tap when the modifier goes down** (measured 2026-10-15, macOS 26.7, a probe
   with a listen-only `flagsChanged` tap that creates a `.defaultTap` mouse tap when Option alone is
   held and invalidates it otherwise, on the main run loop, and a listen-only mouse tap as the
@@ -279,14 +279,14 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
 
 - **An app with only off-screen windows may refuse to be observed** (seen once, 2026-10-12, macOS
   26.7): an Electron app whose only window was minimized or hidden wasn't attached after a
-  restart (`tyler debug windows` listed it under "apps tylerd can't observe"); brought to the
+  restart (`erwin debug windows` listed it under "apps erwind can't observe"); brought to the
   front, it attached and its window tiled. Why it refused isn't known: the reason is only in a
   `Logger` debug line.
 - **A freshly launched app comes to the front before it can be observed** (seen 2026-10-14,
   macOS 26.7, a terminal whose shortcut starts a new process for each window, twice in a row):
   the first attach failed registering `kAXWindowCreatedNotification`, while the app's
   `didActivateApplicationNotification` had already come. The retry attached it and tiled its
-  window, but nothing read its focused window, so tylerd kept the previous window as focused and
+  window, but nothing read its focused window, so erwind kept the previous window as focused and
   `window swap` moved that one. Attaching the frontmost app now reads its focus.
 - **An app that quits by itself posts no `didTerminateApplicationNotification`** (measured
   2026-10-14, macOS 26.7): Find My, a Mac Catalyst app, quits when its last window closes, and a
@@ -299,18 +299,18 @@ window of its own ([#114](https://github.com/dhansmair/tyler/issues/114)).
   quit: compare the process ids still running instead. An app told to quit (Calculator, `quit app`) shows up in all of
   them.
 
-## tylerd as an app of its own
+## erwind as an app of its own
 
-Measured 2026-10-24 on macOS 26.7, with the release `tylerd` in a hand-made bundle (`Info.plist`
-with a bundle ID, `CFBundleExecutable=tylerd`, `LSUIElement`), ad-hoc signed, launched with `open`,
+Measured 2026-10-24 on macOS 26.7, with the release `erwind` in a hand-made bundle (`Info.plist`
+with a bundle ID, `CFBundleExecutable=erwind`, `LSUIElement`), ad-hoc signed, launched with `open`,
 from a terminal that held Accessibility itself:
 
-- **Launched through LaunchServices, tylerd is responsible for itself.** Its parent was launchd, and
+- **Launched through LaunchServices, erwind is responsible for itself.** Its parent was launchd, and
   `AXIsProcessTrusted()` said no although the terminal had the grant.
 - **The prompt works for an `LSUIElement` app**: `AXIsProcessTrustedWithOptions` with the prompt
   option showed the system's dialog.
-- **System Settings lists the app by its file name** (`Tyler.app`), not by `CFBundleName`
-  (measured 2026-10-25 with a bundle named "Tyler (development)" in its `Info.plist`, launched
+- **System Settings lists the app by its file name** (`Erwin.app`), not by `CFBundleName`
+  (measured 2026-10-25 with a bundle named "Erwin (development)" in its `Info.plist`, launched
   from the build folder of a checkout, which was listed).
 - **From a folder under `/private/tmp` the app got no entry in the list**, although the dialog
   appeared, also after quitting and reopening System Settings. The same bundle in
@@ -325,13 +325,13 @@ from a terminal that held Accessibility itself:
   version (Homebrew's Cellar) costs nothing by itself.
 - **A different build in the same bundle is a new identity.** An ad-hoc signature's designated
   requirement is the code's hash (`codesign -d -r-` printed only `cdhash H"…"`): another
-  `tylerd` in the bundle, re-signed ad-hoc, wasn't trusted while the switch stayed on.
+  `erwind` in the bundle, re-signed ad-hoc, wasn't trusted while the switch stayed on.
 - **Switching it off and on again doesn't help** (measured 2026-10-25, a probe app that only
   logs `AXIsProcessTrusted()`, two ad-hoc builds in one bundle): after the toggle, the new build
   was still not trusted, launched fresh too, while the old build still was: the entry stays tied
   to the old build's hash. `tccutil reset` (or removing the entry with −) and a new grant made
   the new build trusted on its next launch.
-- **`tccutil reset Accessibility <bundle id>` works without `sudo`**, run while no tylerd was
+- **`tccutil reset Accessibility <bundle id>` works without `sudo`**, run while no erwind was
   running. It prints its "Successfully reset" line twice even for one entry. The next launch
   prompted again.
 - **`tccutil reset` finds the bundle ID through LaunchServices** (measured 2026-10-25): with the
@@ -339,27 +339,27 @@ from a terminal that held Accessibility itself:
   identifier` (OSStatus -10814) and left the entry in System Settings; after `lsregister -f` on
   the bundle it succeeded. Launching an app registers it. So reset before deleting an app, and
   register a new one before resetting its entry.
-- **A grant given while tylerd waits** was picked up by the waiting process within its one-second
+- **A grant given while erwind waits** was picked up by the waiting process within its one-second
   check after the reset; the first time (the very first entry for the bundle ID) it wasn't, and only
-  a relaunch made tylerd trusted. Why the two differed isn't known. The probe above, a process
+  a relaunch made erwind trusted. Why the two differed isn't known. The probe above, a process
   without a run loop, never picked a grant up while it ran, only on its next launch: that may be
-  what a run loop changes, so it says nothing about tylerd. Again on 2026-10-30 (macOS 26.7.2, an
-  update between two ad-hoc builds): a first grant was picked up by the waiting tylerd, the grant
-  after the update wasn't within a minute, and `tyler restart` of the same build was trusted.
+  what a run loop changes, so it says nothing about erwind. Again on 2026-10-30 (macOS 26.7.2, an
+  update between two ad-hoc builds): a first grant was picked up by the waiting erwind, the grant
+  after the update wasn't within a minute, and `erwin restart` of the same build was trusted.
 - **No Input Monitoring is needed.** With only the app's Accessibility grant, every tap came up
-  (`input` in `tyler status`), and three-finger swipes, dragging and resizing with the modifier,
+  (`input` in `erwin status`), and three-finger swipes, dragging and resizing with the modifier,
   and focus follows mouse all worked.
-- **Launched with `open`, tylerd's stderr goes nowhere**, so nothing reached `~/.tyler/tyler.log`,
-  which `tyler start` fills by redirecting stderr. A bundled tylerd has to open its log itself.
+- **Launched with `open`, erwind's stderr goes nowhere**, so nothing reached `~/.erwin/erwin.log`,
+  which `erwin start` fills by redirecting stderr. A bundled erwind has to open its log itself.
 
 ## The cursor from the background
 
-Measured 2026-10-14 on macOS 26.7, with tylerd in the background and the pointer moved by synthetic
+Measured 2026-10-14 on macOS 26.7, with erwind in the background and the pointer moved by synthetic
 moves into the gap between two tiled windows, the desktop behind it (a screenshot with the cursor):
 
 - **`NSCursor.set()` alone is undone at once**, even after the private
   `CGSSetConnectionProperty(…, "SetsCursorInBackground", true)`: the arrow showed.
-- **A window of tylerd's under the pointer that takes mouse events**, with a tracking area
+- **A window of erwind's under the pointer that takes mouse events**, with a tracking area
   (`.activeAlways`) setting the cursor on enter and move, plus that private call, shows the resize
   cursor. Whether it works without the private call was not settled (the screen changed under the
   test).
@@ -374,23 +374,23 @@ moves into the gap between two tiled windows, the desktop behind it (a screensho
   named "Notification Center" at layer 21, on screen, exactly the frame of the display with the
   menu bar, above every app window and the Dock's. It wasn't there an hour earlier and appeared
   without anyone opening Notification Centre, probably with a notification, and stayed. Until
-  tylerd skipped it, it turned off focus follows mouse and dragging with the modifier on that
-  display (found with `tyler debug at`). tylerd now skips every window above the normal layer
+  erwind skipped it, it turned off focus follows mouse and dragging with the modifier on that
+  display (found with `erwin debug at`). erwind now skips every window above the normal layer
   whose frame is a whole display's (`PointerFocus.isOverlay`).
 - **While the screen is shared, the cursor is a window** (seen 2026-10-12, macOS 26.7, sharing a
   display in a video call): owner "Window Server", named "Cursor", about 28×40 under the pointer,
   at layer 2147483630 (`kCGCursorWindowLevel`). It is always the topmost window under the pointer,
-  so until tylerd skipped it, dragging with the modifier passed every press on to the app, and focus
+  so until erwind skipped it, dragging with the modifier passed every press on to the app, and focus
   follows mouse did nothing, on every display. The window server's privacy indicators
   ("StatusIndicator", the mic and camera dots) sit at the same layer, and the call app's red border
   round the shared display at 2147483631 (`kCGMaximumWindowLevel`), a whole display's frame. Clicks
-  go through all of them. tylerd skips every window at the cursor's layer or above.
+  go through all of them. erwind skips every window at the cursor's layer or above.
 - Open menus are expected at layer 101 (`kCGPopUpMenuWindowLevel`); not measured.
 
 ## Raising without focusing
 
 Measured 2026-10-12 on macOS 26.7, two displays, with a one-off probe (focus window A the way
-tylerd does: app frontmost, `AXRaise`, main; then 150 ms later `AXRaise` on window B alone):
+erwind does: app frontmost, `AXRaise`, main; then 150 ms later `AXRaise` on window B alone):
 
 - **`AXRaise` alone never puts a window above the focused one.** B goes to the top of its own app's
   windows, and stops there: with A in another app, below all of A's app's windows; with A in the
@@ -412,21 +412,21 @@ another app in front. Six tries each, the probe's own AX observer and a read on 
 | Raise, main and focused, frontmost last | 6 of 6 | 6 of 6 |
 | A posted click on A's title bar | 6 of 6, from the read on activation; no notification | 0 |
 
-- **With both windows on one display, B never showed** after tylerd's calls, in the editor or in a
+- **With both windows on one display, B never showed** after erwind's calls, in the editor or in a
   plain AppKit app; a posted click showed it once in about five tries in each. So it needs an
   app with windows on two displays, not a parked window.
 - **The order of the calls can't avoid it:** frontmost first is the best of the three, and the
   others leave the wrong window focused.
-- **A came within 21 ms of B** in every try that ended on A, and 18 ms in a log of tylerd itself.
+- **A came within 21 ms of B** in every try that ended on A, and 18 ms in a log of erwind itself.
   `WorkspaceController.parkedFocusSettling` waits longer than that.
 - **Not a passing state:** opening a new window (`code -n`) focused a window parked on the other
   display 12 ms later, and closing a window focused the same app's parked window (#12). No focus
   event followed either, so these get past the wait.
 
 Measured 2026-10-30 on macOS 26.7.2, two displays, AppKit fixture apps, three tries each, before
-tylerd declined these focuses:
+erwind declined these focuses:
 
-| Case | macOS | tylerd |
+| Case | macOS | erwind |
 |---|---|---|
 | Close a window, same app parked on the same display | Focuses the parked window within 1 ms | Switched, 3 of 3 |
 | The same, a sibling in view, the parked window used more recently | Focuses the parked window | Switched, 3 of 3 |
@@ -434,7 +434,7 @@ tylerd declined these focuses:
 | Quit an app, another app's window parked | Focuses that window | Switched, 3 of 3 |
 | Close an app's last window, the app stays | No focus event | No switch, 3 of 3 |
 
-- **The focus can come before the quit reaches tylerd:** 14 to 22 ms before in 2 of 3 fixture
+- **The focus can come before the quit reaches erwind:** 14 to 22 ms before in 2 of 3 fixture
   quits, 41 to 49 ms before in 3 of 3 TextEdit quits. Closes came first in all 12 fixture tries and
   in the one logged on VS Code windows. A quit of VS Code wasn't measured: an isolated instance
   never showed a window.
@@ -442,15 +442,15 @@ tylerd declined these focuses:
   app's activation arrived, the quitting app's window was already gone in 6 of 6 quits (fixtures
   and TextEdit, 0.2 to 2 ms before the activation). In 3 of 3 controls, with the other app brought
   forward and the window staying, it was on screen. **A close is the other way round:** the window
-  server keeps the window for about 265 ms, but `.destroyed` reaches tylerd first. So between them
+  server keeps the window for about 265 ms, but `.destroyed` reaches erwind first. So between them
   the two sources tell at the end of the 60 ms wait, in either order.
 - **macOS picks across displays:** closing a terminal, the last window of its process, focused a
   window in view on the other display 16 ms later, with windows left on the closing display
-  (macOS 26.7.2, 2026-10-31, 3 closes in tylerd's log, 11 to 22 ms). What it picks by isn't known: see
+  (macOS 26.7.2, 2026-10-31, 3 closes in erwind's log, 11 to 22 ms). What it picks by isn't known: see
   the next line.
 - **A sibling on the closing display, the parked window on the other one:** macOS focused the
   sibling, though the parked window was the more recent, in 6 of 6 tries (fixture apps only).
-- **Focus can end on the remembered window after tylerd's own focus:** the echo came, the parked
+- **Focus can end on the remembered window after erwind's own focus:** the echo came, the parked
   window's focus 1 ms later, then nothing for 700 ms, so the wait ran out and the display switched
   (#87). Repeatable with two VS Code windows on two displays: swipe the one you were in away, then
   rest the pointer on the other. The remembered window came 23 ms after the request, the wanted one
@@ -463,28 +463,28 @@ tylerd declined these focuses:
 - **An app can come to the front before it has a window.** A terminal started with `open -n` did,
   in a burst of them: its activation arrived 185 ms before its window, the read then found no focused
   window, and neither a focus notification nor an activation followed, though macOS showed the window
-  as focused. So when a window opens in the frontmost app and tylerd knows no focus in that app, it
+  as focused. So when a window opens in the frontmost app and erwind knows no focus in that app, it
   reads one.
 
 ## The focus after a close
 
-Measured 2026-11-23 on macOS 27.2.1, one display, with tylerd's log at `debug` (#126): AppKit
+Measured 2026-11-23 on macOS 27.2.1, one display, with erwind's log at `debug` (#126): AppKit
 fixture apps and a separate Ghostty instance, each on a workspace of their own. Closed with
-`tyler window close`, the close button (pressed through Accessibility) and cmd-W (posted).
+`erwin window close`, the close button (pressed through Accessibility) and cmd-W (posted).
 
 | Case | What gets the focus | Its focus event, against `.destroyed` |
 |---|---|---|
 | A fixture's focused window closes, two siblings in view (3 tries each way) | The sibling focused most recently, not the window that takes the closed one's place in the list | 4 to 16 ms before, 9 of 9 |
 | The same, the other sibling parked (3 tries) | The sibling in view, which was also the more recent | 5 to 12 ms before |
-| The app's last window in view closes, a sibling parked (1 try) | The parked sibling; tylerd declined it at the end of its wait | The same millisecond |
+| The app's last window in view closes, a sibling parked (1 try) | The parked sibling; erwind declined it at the end of its wait | The same millisecond |
 | The last window of an app that keeps running, another app in view (2 tries) | Nothing: no focus event | — |
 | Quitting the app with the focus (2 tries) | The next app's window, through its activation | 18 to 22 ms before |
 | Ghostty, four windows closed one after another (6 closes, all three ways) | The sibling focused most recently, here also the window before it in the list | 4 to 14 ms before in 5, the same millisecond in 1 |
-| Ghostty, the instance's last window | A window of another Ghostty process, parked; tylerd declined it | 11 ms after |
+| Ghostty, the instance's last window | A window of another Ghostty process, parked; erwind declined it | 11 ms after |
 
 - **The app's pick usually arrives before the close.** On macOS 26.7 it came about 50 ms after
   (#126); here it came first in 17 of the 18 closes of a window with a sibling. So when the close
-  reaches tylerd, the window it last saw focused is usually the app's pick already, not the window
+  reaches erwind, the window it last saw focused is usually the app's pick already, not the window
   that closed.
 - **The app picks by recency, not by the list:** in every case where the two differed (9 of 9), the
   fixture focused its most recently focused other window.
@@ -496,7 +496,7 @@ fixture apps and a separate Ghostty instance, each on a workspace of their own. 
 - A click posted with `maskControl` leaves later synthetic events with control held, unless a
   control key-up is posted.
 - A synthetic Escape doesn't close a status item menu.
-- Seen 2026-10-26 (macOS 26.7): posted moves onto tylerd's map item, then a posted click or a
+- Seen 2026-10-26 (macOS 26.7): posted moves onto erwind's map item, then a posted click or a
   150 ms press, didn't reach it (no switch, nothing logged), while posted clicks reached an app's
   menu in the same session. Clicks on the item stay manual until that is understood.
 - On a display with a notch, a status item that doesn't fit beside it is hidden, without notice
@@ -508,7 +508,7 @@ fixture apps and a separate Ghostty instance, each on a workspace of their own. 
   person's has 0. `CGEventSource.secondsSinceLastEventType` can't tell them apart: a posted move
   resets it, even from a private event source.
 - `NSCursor.currentSystem` reads the cursor on screen without Screen Recording (measured 2026-11-01,
-  macOS 26.7.2): its image size and hot spot tell tylerd's resize cursor over a gap (24×18) from
+  macOS 26.7.2): its image size and hot spot tell erwind's resize cursor over a gap (24×18) from
   the others, so that check needs no eyes.
 - The window server's list gives the alpha of a window fading out, sampled every 20 ms, without
   Screen Recording (the same day): enough to time the layout notice.
@@ -526,4 +526,4 @@ Assumptions the Accessibility layer is built on that no measurement has confirme
   write may do).
 - Making the app frontmost and then raising the window (`AXBridge.raise`) works for every app.
 - `MacWindowSystem`'s attach retries (6 × 500 ms) are enough for apps that launch slowly.
-- `tylerd` needs `NSApplication.run()` rather than `dispatchMain()`.
+- `erwind` needs `NSApplication.run()` rather than `dispatchMain()`.

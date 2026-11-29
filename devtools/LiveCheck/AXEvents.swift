@@ -1,4 +1,4 @@
-// `ax-events`: logs the Accessibility notifications of some apps, as tylerd receives them, and after
+// `ax-events`: logs the Accessibility notifications of some apps, as erwind receives them, and after
 // each burst what the app lists and what the window server has. This is what the measurements in
 // devdocs/macos-behaviour.md (Native tabs) were taken with. Never logs titles: numbers, frames and
 // app names only, so a log can go into the docs.
@@ -6,7 +6,7 @@
 import AppKit
 import ApplicationServices
 
-/// The notifications tylerd registers, on the app and on each window.
+/// The notifications erwind registers, on the app and on each window.
 private let appNotifications = [
   kAXWindowCreatedNotification, kAXFocusedWindowChangedNotification,
   kAXMainWindowChangedNotification, kAXApplicationActivatedNotification,
@@ -106,7 +106,7 @@ private final class ObservedApp {
       + (isFull ? " fullscreen" : "")
   }
 
-  /// As tylerd counts them: a direct `AXTabGroup` child at most 50 points high is a native tab bar;
+  /// As erwind counts them: a direct `AXTabGroup` child at most 50 points high is a native tab bar;
   /// a taller one is a tab view (TextEdit's settings), whose panes aren't tabs.
   private func tabCount(of window: AXUIElement) -> Int {
     let children = Accessibility.value(kAXChildrenAttribute, of: window) as? [AXUIElement] ?? []

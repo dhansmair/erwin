@@ -38,7 +38,7 @@ die() {
   exit 1
 }
 
-# One line per action: name, key combination as `live-check key` takes it, tyler arguments. The
+# One line per action: name, key combination as `live-check key` takes it, erwin arguments. The
 # hotkeys and the key presses both come from here, so the two can't drift apart.
 actions() {
   cat <<EOF
@@ -64,16 +64,16 @@ skhd_keys() {
 }
 
 write_hotkeys() {
-  local tyler_path name combination arguments
-  tyler_path="$(command -v tyler)"
+  local erwin_path name combination arguments
+  erwin_path="$(command -v erwin)"
   while read -r name combination arguments; do
-    echo "$(skhd_keys "$combination") : \"$tyler_path\" $arguments"
+    echo "$(skhd_keys "$combination") : \"$erwin_path\" $arguments"
   done < <(actions)
   echo "alt - escape : touch \"$stop_file\""
 }
 
 windows() {
-  tyler window list --json
+  erwin window list --json
 }
 
 window_count_on() {
@@ -82,18 +82,18 @@ window_count_on() {
 
 preflight() {
   local tool setting
-  for tool in tyler jq skhd; do
+  for tool in erwin jq skhd; do
     command -v "$tool" >/dev/null || die "$tool isn't on the PATH"
   done
   open -Ra Ghostty 2>/dev/null || die "Ghostty isn't installed"
   open -Ra Safari 2>/dev/null || die "Safari isn't installed"
 
-  [[ "$(tyler status)" == *"tiling  on"* ]] || die "tylerd isn't running with tiling on"
-  setting="$(tyler config get layouts.cycle)"
+  [[ "$(erwin status)" == *"tiling  on"* ]] || die "erwind isn't running with tiling on"
+  setting="$(erwin config get layouts.cycle)"
   [[ "$setting" == '["tall", "grid", "full"]' ]] || die "layouts.cycle should be tall, grid, full"
-  setting="$(tyler config get workspaces.count)"
+  setting="$(erwin config get workspaces.count)"
   ((workspace_a <= setting && workspace_b <= setting)) ||
-    die "workspaces.count is $setting: run tyler config set workspaces.count $workspace_b"
+    die "workspaces.count is $setting: run erwin config set workspaces.count $workspace_b"
   ((workspace_a != workspace_b)) || die "the two workspaces must differ"
 
   local count
@@ -107,7 +107,7 @@ preflight() {
 # Even a hidden launch opens a window, so it happens on the empty workspace and the window goes.
 launch_safari() {
   local attempt
-  tyler workspace focus "$workspace_a" >/dev/null
+  erwin workspace focus "$workspace_a" >/dev/null
   started_safari=true
   open -gja Safari
   wait_for_new_window Safari "$workspace_a" >/dev/null
@@ -118,7 +118,7 @@ launch_safari() {
   done
   (($(window_count_on "$workspace_a") == 0)) || die "Safari's first window didn't close"
   if [[ -n "$start_workspace" ]]; then
-    tyler workspace focus "$start_workspace" >/dev/null
+    erwin workspace focus "$start_workspace" >/dev/null
   fi
 }
 
@@ -149,7 +149,7 @@ cleanup() {
     skhd --start-service || echo "demo-video: starting the skhd service failed" >&2
   fi
   if [[ -n "$start_workspace" ]]; then
-    tyler workspace focus "$start_workspace" || true
+    erwin workspace focus "$start_workspace" || true
   fi
   sleep 0.5
   rm -rf "$work_dir"
@@ -260,8 +260,8 @@ focus_window() {
 
 play() {
   local narrator list_window
-  tyler workspace focus "$workspace_a"
-  tyler layout set tall
+  erwin workspace focus "$workspace_a"
+  erwin layout set tall
   sleep 2
 
   open -a Safari "$url"
@@ -303,7 +303,7 @@ play() {
   press go-a
   press go-b
   press go-a
-  caption narrator "Tyler also supports mouse movements"
+  caption narrator "erwin also supports mouse movements"
 
   afplay /System/Library/Sounds/Glass.aiff
   echo "demo-video: the scripted part is done. Do the rest by hand, then press Option+Escape."
@@ -349,7 +349,7 @@ if [[ "$preflight_only" == true ]]; then
   exit 0
 fi
 
-work_dir="$(mktemp -d -t tyler-demo-video)"
+work_dir="$(mktemp -d -t erwin-demo-video)"
 stop_file="$work_dir/stop"
 start_workspace="$(windows | jq -r 'first(.[] | select(.isFocused) | .workspace) // empty')"
 trap cleanup EXIT

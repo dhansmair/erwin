@@ -1,11 +1,11 @@
-// `resize`: asks macOS for a window frame write by write, in the order tylerd uses and the other
+// `resize`: asks macOS for a window frame write by write, in the order erwind uses and the other
 // way round, and reports what each write really did. Shows sizes macOS refuses (a window reaching
 // past the bottom of its display onto another won't shrink) and sizes apps round (terminals).
 
 import AppKit
 import ApplicationServices
 
-/// The orders the frame can be written in. tylerd's full write is `sizeFirst`.
+/// The orders the frame can be written in. erwind's full write is `sizeFirst`.
 private enum WriteOrder: String, CaseIterable {
   case sizeFirst = "size-first"
   case moveFirst = "move-first"
@@ -41,7 +41,7 @@ func resize(_ given: [String]) throws(UsageError) {
     let size = point(x: arguments[3], y: arguments[4]).map({ CGSize(width: $0.x, height: $0.y) })
   else { throw UsageError(usage) }
   guard let window = Accessibility.windows()[windowID], let home = frame(of: window) else {
-    throw UsageError("no window \(windowID) (see `tyler window list`)")
+    throw UsageError("no window \(windowID) (see `erwin window list`)")
   }
   let target = CGRect(origin: origin, size: size)
   print("window \(windowID) at \(format(home)), asking for \(format(target))")
@@ -87,7 +87,7 @@ private func verdict(
   return step == .size ? "OTHER SIZE (the app chose it)" : "CLAMPED"
 }
 
-/// Puts the window back at `home` the way tylerd would, retrying from a spot that doesn't reach
+/// Puts the window back at `home` the way erwind would, retrying from a spot that doesn't reach
 /// past `home`'s bottom right if it stayed too big. Returns where it ended.
 private func put(_ window: AXUIElement, back home: CGRect) -> CGRect {
   for _ in 0..<2 {

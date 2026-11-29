@@ -2,10 +2,10 @@
 # Checks that Tests/ mirrors Sources/: Tests/<Target>Tests/<path>/<Type>Tests.swift (or
 # <Type>Tests+<Aspect>.swift) tests a type whose source sits at Sources/<Target>/<path>/, as
 # <Type>.swift or an extension <Type>+<Feature>.swift. Shared helpers at the top of a test target
-# (Support) and Tests/TylerTestSupport, the helpers the server test targets share, are the
+# (Support) and Tests/ErwinTestSupport, the helpers the server test targets share, are the
 # exception. A fake of an internal protocol sits beside its tests as Fake<Protocol>.swift (or
-# Fake<Protocol>+<Aspect>.swift), at the path of <Protocol>.swift. Scenario tests mirror features instead: Tests/TylerScenarioTests/<Feature>/
-# <Behaviour>Scenarios.swift, where Sources/TylerServer/<Feature>/ exists, with the Scenario
+# Fake<Protocol>+<Aspect>.swift), at the path of <Protocol>.swift. Scenario tests mirror features instead: Tests/ErwinScenarioTests/<Feature>/
+# <Behaviour>Scenarios.swift, where Sources/ErwinServer/<Feature>/ exists, with the Scenario
 # helpers and their tests at the top. Run by `make lint` and the pre-commit hook.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,19 +13,19 @@ cd "$(dirname "$0")/.."
 failed=0
 while IFS= read -r test; do
   relative=${test#Tests/}
-  [[ $relative == TylerTestSupport/* ]] && continue
-  if [[ $relative == TylerScenarioTests/*/* ]]; then
-    feature=$(dirname "${relative#TylerScenarioTests/}")
+  [[ $relative == ErwinTestSupport/* ]] && continue
+  if [[ $relative == ErwinScenarioTests/*/* ]]; then
+    feature=$(dirname "${relative#ErwinScenarioTests/}")
     if [[ ! $(basename "$relative") =~ ^[A-Za-z0-9]+Scenarios\.swift$ ]]; then
       echo "$test: name it <Behaviour>Scenarios.swift"
       failed=1
-    elif [[ ! -d "Sources/TylerServer/$feature" ]]; then
-      echo "$test: no Sources/TylerServer/$feature for this feature"
+    elif [[ ! -d "Sources/ErwinServer/$feature" ]]; then
+      echo "$test: no Sources/ErwinServer/$feature for this feature"
       failed=1
     fi
     continue
   fi
-  [[ $relative == TylerScenarioTests/* ]] && continue
+  [[ $relative == ErwinScenarioTests/* ]] && continue
   target=${relative%%/*}
   target=${target%Tests}
   path=${relative#*/}

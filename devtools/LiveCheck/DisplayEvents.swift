@@ -1,6 +1,6 @@
 // `display-events`: logs what macOS reports while displays come and go (plugged, unplugged, lid
 // closed, sleep and wake, rearranged), and where the windows are once things have settled. This is
-// what tylerd reacts to when displays change.
+// what erwind reacts to when displays change.
 
 import AppKit
 import CoreGraphics
@@ -22,7 +22,7 @@ private final class DisplayEventLog {
     }
   }
 
-  /// The displays as tyler would number them, and every window with the display it is on.
+  /// The displays as erwin would number them, and every window with the display it is on.
   func dumpState() {
     print(String(format: "%8.3f  quiet for %.1f s; now:", Date().timeIntervalSince(start), settle))
     let all = Display.all()

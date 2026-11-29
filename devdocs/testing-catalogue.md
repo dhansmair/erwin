@@ -2,17 +2,17 @@
 
 The end-to-end catalogue: what to run on real windows before every release, and after changing
 anything the rows touch. The logic behind every row is already covered by a scenario test (the
-last column; suites in `Tests/TylerScenarioTests/<Feature>/`, unit tests in their mirrored
-folder). A row is here only for what the fakes can't show: what macOS does with tylerd's calls
+last column; suites in `Tests/ErwinScenarioTests/<Feature>/`, unit tests in their mirrored
+folder). A row is here only for what the fakes can't show: what macOS does with erwind's calls
 (`testing-strategy.md`, "Where a test goes"). The catalogue says what to run, not what ran: each
 run is written down in `test-runs/` (see "Recording a run"). What a check measured goes into
 `macos-behaviour.md`.
 
 ## Automated first
 
-Every row is meant to run without a person, in `devtools/e2e`: driven by `tyler` commands,
+Every row is meant to run without a person, in `devtools/e2e`: driven by `erwin` commands,
 AppleScript, `open`, posted keys (`live-check key`) and posted mouse events, and checked with
-`tyler window list --json`, `tyler debug windows` and `live-check`. A row that needs a person says
+`erwin window list --json`, `erwin debug windows` and `live-check`. A row that needs a person says
 `yes` in the **Manual** column; its action says what the person does. Only what can't be posted
 or read back is manual: trackpad gestures (macOS has no public way to post them), plugging
 displays and the lid, sleep, unlocking the screen, the Accessibility grant, a setting that needs a
@@ -37,9 +37,9 @@ automated rows are run by hand too, with `live-check` for what it can read.
 A row's context is the setup it needs (the heading of its table). A run without that setup (a
 second display, the lid) skips the row and says so.
 
-Escape hatches while checking: `tyler tiling off` brings every window back; `tyler stop` puts
-every window where it was before tylerd moved it. Act on windows by their id
-(`tyler window list`), never on whichever window happens to be focused, and leave windows that
+Escape hatches while checking: `erwin tiling off` brings every window back; `erwin stop` puts
+every window where it was before erwind moved it. Act on windows by their id
+(`erwin window list`), never on whichever window happens to be focused, and leave windows that
 aren't part of the check alone.
 
 ## Start and stop
@@ -48,31 +48,31 @@ One display, `tall`, a few windows on two workspaces.
 
 | Manual | Id | Action | Expected | Why | Logic in |
 |---|---|---|---|---|---|
-| | LIFE-START | `tyler start` with windows open | They tile: one on the left, the rest stacked on the right, the menu bar and the Dock left out | AX | WindowEventScenarios |
-| | LIFE-DETACH | `tyler start` in a new terminal window, then close that window | tylerd keeps running | process | |
-| | LIFE-STOP | `tyler stop` with windows parked on other workspaces | Every window is back where it was before tylerd moved it, parked ones included | AX | RestoreScenarios |
-| | LIFE-RESTART | `make build`, `tyler status`, `tyler restart`, with a window floated and a workspace in the strip | `status` warns that the binary is newer; after the restart every window is on its workspace and in its slot, the strip keeps its view and sizes, and nothing moved | AX | RestartScenarios, StripScenarios |
-| | LIFE-KILL | `kill -9` tylerd with windows parked, `tyler start`, `tyler stop` | `start` tiles the parked windows again; `stop` then leaves them in view | AX | RestoreScenarios |
-| | LIFE-SLOW-APP | `tyler restart` while an app with a parked window is stopped (`kill -STOP`, `kill -CONT` 1.5 s later) | The window is missing from the list, then back on its workspace and in its slot, unmoved | timing | RestartScenarios |
-| | LIFE-CONFIG | Start with a broken config file; fix it; change `gaps.inner` in the file and `tyler config reload`; break it again and reload | The start logs the error and uses the defaults; the reload retiles with the new gaps; the broken reload is an error and moves nothing | process | ConfigReloadScenarios |
-| | LIFE-CONFIG-EDIT | `tyler config edit` with `$EDITOR` set to a script that changes the file, and without a terminal | The editor runs in place and the config reloads after it; without a terminal, the file opens as with Open config | process | |
-| yes | LIFE-LOCKED | A job that waits for the lock, then runs `tyler start` (see below the table); lock the screen; unlock | tylerd waits, and tiles once unlocked | macOS | WindowAccessScenarios |
-| yes | LIFE-LOCKED-RESTART | A job that waits for the lock, then runs `tyler restart`, with a workspace in the strip; lock the screen; unlock | Every window is back on its workspace and in its place, nothing moves, and `tyler stop` still puts them back | macOS | RestartScenarios |
-| yes | LIFE-PERMISSION | After a new login, `tyler start`; then `tyler stop`, switch the terminal's Accessibility off, `tyler start` | `status` reports `access sees the windows`; without the grant, the start fails with the fix | process | WindowAccessScenarios |
-| yes | LIFE-INSTALL | `make install`, `tyler restart` from `~/.local/bin` | Every event tap works (a swipe, focus follows mouse, a modifier drag) without a new permission prompt | process | |
-| yes | LIFE-APP | With a code-signing identity: `make install SIGN_ID=<identity>`, `~/.local/bin/tyler start`, turn on `Tyler.app`; then `make install` of a changed build and `tyler restart` | The dialog appears and `Tyler.app` is listed; `start` copies the app into `~/Applications`, and Spotlight finds Tyler; once on, tylerd tiles by itself; the update copies the new build, restarts without a new prompt and nothing moves; every event tap works | process | DaemonControllerAppTests, DaemonControllerInstalledAppTests |
-| yes | LIFE-APP-ADHOC | Without `SIGN_ID`: `make install`, `~/.local/bin/tyler start`, turn on `Tyler.app`; then `make install` of a changed build and `~/.local/bin/tyler restart` | The update puts every window back, `restart` says why, the dialog appears and `Tyler.app` is listed once, switched off; once on, every window is back on its workspace and in its slot | process | DaemonControllerAdHocAppTests, RestartOntoAnotherGrantScenarios |
-| yes | LIFE-APP-SWITCH | `tyler restart` from a tylerd under the terminal's grant onto `Tyler.app`, and back (`make install` without `SIGN_ID`, `tyler restart`) | Each time the old tylerd puts its windows back first and `restart` says why; once the new one has its grant, every window is back on its workspace and in its slot, the other workspaces' windows parked | process | DaemonControllerAppTests, RestartOntoAnotherGrantScenarios |
+| | LIFE-START | `erwin start` with windows open | They tile: one on the left, the rest stacked on the right, the menu bar and the Dock left out | AX | WindowEventScenarios |
+| | LIFE-DETACH | `erwin start` in a new terminal window, then close that window | erwind keeps running | process | |
+| | LIFE-STOP | `erwin stop` with windows parked on other workspaces | Every window is back where it was before erwind moved it, parked ones included | AX | RestoreScenarios |
+| | LIFE-RESTART | `make build`, `erwin status`, `erwin restart`, with a window floated and a workspace in the strip | `status` warns that the binary is newer; after the restart every window is on its workspace and in its slot, the strip keeps its view and sizes, and nothing moved | AX | RestartScenarios, StripScenarios |
+| | LIFE-KILL | `kill -9` erwind with windows parked, `erwin start`, `erwin stop` | `start` tiles the parked windows again; `stop` then leaves them in view | AX | RestoreScenarios |
+| | LIFE-SLOW-APP | `erwin restart` while an app with a parked window is stopped (`kill -STOP`, `kill -CONT` 1.5 s later) | The window is missing from the list, then back on its workspace and in its slot, unmoved | timing | RestartScenarios |
+| | LIFE-CONFIG | Start with a broken config file; fix it; change `gaps.inner` in the file and `erwin config reload`; break it again and reload | The start logs the error and uses the defaults; the reload retiles with the new gaps; the broken reload is an error and moves nothing | process | ConfigReloadScenarios |
+| | LIFE-CONFIG-EDIT | `erwin config edit` with `$EDITOR` set to a script that changes the file, and without a terminal | The editor runs in place and the config reloads after it; without a terminal, the file opens as with Open config | process | |
+| yes | LIFE-LOCKED | A job that waits for the lock, then runs `erwin start` (see below the table); lock the screen; unlock | erwind waits, and tiles once unlocked | macOS | WindowAccessScenarios |
+| yes | LIFE-LOCKED-RESTART | A job that waits for the lock, then runs `erwin restart`, with a workspace in the strip; lock the screen; unlock | Every window is back on its workspace and in its place, nothing moves, and `erwin stop` still puts them back | macOS | RestartScenarios |
+| yes | LIFE-PERMISSION | After a new login, `erwin start`; then `erwin stop`, switch the terminal's Accessibility off, `erwin start` | `status` reports `access sees the windows`; without the grant, the start fails with the fix | process | WindowAccessScenarios |
+| yes | LIFE-INSTALL | `make install`, `erwin restart` from `~/.local/bin` | Every event tap works (a swipe, focus follows mouse, a modifier drag) without a new permission prompt | process | |
+| yes | LIFE-APP | With a code-signing identity: `make install SIGN_ID=<identity>`, `~/.local/bin/erwin start`, turn on `Erwin.app`; then `make install` of a changed build and `erwin restart` | The dialog appears and `Erwin.app` is listed; `start` copies the app into `~/Applications`, and Spotlight finds Erwin; once on, erwind tiles by itself; the update copies the new build, restarts without a new prompt and nothing moves; every event tap works | process | DaemonControllerAppTests, DaemonControllerInstalledAppTests |
+| yes | LIFE-APP-ADHOC | Without `SIGN_ID`: `make install`, `~/.local/bin/erwin start`, turn on `Erwin.app`; then `make install` of a changed build and `~/.local/bin/erwin restart` | The update puts every window back, `restart` says why, the dialog appears and `Erwin.app` is listed once, switched off; once on, every window is back on its workspace and in its slot | process | DaemonControllerAdHocAppTests, RestartOntoAnotherGrantScenarios |
+| yes | LIFE-APP-SWITCH | `erwin restart` from an erwind under the terminal's grant onto `Erwin.app`, and back (`make install` without `SIGN_ID`, `erwin restart`) | Each time the old erwind puts its windows back first and `restart` says why; once the new one has its grant, every window is back on its workspace and in its slot, the other workspaces' windows parked | process | DaemonControllerAppTests, RestartOntoAnotherGrantScenarios |
 | yes | LIFE-FRESH | A fresh clone on another user account, following the README word for word | It builds, installs, asks for the grant and tiles | process | |
 
 For the locked rows, start the command from a job that waits for the lock rather than from a
 timer, which the person may miss:
 
 ```sh
-until ioreg -n Root -d1 | grep -q '"IOConsoleLocked" = Yes'; do sleep 0.5; done; sleep 3; tyler start
+until ioreg -n Root -d1 | grep -q '"IOConsoleLocked" = Yes'; do sleep 0.5; done; sleep 3; erwin start
 ```
 
-Never switch the grant off while tylerd runs: macOS can then stop all input until a forced
+Never switch the grant off while erwind runs: macOS can then stop all input until a forced
 restart (`macos-behaviour.md`, "Events and taps").
 
 ## Windows and apps
@@ -85,16 +85,16 @@ One display, `tall`.
 | | WIN-NEW-PROCESS | Open two windows of a terminal that starts a process for each window, by its shortcut (posted keys); `window swap` | The new window has the focus, and the swap moves it | macOS | NewWindowFocusScenarios |
 | | WIN-KINDS | TextEdit in the background: `make new document` by AppleScript; File > Open; a Save panel | The document tiles; the Open panel floats; the Save panel shows as `dialog` and floats | AX | WindowEventScenarios |
 | | WIN-STATES | Minimize, fullscreen and float a window, then undo each | `window list` flags `min`, `full`, `floated` and `focused`, with sensible `SLOT` values; the rest retile; undoing brings it back | AX | WindowEventScenarios |
-| | WIN-HIDE | With an app on two workspaces beside other windows: Cmd-H, then bring it back from the Dock and with Cmd-Tab; hide it, go to a third workspace, bring it back; `tyler restart` and `tyler stop` while it is hidden | The others retile across its slot at once, and `window list` flags `hidden`; each window comes back to its own workspace and place, parked if that isn't on screen, and the focused one brings its workspace into view; macOS focusing a parked window after the hide isn't followed; `stop` puts it back | AX | HiddenAppScenarios |
+| | WIN-HIDE | With an app on two workspaces beside other windows: Cmd-H, then bring it back from the Dock and with Cmd-Tab; hide it, go to a third workspace, bring it back; `erwin restart` and `erwin stop` while it is hidden | The others retile across its slot at once, and `window list` flags `hidden`; each window comes back to its own workspace and place, parked if that isn't on screen, and the focused one brings its workspace into view; macOS focusing a parked window after the hide isn't followed; `stop` puts it back | AX | HiddenAppScenarios |
 | | WIN-MIN-SIZE | Tile System Settings and a terminal | Each ends where expected (System Settings keeps its minimum size, the terminal snaps to its cells), and `window list` shows the real frames | clamp | |
 | | WIN-BY-HAND | Move and resize a floated window with the mouse | `window list` shows its new frame | AX | WindowEventScenarios |
 | | WIN-CLOSE | `window close` on a tiled and a floated window, with tiling off, and on an edited TextEdit document | Each closes and the rest retile; the edited document asks to save and stays listed until it closes | AX | CloseWindowScenarios |
 | | WIN-CLOSE-QUIET | Close the last window of an app that quits with it (Calculator, or Find My), then `window swap` | The closed window's slot goes at that command | AX | |
-| | WIN-CLOSE-FOCUS | Close a window whose app has another window on a parked workspace | tylerd stays on the current workspace (#12) | macOS | |
+| | WIN-CLOSE-FOCUS | Close a window whose app has another window on a parked workspace | erwind stays on the current workspace (#12) | macOS | |
 | | WIN-CLOSE-NEXT | Close the focused master of three windows of one app, the third focused last, with `window close`, the close button and cmd-W; then quit an app whose window sits between two of another app | The window that took the closed one's place gets the focus each time, not the app's pick (#126) | macOS | FocusSuccessorScenarios |
 | [Window](manual.md#window) | WIN-TABS | In Ghostty and Finder, beside another window: open two tabs; select each by click and by keyboard; `window move-to-workspace` and back; close the shown tab; Move Tab to New Window; Merge All Windows, then click into the group; go full screen and back | The group keeps one slot throughout, nothing jumps or swaps, and the hidden tabs never get a slot of their own; the whole group moves; the moved-out tab is tiled as a new window; the merged window gives up its slot at the click; `window list` lists one window per group | AX | TabGroupScenarios |
 | | WIN-NEXT-TAB | In Ghostty with three tabs, beside another window: `window focus next-tab` three times, then `prev-tab` three times; click another app, then `next-tab`; hold the key bound to `next-tab` so it repeats | Each tab is shown in turn in the group's slot, with keyboard focus; past the last tab the next window is focused (a group on its first tab), past the first the previous one (a group on its last tab); with another app in front, the group comes forward on the next tab, and the focus ends on the tab shown (not on the one hidden); a repeating key walks the tabs in order, none skipped | AX | TabFocusScenarios |
-| | WIN-FOCUS-WITHIN-TABS | With `focus.tabs = "within"` (`tyler config set focus.tabs within`), in Ghostty with three tabs beside another window: `window focus next` five times, then `prev` five times; `window focus master` | `next` and `prev` walk every tab and window as `next-tab` and `prev-tab` do; `master` focuses the first window without changing a tab | AX | FocusWithinTabsScenarios |
+| | WIN-FOCUS-WITHIN-TABS | With `focus.tabs = "within"` (`erwin config set focus.tabs within`), in Ghostty with three tabs beside another window: `window focus next` five times, then `prev` five times; `window focus master` | `next` and `prev` walk every tab and window as `next-tab` and `prev-tab` do; `master` focuses the first window without changing a tab | AX | FocusWithinTabsScenarios |
 | | WIN-SLOW-LAUNCH | Cold-launch a slow app; bring an app that ran out of attach attempts to the front | Its windows tile; the late one attaches when it comes to the front | timing | |
 
 ## `tall`, three windows
@@ -106,7 +106,7 @@ One display unless the action says otherwise.
 | | TALL-COMMANDS | `window focus next\|prev`, `window swap next\|prev\|master`, `layout next`, `layout ratio`, `window float on` and `off` (each twice), `workspace retile`, `tiling off` and `on` | The focus and the raise reach the right window, and the frames are those of `docs/layouts.md`. `tiling on` puts every window of every workspace on the current one (`manual.md`): put the others back after | AX | TilingCommandScenarios |
 | | TALL-ANIM | `window swap` between master and stack several times in a row; close a window (`window close` and its close button), minimize one, float one; all again with `animations.swap` and `animations.retile` at `0` | The windows slide and resize into their new slots without dropped frames (the `finished` lines at `info`); at `0` they jump | timing | SwapAnimationScenarios, RetileAnimationScenarios |
 | | TALL-FLOAT | `window float on` and `off` on the only window of a workspace, on the right one of two side by side, and on the top right one of three in `tall`; all again with `animations.retile` at `0` | Floated, the window slides 30 points toward the middle, shrinking by 60 points at both ends only along a side it spanned, and no edge lines up with a tiled window; the others slide into place with it; tiled again, it slides back into its slot, in the place in the list it had; at `0` they jump | AX | FloatAnimationScenarios, FloatPlaceScenarios, FloatedFrameTests |
-| | TALL-RESIZE | Drag the main window's right edge, and the edge between stacked windows; `tyler restart` | The dividers move live and the dragged window snaps into its slot on release; the restart keeps the stack heights | timing | MouseResizeScenarios |
+| | TALL-RESIZE | Drag the main window's right edge, and the edge between stacked windows; `erwin restart` | The dividers move live and the dragged window snaps into its slot on release; the restart keeps the stack heights | timing | MouseResizeScenarios |
 | | TALL-MOVE-DRAG | Drag a stacked window by its title bar over the others and drop it; sweep across several windows; drop in a gap; drag across the column divider; in `full` | The windows make room at the slot under the pointer, animated; the ones in between shift on release; a gap keeps the preview; the divider moves a window between the sections; in `full` nothing moves | tap | MoveByDragScenarios, DragPreviewAnimationScenarios, MainSectionDragScenarios |
 | | TALL-DRAG-SMALL | Drag System Settings, a window its app keeps smaller than its slot, by its sidebar | The preview shows and the drop moves it | tap | MoveByDragScenarios |
 | | TALL-MODIFIER | Option-drag a window; Option-right-drag in each quarter of a window, in `tall` and the strip; both on a floated window; Option+click, Option+right-click, Option+double-click; press over the desktop and the menu bar; let go of Option mid-drag; press during a slide | Moves and resizes follow the pointer; a floated window moves and resizes freely; the clicks reach the app; nothing is grabbed over the desktop or the menu bar; the interceptor is armed only while Option is held (the log at `debug`) | tap | ModifierDragScenarios |
@@ -147,7 +147,7 @@ One display, `tall`.
 | | WS-SWITCH | `workspace focus next\|prev\|<n>` many times, an empty workspace included; `window move-to-workspace` with and without `--follow`; open a window after a switch; all again with a floated window on the workspace, moved by hand first, on a display with and without a neighbour beside it, and Cmd-Tab to it while it is parked | Each switch slides and ends with the right windows in view; parked windows stay hidden at the edge; an empty workspace leaves no parked window focused; the new window opens on the current workspace; the floated window parks and comes back where it was put; Cmd-Tab brings its workspace into view | clamp | WorkspaceSwitchScenarios, WorkspaceAnimationScenarios, MoveToWorkspaceScenarios, FloatedWindowSwitchScenarios |
 | | WS-CMD-TAB | cmd-tab to the app of a parked window (posted keys) | Its workspace comes into view | macOS | MoveToWorkspaceScenarios |
 | | WS-TILING-OFF | `tiling off` with parked windows | Every window is in view and the screen is usable | clamp | WorkspaceSwitchScenarios |
-| | WS-APPS | With `apps.<app>.workspace` set: a new window of the app, running and cold-launched; one opened with `open -g`; `tyler restart` with the app frontmost | The window lands on its workspace and the view follows; the background one stays parked; after the restart every window is still on the workspace it was on | macOS | AppAssignmentScenarios |
+| | WS-APPS | With `apps.<app>.workspace` set: a new window of the app, running and cold-launched; one opened with `open -g`; `erwin restart` with the app frontmost | The window lands on its workspace and the view follows; the background one stays parked; after the restart every window is still on the workspace it was on | macOS | AppAssignmentScenarios |
 
 ## Swipes
 
@@ -163,12 +163,12 @@ One display.
 
 | Manual | Id | Action | Expected | Why | Logic in |
 |---|---|---|---|---|---|
-| | DISP-TILE | `tyler start`; switch workspaces on each display | Each display has its own row; parked windows stay on their display; commands act on the focused display, and the menu bar items follow it | clamp | DisplayTilingScenarios, FocusedDisplayScenarios |
+| | DISP-TILE | `erwin start`; switch workspaces on each display | Each display has its own row; parked windows stay on their display; commands act on the focused display, and the menu bar items follow it | clamp | DisplayTilingScenarios, FocusedDisplayScenarios |
 | | DISP-COMMANDS | `window move-to-display [--follow]`, `workspace move-to-display`, between displays of different heights | The windows arrive in their slots, at the full height of the display they are on | clamp | MoveToDisplayScenarios, MoveWorkspaceToDisplayScenarios |
 | | DISP-DRAG | Drag a window onto the other display, by its title bar and with the modifier; across `tall`'s column divider there | The preview shows on the other display, and the drop puts the window there, in the section under the pointer | tap | DragAcrossDisplaysScenarios |
 | yes | DISP-SWIPE | Swipe on each display | The display under the pointer switches | tap | SwipeUnderPointerScenarios |
 | yes | DISP-UNPLUG | Unplug the external display; plug it back in | Every window finds its place; the external display's workspaces wait parked and come back | macOS | DisplayChangeScenarios |
-| yes | DISP-SLEEP-UNPLUG | With the screen locked as the Mac sleeps: unplug the external display while it sleeps, wake it, unlock | Every window is tiled, `tyler debug windows` lists none untracked, and the log has no `window forgetting` lines | macOS | DisplayChangeScenarios |
+| yes | DISP-SLEEP-UNPLUG | With the screen locked as the Mac sleeps: unplug the external display while it sleeps, wake it, unlock | Every window is tiled, `erwin debug windows` lists none untracked, and the log has no `window forgetting` lines | macOS | DisplayChangeScenarios |
 | yes | DISP-LID | Close and open the lid; a long sleep in which the external display drops off | Every window finds its place | macOS | DisplayChangeScenarios |
 
 ## Displays side by side
@@ -183,9 +183,9 @@ One display.
 
 | Manual | Id | Action | Expected | Why | Logic in |
 |---|---|---|---|---|---|
-| yes | BAR-CLICKS | Click a map thumbnail (after a move onto it); right-click the map and pick Reload config, Open config (also with no config file) and Quit tyler; open the text item's menu | The click switches; the menus open under their item and each entry does what it says | menu bar | IndicatorScenarios |
-| | BAR-TEXT | Switch workspaces and layouts; `[indicators.text]` and `[indicators.map]` `enabled` with `tyler config reload`; `tiling off` | `live-check menubar` reads the text following each change; each item hides and shows; `tiling off` hides the map | menu bar | IndicatorScenarios, ConfigReloadScenarios |
-| yes | BAR-LOOKS | The map for `tall` with 1–3 windows, `full` and the strip, through `window focus next`, `layout ratio` and a mouse resize; 10 workspaces; light and dark menu bars | The map matches `tyler window list` and follows each change; empty workspaces are faint; 10 workspaces fit; it reads in both menu bars | menu bar | WorkspaceMapTests |
+| yes | BAR-CLICKS | Click a map thumbnail (after a move onto it); right-click the map and pick Reload config, Open config (also with no config file) and Quit erwin; open the text item's menu | The click switches; the menus open under their item and each entry does what it says | menu bar | IndicatorScenarios |
+| | BAR-TEXT | Switch workspaces and layouts; `[indicators.text]` and `[indicators.map]` `enabled` with `erwin config reload`; `tiling off` | `live-check menubar` reads the text following each change; each item hides and shows; `tiling off` hides the map | menu bar | IndicatorScenarios, ConfigReloadScenarios |
+| yes | BAR-LOOKS | The map for `tall` with 1–3 windows, `full` and the strip, through `window focus next`, `layout ratio` and a mouse resize; 10 workspaces; light and dark menu bars | The map matches `erwin window list` and follows each change; empty workspaces are faint; 10 workspaces fit; it reads in both menu bars | menu bar | WorkspaceMapTests |
 
 ## Hung apps
 

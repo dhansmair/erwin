@@ -2,96 +2,96 @@
 import PackageDescription
 
 let package = Package(
-  name: "tyler",
+  name: "erwin",
   platforms: [.macOS(.v14)],
   products: [
-    .executable(name: "tyler", targets: ["tyler"]),
-    .executable(name: "tylerd", targets: ["tylerd"]),
+    .executable(name: "erwin", targets: ["erwin"]),
+    .executable(name: "erwind", targets: ["erwind"]),
   ],
   targets: [
-    .target(name: "TylerRuntime"),
-    .target(name: "TylerCore"),
-    .target(name: "TylerConfig", dependencies: ["TylerRuntime", "TylerCore"]),
+    .target(name: "ErwinRuntime"),
+    .target(name: "ErwinCore"),
+    .target(name: "ErwinConfig", dependencies: ["ErwinRuntime", "ErwinCore"]),
     .target(
-      name: "TylerProtocol",
-      dependencies: ["TylerRuntime", "TylerCore", "TylerConfig"]),
+      name: "ErwinProtocol",
+      dependencies: ["ErwinRuntime", "ErwinCore", "ErwinConfig"]),
     .target(
-      name: "TylerServer",
+      name: "ErwinServer",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerConfig", "TylerProtocol",
+        "ErwinRuntime", "ErwinCore", "ErwinConfig", "ErwinProtocol",
       ]),
     .target(
-      name: "TylerPlatform",
+      name: "ErwinPlatform",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerConfig", "TylerProtocol",
-        "TylerServer",
+        "ErwinRuntime", "ErwinCore", "ErwinConfig", "ErwinProtocol",
+        "ErwinServer",
       ]),
     .target(
-      name: "TylerIndicators",
+      name: "ErwinIndicators",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerConfig", "TylerProtocol",
+        "ErwinRuntime", "ErwinCore", "ErwinConfig", "ErwinProtocol",
       ]),
     .target(
-      name: "TylerClient",
-      dependencies: ["TylerRuntime", "TylerCore", "TylerProtocol"]),
+      name: "ErwinClient",
+      dependencies: ["ErwinRuntime", "ErwinCore", "ErwinProtocol"]),
     .executableTarget(
-      name: "tylerd",
+      name: "erwind",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerConfig", "TylerProtocol",
-        "TylerServer",
-        "TylerPlatform", "TylerIndicators",
+        "ErwinRuntime", "ErwinCore", "ErwinConfig", "ErwinProtocol",
+        "ErwinServer",
+        "ErwinPlatform", "ErwinIndicators",
       ]),
     .executableTarget(
-      name: "tyler",
-      dependencies: ["TylerRuntime", "TylerProtocol", "TylerClient"]),
+      name: "erwin",
+      dependencies: ["ErwinRuntime", "ErwinProtocol", "ErwinClient"]),
 
     // What the server test targets share: the fakes and ManagerHarness.
     .target(
-      name: "TylerTestSupport",
+      name: "ErwinTestSupport",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerConfig", "TylerProtocol",
-        "TylerServer",
+        "ErwinRuntime", "ErwinCore", "ErwinConfig", "ErwinProtocol",
+        "ErwinServer",
       ],
-      path: "Tests/TylerTestSupport"),
+      path: "Tests/ErwinTestSupport"),
 
-    .testTarget(name: "TylerRuntimeTests", dependencies: ["TylerRuntime"]),
-    .testTarget(name: "TylerCoreTests", dependencies: ["TylerCore"]),
+    .testTarget(name: "ErwinRuntimeTests", dependencies: ["ErwinRuntime"]),
+    .testTarget(name: "ErwinCoreTests", dependencies: ["ErwinCore"]),
     .testTarget(
-      name: "TylerConfigTests",
-      dependencies: ["TylerRuntime", "TylerCore", "TylerConfig"]),
+      name: "ErwinConfigTests",
+      dependencies: ["ErwinRuntime", "ErwinCore", "ErwinConfig"]),
     .testTarget(
-      name: "TylerProtocolTests",
+      name: "ErwinProtocolTests",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerConfig", "TylerProtocol",
+        "ErwinRuntime", "ErwinCore", "ErwinConfig", "ErwinProtocol",
       ]),
     .testTarget(
-      name: "TylerServerTests",
+      name: "ErwinServerTests",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerConfig", "TylerProtocol",
-        "TylerServer",
-        "TylerClient", "TylerTestSupport",
+        "ErwinRuntime", "ErwinCore", "ErwinConfig", "ErwinProtocol",
+        "ErwinServer",
+        "ErwinClient", "ErwinTestSupport",
       ]),
     .testTarget(
-      name: "TylerScenarioTests",
+      name: "ErwinScenarioTests",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerConfig", "TylerProtocol", "TylerServer",
-        "TylerClient", "TylerTestSupport",
+        "ErwinRuntime", "ErwinCore", "ErwinConfig", "ErwinProtocol", "ErwinServer",
+        "ErwinClient", "ErwinTestSupport",
       ]),
     .testTarget(
-      name: "TylerPlatformTests",
+      name: "ErwinPlatformTests",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerServer", "TylerPlatform", "TylerTestSupport",
+        "ErwinRuntime", "ErwinCore", "ErwinServer", "ErwinPlatform", "ErwinTestSupport",
       ]),
     .testTarget(
-      name: "TylerIndicatorsTests",
+      name: "ErwinIndicatorsTests",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerConfig", "TylerProtocol",
-        "TylerIndicators",
+        "ErwinRuntime", "ErwinCore", "ErwinConfig", "ErwinProtocol",
+        "ErwinIndicators",
       ]),
     .testTarget(
-      name: "TylerClientTests",
+      name: "ErwinClientTests",
       dependencies: [
-        "TylerRuntime", "TylerCore", "TylerProtocol", "TylerClient",
+        "ErwinRuntime", "ErwinCore", "ErwinProtocol", "ErwinClient",
       ]),
   ]
 )

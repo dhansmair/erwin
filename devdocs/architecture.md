@@ -1,14 +1,14 @@
 # Architecture
 
-The structure tyler's code is moving towards, and the rules that keep it there. Read this before
+The structure erwin's code is moving towards, and the rules that keep it there. Read this before
 a change that adds a type, a folder or a dependency between parts. The design principles in
 `CLAUDE.md` are the short form; `design.md` records the individual decisions taken under them;
 The end of this file says how far the code is from it.
 
-## What tylerd is
+## What erwind is
 
-tylerd is an event-driven control loop over windows it doesn't own. Inputs arrive from macOS
-(window notifications, trackpad gestures and mouse events, display changes) and from commands. tylerd
+erwind is an event-driven control loop over windows it doesn't own. Inputs arrive from macOS
+(window notifications, trackpad gestures and mouse events, display changes) and from commands. erwind
 decides what the windows should look like, asks macOS to make it so, and macOS answers with what
 it really did: its own moves echo back as notifications, apps resize themselves, windows are
 clamped at a display's edge.
@@ -16,8 +16,8 @@ clamped at a display's edge.
 So the patterns that fit are those of a controller loop, not of a UI that owns its view:
 
 - **Functional core, imperative shell.** The model and every decision are pure values in
-  TylerCore, unit tested without fakes. Side effects happen only at the edges: TylerServer runs
-  them, TylerPlatform talks to macOS.
+  ErwinCore, unit tested without fakes. Side effects happen only at the edges: ErwinServer runs
+  them, ErwinPlatform talks to macOS.
 - **Input → intent → update → effects** (as in Elm or Redux). Every input becomes an intent in
   domain words; handling it updates the model and returns what should happen, which the shell
   carries out.
@@ -26,12 +26,12 @@ So the patterns that fit are those of a controller loop, not of a UI that owns i
   moves only what differs. A missed event or a window an app moved heals on the next pass.
 - **Domain-driven design, the strategic half.** One vocabulary (the words of `docs/manual.md`),
   bounded contexts with one-way dependencies, aggregates that keep invariants (a window is on at
-  most one workspace), and TylerPlatform as the anti-corruption layer that turns AX's world into
-  ours. Not the tactical half (repositories, factories, services): tyler is one process with one
+  most one workspace), and ErwinPlatform as the anti-corruption layer that turns AX's world into
+  ours. Not the tactical half (repositories, factories, services): erwin is one process with one
   model, and they would add types without adding clarity.
 
 Classic MVC fits only loosely. The model is the tiling domain, but the view is other apps'
-windows, which tyler can only request changes to and which push back; the controller role is
+windows, which erwin can only request changes to and which push back; the controller role is
 split between the input layer and the controllers below.
 
 
@@ -40,16 +40,16 @@ split between the input layer and the controllers below.
 ```mermaid
 flowchart TB
   mac[("macOS: AX, event taps, NSScreen")]
-  cli["tyler CLI"]
+  cli["erwin CLI"]
 
-  subgraph platform["TylerPlatform: adapters, the anti-corruption layer"]
+  subgraph platform["ErwinPlatform: adapters, the anti-corruption layer"]
     ax["MacWindowSystem, an AppConnection per app"]
     listeners["TrackpadGestureListener, PointerMoveListener, MouseButtonInterceptor"]
     screens["MacDisplayProvider"]
-    menu["TylerIndicators: menu bar items"]
+    menu["ErwinIndicators: menu bar items"]
   end
 
-  subgraph server["TylerServer: the imperative shell"]
+  subgraph server["ErwinServer: the imperative shell"]
     wm["WindowManager: composition root and event loop"]
     ipc["IPCServer, CommandRouter"]
     input["1 Input: interpreters (swipe, modifier gesture, drag detection, pointer rest, echo filter)"]
@@ -62,7 +62,7 @@ flowchart TB
     end
   end
 
-  subgraph core["TylerCore: the functional core, pure"]
+  subgraph core["ErwinCore: the functional core, pure"]
     subgraph domain["3 Domain"]
       tiling["Tiling model: DisplayRows, WorkspaceRow, Workspace, Layouts"]
       decisions["Decisions: SwipeSession, DragSession, SlidePlan, ScrollPlan, Snap, PointerCheck"]
@@ -92,8 +92,8 @@ flowchart TB
 1. **Input.** Interpreters turn raw events into intents: `focus(window)`, `swap(a, b)`,
    `switchWorkspace(n)`, `windowAppeared(window)`, `displaysChanged`, `resize(window, to:)`. They
    are where a gesture is recognised, where AX moves plus a held button become a drag, and where
-   tylerd's own moves coming back are filtered out, in one place. Recognisers that must run inside
-   a listener for latency (the swipe, the modifier gesture) stay in TylerPlatform, but hand over
+   erwind's own moves coming back are filtered out, in one place. Recognisers that must run inside
+   a listener for latency (the swipe, the modifier gesture) stay in ErwinPlatform, but hand over
    intents, not half-read events.
 2. **Control.** One controller per feature. It takes an intent or a request and the model
    (`inout`), asks the domain to decide, and returns the effects and, for a request, the
@@ -119,17 +119,17 @@ no feature logic.
 ## Bounded contexts
 
 The pure code falls into contexts with one-way dependencies. SwiftPM targets keep the coarse
-ones apart, checked by the compiler: TylerCore (the domain: Windows and displays, Tiling,
-Placement, Motion, Input, Sessions, Persistence, Diagnostics), TylerConfig above it, and
-TylerProtocol above that (the wire, and what menu bar items are given). Beside them,
-TylerRuntime holds what concerns tyler as a running program (its log, its files, its version);
-TylerCore doesn't depend on it, so the compiler keeps the pure core from logging or touching
-files. Inside TylerCore the contexts are folders, kept apart by SwiftLint rules.
+ones apart, checked by the compiler: ErwinCore (the domain: Windows and displays, Tiling,
+Placement, Motion, Input, Sessions, Persistence, Diagnostics), ErwinConfig above it, and
+ErwinProtocol above that (the wire, and what menu bar items are given). Beside them,
+ErwinRuntime holds what concerns erwin as a running program (its log, its files, its version);
+ErwinCore doesn't depend on it, so the compiler keeps the pure core from logging or touching
+files. Inside ErwinCore the contexts are folders, kept apart by SwiftLint rules.
 
 ```mermaid
 flowchart BT
-  runtime["TylerRuntime: TylerLog, Paths, TylerVersion"]
-  subgraph coreTarget["TylerCore"]
+  runtime["ErwinRuntime: ErwinLog, Paths, ErwinVersion"]
+  subgraph coreTarget["ErwinCore"]
     foundation["Windows and displays (Windows/, Displays/, Geometry/): WindowID, WindowInfo, Placement, DisplayInfo, DisplayArrangement, geometry"]
     tiling["Tiling (Layouts/, Workspaces/): Workspace, WorkspaceRow, DisplayRows, WorkspaceSync, ScrollDirection, the command arguments (ListTarget, WorkspaceTarget and the like), the layouts"]
     placement["Placement (Placement/): Parking, TilingSnapshot, Reconciler"]
@@ -138,8 +138,8 @@ flowchart BT
     sessions["Sessions (Swipe/, Drag/): SwipeSession, DragSession"]
     edges["Persistence (Lifecycle/), Diagnostics (Diagnostics/)"]
   end
-  config["TylerConfig: TOML, Config, ConfigSource"]
-  protocol["TylerProtocol: Wire/ (Request, Response, UnixSocket), Indicator/ (IndicatorSnapshot)"]
+  config["ErwinConfig: TOML, Config, ConfigSource"]
+  protocol["ErwinProtocol: Wire/ (Request, Response, UnixSocket), Indicator/ (IndicatorSnapshot)"]
 
   tiling & input --> foundation
   placement --> tiling
@@ -155,7 +155,7 @@ The arrows point from a context to what it depends on, and never back:
 - **Windows and displays** are the shared vocabulary every context builds on, and know nothing
   of them. `Placement` here is the struct (a window and the frame it should have), not the
   `Placement/` context.
-- **Runtime** depends on nothing in tyler. Logging doesn't know about windows; a window's log
+- **Runtime** depends on nothing in erwin. Logging doesn't know about windows; a window's log
   name belongs to the window model. The domain doesn't know about logging: a controller or the
   shell logs what the domain decided.
 - **Config** turns the file into domain values (`LayoutKind`, `ModifierKeys`, the workspace
@@ -170,13 +170,13 @@ The arrows point from a context to what it depends on, and never back:
 - **Config**, **Protocol**, **Persistence** and **Diagnostics** sit at the edge and map the
   domain to and from a file, bytes, a menu bar snapshot, a state file or a report.
 
-TylerServer mirrors the layers: a folder per feature holds its controller (and interpreter, if
+ErwinServer mirrors the layers: a folder per feature holds its controller (and interpreter, if
 it has one) and the feature's input handling and pacing as `extension WindowManager`,
 `Motion/` the timing types and the mover, `Model/` the model and the registry, `Manager/` the
 manager itself, the controllers' shared types and the effect runner, `Input/` the window
-event interpreter. `Ports/` holds the ports, the protocols in front of macOS that TylerPlatform implements.
+event interpreter. `Ports/` holds the ports, the protocols in front of macOS that ErwinPlatform implements.
 
-TylerPlatform has a folder per port, named after it, with its real implementation `Mac<Port>`
+ErwinPlatform has a folder per port, named after it, with its real implementation `Mac<Port>`
 and what only that implementation uses. Types are named after their responsibility; only the
 lowest layer, whose responsibility is a technology, is named after it. The window system reads
 top-down in layers:
@@ -189,7 +189,7 @@ MacWindowSystem                 all apps: which run, attaching and retrying, whi
 AppConnection (one per app)     one app: its windows and reading them, its notifications, its
         │                       step queue, moving, focusing and closing, whether it answers;
         │                       its tab groups (AppTabs, deciding with TabGroups), hidden tabs kept back
-AXBridge                        the typed Accessibility vocabulary tylerd speaks
+AXBridge                        the typed Accessibility vocabulary erwind speaks
         │
 AXClient, WorkspaceClient       dumb one-to-one seams over the C Accessibility API and
                                 NSWorkspace (MacAXClient, MacWorkspaceClient; faked in tests)
@@ -201,10 +201,10 @@ takes milliseconds.
 
 ## Rules
 
-- A new feature is a controller in its own folder, with its decisions in TylerCore, not an
+- A new feature is a controller in its own folder, with its decisions in ErwinCore, not an
   `extension WindowManager`.
 - A controller returns effects; it doesn't run them. Only the `WindowMover` writes to macOS.
-- Code outside TylerPlatform and the executables doesn't import AppKit or ApplicationServices.
+- Code outside ErwinPlatform and the executables doesn't import AppKit or ApplicationServices.
 - A context only imports the contexts below it. A dependency that would point up means a type is
   in the wrong place: move it down, or convert at the edge.
 - Every piece of mutable state has one owner (`CLAUDE.md`); the model's owner is
@@ -228,9 +228,9 @@ that followed (controllers and effects, the module split, the interpreter and th
 
 | Part | Today | Gap to the target |
 |---|---|---|
-| Domain and decisions | Pure: layouts own their state, `SwipeSession`, `DragSession`, `SlidePlan`, `ScrollPlan`, `Snap`, `PointerCheck`. Targets for the domain, Config, Protocol and Runtime; a folder per context inside TylerCore, with dependencies pointing one way | — |
+| Domain and decisions | Pure: layouts own their state, `SwipeSession`, `DragSession`, `SlidePlan`, `ScrollPlan`, `Snap`, `PointerCheck`. Targets for the domain, Config, Protocol and Runtime; a folder per context inside ErwinCore, with dependencies pointing one way | — |
 | Projection | `TilingSnapshot` gives every window's frame at rest, which `Reconciler` compares with the registry | Windows of parked workspaces are re-parked only on a display change, not on every command (re-parking every drifted window on every command would cost a round trip per window an app
 keeps a point off) |
 | Effects | Controllers return `Effect`s, which the manager runs in one place; `Effect.reconcile` moves only what `Reconciler` finds off; `WindowMover` is the only caller of the backend's moves and focus | — (one clock and one motion runner were dropped; see `design.md`) |
-| Input | Recognisers are pure; `WindowEventInterpreter` turns window events into intents and recognises tylerd's focus echoes; the pointer is watched through one `PointerWatch` | — |
+| Input | Recognisers are pure; `WindowEventInterpreter` turns window events into intents and recognises erwind's focus echoes; the pointer is watched through one `PointerWatch` | — |
 | Control | A controller per feature (`LayoutController`, `SyncController`, `TilingController`, `WorkspaceController`, `DisplayController`, `ConfigController`, `FocusFollowsMouseController`, `SwipeController`, `DragController`), tested without a backend | — (each feature's input handling and pacing stay `extension WindowManager` in its folder; see `design.md`) |

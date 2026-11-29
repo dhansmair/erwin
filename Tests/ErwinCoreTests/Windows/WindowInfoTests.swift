@@ -10,7 +10,8 @@ struct WindowInfoTests {
     kind: WindowKind = .standard,
     isMinimized: Bool = false,
     isFullscreen: Bool = false,
-    isHidden: Bool = false
+    isHidden: Bool = false,
+    isUnlisted: Bool = false
   ) -> WindowInfo {
     WindowInfo(
       id: WindowID(42),
@@ -20,7 +21,8 @@ struct WindowInfoTests {
       kind: kind,
       isMinimized: isMinimized,
       isFullscreen: isFullscreen,
-      isHidden: isHidden
+      isHidden: isHidden,
+      isUnlisted: isUnlisted
     )
   }
 
@@ -30,6 +32,16 @@ struct WindowInfoTests {
       JSONSerialization.jsonObject(with: JSONEncoder().encode(makeWindow(isHidden: true)))
         as? [String: Any])
     object["isHidden"] = nil
+    let data = try JSONSerialization.data(withJSONObject: object)
+    #expect(try JSONDecoder().decode(WindowInfo.self, from: data) == makeWindow())
+  }
+
+  /// As an older erwind sends it, before windows could be unlisted.
+  @Test func aWindowWithoutTheUnlistedFlagIsListed() throws {
+    var object = try #require(
+      JSONSerialization.jsonObject(with: JSONEncoder().encode(makeWindow(isUnlisted: true)))
+        as? [String: Any])
+    object["isUnlisted"] = nil
     let data = try JSONSerialization.data(withJSONObject: object)
     #expect(try JSONDecoder().decode(WindowInfo.self, from: data) == makeWindow())
   }
@@ -61,5 +73,12 @@ struct WindowInfoTests {
     #expect(!makeWindow(isMinimized: true).isTileable)
     #expect(!makeWindow(isFullscreen: true).isTileable)
     #expect(!makeWindow(isHidden: true).isTileable)
+    #expect(!makeWindow(isUnlisted: true).isTileable)
+  }
+
+  @Test func aHiddenOrUnlistedWindowIsAway() {
+    #expect(!makeWindow().isAway)
+    #expect(makeWindow(isHidden: true).isAway)
+    #expect(makeWindow(isUnlisted: true).isAway)
   }
 }

@@ -87,7 +87,7 @@ package struct LateHandOver: Equatable, Sendable {
         continue
       }
       // A hidden window takes its place at once, without a slot: the sync decides when it shows.
-      guard window.isTileable || (window.isHidden && window.kind == .standard) else { continue }
+      guard window.isTileable || (window.isAway && window.kind == .standard) else { continue }
       self.expected[window.id] = nil
       if Self.put(window, back: place, into: &rows) {
         outcome.note(window.id, originalFrame: expected.originalFrame)
@@ -103,7 +103,7 @@ package struct LateHandOver: Equatable, Sendable {
       let location = rows.location(ofNumber: place.number)
     else { return false }
     var workspace = rows[location.position][location.index]
-    if place.isFloating || window.isHidden {
+    if place.isFloating || window.isAway {
       // A floating window whose app is hidden is flagged hidden by the next sync.
       workspace.insert(
         window.id, flagged: place.isFloating ? .floating : .hidden,

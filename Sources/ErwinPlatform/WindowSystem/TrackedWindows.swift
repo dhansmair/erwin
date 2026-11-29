@@ -8,6 +8,8 @@ struct TrackedWindows {
     let element: AXUIElement
     let processID: pid_t
     var lastRead: WindowInfo?
+    /// Whether its app didn't list it at the last read of the app's windows.
+    var isUnlisted = false
   }
 
   private var entries: [WindowID: Entry] = [:]
@@ -52,6 +54,7 @@ struct TrackedWindows {
         entry.element, id: id, processID: entry.processID, known: entry.lastRead)
     else { return nil }
     info.isHidden = isHidden
+    info.isUnlisted = entry.isUnlisted
     entries[id]?.lastRead = info
     return info
   }
@@ -63,6 +66,19 @@ struct TrackedWindows {
     return ids.compactMap { windowID in
       entries[windowID]?.lastRead?.isHidden = isHidden
       return entries[windowID]?.lastRead
+    }
+  }
+
+  /// Marks each of `ids` as listed by its app or not, as a read of the app's windows found;
+  /// returns the last reads that changed.
+  mutating func noteListed(_ listed: Set<WindowID>, among ids: [WindowID]) -> [WindowInfo] {
+    ids.compactMap { windowID in
+      let isUnlisted = !listed.contains(windowID)
+      guard var entry = entries[windowID], entry.isUnlisted != isUnlisted else { return nil }
+      entry.isUnlisted = isUnlisted
+      entry.lastRead?.isUnlisted = isUnlisted
+      entries[windowID] = entry
+      return entry.lastRead
     }
   }
 

@@ -159,6 +159,9 @@ report the focus afterwards.
   moves the shown tab out, and the group shows its next tab where the moved one was. The moved
   window's frame before is the one erwind last read; its move arrives after the main window change
   that opens the burst, so the settle comes first.
+- **None of these guesses decides whether a slot exists.** Each settle marks every window the
+  app doesn't list as unlisted, which gives up its slot (`design.md`), so a wrong guess costs a
+  reshuffle, not an empty slot. A read listing none of the app's windows marks nothing.
 - **A native tab bar is an `AXTabGroup` at most 50 points high.** It measured 28; a tab view
   (TextEdit's settings) is an `AXTabGroup` child of the window too, but hundreds of points high,
   and its panes would otherwise count as tabs.

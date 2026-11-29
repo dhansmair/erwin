@@ -121,11 +121,33 @@ struct AppTabs {
       "tabs settled - pid \(processID) - listed \(Self.numbers(now.windows)), counts "
         + "\(now.tabCounts.map { "#\($0.key.rawValue): \($0.value)" }.sorted()), changes \(changes)"
     )
+    let marked = markListed(now.windows, windows: &windows, besides: changes)
     for change in changes {
       if let report = report(for: change, windows: &windows) { reports.append(report) }
     }
+    reports += marked.map(AppConnection.Report.updated)
     if hasNewMain, let focused = focusedWindow(among: windows) { reports.append(.focused(focused)) }
     return reports
+  }
+
+  /// Marks each window as listed by the app or not, whatever the tab groups made of the read, so
+  /// a window the app doesn't show gives up its slot even when what it is was guessed wrong.
+  /// Returns those whose mark changed and that `changes` doesn't report already. A read that
+  /// lists nothing while the app has windows marks nothing: more likely short (an app busy with a
+  /// new tab, `macos-behaviour.md`) than the whole app gone to another Space.
+  private func markListed(
+    _ listed: Set<WindowID>, windows: inout TrackedWindows, besides changes: [TabGroups.Change]
+  ) -> [WindowInfo] {
+    guard !listed.isEmpty || windows.ids.isEmpty else { return [] }
+    let reported = Set(
+      changes.flatMap { change -> [WindowID] in
+        switch change {
+        case .replaced(let old, let new): [old, new]
+        case .created(let id), .destroyed(let id), .tabbed(let id): [id]
+        }
+      })
+    let shown = windows.ids.filter { !groups.isHidden($0) }
+    return windows.noteListed(listed, among: shown).filter { !reported.contains($0.id) }
   }
 
   private static func numbers(_ windows: Set<WindowID>) -> String {

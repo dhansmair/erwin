@@ -238,6 +238,18 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   and rules that read meaning into a burst's order broke on each new app or macOS version (#146,
   #151, #153). The sequences recorded on real apps (`live-check ax-events --trace`) are replayed
   with a settle at every point a burst can be split at, and must end the same.
+- **A window its app doesn't list gives up its slot** and keeps its place, as a hidden app's
+  windows do (`WindowInfo.isUnlisted`, one path with `isHidden` through `isAway`). With public API
+  a hidden tab and a window on another Space can't be told apart, so what a tab change did stays a
+  guess, and a wrong guess left an empty slot for a hidden tab taken for a window, until a
+  restart. The layout now follows what can be seen: each read of an app's windows marks the
+  windows it lists and those it doesn't, whatever the guess, and the guess decides only where a
+  tab goes in the list and the focus; wrong, it costs a reshuffle and the next read corrects it.
+  A window on another Space gives up its slot too while it is away: erwind can't move it there.
+  A read that fails says nothing, and one that lists none of an app's windows marks nothing,
+  being more likely short than the whole app gone away. Two flags, not one, so `erwin window
+  list` says why a window has no slot. The private Space API would tell the two apart; it stays
+  out, as this makes a wrong guess harmless rather than rare.
 - **Moving between tabs is a command of its own, `window focus next-tab`/`prev-tab`.** `next` and
   `prev` stay window to window: predictable with many tabs, and the same in every app (browser
   and editor tabs aren't windows). What erwin adds over the app's own `cmd+shift+]` is going on

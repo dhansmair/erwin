@@ -105,7 +105,7 @@ struct AppTabs {
     guard groups.isSettling else { return [] }
     let hasNewMain = groups.hasNewMain
     guard let listed = bridge.readListedWindows(of: application) else {
-      return readFailed(windows: &windows)
+      return readFailed(windows: &windows, hasNewMain: hasNewMain)
     }
     failedReads = 0
     let toRead = groups.windowsToRead(listed: Set(listed.map(\.id)))
@@ -167,7 +167,9 @@ struct AppTabs {
   static let readRetryDelay = Duration.milliseconds(100)
   private static let readAttempts = 5
 
-  private mutating func readFailed(windows: inout TrackedWindows) -> [AppConnection.Report]? {
+  private mutating func readFailed(windows: inout TrackedWindows, hasNewMain: Bool)
+    -> [AppConnection.Report]?
+  {
     failedReads += 1
     guard failedReads >= Self.readAttempts else {
       Self.log.info(
@@ -179,7 +181,9 @@ struct AppTabs {
     Self.log.warning(
       "tabs settling given up - pid \(processID) - its windows couldn't be read "
         + "\(Self.readAttempts) times; what the burst held is reported as it is")
-    return groups.giveUp().compactMap { report(for: $0, windows: &windows) }
+    var reports = groups.giveUp().compactMap { report(for: $0, windows: &windows) }
+    if hasNewMain, let focused = focusedWindow(among: windows) { reports.append(.focused(focused)) }
+    return reports
   }
 
   /// The window the frontmost app has focused, read after its main window changed: clicking a tab

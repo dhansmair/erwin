@@ -157,6 +157,7 @@ struct TabGroups {
   mutating func giveUp() -> [Change] {
     guard let burst else { return [] }
     self.burst = nil
+    if burst.isHiddenClosed { areCountsStale = true }
     let fleeting = Set(burst.created).intersection(burst.destroyed)
     return burst.created.filter { !fleeting.contains($0) }.map(Change.created)
       + burst.destroyed.filter { !fleeting.contains($0) }.map(Change.destroyed)

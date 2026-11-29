@@ -97,6 +97,20 @@ struct TabGroupsStatesTests {
     #expect(tabs.hidden.isEmpty)
   }
 
+  /// A hidden tab closed in a burst given up: its group's count is out of date, and is read at the
+  /// next settle, or a later merge into the group would go unseen.
+  @Test func aBurstGivenUpAfterAHiddenTabClosedLeavesTheCountsToRead() {
+    var tabs = TabGroups(listing: tabListing([1: 1]))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(2))
+    _ = tabs.settle(tabListing([2: 2]), tracked: trackedTabs(1, 2))
+    _ = tabs.open()
+    _ = tabs.holds(destroyed: WindowID(1), frame: TabFrames.frame)
+    _ = tabs.giveUp()
+    _ = tabs.open()
+    #expect(tabs.windowsToRead(listed: [WindowID(2)]) == [WindowID(2)])
+  }
+
   @Test func aBurstGivenUpReportsWhatItHeldAsItIs() {
     var tabs = TabGroups(listing: tabListing([1: 1]))
     _ = tabs.open()

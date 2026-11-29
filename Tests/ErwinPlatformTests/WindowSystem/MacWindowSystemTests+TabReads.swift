@@ -63,4 +63,21 @@ struct MacWindowSystemTabReadsTests {
     }
     #expect(created == [4])
   }
+
+  /// Ghostty sends only a main window change for a tab clicked in a window that wasn't main: the
+  /// focus is read even when the burst is given up.
+  @Test func aBurstGivenUpReportsTheFocusAfterAMainWindowChange() async {
+    let harness = await started()
+    harness.workspace.activate(100)
+    _ = await harness.takeEvents()
+    accessibility.failWindowList(of: 100, true)
+    accessibility.focus(2, in: 100)
+    accessibility.post(kAXMainWindowChangedNotification, for: 2, in: 100)
+    var events = await harness.takeEvents()
+    for _ in 0..<10 {
+      harness.clock.advance(by: AppTabs.readRetryDelay)
+      events += await harness.takeEvents()
+    }
+    #expect(events.focused.last == 2)
+  }
 }

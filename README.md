@@ -1,6 +1,10 @@
 # erwin
 
-erwin is a dynamic tiling window manager for macOS. It arranges your windows using preset layouts,
+<img width="30%" align="right" src="https://github.com/user-attachments/assets/00535a9a-426a-4074-b075-0e31888675b7" />
+
+erwin is a dynamic tiling window manager for macOS.  
+
+It arranges your windows using preset layouts,
 and you can rearrange them with the keyboard or the mouse. It also supports animations and
 trackpad gestures.
 

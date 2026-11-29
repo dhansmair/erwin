@@ -209,7 +209,7 @@ struct DragController {
     let delta = CGVector(dx: location.x - grab.start.x, dy: location.y - grab.start.y)
     switch grab.kind {
     case .move:
-      let origin = CGPoint(x: grab.frame.minX + delta.dx, y: grab.frame.minY + delta.dy)
+      let origin = grab.frame(movedTo: location).origin
       let carry = Effect.carry(Nudge(id: session.windowID, origin: origin))
       return ([carry] + previewDrop(at: location, session: &session, model: model), nil)
     case .resize, .gap:

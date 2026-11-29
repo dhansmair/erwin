@@ -26,7 +26,6 @@ package struct ModifierGrab: Equatable, Sendable {
 }
 
 extension ModifierGrab {
-  /// Where a move takes the window with the pointer at `location`: as far as the pointer went.
   package func frame(movedTo location: CGPoint) -> CGRect {
     frame.offsetBy(dx: location.x - start.x, dy: location.y - start.y)
   }

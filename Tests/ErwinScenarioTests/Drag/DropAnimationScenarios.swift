@@ -155,4 +155,20 @@ struct DropAnimationScenarios {
     #expect(strip.frame(of: 1) == slot)
     #expect(strip.windowSystem.nudges.isEmpty && strip.windowSystem.frameSteps.isEmpty)
   }
+
+  /// The layout followed the resize as it went; the last step, made in passing, isn't in the
+  /// registry yet when the button comes up.
+  @Test func aResizeIsDroppedInPlaceAtOnce() async {
+    let start = CGPoint(x: 800, y: 300)
+    scenario.pointer.beginGrab(.resize, at: start)
+    scenario.pointer.moveGrab(to: CGPoint(x: 900, y: 300))
+    await scenario.harness.settle()
+    scenario.pointer.moveGrab(to: CGPoint(x: 974, y: 300))
+    scenario.pointer.endGrab(at: CGPoint(x: 974, y: 300))
+    await scenario.runUntilQuiet()
+
+    #expect(windowSystem.nudges.isEmpty && windowSystem.frameSteps.isEmpty, "nothing slides back")
+    #expect(scenario.frame(of: 1) == CGRect(x: 55, y: 38, width: 1047, height: 1131))
+    #expect(scenario.frame(of: 2) == CGRect(x: 1102, y: 38, width: 698, height: 566))
+  }
 }

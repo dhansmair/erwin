@@ -139,4 +139,17 @@ struct DragSessionTests {
     #expect(session.previewPlace == nil)
     #expect(session.undoMovePreview(in: tiling).isEmpty)
   }
+
+  @Test func aDropTouchesTheDisplaysItMovesWindowsOn() throws {
+    #expect(session.displays(touchedBy: .back, in: tiling) == [0])
+    let arrival = Arrival(position: 1, place: ListPlace(index: 1))
+    #expect(session.displays(touchedBy: .arrive(arrival), in: tiling) == [0, 1])
+  }
+
+  @Test func aDropBackStillTouchesTheDisplayAnArrivalPreviewMadeRoomOn() throws {
+    var session = session
+    let arrival = try #require(session.arrival(at: overExternal, in: tiling))
+    _ = session.preview(arrival, in: tiling)
+    #expect(session.displays(touchedBy: .back, in: tiling) == [0, 1])
+  }
 }

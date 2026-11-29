@@ -94,7 +94,10 @@ struct DragController {
   /// goes in there, the others making room; over another display, it joins the workspace on
   /// screen there, where the preview showed it, and that display gets the focus; moved anywhere
   /// else, it goes back. The windows slide into their slots over `animations.drop`, those the
-  /// `preview` was still moving from where it left them.
+  /// `preview` was still moving from where it left them. After a resize they are in their slots
+  /// already, but the registry hasn't heard of the last steps made in passing, so an animation
+  /// would start them a step back: they are put in place at once, as in a scrolling layout, whose
+  /// view moves.
   func drop(
     at location: CGPoint, session: inout DragSession, preview: DragPreview?, model: inout Model
   ) -> [Effect] {
@@ -105,26 +108,15 @@ struct DragController {
     }
     let frame = context.registry.window(withID: windowID)?.frame
     let drop = session.drop(at: location, frame: frame, in: tiling(model.rows))
-    let positions = displaysTouched(by: drop, session, model.rows)
+    let positions = session.displays(touchedBy: drop, in: tiling(model.rows))
     apply(drop, of: windowID, at: location, model: &model)
     session.forgetArrival()
     session.forgetMovePreview()
-    // A scrolling layout's view moves, so the windows jump there, as they do on a retile.
-    guard !positions.contains(where: { model.rows[$0].current.scrolls }) else {
-      return [.place(preview?.finals ?? []), .reconcile()]
-    }
-    return settle(positions, after: session, at: location, preview: preview, model: model)
-  }
-
-  /// The dragged window's own display, the one it arrives on, and one an arrival preview made room
-  /// on.
-  private func displaysTouched(
-    by drop: DragDrop, _ session: DragSession, _ rows: DisplayRows
-  ) -> [Int] {
-    var positions = tiling(rows).onScreenPosition(of: session.windowID).map { [$0] } ?? []
-    if case .arrive(let arrival) = drop { positions.append(arrival.position) }
-    if let shown = session.arrival?.position { positions.append(shown) }
-    return Array(Set(positions)).sorted()
+    let isAtOnce =
+      session.isResize || positions.contains { model.rows[$0].current.scrolls }
+    let duration = Duration.milliseconds(isAtOnce ? 0 : context.config.animations.drop)
+    let known = whereKnown(after: session, at: location, preview: preview)
+    return settle(positions, from: known, over: duration, model: model)
   }
 
   private func apply(
@@ -152,29 +144,34 @@ struct DragController {
     }
   }
 
-  /// The windows of the displays at `positions` slide from where they are into their slots. A
-  /// window the preview was moving is where the preview last put it, and one moved with the
-  /// modifier where the pointer took it: the registry hears of either only later.
-  private func settle(
-    _ positions: [Int], after session: DragSession, at location: CGPoint,
-    preview: DragPreview?, model: Model
-  ) -> [Effect] {
-    let tiling = tiling(model.rows)
+  /// Where each window is: one the preview was moving where the preview last put it, one moved
+  /// with the modifier where the pointer took it (the registry hears of either only later), any
+  /// other where the registry has it.
+  private func whereKnown(
+    after session: DragSession, at location: CGPoint, preview: DragPreview?
+  ) -> (WindowID) -> CGRect? {
     let grabbed = session.grab.flatMap { grab in
       grab.kind == .move ? grab.frame(movedTo: location) : nil
     }
-    let frame = { (windowID: WindowID) -> CGRect? in
+    let registry = context.registry
+    return { windowID in
       preview?.frames[windowID] ?? (windowID == session.windowID ? grabbed : nil)
-        ?? context.registry.window(withID: windowID)?.frame
+        ?? registry.window(withID: windowID)?.frame
     }
+  }
+
+  /// The windows of the displays at `positions` slide from `frame` into their slots; one with no
+  /// frame known yet goes straight in.
+  private func settle(
+    _ positions: [Int], from frame: (WindowID) -> CGRect?, over duration: Duration, model: Model
+  ) -> [Effect] {
     let moves = Reconciler.moves(
-      toward: positions.flatMap(tiling.restingPlacements(at:)), from: frame)
-    let current = moves.compactMap { move in
-      frame(move.id).map { Placement(id: move.id, frame: $0) }
+      toward: positions.flatMap(tiling(model.rows).restingPlacements(at:)), from: frame)
+    let transition = Transition(handingOver: [], to: moves, from: frame, duration: duration)
+    guard duration > .zero, !transition.tracks.isEmpty else {
+      return [.place(moves), .reconcile()]
     }
-    let duration = Duration.milliseconds(context.config.animations.drop)
-    let transition = Transition(retiling: current, to: moves, duration: duration)
-    return transition.tracks.isEmpty ? [.place(moves), .reconcile()] : [.animate(transition)]
+    return [.place(moves.filter { frame($0.id) == nil }), .animate(transition)]
   }
 
   /// The moves that end a drag: windows the preview moved go back to their slots, so a command

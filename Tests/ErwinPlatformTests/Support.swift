@@ -49,6 +49,18 @@ final class WindowSystemHarness {
 }
 
 extension [WindowEvent] {
+  /// Who took whose place.
+  var replaced: [TabTrace.Replacement] {
+    compactMap { event in
+      guard case .replaced(let old, let new) = event else { return nil }
+      return TabTrace.Replacement(old: old.rawValue, new: new.id.rawValue)
+    }
+  }
+
+  var tabbed: [UInt32] {
+    compactMap { if case .tabbed(let id) = $0 { id.rawValue } else { nil } }
+  }
+
   /// The windows created, by id.
   var created: [UInt32] {
     compactMap { if case .created(let info) = $0 { info.id.rawValue } else { nil } }

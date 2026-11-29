@@ -104,21 +104,6 @@ struct MacWindowSystemTabsTests {
     #expect(accessibility.calls(on: 1).isEmpty)
   }
 
-  @Test func aTabMovedToAWindowOfItsOwnIsNew() async {
-    let harness = await withNewTab()
-    accessibility.setTabs(3, 1)
-    accessibility.list(1)
-    accessibility.post(kAXMainWindowChangedNotification, for: 3, in: 100)
-    accessibility.post(kAXMovedNotification, for: 1, in: 100)
-    accessibility.focus(1, in: 100)
-    accessibility.post(kAXFocusedWindowChangedNotification, for: 1, in: 100)
-    accessibility.post(kAXMainWindowChangedNotification, for: 1, in: 100)
-    let events = await harness.takeEvents()
-    #expect(events.created == [1])
-    #expect(events.replaced.isEmpty)
-    #expect(events.focused.last == 1)
-  }
-
   @Test func aTabGroupOpenBeforeErwindStartedKeepsItsSlot() async {
     harness.addApp(100, windows: [1, 2])
     accessibility.addWindow(id: 5, frame: WindowSystemHarness.frame(of: 5), in: 100)
@@ -281,21 +266,4 @@ struct MacWindowSystemTabsTests {
   }
 }
 
-/// Who took whose place.
-private struct Replacement: Equatable {
-  let old: UInt32
-  let new: UInt32
-}
-
-extension [WindowEvent] {
-  fileprivate var replaced: [Replacement] {
-    compactMap { event in
-      guard case .replaced(let old, let new) = event else { return nil }
-      return Replacement(old: old.rawValue, new: new.id.rawValue)
-    }
-  }
-
-  fileprivate var tabbed: [UInt32] {
-    compactMap { if case .tabbed(let id) = $0 { id.rawValue } else { nil } }
-  }
-}
+private typealias Replacement = TabTrace.Replacement

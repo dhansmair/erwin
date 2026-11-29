@@ -10,6 +10,8 @@ struct TrackedWindows {
     var lastRead: WindowInfo?
     /// Whether its app didn't list it at the last read of the app's windows.
     var isUnlisted = false
+    /// Where erwind last placed it, which no move of the app's changes.
+    var placedFrame: CGRect?
   }
 
   private var entries: [WindowID: Entry] = [:]
@@ -22,6 +24,7 @@ struct TrackedWindows {
   func element(of windowID: WindowID) -> AXUIElement? { entries[windowID]?.element }
   func processID(of windowID: WindowID) -> pid_t? { entries[windowID]?.processID }
   func lastRead(of windowID: WindowID) -> WindowInfo? { entries[windowID]?.lastRead }
+  func placedFrame(of windowID: WindowID) -> CGRect? { entries[windowID]?.placedFrame }
 
   func ids(ownedBy processID: pid_t) -> [WindowID] {
     entries.filter { $0.value.processID == processID }.map(\.key)
@@ -80,6 +83,13 @@ struct TrackedWindows {
       entries[windowID] = entry
       return entry.lastRead
     }
+  }
+
+  /// erwind placed the window, and read it back in `frame`: kept as where it was placed, and as
+  /// the last read.
+  mutating func notePlaced(_ frame: CGRect, of windowID: WindowID) -> WindowInfo? {
+    entries[windowID]?.placedFrame = frame
+    return note(frame, of: windowID)
   }
 
   /// The last read with a new frame (and full screen state), kept as the last read.

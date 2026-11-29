@@ -146,17 +146,10 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
     }
 
     init(_ events: [WindowEvent], shown: [UInt32], checkingFocus: Bool) {
-      let replaced = events.compactMap { event -> Replacement? in
-        guard case .replaced(let old, let new) = event else { return nil }
-        return Replacement(old: old.rawValue, new: new.id.rawValue)
-      }
-      let tabbed = events.compactMap { event -> UInt32? in
-        guard case .tabbed(let id) = event else { return nil }
-        return id.rawValue
-      }
       self.init(
-        shown: shown, replaced: replaced, created: events.created, destroyed: events.destroyed,
-        tabbed: tabbed, focused: checkingFocus ? events.focused.last ?? nil : nil)
+        shown: shown, replaced: events.replaced, created: events.created,
+        destroyed: events.destroyed, tabbed: events.tabbed,
+        focused: checkingFocus ? events.focused.last ?? nil : nil)
     }
 
     var description: String {

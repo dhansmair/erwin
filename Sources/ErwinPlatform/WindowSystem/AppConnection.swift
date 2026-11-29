@@ -304,7 +304,7 @@ extension AppConnection {
           + "got \(actual.logDescription)")
     }
     // The app may have clamped the size; tell the manager what it really is.
-    guard let actual, let info = windows.note(actual, of: windowID) else { return actual }
+    guard let actual, let info = windows.notePlaced(actual, of: windowID) else { return actual }
     report(.updated(info))
     return actual
   }

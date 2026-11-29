@@ -113,8 +113,10 @@ struct AppTabs {
     }
     let ids = windows.ids
     let frames = ids.compactMap { id in windows.lastRead(of: id).map { (id, $0.frame) } }
+    let placed = ids.compactMap { id in windows.placedFrame(of: id).map { (id, $0) } }
     let tracked = TabGroups.Tracked(
-      ids: Set(ids), frames: Dictionary(uniqueKeysWithValues: frames))
+      ids: Set(ids), frames: Dictionary(uniqueKeysWithValues: frames),
+      placed: Dictionary(uniqueKeysWithValues: placed))
     var reports: [AppConnection.Report] = []
     let changes = groups.settle(now, tracked: tracked)
     Self.log.debug(

@@ -25,6 +25,7 @@ struct TrackedWindows {
   func processID(of windowID: WindowID) -> pid_t? { entries[windowID]?.processID }
   func lastRead(of windowID: WindowID) -> WindowInfo? { entries[windowID]?.lastRead }
   func placedFrame(of windowID: WindowID) -> CGRect? { entries[windowID]?.placedFrame }
+  var hasUnlisted: Bool { entries.values.contains(where: \.isUnlisted) }
 
   func ids(ownedBy processID: pid_t) -> [WindowID] {
     entries.filter { $0.value.processID == processID }.map(\.key)

@@ -133,7 +133,8 @@ report the focus afterwards.
 
 - **A burst is settled after the notifications already waiting**, as `PendingReads` is, not after
   a timer. It opens on a main window change, a window created or closed in an app with a tab
-  group (a new tab may be created before it is main), and some focus changes; windows first seen
+  group (a new tab may be created before it is main), a window created in an app with a window
+  unlisted (leaving full screen creates a transient one), and some focus changes; windows first seen
   and shown windows destroyed wait for it. Elsewhere a window created is reported at once: a burst
   would hold every window, sheet and dialog until a read of the app's windows, and up to 5 of them
   when that read fails. Every recorded new tab sends its main window change or focus first. macOS
@@ -174,7 +175,8 @@ report the focus afterwards.
   (TextEdit's settings) is an `AXTabGroup` child of the window too, but hundreds of points high,
   and its panes would otherwise count as tabs.
 - **A focus opens a burst only where it can matter**: the window focused is first seen, the app has
-  hidden tabs, or it has two windows or more (a merge needs two). Otherwise nothing is read, as
+  hidden tabs, it has two windows or more (a merge needs two), or a window of it is unlisted (it
+  may be back from another Space, and only a read of the app's windows gives it its slot back). Otherwise nothing is read, as
   every read is a round trip to the app on the main thread.
 - **Tab counts and frames are read only when a rule needs them**: counts for the windows listed for
   the first time, and for the windows listed both times when one left the list, a window is new in

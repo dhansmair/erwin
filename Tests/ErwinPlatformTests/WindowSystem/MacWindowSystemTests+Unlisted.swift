@@ -42,6 +42,36 @@ struct MacWindowSystemUnlistedTests {
     #expect(unlisted(harness).isEmpty)
   }
 
+  /// Window 1 went to another Space, then 2 closed: back on 1's Space, a focus on it alone is
+  /// enough to read the app's windows again, or 1 would stay without a slot.
+  @Test func aWindowBackFromAnotherSpaceIsUnmarkedAtItsFocusAlone() async {
+    let harness = await started()
+    accessibility.unlist(1)
+    accessibility.post(kAXFocusedWindowChangedNotification, for: 2, in: 100)
+    _ = await harness.takeEvents()
+    accessibility.removeWindow(2)
+    accessibility.post(kAXUIElementDestroyedNotification, for: 2, in: 100)
+    _ = await harness.takeEvents()
+    #expect(unlisted(harness) == [1])
+    accessibility.list(1)
+    accessibility.post(kAXFocusedWindowChangedNotification, for: 1, in: 100)
+    _ = await harness.takeEvents()
+    #expect(unlisted(harness).isEmpty)
+  }
+
+  /// Leaving full screen in TextEdit sends only a transient window's creation and close.
+  @Test func aWindowBackFromFullScreenIsUnmarkedAtAWindowCreated() async {
+    let harness = await started()
+    accessibility.unlist(1)
+    accessibility.post(kAXFocusedWindowChangedNotification, for: 2, in: 100)
+    _ = await harness.takeEvents()
+    accessibility.list(1)
+    accessibility.addWindow(id: 5, frame: WindowSystemHarness.frame(of: 5), in: 100)
+    accessibility.post(kAXWindowCreatedNotification, for: 5, in: 100)
+    _ = await harness.takeEvents()
+    #expect(unlisted(harness).isEmpty)
+  }
+
   /// Ghostty restores a group at launch and reports its hidden tab as focused. The app may list it
   /// a moment later, so it is read again first.
   @Test func aHiddenTabFirstSeenAsFocusedIsUnlisted() async {

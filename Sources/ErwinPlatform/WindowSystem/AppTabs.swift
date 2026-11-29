@@ -56,18 +56,24 @@ struct AppTabs {
   mutating func open() -> Bool { groups.open() }
 
   /// A window created, after which it waits for a burst only where it can matter: in an app with a
-  /// tab group, a new tab may be created before it is main. Anywhere else a burst would hold every
-  /// window, sheet and dialog until a read of the app's windows. Returns whether a burst opened.
-  mutating func windowCreated() -> Bool {
-    groups.hasGroups && groups.open()
+  /// tab group, a new tab may be created before it is main, and where a window is unlisted, it may
+  /// be back (leaving full screen creates a transient window, TextEdit). Anywhere else a burst
+  /// would hold every window, sheet and dialog until a read of the app's windows. Returns whether
+  /// a burst opened.
+  mutating func windowCreated(among windows: TrackedWindows) -> Bool {
+    (groups.hasGroups || windows.hasUnlisted) && groups.open()
   }
 
   /// A focus or the app coming to the front, after which merged windows are looked for: only
   /// where it can matter, as settling reads the app's windows. A window first seen may be a new
-  /// tab (Finder reports its focus first); a merge needs two windows, or a group. Returns whether
-  /// a burst opened.
-  mutating func focusChanged(isFirstSeen: Bool, shownWindows: Int) -> Bool {
-    guard isFirstSeen || shownWindows > 1 || !groups.hidden.isEmpty else { return false }
+  /// tab (Finder reports its focus first); a merge needs two windows, or a group; a window unlisted
+  /// may be back from another Space, and is read again only then. Returns whether a burst opened.
+  mutating func focusChanged(on windowID: WindowID?, among windows: TrackedWindows) -> Bool {
+    let isFirstSeen = windowID.map { !windows.contains($0) } ?? false
+    let shownWindows = windows.ids.count { !groups.isHidden($0) }
+    guard isFirstSeen || shownWindows > 1 || !groups.hidden.isEmpty || windows.hasUnlisted else {
+      return false
+    }
     return groups.open()
   }
 

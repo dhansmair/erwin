@@ -161,7 +161,7 @@ final class AppConnection {
   private func handle(_ notification: String, element: AXUIElement) {
     switch notification {
     case kAXWindowCreatedNotification:
-      settleTabsSoon()
+      settleTabsSoon(if: tabs.windowCreated())
       register(window: element)
     case kAXFocusedWindowChangedNotification:
       let windowID = bridge.windowID(of: element)
@@ -240,12 +240,13 @@ final class AppConnection {
 
   private func openTabs(focusing windowID: WindowID?) {
     let isFirstSeen = windowID.map { !windows.contains($0) } ?? false
-    let opened = tabs.focusChanged(isFirstSeen: isFirstSeen, shownWindows: windowIDs.count)
-    if opened { settleTabsSoon() }
+    settleTabsSoon(if: tabs.focusChanged(isFirstSeen: isFirstSeen, shownWindows: windowIDs.count))
   }
 
-  /// Opens a burst if none is open, settled once the notifications already waiting are in.
-  private func settleTabsSoon() {
+  /// Opens a burst if none is open, settled once the notifications already waiting are in; only
+  /// if `isNeeded`.
+  private func settleTabsSoon(if isNeeded: Bool = true) {
+    guard isNeeded else { return }
     _ = tabs.open()
     tabsTask = tabsTask ?? Task { [weak self] in self?.settleTabs() }
   }

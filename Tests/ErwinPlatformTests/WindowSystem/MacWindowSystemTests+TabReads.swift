@@ -38,8 +38,21 @@ struct MacWindowSystemTabReadsTests {
     #expect(harness.windowSystem.snapshot().map(\.id.rawValue).sorted() == [2, 3])
   }
 
-  @Test func aNewWindowIsReportedOnceTheReadsAreGivenUp() async {
+  /// Without a tab group, a window created is no tab, and its app's windows aren't read.
+  @Test func aNewWindowInAnAppWithoutTabGroupsIsReportedAtOnce() async {
     let harness = await started()
+    accessibility.failWindowList(of: 100, true)
+    accessibility.addWindow(id: 4, frame: WindowSystemHarness.frame(of: 4), in: 100)
+    accessibility.post(kAXWindowCreatedNotification, for: 4, in: 100)
+    #expect(await harness.takeEvents().created == [4])
+  }
+
+  /// In an app with a tab group, a window created may be a new tab, created before it is main.
+  @Test func aNewWindowIsReportedOnceTheReadsAreGivenUp() async {
+    harness.addApp(100, windows: [1, 2])
+    accessibility.setTabs(2, 2)
+    await harness.start()
+    _ = await harness.takeEvents()
     accessibility.failWindowList(of: 100, true)
     accessibility.addWindow(id: 4, frame: WindowSystemHarness.frame(of: 4), in: 100)
     accessibility.post(kAXWindowCreatedNotification, for: 4, in: 100)

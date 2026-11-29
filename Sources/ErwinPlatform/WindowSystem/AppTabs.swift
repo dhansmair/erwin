@@ -51,10 +51,16 @@ struct AppTabs {
   /// Whether a window just tracked goes unreported until the burst settles.
   mutating func holds(firstSeen windowID: WindowID) -> Bool { groups.holds(firstSeen: windowID) }
 
-  /// Opens a burst, unless one is open: a main window change, a window created (a new tab may be
-  /// created before it is main) or destroyed, any of which may be a tab shown. Returns whether one
-  /// opened.
+  /// Opens a burst, unless one is open: a main window change or a window destroyed, either of which
+  /// may be a tab shown. Returns whether one opened.
   mutating func open() -> Bool { groups.open() }
+
+  /// A window created, after which it waits for a burst only where it can matter: in an app with a
+  /// tab group, a new tab may be created before it is main. Anywhere else a burst would hold every
+  /// window, sheet and dialog until a read of the app's windows. Returns whether a burst opened.
+  mutating func windowCreated() -> Bool {
+    groups.hasGroups && groups.open()
+  }
 
   /// A focus or the app coming to the front, after which merged windows are looked for: only
   /// where it can matter, as settling reads the app's windows. A window first seen may be a new

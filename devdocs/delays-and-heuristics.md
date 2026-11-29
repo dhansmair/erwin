@@ -132,8 +132,11 @@ report the focus afterwards.
 | A tab burst whose app couldn't list its windows is read again (`AppTabs.readRetryDelay`), up to 5 times, then what it held is reported as it is | 100 ms | A failed read isn't an app without windows: taking it for one took the next new tab for a window of its own and left an empty slot | Finder busy with a new tab on macOS 27.2 listed nothing for a moment; how long such a spell lasts isn't measured, so the values are a judgment |
 
 - **A burst is settled after the notifications already waiting**, as `PendingReads` is, not after
-  a timer. It opens on a main window change, a window created, a close in an app with a tab group,
-  and some focus changes; windows first seen and shown windows destroyed wait for it. macOS
+  a timer. It opens on a main window change, a window created or closed in an app with a tab
+  group (a new tab may be created before it is main), and some focus changes; windows first seen
+  and shown windows destroyed wait for it. Elsewhere a window created is reported at once: a burst
+  would hold every window, sheet and dialog until a read of the app's windows, and up to 5 of them
+  when that read fails. Every recorded new tab sends its main window change or focus first. macOS
   doesn't promise which notifications arrive together: Finder on macOS 27.2 sends a new tab's
   three a millisecond apart (#153), so a settle can fall between any two, and each settle must
   conclude the same from what it reads. The recorded traces are replayed with every split

@@ -624,6 +624,11 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   or turn tiling off act on every window on screen. In a VM nothing reaches the machine in use,
   and switching the Accessibility grant off can't freeze it. Not built yet; `macos-vm.md` has
   how to run one by hand and what was measured in it.
+- **CI runs only when asked.** `make check` in CI needs a hosted macOS runner, and a pull request
+  often waited a long time in the queue for one, although the pre-commit hook had already run the
+  same checks on every commit. So the job runs on a pull request labelled `run-check` or when
+  started by hand, and is skipped otherwise. It stays a required status: a skipped job counts as
+  passed, so nothing waits, and a run that was asked for must pass before the merge.
 
 ## Releases
 

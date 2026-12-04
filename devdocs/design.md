@@ -506,7 +506,10 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   exactly like the CLI.
 - **The workspace map** fills the status item's height; the current workspace is bright and the
   others dimmed, the focused window light blue. Each window shows its app's icon, or an SF Symbol
-  or Nerd Font glyph from `apps.<app>.icon` (app icons are too detailed at this size).
+  or Nerd Font glyph from `apps.<app>.icon` (app icons are too detailed at this size). Every
+  thumbnail is 16:10, whatever the display's shape: the map shows the focused display's row, and
+  thumbnails shaped like each display made the item change width (3 points per workspace between
+  a 5:3 and a 16:9 display) whenever focus crossed to the other display.
 
 ## Configuration and running
 

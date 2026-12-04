@@ -57,8 +57,9 @@ struct WorkspaceMap: Equatable, Sendable {
   static let spacing: CGFloat = 2
   /// The row's widest, reached with many workspaces; the thumbnails get lower to stay within it.
   static let maximumWidth: CGFloat = 260
-  /// The display's aspect ratio when no display is known.
-  static let defaultAspect: CGFloat = 16 / 10
+  /// Every thumbnail's shape, whatever the display's, so the item keeps its width when another
+  /// display, of another shape, is focused.
+  static let aspect: CGFloat = 16 / 10
   /// The gaps of a thumbnail's layout, so neighbouring windows stay apart.
   static let gaps = LayoutGaps(inner: 1, outer: 1)
 
@@ -75,7 +76,7 @@ struct WorkspaceMap: Equatable, Sendable {
   init?(_ snapshot: IndicatorSnapshot, height: CGFloat) {
     guard snapshot.settings.map.isEnabled, snapshot.tiling == .on else { return nil }
     let row = snapshot.row
-    let thumbnail = Self.thumbnailSize(count: row.count, height: height, area: snapshot.area)
+    let thumbnail = Self.thumbnailSize(count: row.count, height: height)
     thumbnails = row.indices.map { index in
       let frame = CGRect(
         origin: CGPoint(x: CGFloat(index) * (thumbnail.width + Self.spacing), y: 0),
@@ -136,10 +137,9 @@ struct WorkspaceMap: Equatable, Sendable {
     max(thumbnail.frame.minX - offset, 0, offset - thumbnail.frame.maxX)
   }
 
-  /// A thumbnail with the display's aspect ratio, `height` high (whole points), or lower if
-  /// `count` of them wouldn't fit in `maximumWidth`.
-  private static func thumbnailSize(count: Int, height: CGFloat, area: CGRect?) -> CGSize {
-    let aspect = area.flatMap { $0.height > 0 ? $0.width / $0.height : nil } ?? defaultAspect
+  /// A thumbnail `height` high (whole points), or lower if `count` of them wouldn't fit in
+  /// `maximumWidth`.
+  private static func thumbnailSize(count: Int, height: CGFloat) -> CGSize {
     let spacings = CGFloat(count - 1) * spacing
     let fitting = (maximumWidth - spacings) / (CGFloat(count) * aspect)
     let lower = min(height.rounded(.down), fitting.rounded(.down))

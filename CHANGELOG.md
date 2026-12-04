@@ -5,9 +5,10 @@ change commands, the config file and the socket protocol; the entry says how.
 
 ## 0.5.1 (2026-12-04)
 
-Native tab groups follow what an app shows instead of the order of its notifications, and a
-dropped window can slide into its slot. Commands, the config file and the socket protocol stay
-compatible; `animations.drop` is new.
+Native tab groups follow what an app shows instead of the order of its notifications, a click on
+the menu bar map switches to the workspace clicked on macOS 27 too, and a dropped window can slide
+into its slot. Commands, the config file and the socket protocol stay compatible;
+`animations.drop` is new.
 
 - Tab changes are worked out from the windows an app lists, so new tabs in Finder on macOS 27 no
   longer take an extra slot (#153), Window › Move Tab to New Window tiles the moved tab as a new
@@ -20,14 +21,19 @@ compatible; `animations.drop` is new.
 - A dropped window can slide into its slot instead of jumping there, with the windows around it
   sliding too, also onto another display and with the modifier. It is off by default: set
   `animations.drop` to how long the slide takes, in milliseconds (for example 250).
+- Dragging a window over another display, the windows there slide aside to make room, and back
+  when it leaves, as they do over its own display (#170). They used to jump.
+- A click on a thumbnail of the menu bar map switches to that workspace on macOS 27, where every
+  click went to workspace 2 (#152): macOS 27 reports each click on a menu bar item at the item's
+  middle, so the map now reads where the pointer is.
+- The thumbnail under the pointer gets a blue border, and the thumbnails sit closer together, so
+  the map is a little narrower.
 - The suggested key bindings (`docs/keybindings.md`, the README) use Command as the modifier, and
   `next-tab`/`prev-tab` on Cmd+J/K walk windows and tabs alike.
 - Known issue: Merge All Windows is seen only when the group is next focused from another window;
   until then the merged window keeps an empty slot (#160).
 - Known issue: `erwin restart` into another install can move a window to the other display's
   workspace (#127).
-- Known issue: on macOS 27 with two displays, clicking any map thumbnail switches to workspace 2
-  (#152). `erwin workspace focus <n>` and its key bindings are unaffected.
 
 ## 0.5.0 (2026-11-29)
 

@@ -422,7 +422,8 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   Ending the drag places the preview's finals first, then puts the moved windows back whatever
   the registry says: queued steps are reported back late, so the registry can't tell where a
   window the preview moved is.
-- **A drop slides the windows into their slots** (`animations.drop`), the dropped one included,
+- **A drop can slide the windows into their slots** (`animations.drop`, 0 by default, so a drop
+  puts them in place at once unless it is set), the dropped one included,
   changing size on the way as in a swap; jumping from under the pointer was the one change in
   tiling that didn't animate. It takes in the windows of the displays the drop touches (the
   dragged window's own, the one it arrives on, one an arrival preview made room on), each from
@@ -430,7 +431,7 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   frames it gave its windows, and a window moved with the modifier is where the pointer took it
   (`ModifierGrab.frame(movedTo:)`), since neither kind of step is reported back at once. It runs
   as a slide, so a command jumps it to its end, the sync leaves its windows on their workspaces,
-  and a new drag can't start until it is done (250 ms). In a scrolling layout the windows jump,
+  and a new drag can't start until it is done. In a scrolling layout the windows jump,
   as on a retile, and so they do after a resize: the layout followed it as it went, and the last
   step, made in passing, isn't in the registry yet, so an animation would start the windows a step
   back (REFACTORING.md: knowing where erwind last put each window).

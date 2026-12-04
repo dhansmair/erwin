@@ -12,7 +12,7 @@ extension Config {
     /// The windows a drop moves into their slots, the dropped one included.
     package var drop: Int
 
-    package init(swap: Int = 250, dragPreview: Int = 200, retile: Int = 250, drop: Int = 250) {
+    package init(swap: Int = 250, dragPreview: Int = 200, retile: Int = 250, drop: Int = 0) {
       self.swap = swap
       self.dragPreview = dragPreview
       self.retile = retile

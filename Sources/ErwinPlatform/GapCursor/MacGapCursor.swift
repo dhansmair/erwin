@@ -10,6 +10,9 @@ import ErwinServer
 /// private `SetsCursorInBackground` call; with that call and the window under the pointer taking
 /// mouse events (a tracking area setting the cursor), the resize cursor shows. Whether the
 /// private call is still needed with the window was not settled.
+///
+/// Measured on macOS 27: a cursor set from that tracking area is undone just after each move, and
+/// `cursorUpdate` never comes. Setting it again a moment after the move keeps it.
 @MainActor
 package final class MacGapCursor: GapCursor {
   private let window: NSWindow
@@ -37,11 +40,12 @@ package final class MacGapCursor: GapCursor {
     window.setFrame(frame, display: false)
     window.orderFrontRegardless()
     content.cursor = Self.resizeCursor(isColumnGap: area.height >= area.width)
-    content.cursor.set()
+    content.setCursor()
   }
 
   package func hide() {
     window.orderOut(nil)
+    content.cancelPendingCursor()
     NSCursor.arrow.set()
   }
 
@@ -69,6 +73,20 @@ package final class MacGapCursor: GapCursor {
   /// background.
   private final class CursorView: NSView {
     var cursor = NSCursor.arrow
+    private static let setAgainDelay: TimeInterval = 0.05
+
+    func setCursor() {
+      cursor.set()
+      cancelPendingCursor()
+      perform(#selector(setCursorAgain), with: nil, afterDelay: Self.setAgainDelay)
+    }
+
+    func cancelPendingCursor() {
+      NSObject.cancelPreviousPerformRequests(
+        withTarget: self, selector: #selector(setCursorAgain), object: nil)
+    }
+
+    @objc private func setCursorAgain() { cursor.set() }
 
     override func updateTrackingAreas() {
       super.updateTrackingAreas()
@@ -82,8 +100,9 @@ package final class MacGapCursor: GapCursor {
           owner: self))
     }
 
-    override func mouseEntered(with event: NSEvent) { cursor.set() }
-    override func mouseMoved(with event: NSEvent) { cursor.set() }
+    override func mouseEntered(with event: NSEvent) { setCursor() }
+    override func mouseMoved(with event: NSEvent) { setCursor() }
+    override func mouseExited(with event: NSEvent) { cancelPendingCursor() }
     override func cursorUpdate(with event: NSEvent) { cursor.set() }
   }
 }

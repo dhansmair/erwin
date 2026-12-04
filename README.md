@@ -122,11 +122,11 @@ erwin has no hotkeys of its own: every action is an `erwin` command, and you bin
 With skhd, for example:
 
 ```
-alt - j : erwin window focus next
-alt - k : erwin window focus prev
-alt - return : erwin window swap master
-alt - 1 : erwin workspace focus 1
-alt + shift - 1 : erwin window move-to-workspace 1
+cmd - j : erwin window focus next-tab
+cmd - k : erwin window focus prev-tab
+cmd + shift - h : erwin window promote
+cmd - 1 : erwin workspace focus 1
+cmd + shift - 1 : erwin window move-to-workspace 1 --follow
 ```
 
 [Keybindings](docs/keybindings.md) has a full suggested set for all three tools.

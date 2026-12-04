@@ -61,19 +61,15 @@ package struct DragSession: Equatable, Sendable {
   package mutating func previewMove(
     at location: CGPoint, in tiling: TilingSnapshot
   ) -> [Placement] {
-    let place = place(at: location, in: tiling)
-    guard place != previewPlace else { return [] }
-    let shown = previewPlacements(in: tiling)
-    previewPlace = place
-    return previewPlacements(in: tiling).filter { !shown.contains($0) }
+    let target = place(at: location, in: tiling)
+    guard target != previewPlace else { return [] }
+    return show(in: tiling) { $0.previewPlace = target }
   }
 
   /// Puts back the windows the move preview moved; the dragged window stays under the pointer.
   package mutating func undoMovePreview(in tiling: TilingSnapshot) -> [Placement] {
     guard previewPlace != nil else { return [] }
-    let shown = previewPlacements(in: tiling)
-    previewPlace = nil
-    return previewPlacements(in: tiling).filter { !shown.contains($0) }
+    return show(in: tiling) { $0.previewPlace = nil }
   }
 
   /// Forgets the move preview without moving its windows: the list it was worked out from has
@@ -82,52 +78,73 @@ package struct DragSession: Equatable, Sendable {
     previewPlace = nil
   }
 
-  /// Where the move preview shows the windows of the dragged window's display, the dragged
-  /// window left out.
-  private func previewPlacements(in tiling: TilingSnapshot) -> [Placement] {
-    guard let position = tiling.onScreenPosition(of: windowID),
-      let display = tiling.display(at: position)
-    else { return [] }
-    var workspace = tiling.rows[position].current
-    if let previewPlace { workspace.move(windowID, to: previewPlace) }
-    return workspace.restingPlacements(on: display, gaps: tiling.gaps).filter {
-      $0.id != windowID
-    }
-  }
-
   /// Makes room for the window on another display: the windows of its own display close up as if
   /// it had left, and those of the display under the pointer lay out as if it were in at
-  /// `arrival`, leaving its slot open. Empty if that is shown already.
+  /// `arrival`, leaving its slot open. Returns the windows that move for that; empty if it is
+  /// shown already.
   package mutating func preview(_ arrival: Arrival, in tiling: TilingSnapshot) -> [Placement] {
-    guard arrival != self.arrival, let source = tiling.onScreenPosition(of: windowID) else {
+    guard arrival != self.arrival, tiling.onScreenPosition(of: windowID) != nil else {
       return []
     }
-    var placements: [Placement] = []
-    if self.arrival == nil, let display = tiling.display(at: source) {
-      // Leaving its own display: what the move preview showed there closes up too.
-      var left = tiling.rows[source].current
-      left.remove(windowID)
-      placements += left.restingPlacements(on: display, gaps: tiling.gaps)
+    return show(in: tiling) {
+      $0.previewPlace = nil
+      $0.arrival = arrival
     }
-    if let shown = self.arrival, shown.position != arrival.position {
-      placements += tiling.restingPlacements(at: shown.position)
-    }
-    if let display = tiling.display(at: arrival.position) {
-      placements += tiling.rows[arrival.position].current.arriving(windowID, at: arrival.place)
-        .restingPlacements(on: display, gaps: tiling.gaps).filter { $0.id != windowID }
-    }
-    previewPlace = nil
-    self.arrival = arrival
-    return placements
   }
 
   /// Puts back the windows an arrival preview moved, on both displays; the dragged window stays
   /// under the pointer.
   package mutating func undoArrival(in tiling: TilingSnapshot) -> [Placement] {
-    guard let arrival else { return [] }
-    self.arrival = nil
-    let positions = [arrival.position] + (tiling.onScreenPosition(of: windowID).map { [$0] } ?? [])
-    return positions.flatMap(tiling.restingPlacements(at:)).filter { $0.id != windowID }
+    guard arrival != nil else { return [] }
+    return show(in: tiling) { $0.arrival = nil }
+  }
+
+  /// Away from another display: the windows an arrival preview moved go back, and those of the
+  /// window's own display lay out for a release at `location`, as `previewMove` does. Each window
+  /// that moves once, where it ends up, for a preview to animate.
+  package mutating func previewAway(
+    at location: CGPoint, in tiling: TilingSnapshot
+  ) -> [Placement] {
+    let target = place(at: location, in: tiling)
+    return show(in: tiling) {
+      $0.arrival = nil
+      $0.previewPlace = target
+    }
+  }
+
+  /// Changes what the preview shows, returning the windows that move for it.
+  private mutating func show(
+    in tiling: TilingSnapshot, _ change: (inout Self) -> Void
+  ) -> [Placement] {
+    let before = self
+    change(&self)
+    let positions = Set(
+      [tiling.onScreenPosition(of: windowID), before.arrival?.position, arrival?.position]
+        .compactMap { $0 }
+    ).sorted()
+    let shown = before.shownPlacements(at: positions, in: tiling)
+    return shownPlacements(at: positions, in: tiling).filter { !shown.contains($0) }
+  }
+
+  /// Where the preview shows the windows of the displays at `positions`, the dragged window left
+  /// out: the arrival's display making room for it; its own display closed up while an arrival
+  /// shows, laid out for the move preview otherwise; any other as it rests.
+  private func shownPlacements(at positions: [Int], in tiling: TilingSnapshot) -> [Placement] {
+    let own = tiling.onScreenPosition(of: windowID)
+    return positions.flatMap { position -> [Placement] in
+      guard let display = tiling.display(at: position) else { return [] }
+      var workspace = tiling.rows[position].current
+      if let arrival, arrival.position == position {
+        workspace = workspace.arriving(windowID, at: arrival.place)
+      } else if position == own, arrival != nil {
+        workspace.remove(windowID)
+      } else if position == own, let previewPlace {
+        workspace.move(windowID, to: previewPlace)
+      }
+      return workspace.restingPlacements(on: display, gaps: tiling.gaps).filter {
+        $0.id != windowID
+      }
+    }
   }
 
   /// Keeps what the arrival preview shows: a drop there leaves the windows where they are.

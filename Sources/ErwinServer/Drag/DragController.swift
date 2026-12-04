@@ -81,12 +81,24 @@ struct DragController {
   func previewDrop(at location: CGPoint, session: inout DragSession, model: Model) -> [Effect] {
     guard !session.isResize, canFollow(session, model) else { return [] }
     let tiling = tiling(model.rows)
-    if let arrival = session.arrival(at: location, in: tiling) {
-      return [.place(context.moves(toward: session.preview(arrival, in: tiling)))]
+    let arrival = session.arrival(at: location, in: tiling)
+    let duration = previewDuration(session, arrival: arrival, model: model)
+    if let arrival {
+      return [.preview(session.preview(arrival, in: tiling), over: duration)]
     }
-    let undo = context.moves(toward: session.undoArrival(in: tiling))
-    let duration = Duration.milliseconds(context.config.animations.dragPreview)
-    return [.place(undo), .preview(session.previewMove(at: location, in: tiling), over: duration)]
+    return [.preview(session.previewAway(at: location, in: tiling), over: duration)]
+  }
+
+  /// `animations.drag-preview`, but at once for a preview to or from another display when a
+  /// display it touches scrolls, as a drop there is: a scrolling layout's windows out of view
+  /// would slide across it.
+  private func previewDuration(
+    _ session: DragSession, arrival: Arrival?, model: Model
+  ) -> Duration {
+    let positions = [session.arrival?.position, arrival?.position].compactMap { $0 }
+    let touched = positions + session.displays(touchedBy: .back, in: tiling(model.rows))
+    let scrolls = !positions.isEmpty && touched.contains { model.rows[$0].current.scrolls }
+    return .milliseconds(scrolls ? 0 : context.config.animations.dragPreview)
   }
 
   /// The last size the dragged window had counts, then every window, the dragged one included,
@@ -176,11 +188,11 @@ struct DragController {
 
   /// The moves that end a drag: windows the preview moved go back to their slots, so a command
   /// or a workspace switch in the middle of a drag never leaves windows in other windows' slots,
-  /// or a display laid out for a window that never came. The windows the move preview moved go
-  /// back whatever the registry says: an animated preview's steps aren't reported back at once.
+  /// or a display laid out for a window that never came. They go back whatever the registry says:
+  /// an animated preview's steps aren't reported back at once.
   func endingEffects(_ session: inout DragSession, model: Model) -> [Effect] {
     let tiling = tiling(model.rows)
-    let undo: [Effect] = [.place(context.moves(toward: session.undoArrival(in: tiling)))]
+    let undo: [Effect] = [.place(session.undoArrival(in: tiling))]
     let unmoved = session.undoMovePreview(in: tiling)
     guard !unmoved.isEmpty, context.isTiling(model) else { return undo }
     return undo + [.place(unmoved)]

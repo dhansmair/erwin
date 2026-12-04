@@ -22,9 +22,9 @@ struct WorkspaceMapTests {
   @Test(arguments: [area, nil])
   func thumbnailsHaveTheDisplaysShapeAndGapsBetweenThem(area: CGRect?) throws {
     let map = try map(area: area)
-    #expect(map.thumbnails.map(\.frame.minX) == [0, 26, 52, 78])
+    #expect(map.thumbnails.map(\.frame.minX) == [0, 24, 48, 72])
     #expect(map.thumbnails.allSatisfy { $0.frame.size == CGSize(width: 22, height: 14) })
-    #expect(map.size == CGSize(width: 100, height: 14))
+    #expect(map.size == CGSize(width: 94, height: 14))
   }
 
   @Test func aWideDisplayGivesWideThumbnails() throws {
@@ -35,13 +35,13 @@ struct WorkspaceMapTests {
   @Test func theHeightIsTheMenuBars() throws {
     let map = try map(height: 18)
     #expect(map.thumbnails[0].frame.size == CGSize(width: 29, height: 18))
-    #expect(map.size == CGSize(width: 128, height: 18))
+    #expect(map.size == CGSize(width: 122, height: 18))
   }
 
   @Test func tenWorkspacesFitByGettingLower() throws {
     let map = try map(counts: Array(repeating: 1, count: 10), height: 18)
     #expect(map.size.width <= WorkspaceMap.maximumWidth)
-    #expect(map.thumbnails[0].frame.size == CGSize(width: 22, height: 14))
+    #expect(map.thumbnails[0].frame.size == CGSize(width: 24, height: 15))
   }
 
   @Test(arguments: [
@@ -84,7 +84,7 @@ struct WorkspaceMapTests {
 
   @Test func windowsOnOtherWorkspacesSitInTheirThumbnail() throws {
     let second = try map().thumbnails[1]
-    #expect(second.windows.map(\.frame) == [CGRect(x: 27, y: 1, width: 20, height: 12)])
+    #expect(second.windows.map(\.frame) == [CGRect(x: 25, y: 1, width: 20, height: 12)])
   }
 
   @Test func everyRectIsInWholePoints() throws {
@@ -192,26 +192,44 @@ struct WorkspaceMapTests {
   }
 
   @Test(arguments: [
-    (0, 0), (10, 0), (22, 0), (23, 0), (25, 1), (26, 1), (99, 3), (100, 3),
+    (0, 0), (10, 0), (22, 0), (23, 0), (24, 1), (25, 1), (93, 3), (94, 3),
   ])
   func aPointPicksTheNearestThumbnail(offset: CGFloat, index: Int) throws {
     #expect(try map().workspaceIndex(at: CGPoint(x: offset, y: 7)) == index)
   }
 
-  @Test(arguments: [-0.5, 100.5])
+  @Test(arguments: [-0.5, 94.5])
   func aPointBesideTheMapPicksNone(offset: CGFloat) throws {
     #expect(try map().workspaceIndex(at: CGPoint(x: offset, y: 7)) == nil)
   }
 
-  @Test func aClickGoesToTheThumbnailsWorkspaceNumber() throws {
-    let map = try #require(
-      WorkspaceMap(snapshot(counts: [1, 1], area: Self.area, numbers: [5, 6]), height: 14))
-    #expect(map.workspaceNumber(at: CGPoint(x: 30, y: 7)) == 6)
-    #expect(map.workspaceNumber(at: CGPoint(x: 100, y: 7)) == nil)
-  }
-
   @Test func theHeightOfAPointDoesNotMatter() throws {
     #expect(try map().workspaceIndex(at: CGPoint(x: 30, y: -4)) == 1)
+  }
+
+  /// The 94 points wide map centred in a 120 points wide item, so it starts at x 513.
+  private static let item = CGRect(x: 500, y: 1100, width: 120, height: 24)
+
+  @Test(arguments: [(513, 1), (540, 2), (560, 2), (590, 4), (607, 4)])
+  func thePointerPicksTheThumbnailUnderItInTheItem(pointerX: CGFloat, number: Int) throws {
+    let pointer = CGPoint(x: pointerX, y: 1110)
+    let map = try map()
+    #expect(map.workspaceIndex(under: pointer, centredIn: Self.item) == number - 1)
+    #expect(map.workspaceNumber(under: pointer, centredIn: Self.item) == number)
+  }
+
+  @Test func thePointerGoesToTheThumbnailsWorkspaceNumber() throws {
+    let map = try #require(
+      WorkspaceMap(snapshot(counts: [1, 1], area: Self.area, numbers: [5, 6]), height: 14))
+    let item = CGRect(x: 500, y: 1100, width: map.size.width, height: 24)
+    #expect(map.workspaceNumber(under: CGPoint(x: 530, y: 1110), centredIn: item) == 6)
+  }
+
+  /// Beside the map in its item; above or below the item, as in another display's menu bar.
+  @Test(arguments: [(505, 1110), (615, 1110), (1500, 1110), (540, 1099), (540, 1125), (540, 40)])
+  func aPointerBesideTheMapPicksNone(pointerX: CGFloat, pointerY: CGFloat) throws {
+    let pointer = CGPoint(x: pointerX, y: pointerY)
+    #expect(try map().workspaceNumber(under: pointer, centredIn: Self.item) == nil)
   }
 }
 

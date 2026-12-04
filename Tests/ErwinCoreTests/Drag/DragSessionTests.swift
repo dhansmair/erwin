@@ -108,6 +108,21 @@ struct DragSessionTests {
     #expect(session.arrival == nil)
   }
 
+  /// Back over window 2's slot: window 2 goes there from closing up, not to its own slot first.
+  @Test func awayFromAnArrivalEachWindowGoesOnceToWhereItEndsUp() throws {
+    var session = session
+    let arrival = try #require(session.arrival(at: overExternal, in: tiling))
+    _ = session.preview(arrival, in: tiling)
+    let away = session.previewAway(at: overWindow2, in: tiling)
+    #expect(
+      away == [
+        Placement(id: WindowID(2), frame: slot(of: 1)),
+        Placement(id: WindowID(4), frame: external.visibleFrame),
+      ])
+    #expect(session.arrival == nil)
+    #expect(session.previewPlace == ListPlace(index: 1))
+  }
+
   @Test func aDropOverAnotherDisplayArrives() {
     #expect(
       session.drop(at: overExternal, frame: slot(of: 1), in: tiling)

@@ -13,12 +13,15 @@ extension WindowManager {
     let running = drag?.preview
     running?.task.cancel()
     drag?.preview = nil
+    let registry = registry
+    let frame: (WindowID) -> CGRect? = { running?.frames[$0] ?? registry.window(withID: $0)?.frame }
     let transition = Transition(
-      handingOver: running?.finals ?? [], to: placements,
-      from: { running?.frames[$0] ?? registry.window(withID: $0)?.frame }, duration: duration)
+      handingOver: running?.finals ?? [], to: placements, from: frame, duration: duration)
+    // A window with no frame known yet has nowhere to slide from: it goes straight in.
+    let unplaced = place(placements.filter { frame($0.id) == nil })
     let animator = animator.over(duration)
     guard drag != nil, animator.stepCount > 0, !transition.tracks.isEmpty else {
-      return place(transition.finals)
+      return unplaced + place(transition.finals)
     }
     drag?.previewCount += 1
     let id = drag?.previewCount ?? 0

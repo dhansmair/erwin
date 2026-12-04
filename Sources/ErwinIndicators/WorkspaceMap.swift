@@ -54,7 +54,7 @@ struct WorkspaceMap: Equatable, Sendable {
     }
   }
 
-  static let spacing: CGFloat = 4
+  static let spacing: CGFloat = 2
   /// The row's widest, reached with many workspaces; the thumbnails get lower to stay within it.
   static let maximumWidth: CGFloat = 260
   /// The display's aspect ratio when no display is known.
@@ -119,9 +119,17 @@ struct WorkspaceMap: Equatable, Sendable {
     }
   }
 
-  /// The number of the workspace whose thumbnail is at `point`, as `workspaceIndex` finds it.
-  func workspaceNumber(at point: CGPoint) -> Int? {
-    workspaceIndex(at: point).map { numbers[$0] }
+  /// The index of the workspace whose thumbnail is under `pointer`, with the map drawn centred
+  /// in `item`; both in screen coordinates. A pointer above or below the item picks none: it is
+  /// in another display's menu bar, or the press didn't come from the pointer.
+  func workspaceIndex(under pointer: CGPoint, centredIn item: CGRect) -> Int? {
+    guard pointer.y >= item.minY, pointer.y <= item.maxY else { return nil }
+    let left = item.minX + (item.width - size.width) / 2
+    return workspaceIndex(at: CGPoint(x: pointer.x - left, y: 0))
+  }
+
+  func workspaceNumber(under pointer: CGPoint, centredIn item: CGRect) -> Int? {
+    workspaceIndex(under: pointer, centredIn: item).map { numbers[$0] }
   }
 
   private func distance(_ offset: CGFloat, _ thumbnail: Thumbnail) -> CGFloat {

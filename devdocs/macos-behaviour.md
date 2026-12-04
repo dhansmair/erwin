@@ -373,6 +373,25 @@ from a terminal that held Accessibility itself:
 - **Launched with `open`, erwind's stderr goes nowhere**, so nothing reached `~/.erwin/erwin.log`,
   which `erwin start` fills by redirecting stderr. A bundled erwind has to open its log itself.
 
+## Menu bar
+
+Measured 2026-12-04 on macOS 27.2, with a probe app's status item (an image 152 points wide,
+`sendAction(on: .leftMouseUp)`) and clicks posted at 15 % and 85 % of its width, on a built-in
+display with an external display above it:
+
+- **A status item's click comes at the middle of the item, wherever it was.** Both clicks gave
+  `NSApp.currentEvent.locationInWindow` = (84, 19.5) in the item's 168 by 39 point window;
+  `NSEvent.mouseLocation` was the real point. Taking the event's location made every click on the
+  map pick the thumbnail nearest the middle: with four, workspace 2 (#152). On macOS 26.6 (one
+  display, a VM) the event's location was right.
+- **The menu bar is drawn by the Window Server, status items included.**
+  `CGWindowListCopyWindowInfo` lists one Window Server window per display at layer 24 and no
+  on-screen window of the app's own. AppKit's `NSStatusBarWindow`s still have frames, and the
+  item's frame moves between displays as the pointer does, though not always to the display the
+  pointer is on.
+- **Not measured:** a click in the menu bar of the display that the item's window wasn't on at
+  that moment (the probe's item sat behind the notch there).
+
 ## The cursor from the background
 
 Measured 2026-10-14 on macOS 26.7, with erwind in the background and the pointer moved by synthetic

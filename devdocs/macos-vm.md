@@ -24,8 +24,8 @@ toolchain, but no Xcode. `devtools/vm-setup <vm> [<ref>]` does the rest from the
 
 1. With the VM stopped, sets it to 6 CPUs, 12 GB and a 1920x1080 display, and starts it. A VM that
    is already running keeps its size.
-2. Installs the portable SwiftLint at the version CI pins (`.github/workflows/check.yml`), in
-   `~/.local/bin`: Homebrew's needs a full Xcode.
+2. Installs SwiftLint in `~/.local/bin` with the host's `devtools/install-swiftlint`, the
+   version CI pins: Homebrew's needs a full Xcode.
 3. Clones erwin into `~/erwin`, on the guest's own disk rather than a shared folder, over https,
    checks out the ref (`main` by default; it must be pushed) and runs `make build`.
 4. Links the build as `~/.erwin/current` and puts that on the PATH, as `devtools/erwin-use` does on

@@ -31,7 +31,7 @@ repos:
         # unrun check. TOOLCHAIN_DIR points SwiftLint at the Command Line Tools' sourcekitd; without
         # it SwiftLint crashes on machines that have no full Xcode.
         entry: >-
-          bash -c 'command -v swiftlint >/dev/null || { echo "swiftlint is not installed (brew install swiftlint)"; exit 1; };
+          bash -c 'command -v swiftlint >/dev/null || { echo "swiftlint is not installed (devtools/install-swiftlint)"; exit 1; };
           TOOLCHAIN_DIR="${TOOLCHAIN_DIR:-/Library/Developer/CommandLineTools}" swiftlint --strict --quiet "$@"' --
         language: system
         types: [swift]

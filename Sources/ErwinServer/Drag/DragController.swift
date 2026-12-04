@@ -81,12 +81,11 @@ struct DragController {
   func previewDrop(at location: CGPoint, session: inout DragSession, model: Model) -> [Effect] {
     guard !session.isResize, canFollow(session, model) else { return [] }
     let tiling = tiling(model.rows)
-    if let arrival = session.arrival(at: location, in: tiling) {
-      return [.place(context.moves(toward: session.preview(arrival, in: tiling)))]
-    }
-    let undo = context.moves(toward: session.undoArrival(in: tiling))
     let duration = Duration.milliseconds(context.config.animations.dragPreview)
-    return [.place(undo), .preview(session.previewMove(at: location, in: tiling), over: duration)]
+    if let arrival = session.arrival(at: location, in: tiling) {
+      return [.preview(session.preview(arrival, in: tiling), over: duration)]
+    }
+    return [.preview(session.previewAway(at: location, in: tiling), over: duration)]
   }
 
   /// The last size the dragged window had counts, then every window, the dragged one included,
@@ -176,11 +175,11 @@ struct DragController {
 
   /// The moves that end a drag: windows the preview moved go back to their slots, so a command
   /// or a workspace switch in the middle of a drag never leaves windows in other windows' slots,
-  /// or a display laid out for a window that never came. The windows the move preview moved go
-  /// back whatever the registry says: an animated preview's steps aren't reported back at once.
+  /// or a display laid out for a window that never came. They go back whatever the registry says:
+  /// an animated preview's steps aren't reported back at once.
   func endingEffects(_ session: inout DragSession, model: Model) -> [Effect] {
     let tiling = tiling(model.rows)
-    let undo: [Effect] = [.place(context.moves(toward: session.undoArrival(in: tiling)))]
+    let undo: [Effect] = [.place(session.undoArrival(in: tiling))]
     let unmoved = session.undoMovePreview(in: tiling)
     guard !unmoved.isEmpty, context.isTiling(model) else { return undo }
     return undo + [.place(unmoved)]

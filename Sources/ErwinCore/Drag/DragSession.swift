@@ -130,6 +130,18 @@ package struct DragSession: Equatable, Sendable {
     return positions.flatMap(tiling.restingPlacements(at:)).filter { $0.id != windowID }
   }
 
+  /// Away from another display: the windows an arrival preview moved go back, and those of the
+  /// window's own display lay out for a release at `location` (`previewMove`). One placement per
+  /// window, where it ends up, for a preview to animate.
+  package mutating func previewAway(
+    at location: CGPoint, in tiling: TilingSnapshot
+  ) -> [Placement] {
+    let back = undoArrival(in: tiling)
+    let moved = previewMove(at: location, in: tiling)
+    let movedIDs = Set(moved.map(\.id))
+    return back.filter { !movedIDs.contains($0.id) } + moved
+  }
+
   /// Keeps what the arrival preview shows: a drop there leaves the windows where they are.
   package mutating func forgetArrival() {
     arrival = nil

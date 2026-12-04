@@ -27,27 +27,32 @@ struct ArrivalPreviewAnimationScenarios {
   private var windowSystem: FakeWindowSystem { scenario.windowSystem }
 
   init() async {
+    scenario = await Self.scenario(layout: .tall)
+  }
+
+  private static func scenario(layout: LayoutKind) async -> Scenario {
     var config = Config()
     config.animations.dragPreview = 48
-    scenario = await Scenario(
+    let scenario = await Scenario(
       displays: [FakeDisplays.main, FakeDisplays.secondary], workspaces: [1: [1, 2], 5: [3, 4]],
-      config: config, animates: true, frameInterval: .milliseconds(16))
+      layout: layout, config: config, animates: true, frameInterval: .milliseconds(16))
     await scenario.focus(2)
-    windowSystem.clearRecordedCalls()
+    scenario.windowSystem.clearRecordedCalls()
+    return scenario
   }
 
   /// The user picks window 2 up by its title bar and carries it over the external display; no
   /// frame of the preview passes yet.
-  private func carryOverTheExternalDisplay() async {
+  private func carryOverTheExternalDisplay(in scenario: Scenario) async {
     let size = scenario.frame(of: 2)?.size ?? .zero
     await scenario.pickUp(2, to: CGRect(origin: CGPoint(x: 1000, y: 100), size: size))
     await scenario.moveByHand(
       2, to: CGRect(origin: CGPoint(x: 1100, y: -1110), size: size))
-    windowSystem.clearRecordedCalls()
-    await stepPointer(to: upperRight)
+    scenario.windowSystem.clearRecordedCalls()
+    await stepPointer(to: upperRight, in: scenario)
   }
 
-  private func stepPointer(to location: CGPoint) async {
+  private func stepPointer(to location: CGPoint, in scenario: Scenario) async {
     scenario.pointer.drag(to: location)
     await scenario.harness.settle()
   }
@@ -61,22 +66,23 @@ struct ArrivalPreviewAnimationScenarios {
   }
 
   @Test func bothDisplaysMakeRoomStepByStep() async {
-    await carryOverTheExternalDisplay()
+    await carryOverTheExternalDisplay(in: scenario)
     #expect(windowSystem.moves.isEmpty, "nothing jumps")
 
     await scenario.runUntilQuiet()
     #expect(steps(of: 4).count == 2)
     #expect(steps(of: 1).count == 2)
+    #expect(steps(of: 3).isEmpty, "window 3 keeps its slot")
     #expect(windowSystem.frame(of: 4) == externalSlots[2])
     #expect(windowSystem.frame(of: 1) == scenario.rect(.full))
   }
 
   @Test func backOverItsOwnDisplayTheWindowsGoBackFromWhereTheyGotTo() async throws {
-    await carryOverTheExternalDisplay()
+    await carryOverTheExternalDisplay(in: scenario)
     await advanceOneFrame()
     let reached = try #require(steps(of: 4).last)
 
-    await stepPointer(to: overItsOwnSlot)
+    await stepPointer(to: overItsOwnSlot, in: scenario)
     #expect(windowSystem.moves.isEmpty, "nothing jumps")
     await advanceOneFrame()
     let back = try #require(steps(of: 4).last)
@@ -88,14 +94,23 @@ struct ArrivalPreviewAnimationScenarios {
   }
 
   /// Ending the drag puts window 4 back although its steps aren't in the registry yet, which
-  /// still has it in its slot.
+  /// still has it in its slot; window 3, which the preview never moved, isn't touched.
   @Test func closingTheDraggedWindowDuringThePreviewPutsTheWindowsBack() async {
-    await carryOverTheExternalDisplay()
+    await carryOverTheExternalDisplay(in: scenario)
     await advanceOneFrame()
 
     await scenario.close(2)
     await scenario.runUntilQuiet()
     #expect(windowSystem.frame(of: 4) == externalHalves[1])
     #expect(windowSystem.frame(of: 1) == scenario.rect(.full))
+    #expect(!windowSystem.moves.contains { $0.id == WindowID(3) })
+  }
+
+  /// A strip's windows out of view would slide across the display: they jump, as on a drop.
+  @Test func overAStripTheWindowsMoveAtOnce() async {
+    let strip = await Self.scenario(layout: .strip)
+    await carryOverTheExternalDisplay(in: strip)
+    #expect(strip.windowSystem.frameSteps.isEmpty)
+    #expect(!strip.windowSystem.moves.isEmpty)
   }
 }

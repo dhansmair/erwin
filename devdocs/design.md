@@ -421,7 +421,10 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   so the drag goes on; a new place takes each window over from the frame it was last given.
   The preview over another display (room made there, its own display closing up) animates the
   same way, and so does going back from it: the windows going back and those the move preview
-  moves are one preview, so none jumps to its slot first (#170).
+  moves are one preview, so none jumps to its slot first (#170). `DragSession` returns only the
+  windows whose place changes between what the preview showed and what it shows next, so ending
+  a drag writes only to windows the preview moved. A preview to or from another display moves
+  the windows at once when a display it touches scrolls, as a drop there does.
   Ending the drag places the preview's finals first, then puts the moved windows back whatever
   the registry says: queued steps are reported back late, so the registry can't tell where a
   window the preview moved is.

@@ -116,8 +116,8 @@ struct DragSessionTests {
     let away = session.previewAway(at: overWindow2, in: tiling)
     #expect(
       away == [
-        Placement(id: WindowID(4), frame: external.visibleFrame),
         Placement(id: WindowID(2), frame: slot(of: 1)),
+        Placement(id: WindowID(4), frame: external.visibleFrame),
       ])
     #expect(session.arrival == nil)
     #expect(session.previewPlace == ListPlace(index: 1))

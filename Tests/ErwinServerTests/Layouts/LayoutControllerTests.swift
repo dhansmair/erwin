@@ -44,11 +44,14 @@ struct LayoutControllerTests {
     #expect(decision.effects == [.reconcile()])
   }
 
-  @Test func theGridRefusesARatio() {
-    var (controller, model) = setUp(.grid)
-    #expect(throws: Refusal.message("grid has no master ratio")) {
+  @Test(arguments: LayoutKind.allCases.filter { $0 != .tall })
+  func onlyTallTakesARatio(layout: LayoutKind) {
+    var (controller, model) = setUp(layout)
+    let before = model
+    #expect(throws: Refusal.message("\(layout.rawValue) has no master ratio")) {
       try controller.adjustRatio(by: 0.05, model: &model)
     }
+    #expect(model == before)
   }
 
   @Test func aSizeSetInTallWaitsForTheStrip() throws {

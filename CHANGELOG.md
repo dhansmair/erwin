@@ -28,6 +28,8 @@ into its slot. Commands, the config file and the socket protocol stay compatible
   middle, so the map now reads where the pointer is.
 - The thumbnail under the pointer gets a blue border, and the thumbnails sit closer together, so
   the map is a little narrower.
+- The map keeps its width when focus moves to a display of another shape: every thumbnail is
+  16:10 now, where it took the focused display's shape before.
 - The suggested key bindings (`docs/keybindings.md`, the README) use Command as the modifier, and
   `next-tab`/`prev-tab` on Cmd+J/K walk windows and tabs alike.
 - Known issue: Merge All Windows is seen only when the group is next focused from another window;

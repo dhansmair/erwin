@@ -99,11 +99,6 @@ struct IndicatorScenarios {
         == [.symbol("terminal"), .symbol("terminal")])
   }
 
-  @Test func theSnapshotHoldsTheDisplaysArea() async {
-    let scenario = await scenario(isTrusted: false)
-    #expect(scenario.indicator.shown.last?.area == FakeDisplays.main.visibleFrame)
-  }
-
   @Test func itShowsTheFocusedDisplaysRowAndFollowsFocusToTheExternalDisplay() async {
     let scenario = await Scenario(
       displays: [FakeDisplays.main, FakeDisplays.secondary], workspaces: [1: [1, 2], 5: [3]])
@@ -112,11 +107,9 @@ struct IndicatorScenarios {
     var last = scenario.indicator.shown.last
     #expect(last?.row.numbers == [5, 6, 7, 8])
     #expect(last?.row.current.windows == [WindowID(3)])
-    #expect(last?.area == FakeDisplays.secondary.visibleFrame)
 
     await scenario.focus(1)
     last = scenario.indicator.shown.last
     #expect(last?.row.numbers == [1, 2, 3, 4])
-    #expect(last?.area == FakeDisplays.main.visibleFrame)
   }
 }

@@ -7,29 +7,19 @@ import Testing
 
 @Suite("Workspace map")
 struct WorkspaceMapTests {
-  /// A 16:10 display, so thumbnails are 22 by 14 points.
-  private static let area = CGRect(x: 0, y: 25, width: 1600, height: 1000)
-
   private func map(
     counts: [Int] = [2, 1, 0, 0], current: Int = 0, layout: LayoutKind = .tall,
-    area: CGRect? = WorkspaceMapTests.area, height: CGFloat = 14
+    height: CGFloat = 14
   ) throws -> WorkspaceMap {
     try #require(
-      WorkspaceMap(
-        snapshot(counts: counts, current: current, layout: layout, area: area), height: height))
+      WorkspaceMap(snapshot(counts: counts, current: current, layout: layout), height: height))
   }
 
-  @Test(arguments: [area, nil])
-  func thumbnailsHaveTheDisplaysShapeAndGapsBetweenThem(area: CGRect?) throws {
-    let map = try map(area: area)
+  @Test func thumbnailsAreSixteenByTenWithGapsBetweenThem() throws {
+    let map = try map()
     #expect(map.thumbnails.map(\.frame.minX) == [0, 24, 48, 72])
     #expect(map.thumbnails.allSatisfy { $0.frame.size == CGSize(width: 22, height: 14) })
     #expect(map.size == CGSize(width: 94, height: 14))
-  }
-
-  @Test func aWideDisplayGivesWideThumbnails() throws {
-    let map = try map(area: CGRect(x: 0, y: 0, width: 3440, height: 1440))
-    #expect(map.thumbnails[0].frame.size == CGSize(width: 33, height: 14))
   }
 
   @Test func theHeightIsTheMenuBars() throws {
@@ -74,7 +64,7 @@ struct WorkspaceMapTests {
   }
 
   @Test func aStripWindowPartlyInViewIsCutAtTheThumbnailsEdge() throws {
-    var strip = snapshot(counts: [3], layout: .strip, area: Self.area)
+    var strip = snapshot(counts: [3], layout: .strip)
     strip.row[0].setSize(.full, of: WindowID(2))
     let map = try #require(WorkspaceMap(strip, height: 14))
     let windows = map.thumbnails[0].windows.map(\.frame)
@@ -88,7 +78,7 @@ struct WorkspaceMapTests {
   }
 
   @Test func everyRectIsInWholePoints() throws {
-    var shifted = snapshot(counts: [3, 2], area: CGRect(x: 0, y: 0, width: 1512, height: 945))
+    var shifted = snapshot(counts: [3, 2])
     shifted.row.current.adjustRatio(by: 0.13)
     let map = try #require(WorkspaceMap(shifted, height: 14))
     let edges = map.thumbnails.flatMap(\.windows).map(\.frame).flatMap {
@@ -98,7 +88,7 @@ struct WorkspaceMapTests {
   }
 
   @Test func theRatioMovesTheWindows() throws {
-    var wider = snapshot(counts: [2], area: Self.area)
+    var wider = snapshot(counts: [2])
     wider.row.current.adjustRatio(by: 0.2)
     let before = try map(counts: [2]).thumbnails[0].windows.map(\.frame)
     let after = try #require(WorkspaceMap(wider, height: 14)).thumbnails[0].windows.map(\.frame)
@@ -106,7 +96,7 @@ struct WorkspaceMapTests {
   }
 
   @Test func onlyTheCurrentWorkspaceShowsFocus() throws {
-    var focused = snapshot(counts: [2, 2], current: 1, area: Self.area)
+    var focused = snapshot(counts: [2, 2], current: 1)
     focused.row[0].focus(.next)
     focused.row[1].focus(.prev)
     let map = try #require(WorkspaceMap(focused, height: 14))
@@ -115,7 +105,7 @@ struct WorkspaceMapTests {
 
   @Test(arguments: [(0, [1, 2, 0]), (1, [0, 2, 1]), (2, [0, 1, 2])])
   func theFocusedWindowIsDrawnLast(focused: Int, order: [Int]) throws {
-    var full = snapshot(counts: [3], layout: .full, area: Self.area)
+    var full = snapshot(counts: [3], layout: .full)
     for _ in 0...focused { full.row.current.focus(.next) }
     let thumbnail = try #require(WorkspaceMap(full, height: 14)).thumbnails[0]
     #expect(thumbnail.drawingOrder == order)
@@ -126,7 +116,7 @@ struct WorkspaceMapTests {
   }
 
   @Test func eachWindowKnowsItsAppsProcess() throws {
-    var apps = snapshot(counts: [2, 1], area: Self.area)
+    var apps = snapshot(counts: [2, 1])
     apps.apps = [WindowID(1): firefox, WindowID(3): ghostty]
     let map = try #require(WorkspaceMap(apps, height: 14))
     #expect(map.thumbnails.map { $0.windows.map(\.processID) } == [[101, nil], [303]])
@@ -134,7 +124,7 @@ struct WorkspaceMapTests {
   }
 
   @Test func anAppsIconFromTheConfigFileGoesOnItsWindows() throws {
-    var apps = snapshot(counts: [3], area: Self.area)
+    var apps = snapshot(counts: [3])
     var glyphFirefox = firefox
     glyphFirefox.icon = .glyph("\u{F0239}")
     var symbolGhostty = ghostty
@@ -165,7 +155,7 @@ struct WorkspaceMapTests {
   }
 
   @Test func theConfigFileCanTurnTheIconsOff() throws {
-    var plain = snapshot(counts: [2], area: Self.area)
+    var plain = snapshot(counts: [2])
     var globeFirefox = firefox
     globeFirefox.icon = .symbol("globe")
     plain.apps = [WindowID(1): globeFirefox, WindowID(2): ghostty]
@@ -220,7 +210,7 @@ struct WorkspaceMapTests {
 
   @Test func thePointerGoesToTheThumbnailsWorkspaceNumber() throws {
     let map = try #require(
-      WorkspaceMap(snapshot(counts: [1, 1], area: Self.area, numbers: [5, 6]), height: 14))
+      WorkspaceMap(snapshot(counts: [1, 1], numbers: [5, 6]), height: 14))
     let item = CGRect(x: 500, y: 1100, width: map.size.width, height: 24)
     #expect(map.workspaceNumber(under: CGPoint(x: 530, y: 1110), centredIn: item) == 6)
   }

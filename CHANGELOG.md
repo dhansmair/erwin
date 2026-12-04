@@ -3,6 +3,32 @@
 erwin follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
 change commands, the config file and the socket protocol; the entry says how.
 
+## 0.5.1 (2026-12-04)
+
+Native tab groups follow what an app shows instead of the order of its notifications, and a
+dropped window can slide into its slot. Commands, the config file and the socket protocol stay
+compatible; `animations.drop` is new.
+
+- Tab changes are worked out from the windows an app lists, so new tabs in Finder on macOS 27 no
+  longer take an extra slot (#153), Window › Move Tab to New Window tiles the moved tab as a new
+  window and leaves the group in its slot (#151), and closing the shown tab of two leaves the
+  other in its place (#157).
+- A window its app no longer lists gives up its slot and keeps its place in the list, as the
+  windows of a hidden app do: a window on another Space, or a hidden tab taken for a window of its
+  own. So a wrong guess about tabs costs a reshuffle, not an empty slot. `erwin window list` shows
+  such a window as `unlisted`.
+- A dropped window can slide into its slot instead of jumping there, with the windows around it
+  sliding too, also onto another display and with the modifier. It is off by default: set
+  `animations.drop` to how long the slide takes, in milliseconds (for example 250).
+- The suggested key bindings (`docs/keybindings.md`, the README) use Command as the modifier, and
+  `next-tab`/`prev-tab` on Cmd+J/K walk windows and tabs alike.
+- Known issue: Merge All Windows is seen only when the group is next focused from another window;
+  until then the merged window keeps an empty slot (#160).
+- Known issue: `erwin restart` into another install can move a window to the other display's
+  workspace (#127).
+- Known issue: on macOS 27 with two displays, clicking any map thumbnail switches to workspace 2
+  (#152). `erwin workspace focus <n>` and its key bindings are unaffected.
+
 ## 0.5.0 (2026-11-29)
 
 tyler is now called erwin, and native tab groups tile as one window. The commands and the config

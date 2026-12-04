@@ -54,7 +54,7 @@ struct WorkspaceMap: Equatable, Sendable {
     }
   }
 
-  static let spacing: CGFloat = 4
+  static let spacing: CGFloat = 2
   /// The row's widest, reached with many workspaces; the thumbnails get lower to stay within it.
   static let maximumWidth: CGFloat = 260
   /// The display's aspect ratio when no display is known.

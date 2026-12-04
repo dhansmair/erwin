@@ -122,8 +122,8 @@ erwin has no hotkeys of its own: every action is an `erwin` command, and you bin
 With skhd, for example:
 
 ```
-cmd - j : erwin window focus next
-cmd - k : erwin window focus prev
+cmd - j : erwin window focus next-tab
+cmd - k : erwin window focus prev-tab
 cmd + shift - h : erwin window promote
 cmd - 1 : erwin workspace focus 1
 cmd + shift - 1 : erwin window move-to-workspace 1 --follow

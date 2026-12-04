@@ -20,8 +20,7 @@ another modifier, such as Option or Ctrl+Option, if you need them.
 
 | Keys | Command |
 | --- | --- |
-| Cmd+J / Cmd+K | `erwin window focus next` / `erwin window focus prev` |
-| Cmd+Option+] / Cmd+Option+[ | `erwin window focus next-tab` / `erwin window focus prev-tab` |
+| Cmd+J / Cmd+K | `erwin window focus next-tab` / `erwin window focus prev-tab` |
 | Cmd+Shift+J / Cmd+Shift+K | `erwin window swap next` / `erwin window swap prev` |
 | Cmd+Shift+H / Cmd+Shift+L | `erwin window promote` / `erwin window demote` |
 | Cmd+Shift+- / Cmd+Shift+= | `erwin layout ratio -0.05` / `erwin layout ratio +0.05` |
@@ -36,7 +35,10 @@ another modifier, such as Option or Ctrl+Option, if you need them.
 | Cmd+Option+, / Cmd+Option+. | `erwin display focus prev` / `erwin display focus next` |
 | Cmd+Option+Shift+, / Cmd+Option+Shift+. | `erwin window move-to-display prev --follow` / `next --follow` |
 
-Cmd+Shift+Q logs you out in macOS; bound here, it closes the window instead.
+`next-tab` and `prev-tab` walk every window of the workspace and every tab of a native tab group;
+a window without tabs counts as one tab. Bind `erwin window focus next` and `prev` instead to go
+from window to window, skipping the tabs. Cmd+Shift+Q logs you out in macOS; bound here, it closes
+the window instead.
 
 ## skhd
 
@@ -45,10 +47,8 @@ Install it with `brew install koekeishiya/formulae/skhd`, start it with `skhd --
 grant it Accessibility permission when macOS asks. Put the bindings in `~/.config/skhd/skhdrc`:
 
 ```
-cmd - j : ~/.local/bin/erwin window focus next
-cmd - k : ~/.local/bin/erwin window focus prev
-cmd + alt - 0x1E : ~/.local/bin/erwin window focus next-tab
-cmd + alt - 0x21 : ~/.local/bin/erwin window focus prev-tab
+cmd - j : ~/.local/bin/erwin window focus next-tab
+cmd - k : ~/.local/bin/erwin window focus prev-tab
 cmd + shift - j : ~/.local/bin/erwin window swap next
 cmd + shift - k : ~/.local/bin/erwin window swap prev
 cmd + shift - h : ~/.local/bin/erwin window promote
@@ -88,8 +88,7 @@ cmd + alt + shift - 0x2B : ~/.local/bin/erwin window move-to-display prev --foll
 cmd + alt + shift - 0x2F : ~/.local/bin/erwin window move-to-display next --follow
 ```
 
-(`0x1B` and `0x18` are the `-` and `=` keys, `0x1E` and `0x21` the `]` and `[` keys, `0x2B` and
-`0x2F` the comma and period keys.) skhd reloads the file when it changes.
+(`0x1B` and `0x18` are the `-` and `=` keys, `0x2B` and `0x2F` the comma and period keys.) skhd reloads the file when it changes.
 
 ## Karabiner-Elements
 
@@ -103,12 +102,12 @@ modification. Add a rule under Complex Modifications > Add your own rule, for ex
     {
       "type": "basic",
       "from": { "key_code": "j", "modifiers": { "mandatory": ["command"] } },
-      "to": [{ "shell_command": "~/.local/bin/erwin window focus next" }]
+      "to": [{ "shell_command": "~/.local/bin/erwin window focus next-tab" }]
     },
     {
       "type": "basic",
       "from": { "key_code": "k", "modifiers": { "mandatory": ["command"] } },
-      "to": [{ "shell_command": "~/.local/bin/erwin window focus prev" }]
+      "to": [{ "shell_command": "~/.local/bin/erwin window focus prev-tab" }]
     },
     {
       "type": "basic",

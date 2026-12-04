@@ -124,11 +124,16 @@ struct WorkspaceMap: Equatable, Sendable {
     workspaceIndex(at: point).map { numbers[$0] }
   }
 
-  /// The number of the workspace whose thumbnail is under `pointer`, with the map drawn centred
+  /// The index of the workspace whose thumbnail is under `pointer`, with the map drawn centred
   /// in `item`; both in screen coordinates.
-  func workspaceNumber(under pointer: CGPoint, centredIn item: CGRect) -> Int? {
+  func workspaceIndex(under pointer: CGPoint, centredIn item: CGRect) -> Int? {
     let left = item.minX + (item.width - size.width) / 2
-    return workspaceNumber(at: CGPoint(x: pointer.x - left, y: 0))
+    return workspaceIndex(at: CGPoint(x: pointer.x - left, y: 0))
+  }
+
+  /// The number of the workspace whose thumbnail is under `pointer`, as `workspaceIndex` finds it.
+  func workspaceNumber(under pointer: CGPoint, centredIn item: CGRect) -> Int? {
+    workspaceIndex(under: pointer, centredIn: item).map { numbers[$0] }
   }
 
   private func distance(_ offset: CGFloat, _ thumbnail: Thumbnail) -> CGFloat {

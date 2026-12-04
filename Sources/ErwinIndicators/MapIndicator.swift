@@ -7,11 +7,13 @@ import ErwinRuntime
 /// The map menu bar item: a thumbnail of every workspace with its windows, as `WorkspaceMap`
 /// lays them out: the current workspace's windows bright and the others' dimmed, the focused
 /// window filled in a light accent colour. A left click on a thumbnail switches to that workspace;
-/// a right click or ctrl-click opens the same menu as the text item. Hidden while tiling isn't
-/// running, and when `[indicators.map] enabled = false`.
+/// a right click or ctrl-click opens the same menu as the text item; the thumbnail under the
+/// pointer has a blue border. Hidden while tiling isn't running, and when
+/// `[indicators.map] enabled = false`.
 @MainActor
 package final class MapIndicator: NSObject, Indicator {
   private static let cornerRadius: CGFloat = 2
+  private static let hoverBorderWidth: CGFloat = 1
   private static let log = ErwinLog(category: "indicator")
 
   private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -24,6 +26,8 @@ package final class MapIndicator: NSObject, Indicator {
   private let iconCache = IconCache()
   /// The menu a right click opens, kept up to date but only built when it opens.
   private var menu: IndicatorMenu?
+  /// The index of the thumbnail under the pointer, drawn with a border.
+  private var hoveredIndex: Int?
 
   package init(perform: @escaping @MainActor (MenuChoice) -> Void) {
     self.perform = perform
@@ -33,6 +37,10 @@ package final class MapIndicator: NSObject, Indicator {
     item.button?.target = self
     item.button?.action = #selector(click(_:))
     item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+    item.button?.addTrackingArea(
+      NSTrackingArea(
+        rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+        owner: self, userInfo: nil))
   }
 
   package func show(_ snapshot: IndicatorSnapshot) {
@@ -44,9 +52,47 @@ package final class MapIndicator: NSObject, Indicator {
     hasShown = true
     self.map = map
     item.isVisible = map != nil
-    if let map {
-      item.button?.image = Self.image(for: map, icons: iconCache.icons(for: map))
+    if let hoveredIndex, hoveredIndex >= map?.thumbnails.count ?? 0 {
+      self.hoveredIndex = nil
     }
+    redraw()
+  }
+
+  private func redraw() {
+    guard let map else { return }
+    item.button?.image = Self.image(
+      for: map, hoveredIndex: hoveredIndex, icons: iconCache.icons(for: map))
+  }
+
+  @objc(mouseEntered:) private func mouseEntered(with event: NSEvent) {
+    hover()
+  }
+
+  @objc(mouseMoved:) private func mouseMoved(with event: NSEvent) {
+    hover()
+  }
+
+  @objc(mouseExited:) private func mouseExited(with event: NSEvent) {
+    setHovered(nil)
+  }
+
+  /// The event's location is no use for the same reason as a click's (see `click`).
+  private func hover() {
+    guard let map, let button = item.button, let screenFrame = Self.screenFrame(of: button) else {
+      return
+    }
+    setHovered(map.workspaceIndex(under: NSEvent.mouseLocation, centredIn: screenFrame))
+  }
+
+  private func setHovered(_ index: Int?) {
+    guard index != hoveredIndex else { return }
+    hoveredIndex = index
+    Self.log.debug("map hovering - \(index.map { "thumbnail \($0 + 1)" } ?? "none")")
+    redraw()
+  }
+
+  private static func screenFrame(of button: NSStatusBarButton) -> CGRect? {
+    button.window?.convertToScreen(button.convert(button.bounds, to: nil))
   }
 
   @objc private func click(_ sender: NSStatusBarButton) {
@@ -57,9 +103,8 @@ package final class MapIndicator: NSObject, Indicator {
     }
     // Not the event's location: macOS 27 draws the menu bar itself and reports every click at the
     // middle of the item (measured; see "Menu bar" in devdocs/macos-behaviour.md).
-    guard let map, let window = sender.window else { return }
+    guard let map, let item = Self.screenFrame(of: sender) else { return }
     let pointer = NSEvent.mouseLocation
-    let item = window.convertToScreen(sender.convert(sender.bounds, to: nil))
     guard let number = map.workspaceNumber(under: pointer, centredIn: item) else {
       Self.log.info(
         "map click skipped - pointer at \(pointer.x) - item at \(item.minX)…\(item.maxX)")
@@ -87,13 +132,29 @@ package final class MapIndicator: NSObject, Indicator {
   /// The map as an image. Not a template image, so the accent colour and the app icons survive;
   /// the colours are dynamic and resolve against the menu bar's appearance each time the image
   /// is drawn.
-  private static func image(for map: WorkspaceMap, icons: MapIcons) -> NSImage {
+  private static func image(
+    for map: WorkspaceMap, hoveredIndex: Int?, icons: MapIcons
+  ) -> NSImage {
     NSImage(size: map.size, flipped: true) { _ in
       for thumbnail in map.thumbnails {
         draw(thumbnail, icons: icons)
       }
+      if let hoveredIndex, map.thumbnails.indices.contains(hoveredIndex) {
+        drawHoverBorder(around: map.thumbnails[hoveredIndex].frame)
+      }
       return true
     }
+  }
+
+  /// Inside the thumbnail, so it stays within the image, on the pixel grid.
+  private static func drawHoverBorder(around frame: CGRect) {
+    let inset = hoverBorderWidth / 2
+    let path = NSBezierPath(
+      roundedRect: frame.insetBy(dx: inset, dy: inset), xRadius: cornerRadius,
+      yRadius: cornerRadius)
+    path.lineWidth = hoverBorderWidth
+    NSColor.systemBlue.setStroke()
+    path.stroke()
   }
 
   /// The current workspace stands out by brightness, with no outline, so the thumbnails can

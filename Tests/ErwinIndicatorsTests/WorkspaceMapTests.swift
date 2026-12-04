@@ -219,7 +219,9 @@ struct WorkspaceMapTests {
   func thePointerPicksTheThumbnailUnderItInTheItem(pointerX: CGFloat, number: Int) throws {
     let item = CGRect(x: 500, y: 1100, width: 120, height: 24)
     let pointer = CGPoint(x: pointerX, y: 1110)
-    #expect(try map().workspaceNumber(under: pointer, centredIn: item) == number)
+    let map = try map()
+    #expect(map.workspaceIndex(under: pointer, centredIn: item) == number - 1)
+    #expect(map.workspaceNumber(under: pointer, centredIn: item) == number)
   }
 
   /// Beside the map in its item, or in another display's menu bar.

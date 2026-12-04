@@ -11,8 +11,10 @@ struct ConfigAnimationsTests {
       swap = 0
       drag-preview = 120
       retile = 400
+      drop = 150
       """)
-    #expect(config.animations == Config.Animations(swap: 0, dragPreview: 120, retile: 400))
+    #expect(
+      config.animations == Config.Animations(swap: 0, dragPreview: 120, retile: 400, drop: 150))
   }
 
   @Test(arguments: [
@@ -26,6 +28,10 @@ struct ConfigAnimationsTests {
     (
       "[animations]\nretile = 1001",
       "animations.retile must be a whole number of milliseconds, 0 to 1000"
+    ),
+    (
+      "[animations]\ndrop = -1",
+      "animations.drop must be a whole number of milliseconds, 0 to 1000"
     ),
   ])
   func rejectsDurationsOutOfRange(text: String, message: String) {

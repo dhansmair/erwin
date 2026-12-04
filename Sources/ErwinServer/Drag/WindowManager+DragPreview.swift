@@ -36,6 +36,14 @@ extension WindowManager {
     return 0
   }
 
+  /// Stops the preview and leaves its windows where they are, for whoever takes them over.
+  func stopPreview() -> DragPreview? {
+    guard let running = drag?.preview else { return nil }
+    drag?.preview = nil
+    running.task.cancel()
+    return running
+  }
+
   /// Stops the preview's windows where it would have left them.
   func finishPreview() {
     guard let running = drag?.preview else { return }

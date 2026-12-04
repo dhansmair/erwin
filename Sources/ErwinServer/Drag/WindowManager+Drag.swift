@@ -24,11 +24,13 @@ extension WindowManager {
     if drag?.throttle.isHolding == false { followPendingFrame() }
   }
 
+  /// The drop takes over the windows the preview is still moving, where they are.
   func drop(at location: CGPoint) {
     guard var session = drag?.session else { return }
     let controller = DragController(context: context)
+    let preview = stopPreview()
     forgetDrag()
-    run(controller.drop(at: location, session: &session, model: &model))
+    run(controller.drop(at: location, session: &session, preview: preview, model: &model))
   }
 
   func previewDrop(at location: CGPoint) {

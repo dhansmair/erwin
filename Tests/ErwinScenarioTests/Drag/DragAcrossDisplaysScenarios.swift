@@ -24,10 +24,10 @@ struct DragAcrossDisplaysScenarios {
     TallLayout().frames(count: 3, in: external.visibleFrame, state: TallLayoutState(mainCount: 2))
   }
 
-  private func scenario(config: Config = Config()) async -> Scenario {
+  private func scenario(config: Config = Config(), animates: Bool = false) async -> Scenario {
     let scenario = await Scenario(
       displays: [FakeDisplays.main, FakeDisplays.secondary], workspaces: [1: [1, 2], 5: [3, 4]],
-      config: config)
+      config: config, animates: animates, frameInterval: .milliseconds(16))
     await scenario.focus(2)
     scenario.windowSystem.clearRecordedCalls()
     return scenario
@@ -108,6 +108,27 @@ struct DragAcrossDisplaysScenarios {
     #expect(scenario.frame(of: 2) == externalSlots[1], "the dragged window snaps into its slot")
     #expect(scenario.frame(of: 1) == scenario.rect(.full), "the laptop re-tiles")
     #expect(scenario.focusedDisplay == 2)
+  }
+
+  @Test func droppedOnTheExternalDisplayItSlidesIntoItsSlot() async {
+    var config = Config()
+    config.animations.dragPreview = 0
+    config.animations.drop = 48
+    let scenario = await scenario(config: config, animates: true)
+    await drag(in: scenario, to: upperRight)
+    let carried = scenario.frame(of: 2)
+    scenario.windowSystem.clearRecordedCalls()
+
+    scenario.pointer.release(at: upperRight)
+    await scenario.harness.settle()
+    #expect(scenario.windowSystem.moves.isEmpty, "nothing jumps")
+    #expect(scenario.frame(of: 2) == carried)
+
+    await scenario.runUntilQuiet()
+    #expect(!scenario.windowSystem.frameSteps.filter { $0.id == WindowID(2) }.isEmpty)
+    #expect(scenario.list(5) == [3, 2, 4])
+    #expect(scenario.frame(of: 2) == externalSlots[1])
+    #expect(scenario.frame(of: 1) == scenario.rect(.full))
   }
 
   @Test func droppedOverTheLowerRightItGoesLast() async {

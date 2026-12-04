@@ -24,3 +24,9 @@ package struct ModifierGrab: Equatable, Sendable {
     self.isFloated = isFloated
   }
 }
+
+extension ModifierGrab {
+  package func frame(movedTo location: CGPoint) -> CGRect {
+    frame.offsetBy(dx: location.x - start.x, dy: location.y - start.y)
+  }
+}

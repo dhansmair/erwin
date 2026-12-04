@@ -135,6 +135,15 @@ package struct DragSession: Equatable, Sendable {
     arrival = nil
   }
 
+  /// The positions of the displays whose windows `drop` moves: the dragged window's own, the one
+  /// it arrives on, and one an arrival preview made room on. Asked before the lists change.
+  package func displays(touchedBy drop: DragDrop, in tiling: TilingSnapshot) -> [Int] {
+    var positions = Set(tiling.onScreenPosition(of: windowID).map { [$0] } ?? [])
+    if case .arrive(let arrival) = drop { positions.insert(arrival.position) }
+    if let shown = arrival?.position { positions.insert(shown) }
+    return positions.sorted()
+  }
+
   /// What a release at `location` does, the window being at `frame`: it joins another display if
   /// released over one; a resize makes the layout follow the window's last size; a move onto
   /// another window's slot puts it in there, the others making room. The layout must still be

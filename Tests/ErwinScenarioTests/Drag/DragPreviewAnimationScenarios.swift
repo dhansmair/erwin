@@ -7,8 +7,9 @@ import Testing
 @testable import ErwinServer
 
 /// The drag preview moving windows over `animations.drag-preview` (48 ms here: two steps, then
-/// the final placement). The windows tile as in `MoveByDragScenarios`; window 3 dragged over the
-/// upper half of the master's slot would join the master section above window 1.
+/// the final placement), and the drop taking over (`animations.drop`, 48 ms too). The windows
+/// tile as in `MoveByDragScenarios`; window 3 dragged over the upper half of the master's slot
+/// would join the master section above window 1.
 @Suite("Move by drag: animated preview")
 @MainActor
 struct DragPreviewAnimationScenarios {
@@ -28,6 +29,7 @@ struct DragPreviewAnimationScenarios {
   init() async {
     var config = Config()
     config.animations.dragPreview = 48
+    config.animations.drop = 48
     scenario = await Scenario(
       workspaces: [1: [1, 2, 3]], config: config, animates: true,
       frameInterval: .milliseconds(16))
@@ -104,15 +106,21 @@ struct DragPreviewAnimationScenarios {
     #expect(windowSystem.frame(of: 2) == lower)
   }
 
-  @Test func aDropDuringThePreviewPutsTheWindowsIntoTheirSlots() async {
+  /// The drop takes over from the preview: window 1 goes on from where it got to.
+  @Test func aDropDuringThePreviewTakesTheWindowsOnIntoTheirSlots() async throws {
     await pickUpLowerWindow()
     await stepPointer(to: overMain)
     await advanceOneFrame()
+    let reached = try #require(steps(of: 1).last)
+    let stepped = steps(of: 1).count
 
     await stepRelease(at: overMain)
-    let stepped = windowSystem.frameSteps.count
+    #expect(windowSystem.moves.isEmpty, "nothing jumps")
+    await advanceOneFrame()
+    let next = try #require(steps(of: 1).dropFirst(stepped).first)
+    #expect(reached.minY < next.minY && next.minY < mainLower.minY, "on from where it got to")
+
     await runAnimations()
-    #expect(windowSystem.frameSteps.count == stepped, "the preview stopped at the drop")
     #expect(scenario.list(1) == [3, 1, 2])
     #expect(windowSystem.frame(of: 3) == CGRect(x: 55, y: 38, width: 873, height: 566))
     #expect(windowSystem.frame(of: 1) == mainLower)

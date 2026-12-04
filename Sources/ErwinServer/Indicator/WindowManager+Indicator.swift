@@ -9,7 +9,7 @@ extension WindowManager {
   func updateIndicator() {
     guard let indicator else { return }
     let current = IndicatorSnapshot(
-      row: workspaces, tiling: tilingStatus, area: focusedDisplay?.visibleFrame,
+      row: workspaces, tiling: tilingStatus,
       settings: config.indicators, apps: tiledApps, layoutCycle: config.layouts.cycle)
     guard current != shownSnapshot else { return }
     shownSnapshot = current

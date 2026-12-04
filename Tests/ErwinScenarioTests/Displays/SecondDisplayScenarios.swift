@@ -12,11 +12,6 @@ import Testing
 struct SecondDisplayScenarios {
   private let displays = [FakeDisplays.main, FakeDisplays.secondary]
 
-  @Test func theIndicatorShowsThePrimaryDisplaysArea() async {
-    let scenario = await Scenario(openAtStart: spread([1, 2]), displays: displays)
-    #expect(scenario.indicator.shown.last?.area == scenario.rect(.full))
-  }
-
   @Test func aWindowOpeningOnAnotherWorkspaceParksAtThePrimaryDisplaysEdge() async {
     let scenario = await Scenario(
       displays: displays, workspaces: [1: [1]],

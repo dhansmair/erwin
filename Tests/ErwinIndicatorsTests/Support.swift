@@ -1,4 +1,3 @@
-import CoreGraphics
 import ErwinCore
 import ErwinProtocol
 
@@ -6,7 +5,7 @@ import ErwinProtocol
 /// with `layout`, on `current`. The workspaces are numbered `numbers`, or from 1.
 func snapshot(
   counts: [Int] = [2, 1, 0, 0], current: Int = 0, layout: LayoutKind = .tall,
-  tiling: ServerStatus.Tiling = .on, area: CGRect? = nil, numbers: [Int]? = nil
+  tiling: ServerStatus.Tiling = .on, numbers: [Int]? = nil
 ) -> IndicatorSnapshot {
   var row = numbers.map { WorkspaceRow(numbers: $0) } ?? WorkspaceRow(count: counts.count)
   var next = 1
@@ -18,7 +17,7 @@ func snapshot(
     }
   }
   row.select(current)
-  return IndicatorSnapshot(row: row, tiling: tiling, area: area)
+  return IndicatorSnapshot(row: row, tiling: tiling)
 }
 
 extension Workspace {

@@ -29,26 +29,12 @@ repo_url() {
   echo "$url"
 }
 
-# The SwiftLint CI pins, so the guest lints as CI does.
-swiftlint_pin() {
-  sed -n "s/^ *$1: //p" "$(dirname "$0")/../.github/workflows/check.yml"
-}
-
-# Runs in the guest. tart exec starts no login shell, so Homebrew isn't on the PATH yet. Homebrew's
-# SwiftLint needs a full Xcode, which the base image lacks; the portable build doesn't.
+# Runs in the guest, after devtools/install-swiftlint has put SwiftLint in ~/.local/bin. tart exec
+# starts no login shell, so Homebrew isn't on the PATH yet.
 guest_setup() {
   set -euo pipefail
-  local url="$1" ref="$2" swiftlint_version="$3" swiftlint_sha256="$4" checkout="$HOME/erwin"
-  local bin="$HOME/.local/bin" zip="${TMPDIR:-/tmp}/swiftlint.zip"
+  local url="$1" ref="$2" checkout="$HOME/erwin"
   eval "$(/opt/homebrew/bin/brew shellenv)"
-  echo "== swiftlint $swiftlint_version in $bin"
-  if [[ "$("$bin/swiftlint" version 2>/dev/null)" != "$swiftlint_version" ]]; then
-    curl -fsSL -o "$zip" \
-      "https://github.com/realm/SwiftLint/releases/download/$swiftlint_version/portable_swiftlint.zip"
-    echo "$swiftlint_sha256  $zip" | shasum -a 256 -c -
-    mkdir -p "$bin"
-    unzip -qo "$zip" swiftlint -d "$bin"
-  fi
   grep -qs '.local/bin' "$HOME/.zprofile" || echo 'export PATH="$HOME/.local/bin:$PATH"' >>"$HOME/.zprofile"
   echo "== erwin at $ref"
   [[ -d "$checkout/.git" ]] || git clone --quiet "$url" "$checkout"
@@ -85,8 +71,10 @@ done
 perl -e 'alarm 10; exec @ARGV' tart exec "$vm" true ||
   { echo "vm-setup: $vm doesn't answer tart exec" >&2; exit 1; }
 
-tart exec "$vm" bash -c "$(declare -f guest_setup); guest_setup $(printf '%q ' "$(repo_url)" "$ref" \
-  "$(swiftlint_pin SWIFTLINT_VERSION)" "$(swiftlint_pin SWIFTLINT_SHA256)")"
+# The host's copy of the script, so the guest lints as CI does whatever ref it builds.
+echo "== swiftlint"
+tart exec -i "$vm" sh -s <"$(dirname "$0")/install-swiftlint"
+tart exec "$vm" bash -c "$(declare -f guest_setup); guest_setup $(printf '%q ' "$(repo_url)" "$ref")"
 
 if [[ -n "$(ls -A "$personal/home" 2>/dev/null)" ]]; then
   echo "== $personal/home into the guest's home"

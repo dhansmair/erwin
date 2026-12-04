@@ -213,6 +213,22 @@ struct WorkspaceMapTests {
   @Test func theHeightOfAPointDoesNotMatter() throws {
     #expect(try map().workspaceIndex(at: CGPoint(x: 30, y: -4)) == 1)
   }
+
+  /// The 100 points wide map centred in a 120 points wide item, so it starts at x 510.
+  @Test(arguments: [(510, 1), (540, 2), (560, 2), (590, 4), (610, 4)])
+  func thePointerPicksTheThumbnailUnderItInTheItem(pointerX: CGFloat, number: Int) throws {
+    let item = CGRect(x: 500, y: 1100, width: 120, height: 24)
+    let pointer = CGPoint(x: pointerX, y: 1110)
+    #expect(try map().workspaceNumber(under: pointer, centredIn: item) == number)
+  }
+
+  /// Beside the map in its item, or in another display's menu bar.
+  @Test(arguments: [505, 615, 1500])
+  func aPointerBesideTheMapPicksNone(pointerX: CGFloat) throws {
+    let item = CGRect(x: 500, y: 1100, width: 120, height: 24)
+    let pointer = CGPoint(x: pointerX, y: 1110)
+    #expect(try map().workspaceNumber(under: pointer, centredIn: item) == nil)
+  }
 }
 
 private let firefox = IndicatorSnapshot.App(

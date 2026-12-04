@@ -26,6 +26,8 @@ package final class MapIndicator: NSObject, Indicator {
   private let iconCache = IconCache()
   /// The menu a right click opens, kept up to date but only built when it opens.
   private var menu: IndicatorMenu?
+  /// The app icons of `map`'s windows, so a change of hover redraws without looking them up.
+  private var icons: MapIcons?
   /// The index of the thumbnail under the pointer, drawn with a border.
   private var hoveredIndex: Int?
 
@@ -52,16 +54,17 @@ package final class MapIndicator: NSObject, Indicator {
     hasShown = true
     self.map = map
     item.isVisible = map != nil
-    if let hoveredIndex, hoveredIndex >= map?.thumbnails.count ?? 0 {
-      self.hoveredIndex = nil
+    icons = map.map { iconCache.icons(for: $0) }
+    // The thumbnails may have moved under a pointer at rest, or the item gone.
+    if hoveredIndex != nil {
+      hoveredIndex = thumbnailUnderPointer()
     }
     redraw()
   }
 
   private func redraw() {
-    guard let map else { return }
-    item.button?.image = Self.image(
-      for: map, hoveredIndex: hoveredIndex, icons: iconCache.icons(for: map))
+    guard let map, let icons else { return }
+    item.button?.image = Self.image(for: map, hoveredIndex: hoveredIndex, icons: icons)
   }
 
   @objc(mouseEntered:) private func mouseEntered(with event: NSEvent) {
@@ -76,12 +79,17 @@ package final class MapIndicator: NSObject, Indicator {
     setHovered(nil)
   }
 
-  /// The event's location is no use for the same reason as a click's (see `click`).
   private func hover() {
-    guard let map, let button = item.button, let screenFrame = Self.screenFrame(of: button) else {
-      return
+    setHovered(thumbnailUnderPointer())
+  }
+
+  /// The event's location is no use for the same reason as a click's (see `click`).
+  private func thumbnailUnderPointer() -> Int? {
+    guard let map, let button = item.button, let frame = Self.screenFrame(of: button) else {
+      Self.log.debug("map hover skipped - the item has no map or no window")
+      return nil
     }
-    setHovered(map.workspaceIndex(under: NSEvent.mouseLocation, centredIn: screenFrame))
+    return map.workspaceIndex(under: NSEvent.mouseLocation, centredIn: frame)
   }
 
   private func setHovered(_ index: Int?) {
@@ -125,6 +133,8 @@ package final class MapIndicator: NSObject, Indicator {
   /// Pops the shared menu up under the item, the way an item with a menu opens it.
   private func openMenu() {
     guard let menu, let button = item.button else { return }
+    // The menu takes the pointer's events while open, so the item may never hear it leave.
+    setHovered(nil)
     item.menu = menuBuilder.menu(for: menu)
     button.performClick(nil)
     item.menu = nil

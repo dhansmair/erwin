@@ -4,10 +4,11 @@ erwin has no hotkeys of its own: every action is an `erwin` command, and you bin
 commands with the tool you already use. This keeps erwin out of your keyboard: it never sees a key
 press, so it can't clash with your apps or your key remapper.
 
-Any tool that runs a shell command on a key press works. Three common ones are below. Each runs
-commands without your shell's `PATH`, so call `erwin` by its full path: after `make install`,
-`~/.local/bin/erwin` (`$HOME/.local/bin/erwin` where `~` isn't expanded); installed with Homebrew,
-`/opt/homebrew/bin/erwin`.
+Any tool that runs a shell command on a key press works. Three common ones are below. The examples
+call `erwin` by name and assume it is on the `PATH` the tool runs commands with. That `PATH` may not
+be your shell's, so if a key does nothing, call `erwin` by its full path instead: after
+`make install`, `~/.local/bin/erwin` (`$HOME/.local/bin/erwin` where `~` isn't expanded); installed
+with Homebrew, `/opt/homebrew/bin/erwin`.
 
 Every command is described in the [command reference](manual.md#command-reference).
 
@@ -47,45 +48,45 @@ Install it with `brew install koekeishiya/formulae/skhd`, start it with `skhd --
 grant it Accessibility permission when macOS asks. Put the bindings in `~/.config/skhd/skhdrc`:
 
 ```
-cmd - j : ~/.local/bin/erwin window focus next-tab
-cmd - k : ~/.local/bin/erwin window focus prev-tab
-cmd + shift - j : ~/.local/bin/erwin window swap next
-cmd + shift - k : ~/.local/bin/erwin window swap prev
-cmd + shift - h : ~/.local/bin/erwin window promote
-cmd + shift - l : ~/.local/bin/erwin window demote
-cmd + shift - 0x1B : ~/.local/bin/erwin layout ratio -0.05
-cmd + shift - 0x18 : ~/.local/bin/erwin layout ratio +0.05
-cmd + shift - space : ~/.local/bin/erwin layout next
-alt - t : ~/.local/bin/erwin window float toggle
-cmd + shift - t : ~/.local/bin/erwin tiling toggle
-cmd + shift - q : ~/.local/bin/erwin window close
+cmd - j : erwin window focus next-tab
+cmd - k : erwin window focus prev-tab
+cmd + shift - j : erwin window swap next
+cmd + shift - k : erwin window swap prev
+cmd + shift - h : erwin window promote
+cmd + shift - l : erwin window demote
+cmd + shift - 0x1B : erwin layout ratio -0.05
+cmd + shift - 0x18 : erwin layout ratio +0.05
+cmd + shift - space : erwin layout next
+alt - t : erwin window float toggle
+cmd + shift - t : erwin tiling toggle
+cmd + shift - q : erwin window close
 
-cmd - i : ~/.local/bin/erwin workspace focus prev
-cmd - o : ~/.local/bin/erwin workspace focus next
-cmd + shift - i : ~/.local/bin/erwin window move-to-workspace prev --follow
-cmd + shift - o : ~/.local/bin/erwin window move-to-workspace next --follow
+cmd - i : erwin workspace focus prev
+cmd - o : erwin workspace focus next
+cmd + shift - i : erwin window move-to-workspace prev --follow
+cmd + shift - o : erwin window move-to-workspace next --follow
 
-cmd - 1 : ~/.local/bin/erwin workspace focus 1
-cmd - 2 : ~/.local/bin/erwin workspace focus 2
-cmd - 3 : ~/.local/bin/erwin workspace focus 3
-cmd - 4 : ~/.local/bin/erwin workspace focus 4
-cmd - 5 : ~/.local/bin/erwin workspace focus 5
-cmd - 6 : ~/.local/bin/erwin workspace focus 6
-cmd - 7 : ~/.local/bin/erwin workspace focus 7
-cmd - 8 : ~/.local/bin/erwin workspace focus 8
-cmd + shift - 1 : ~/.local/bin/erwin window move-to-workspace 1 --follow
-cmd + shift - 2 : ~/.local/bin/erwin window move-to-workspace 2 --follow
-cmd + shift - 3 : ~/.local/bin/erwin window move-to-workspace 3 --follow
-cmd + shift - 4 : ~/.local/bin/erwin window move-to-workspace 4 --follow
-cmd + shift - 5 : ~/.local/bin/erwin window move-to-workspace 5 --follow
-cmd + shift - 6 : ~/.local/bin/erwin window move-to-workspace 6 --follow
-cmd + shift - 7 : ~/.local/bin/erwin window move-to-workspace 7 --follow
-cmd + shift - 8 : ~/.local/bin/erwin window move-to-workspace 8 --follow
+cmd - 1 : erwin workspace focus 1
+cmd - 2 : erwin workspace focus 2
+cmd - 3 : erwin workspace focus 3
+cmd - 4 : erwin workspace focus 4
+cmd - 5 : erwin workspace focus 5
+cmd - 6 : erwin workspace focus 6
+cmd - 7 : erwin workspace focus 7
+cmd - 8 : erwin workspace focus 8
+cmd + shift - 1 : erwin window move-to-workspace 1 --follow
+cmd + shift - 2 : erwin window move-to-workspace 2 --follow
+cmd + shift - 3 : erwin window move-to-workspace 3 --follow
+cmd + shift - 4 : erwin window move-to-workspace 4 --follow
+cmd + shift - 5 : erwin window move-to-workspace 5 --follow
+cmd + shift - 6 : erwin window move-to-workspace 6 --follow
+cmd + shift - 7 : erwin window move-to-workspace 7 --follow
+cmd + shift - 8 : erwin window move-to-workspace 8 --follow
 
-cmd + alt - 0x2B : ~/.local/bin/erwin display focus prev
-cmd + alt - 0x2F : ~/.local/bin/erwin display focus next
-cmd + alt + shift - 0x2B : ~/.local/bin/erwin window move-to-display prev --follow
-cmd + alt + shift - 0x2F : ~/.local/bin/erwin window move-to-display next --follow
+cmd + alt - 0x2B : erwin display focus prev
+cmd + alt - 0x2F : erwin display focus next
+cmd + alt + shift - 0x2B : erwin window move-to-display prev --follow
+cmd + alt + shift - 0x2F : erwin window move-to-display next --follow
 ```
 
 (`0x1B` and `0x18` are the `-` and `=` keys, `0x2B` and `0x2F` the comma and period keys.) skhd reloads the file when it changes.
@@ -102,17 +103,17 @@ modification. Add a rule under Complex Modifications > Add your own rule, for ex
     {
       "type": "basic",
       "from": { "key_code": "j", "modifiers": { "mandatory": ["command"] } },
-      "to": [{ "shell_command": "~/.local/bin/erwin window focus next-tab" }]
+      "to": [{ "shell_command": "erwin window focus next-tab" }]
     },
     {
       "type": "basic",
       "from": { "key_code": "k", "modifiers": { "mandatory": ["command"] } },
-      "to": [{ "shell_command": "~/.local/bin/erwin window focus prev-tab" }]
+      "to": [{ "shell_command": "erwin window focus prev-tab" }]
     },
     {
       "type": "basic",
       "from": { "key_code": "1", "modifiers": { "mandatory": ["command"] } },
-      "to": [{ "shell_command": "~/.local/bin/erwin workspace focus 1" }]
+      "to": [{ "shell_command": "erwin workspace focus 1" }]
     }
   ]
 }
@@ -133,7 +134,7 @@ and put one script per command in it, for example `erwin-workspace-next.sh`:
 # @raycast.packageName erwin
 # @raycast.mode silent
 
-~/.local/bin/erwin workspace focus next
+erwin workspace focus next
 ```
 
 Make it executable (`chmod +x`), then give it a hotkey in Raycast's settings. Raycast also lets you

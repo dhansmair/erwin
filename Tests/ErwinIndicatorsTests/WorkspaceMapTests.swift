@@ -203,33 +203,33 @@ struct WorkspaceMapTests {
     #expect(try map().workspaceIndex(at: CGPoint(x: offset, y: 7)) == nil)
   }
 
-  @Test func aClickGoesToTheThumbnailsWorkspaceNumber() throws {
-    let map = try #require(
-      WorkspaceMap(snapshot(counts: [1, 1], area: Self.area, numbers: [5, 6]), height: 14))
-    #expect(map.workspaceNumber(at: CGPoint(x: 30, y: 7)) == 6)
-    #expect(map.workspaceNumber(at: CGPoint(x: 100, y: 7)) == nil)
-  }
-
   @Test func theHeightOfAPointDoesNotMatter() throws {
     #expect(try map().workspaceIndex(at: CGPoint(x: 30, y: -4)) == 1)
   }
 
   /// The 100 points wide map centred in a 120 points wide item, so it starts at x 510.
+  private static let item = CGRect(x: 500, y: 1100, width: 120, height: 24)
+
   @Test(arguments: [(510, 1), (540, 2), (560, 2), (590, 4), (610, 4)])
   func thePointerPicksTheThumbnailUnderItInTheItem(pointerX: CGFloat, number: Int) throws {
-    let item = CGRect(x: 500, y: 1100, width: 120, height: 24)
     let pointer = CGPoint(x: pointerX, y: 1110)
     let map = try map()
-    #expect(map.workspaceIndex(under: pointer, centredIn: item) == number - 1)
-    #expect(map.workspaceNumber(under: pointer, centredIn: item) == number)
+    #expect(map.workspaceIndex(under: pointer, centredIn: Self.item) == number - 1)
+    #expect(map.workspaceNumber(under: pointer, centredIn: Self.item) == number)
   }
 
-  /// Beside the map in its item, or in another display's menu bar.
-  @Test(arguments: [505, 615, 1500])
-  func aPointerBesideTheMapPicksNone(pointerX: CGFloat) throws {
-    let item = CGRect(x: 500, y: 1100, width: 120, height: 24)
-    let pointer = CGPoint(x: pointerX, y: 1110)
-    #expect(try map().workspaceNumber(under: pointer, centredIn: item) == nil)
+  @Test func thePointerGoesToTheThumbnailsWorkspaceNumber() throws {
+    let map = try #require(
+      WorkspaceMap(snapshot(counts: [1, 1], area: Self.area, numbers: [5, 6]), height: 14))
+    let item = CGRect(x: 500, y: 1100, width: map.size.width, height: 24)
+    #expect(map.workspaceNumber(under: CGPoint(x: 530, y: 1110), centredIn: item) == 6)
+  }
+
+  /// Beside the map in its item; above or below the item, as in another display's menu bar.
+  @Test(arguments: [(505, 1110), (615, 1110), (1500, 1110), (540, 1099), (540, 1125), (540, 40)])
+  func aPointerBesideTheMapPicksNone(pointerX: CGFloat, pointerY: CGFloat) throws {
+    let pointer = CGPoint(x: pointerX, y: pointerY)
+    #expect(try map().workspaceNumber(under: pointer, centredIn: Self.item) == nil)
   }
 }
 

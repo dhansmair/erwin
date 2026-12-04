@@ -2,6 +2,7 @@ import AppKit
 import ErwinConfig
 import ErwinCore
 import ErwinProtocol
+import ErwinRuntime
 
 /// The map menu bar item: a thumbnail of every workspace with its windows, as `WorkspaceMap`
 /// lays them out: the current workspace's windows bright and the others' dimmed, the focused
@@ -11,6 +12,7 @@ import ErwinProtocol
 @MainActor
 package final class MapIndicator: NSObject, Indicator {
   private static let cornerRadius: CGFloat = 2
+  private static let log = ErwinLog(category: "indicator")
 
   private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
   private let perform: @MainActor (MenuChoice) -> Void
@@ -53,12 +55,29 @@ package final class MapIndicator: NSObject, Indicator {
       openMenu()
       return
     }
-    // The image is centred in the button.
-    guard let map, let image = sender.image else { return }
-    let point = sender.convert(event.locationInWindow, from: nil)
-    let left = (sender.bounds.width - image.size.width) / 2
-    guard let number = map.workspaceNumber(at: CGPoint(x: point.x - left, y: 0)) else { return }
+    // Not the event's location: macOS 27 draws the menu bar itself and reports every click at the
+    // middle of the item (measured; see "Menu bar" in devdocs/macos-behaviour.md).
+    guard let map, let item = Self.screenFrame(of: sender) else {
+      Self.log.info("map click skipped - the item has no map or no window")
+      return
+    }
+    let pointer = NSEvent.mouseLocation
+    guard let number = map.workspaceNumber(under: pointer, centredIn: item) else {
+      Self.log.info("map click skipped - pointer at \(pointer) - item at \(item)")
+      return
+    }
+    Self.log.debug("map clicked - workspace \(number) - pointer at \(pointer), item at \(item)")
     perform(.request(.workspace(.number(number))))
+  }
+
+  /// Where the item is on screen: the button's width, and the height of its window, the menu bar's
+  /// (the button is lower than the menu bar, and a click above or below it still counts).
+  private static func screenFrame(of button: NSStatusBarButton) -> CGRect? {
+    guard let window = button.window else { return nil }
+    let buttonFrame = window.convertToScreen(button.convert(button.bounds, to: nil))
+    return CGRect(
+      x: buttonFrame.minX, y: window.frame.minY, width: buttonFrame.width,
+      height: window.frame.height)
   }
 
   /// Pops the shared menu up under the item, the way an item with a menu opens it.

@@ -47,6 +47,15 @@ struct WorkspaceSyncDisplaysTests {
     #expect(syncs[0].hiding[0] == [WindowID(1)])
   }
 
+  /// A hidden tab taken for a window, or a window on another Space: the same as hidden.
+  @Test func anUnlistedWindowStaysOnItsWorkspaceWithoutASlot() throws {
+    var unlisted = window(1)
+    unlisted.isUnlisted = true
+    let syncs = try #require(plan(rows(), windows: [unlisted, window(2, left: 2000), window(3)]))
+    #expect(syncs[0].eligible[0].isEmpty)
+    #expect(syncs[0].hiding[0] == [WindowID(1)])
+  }
+
   @Test func aWindowBackFromHiddenKeepsItsWorkspaceWhereverItsFrameIs() throws {
     var rows = rows()
     rows[0][0].hide(WindowID(1))

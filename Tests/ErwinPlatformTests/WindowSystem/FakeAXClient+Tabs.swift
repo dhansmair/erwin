@@ -28,6 +28,45 @@ extension FakeAXClient {
     }
   }
 
+  /// The app's windows are those `frames` names, in those frames; `AXWindows` lists `listed`, in
+  /// that order; each shows the tabs `tabs` gives, 1 if not named. Windows of the app not named
+  /// close. A state recorded from a real app (`MacWindowSystemTests+TabTraces.swift`).
+  func setWindows(
+    of app: pid_t, listed: [UInt32], frames: [UInt32: CGRect], tabs: [UInt32: Int]
+  ) {
+    lock.withLock {
+      for (id, window) in state.windows where window.app == app && frames[id.rawValue] == nil {
+        state.windows[id] = nil
+        if state.focused[app] == id { state.focused[app] = nil }
+      }
+      for (id, frame) in frames {
+        let opened = Window(
+          app: app, frame: frame, subrole: "AXStandardWindow", buttons: .all, isResizable: true)
+        state.windows[WindowID(id), default: opened].frame = frame
+        state.tabCounts[WindowID(id)] = tabs[id] ?? 1
+      }
+      state.appWindows[app] = listed.map(WindowID.init)
+    }
+  }
+
+  /// Reading the app's `AXWindows` fails (`true`) or works again; its windows still answer.
+  func failWindowList(of app: pid_t, _ isFailing: Bool) {
+    lock.withLock {
+      if isFailing {
+        state.failingWindowLists.insert(app)
+      } else {
+        state.failingWindowLists.remove(app)
+      }
+    }
+  }
+
+  /// What the app answers for `AXWindows`: nothing if its list fails, none while windows are
+  /// hidden. Call with the lock held.
+  func windowList(_ windows: [WindowID], of app: pid_t) -> CFTypeRef? {
+    if state.failingWindowLists.contains(app) { return nil }
+    return state.isHidingWindows ? [] as CFArray : windows.map(Self.element(of:)) as CFArray
+  }
+
   /// Every app refuses to register `name`, as some apps refuse a notification they don't send.
   func refuse(_ name: String) {
     lock.withLock { _ = state.refusedNotifications.insert(name) }

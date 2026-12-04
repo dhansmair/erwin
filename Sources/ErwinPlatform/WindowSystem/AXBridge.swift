@@ -29,14 +29,17 @@ struct AXBridge: Sendable {
     return WindowID(raw)
   }
 
-  func windows(of application: AXUIElement) -> [AXUIElement] {
-    value(kAXWindowsAttribute, of: application) as? [AXUIElement] ?? []
-  }
-
   /// The windows the app lists, with their ids; a window without one is left out.
   func listedWindows(of application: AXUIElement) -> [(id: WindowID, element: AXUIElement)] {
-    windows(of: application).compactMap { element in
-      windowID(of: element).map { (id: $0, element: element) }
+    readListedWindows(of: application) ?? []
+  }
+
+  /// The same, or `nil` if the app didn't answer: a failed read isn't an app without windows.
+  func readListedWindows(of application: AXUIElement) -> [(id: WindowID, element: AXUIElement)]? {
+    guard let windows = value(kAXWindowsAttribute, of: application) as? [AXUIElement] else {
+      return nil
+    }
+    return windows.compactMap { element in windowID(of: element).map { (id: $0, element: element) }
     }
   }
 

@@ -161,7 +161,7 @@ extension WorkspaceSync {
         for index in entry.row.indices {
           for windowID in entry.row[index].members {
             guard let window = byID[windowID] else { continue }
-            if window.isHidden {
+            if window.isAway {
               hiding[position][index].insert(windowID)
               continue
             }

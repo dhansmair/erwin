@@ -15,6 +15,9 @@ package struct WindowInfo: Codable, Equatable, Sendable, Identifiable {
   package var isFullscreen: Bool
   /// Its app is hidden: the window keeps its frame and reports nothing else.
   package var isHidden: Bool
+  /// Its app doesn't list it: a hidden tab taken for a window, or a window on another Space. It
+  /// gives up its slot, as a hidden window does, until it is listed again.
+  package var isUnlisted: Bool
   package var isFocused: Bool
   /// Filled in by the server when answering a request; `nil` when no display is known.
   package var displayID: UInt32?
@@ -39,6 +42,7 @@ package struct WindowInfo: Codable, Equatable, Sendable, Identifiable {
     isMinimized: Bool = false,
     isFullscreen: Bool = false,
     isHidden: Bool = false,
+    isUnlisted: Bool = false,
     isFocused: Bool = false,
     displayID: UInt32? = nil,
     slot: Int? = nil,
@@ -55,6 +59,7 @@ package struct WindowInfo: Codable, Equatable, Sendable, Identifiable {
     self.isMinimized = isMinimized
     self.isFullscreen = isFullscreen
     self.isHidden = isHidden
+    self.isUnlisted = isUnlisted
     self.isFocused = isFocused
     self.displayID = displayID
     self.slot = slot
@@ -64,15 +69,19 @@ package struct WindowInfo: Codable, Equatable, Sendable, Identifiable {
 
   /// Whether a layout may later place this window: a normal window that is on screen.
   package var isTileable: Bool {
-    kind == .standard && !isMinimized && !isFullscreen && !isHidden
+    kind == .standard && !isMinimized && !isFullscreen && !isAway
   }
+
+  /// Whether its app doesn't show it: hidden, or not listed. It keeps its place without a slot.
+  package var isAway: Bool { isHidden || isUnlisted }
 
   private enum CodingKeys: String, CodingKey {
     case id, processID, appName, bundleID, title, frame, kind, isMinimized, isFullscreen
-    case isHidden, isFocused, displayID, displayNumber, slot, workspace, isFloated
+    case isHidden, isUnlisted, isFocused, displayID, displayNumber, slot, workspace, isFloated
   }
 
-  /// `isHidden` may be missing: a newer `erwin` reads the list of an older `erwind`.
+  /// `isHidden` and `isUnlisted` may be missing: a newer `erwin` reads the list of an older
+  /// `erwind`.
   package init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     id = try container.decode(WindowID.self, forKey: .id)
@@ -85,6 +94,7 @@ package struct WindowInfo: Codable, Equatable, Sendable, Identifiable {
     isMinimized = try container.decode(Bool.self, forKey: .isMinimized)
     isFullscreen = try container.decode(Bool.self, forKey: .isFullscreen)
     isHidden = try container.decodeIfPresent(Bool.self, forKey: .isHidden) ?? false
+    isUnlisted = try container.decodeIfPresent(Bool.self, forKey: .isUnlisted) ?? false
     isFocused = try container.decode(Bool.self, forKey: .isFocused)
     displayID = try container.decodeIfPresent(UInt32.self, forKey: .displayID)
     displayNumber = try container.decodeIfPresent(Int.self, forKey: .displayNumber)

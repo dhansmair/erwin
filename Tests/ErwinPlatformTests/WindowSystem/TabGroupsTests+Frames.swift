@@ -8,7 +8,7 @@ import Testing
 @Suite("TabGroups: frames")
 struct TabGroupsFramesTests {
   @Test func aNewTabIsRecognisedWhereverTheWindowWasMovedSince() {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
     let changes = tabs.settle(
@@ -18,7 +18,7 @@ struct TabGroupsFramesTests {
   }
 
   @Test func aNewTabTallerThanTheWindowItOpensOverTakesItsPlaceAsInFinder() {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
     let taller = CGRect(x: 100, y: 50, width: 400, height: 308)
@@ -39,7 +39,7 @@ struct TabGroupsFramesTests {
     ),
   ])
   func aFirstTabWhoseTopMovedUpTakesItsPlaceAsInTerminal(window: CGRect, tab: CGRect) {
-    var tabs = TabGroups(listing: tabListing([1: 1], frames: [1: window]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1], frames: [1: window]))
     tabs.mainChanged(to: WindowID(2))
     _ = tabs.holds(firstSeen: WindowID(2))
     let changes = tabs.settle(
@@ -50,7 +50,7 @@ struct TabGroupsFramesTests {
   /// More than a tab bar higher, or lower at all, is a window of its own: on another Space, say.
   @Test(arguments: [-51.0, 2.0])
   func aWindowFirstSeenWithItsTopFarFromTheWindowsIsANewWindow(shift: Double) {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     tabs.mainChanged(to: WindowID(6))
     _ = tabs.holds(firstSeen: WindowID(6))
     let moved = TabFrames.frame.offsetBy(dx: 0, dy: shift)
@@ -58,9 +58,55 @@ struct TabGroupsFramesTests {
     #expect(changes == [.created(WindowID(6))])
   }
 
+  /// Without a tab bar, only the very frame of a window that left, which showed a tab group, makes
+  /// a window first seen a tab: the last one left of a group whose shown tab is closing (#157).
+  @Test func aWindowFirstSeenWithoutTabsInTheFrameOfAGroupThatLeftTakesItsPlace() {
+    var tabs = TabGroups(listing: tabListing([1: 2]))
+    tabs.mainChanged(to: WindowID(6))
+    _ = tabs.holds(firstSeen: WindowID(6))
+    let changes = tabs.settle(tabListing([6: 1]), tracked: trackedTabs(1, 6))
+    #expect(changes == [tabReplaced(1, with: 6)])
+    #expect(tabs.hidden == [WindowID(1)])
+  }
+
+  /// Only a tab group has a tab to move out: in an app without one, a window first seen where a
+  /// window was last read, which has moved since (erwind's own move, not read back yet), is a
+  /// window of its own.
+  @Test func aWindowFirstSeenWhereAWindowWithoutTabsWasIsANewWindow() {
+    var tabs = TabGroups(listing: tabListing([1: 1]))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(2))
+    let changes = tabs.settle(
+      tabListing([1: 1, 2: 1], frames: [1: TabFrames.elsewhere]), tracked: trackedTabs(1, 2))
+    #expect(changes == [.created(WindowID(2))])
+  }
+
+  /// A group that kept its tabs had none moved out: a window first seen where it was is a window
+  /// of its own, though the group has moved away since (a floating group the user carried off).
+  @Test func aWindowFirstSeenWhereAGroupThatKeptItsTabsWasIsANewWindow() {
+    var tabs = TabGroups(listing: tabListing([1: 2]))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(2))
+    let changes = tabs.settle(
+      tabListing([1: 2, 2: 1], frames: [1: TabFrames.elsewhere]), tracked: trackedTabs(1, 2))
+    #expect(changes == [.created(WindowID(2))])
+  }
+
+  /// Beside a window first seen, only a window with a tab group may have had a tab moved out of
+  /// it, so only its frame is read with the new one's.
+  @Test func aWindowFirstSeenHasItsFrameReadWithOnlyTheWindowsWithTabs() {
+    var tabs = TabGroups(listing: tabListing([1: 1, 2: 2]))
+    _ = tabs.open()
+    _ = tabs.holds(firstSeen: WindowID(3))
+    let frames = tabs.framesToRead(listed: [WindowID(1), WindowID(2), WindowID(3)])
+    #expect(frames == [WindowID(2), WindowID(3)])
+  }
+
+  /// The window that left showed no tab group in the second case: as a window leaving full screen
+  /// leaves a window of its frame behind.
   @Test(arguments: [(tabs: 2, frame: TabFrames.elsewhere), (tabs: 1, frame: TabFrames.frame)])
   func aWindowFirstSeenWithoutTabsOrInAFrameOfItsOwnIsANewWindow(tabs count: Int, frame: CGRect) {
-    var tabs = TabGroups(listing: tabListing([1: 1]), main: WindowID(1))
+    var tabs = TabGroups(listing: tabListing([1: 1]))
     tabs.mainChanged(to: WindowID(6))
     _ = tabs.holds(firstSeen: WindowID(6))
     let changes = tabs.settle(

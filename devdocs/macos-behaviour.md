@@ -75,8 +75,11 @@ subrole, title-bar buttons and whether its size can be set:
 
 Measured with Ghostty, Finder and TextEdit on macOS 26.7, November 2026, with tiling off, recording
 the Accessibility notifications and the window server's list side by side (now
-`devtools/live-check ax-events`). The three apps behave
-alike except where said. The points on hidden tabs' frames, tabs shown while parked and Ghostty's
+`devtools/live-check ax-events`). Ghostty, Finder, TextEdit and Terminal again on macOS 27.2,
+November 2026, with tiling on, recorded with `ax-events --trace` and replayed, settled at every
+point a burst can be split at, in `MacWindowSystemTests+<App>TabTraces.swift` (the macOS 26
+sequences, transcribed, in `+TabTracesMacOS26.swift`). The apps behave alike except where said.
+The points on hidden tabs' frames, tabs shown while parked and Ghostty's
 focus after a new tab were measured in Ghostty with tiling on, which still tiles each tab as a
 window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
 
@@ -93,7 +96,9 @@ window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
 - **A hidden tab's frame doesn't matter.** Writing it changes nothing on screen, and it is
   replaced when the tab is shown.
 - **A new tab sends `AXMainWindowChanged`, then `AXWindowCreated`,** in the same millisecond, and
-  the new tab has the group's frame. Finder sends `AXFocusedWindowChanged` first as well.
+  the new tab has the group's frame. Finder sends `AXFocusedWindowChanged` first as well. On
+  macOS 27.2 Finder sends the same three a millisecond apart, not in the same millisecond, and the
+  first already reads the new tab with the group's tab count (#153).
 - **Closing the selected tab sends `AXMainWindowChanged` for the next tab, then
   `AXUIElementDestroyed`,** in the same millisecond.
 - **Merge All Windows sends no notification at all.** `AXWindows` shrinks to the one window that
@@ -102,7 +107,9 @@ window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
 - **Move Tab to New Window sends `AXMainWindowChanged` for the group, then `AXWindowMoved`,
   `AXFocusedWindowChanged` and `AXMainWindowChanged` for the moved tab, and no
   `AXWindowCreated`.** Both are listed again, and the moved one sits 29 points right of and below
-  the group (Finder, TextEdit) or near the top left of the display (Ghostty).
+  the group (Finder, TextEdit) or near the top left of the display (Ghostty). On macOS 27.2
+  Finder put it near the top left of the display; TextEdit, Terminal and Ghostty near the
+  display's left edge, 29 points below the group's top.
 - **In full screen the shown tab has no `AXTabGroup` child.** Entering and leaving full screen
   creates a transient window the size of the display, destroyed about 300–500 ms later. Selecting a
   tab in full screen resizes the shown tab to the full screen frame, while hidden tabs keep the
@@ -138,7 +145,21 @@ window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
   ended on the display's bottom edge. Later tabs keep the group's frame. Otherwise Terminal is as
   above: one listed window with an `AXTabGroup` of 28 points, `AXTabs` buttons with `AXValue` 1
   and 0, a new tab's `AXMainWindowChanged` then `AXWindowCreated`, a tab selected sending only
-  `AXMainWindowChanged`. Measured with `live-check ax-events`, macOS 26 (#146).
+  `AXMainWindowChanged`. Measured with `live-check ax-events`, macOS 26 (#146). On macOS 27.2
+  the first tab kept the window's top and was 36 points taller (a tiled window 289 high, its tab
+  325), and the window it opened over shrank by 9 points as it was hidden.
+- **Closing a hidden tab sends nothing about it** to an observer that never registered on it (it
+  was never listed, so erwind never saw it): only the shown tab's `AXResized` and `AXMoved`, as
+  its tab bar goes (TextEdit, macOS 27.2, a tab closed with AppleScript). A hidden tab that was
+  once shown sends its `AXUIElementDestroyed`.
+- **An app busy with a new tab can list no windows for a moment.** Finder on macOS 27.2 answered
+  `AXWindows` with none, once in a millisecond poll beside a new tab and once in a tab settle of
+  erwind's, while its window was open the whole time; whether the read failed or returned an
+  empty list wasn't told apart. erwind takes a failed read for no information and reads again.
+- **erwind's moves come 4 ms after the notification they answer**, while an app's own moves
+  after a tab change come within 1 or 2 ms (TextEdit moving a tab out, macOS 27.2). Recording a
+  burst with tiling on mixes the two, so `ax-events --trace` takes frames from the burst's first
+  3 ms and records later changes as erwind's placements.
 - **A native tab bar is an `AXTabGroup` child of the window, 28 points high.** A tab view is one
   too: TextEdit's settings window has an `AXTabGroup` child 589 points high, whose two panes are
   `AXRadioButton`/`AXTabButton` like native tabs (measured in a VM, macOS 26). The windows of

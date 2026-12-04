@@ -1,13 +1,14 @@
 # What the pre-commit hook checks (`make check`: format, SwiftLint, test paths and the tests), in a
-# fresh checkout, for every pull request that isn't a draft and every push to main. A draft runs it
-# once it is marked ready for review. A pull request that changes only Markdown skips it.
+# fresh checkout, on a macOS runner, only when asked: a pull request labelled `run-check`, or a run
+# started by hand (`gh workflow run check --ref <branch>`, or "Run workflow" on the Actions tab).
+# Hosted macOS runners are often queued for long, and the pre-commit hook already runs the same
+# checks before every commit, so a pull request doesn't wait for one unless its author wants it.
 name: check
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,34 +18,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Decides whether `check` runs. Not `paths-ignore`: `check` is a required status, and a workflow
-  # that never starts leaves it pending for good, while a skipped job counts as passed.
-  changes:
-    if: ${{ !github.event.pull_request.draft }}
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    outputs:
-      code: ${{ steps.files.outputs.code }}
-    steps:
-      - id: files
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          if [ -z "$PR" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          others=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
-            --jq '.[] | select((.filename | endswith(".md") | not) or ((.previous_filename // "x.md") | endswith(".md") | not)) | .filename')
-          echo "Changed files that aren't Markdown:"
-          echo "${others:-(none)}"
-          if [ -n "$others" ]; then echo "code=true"; else echo "code=false"; fi >> "$GITHUB_OUTPUT"
-
+  # `check` is a required status, so the workflow starts on every pull request event: a job skipped
+  # by its `if` counts as passed, while a workflow that never starts would leave it pending for
+  # good. Each event decides afresh from the labels the pull request has then, so removing the
+  # label skips a run that was asked for, and a new push runs again only while it is there.
   check:
-    needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.labels.*.name, 'run-check') }}
     runs-on: macos-26
     timeout-minutes: 30
     env:

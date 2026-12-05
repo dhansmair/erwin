@@ -38,6 +38,11 @@ package struct OverviewScene: Equatable, Sendable {
       return cards[first].frame.interpolated(
         to: cards[second].frame, by: CGFloat(position - Double(first)))
     }
+
+    /// Where the card of workspace `number` is along the row, in cards; nil if it has none.
+    package func position(ofCard number: Int) -> Double? {
+      cards.firstIndex { $0.number == number }.map(Double.init)
+    }
   }
 
   package let rows: [Row]

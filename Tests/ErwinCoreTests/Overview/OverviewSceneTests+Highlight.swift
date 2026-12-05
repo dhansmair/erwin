@@ -40,6 +40,11 @@ struct OverviewSceneHighlightTests {
     #expect(row(count: 1).highlightFrame(at: 0.4)?.minX == 100)
   }
 
+  @Test func aCardsPositionIsItsPlaceInTheRow() {
+    #expect(row().position(ofCard: 3) == 2)
+    #expect(row().position(ofCard: 9) == nil)
+  }
+
   @Test func aRowOfNoCardsHasNone() {
     #expect(row(count: 0).highlightFrame(at: nil) == nil)
   }

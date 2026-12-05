@@ -192,6 +192,7 @@ final class OverviewView: NSView {
     isFollowing = false
     lateStart = nil
     if motion.end <= 0 {
+      highlightPosition = zoom.target.flatMap(row.position(ofCard:))
       hovered = nil
       for card in cards { card.lift.transform = CATransform3DIdentity }
     }

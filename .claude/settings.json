@@ -10,7 +10,7 @@
       "Bash(git push -u origin docs/*)",
       "Bash(git push origin docs/*)"
     ],
-    "deny": [
+    "ask": [
       "Bash(git push *--force*)",
       "Bash(git push * -f*)"
     ]

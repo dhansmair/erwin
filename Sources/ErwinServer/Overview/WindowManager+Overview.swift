@@ -1,9 +1,17 @@
-import CoreGraphics
 import ErwinCore
 import ErwinProtocol
 
 /// `erwin overview` and what the user does in the overview. `OverviewController` decides.
 extension WindowManager {
+  /// `workspace focus` while the overview is shown moves the current workspace in it rather than
+  /// closing it.
+  func switchWorkspaceInOverview(_ target: WorkspaceTarget) -> Response {
+    if let failure = beginCommand(keepingOverview: true) { return failure }
+    return respond { () throws(Refusal) in
+      try overviewController.switchWorkspace(target, model: &model)
+    }
+  }
+
   package func setOverview(_ mode: OverviewMode) -> Response {
     let action: OverviewController.Action
     do {
@@ -21,10 +29,10 @@ extension WindowManager {
   }
 
   /// A swipe up opening the overview is a command, as `overview show` is.
-  func beginOverviewSwipe(_ direction: VerticalSwipe, at location: CGPoint) {
+  func beginOverviewSwipe(_ direction: VerticalSwipe) {
     guard let overviewPresenter,
       let (swipe, decision) = overviewController.beginSwipe(
-        direction, at: location, isShown: isShowingOverview,
+        direction, isShown: isShowingOverview,
         canTakePictures: overviewPresenter.canTakePictures, model: model)
     else {
       log.debug("overview swipe skipped - \(direction) - off, no pictures, or the other way")
@@ -50,17 +58,11 @@ extension WindowManager {
 
   func endOverviewSwipe(velocity: Double) {
     guard let swipe = overviewSwipe else { return }
-    let (outcome, decision) = overviewController.endSwipe(swipe, velocity: velocity)
+    let (isShown, decision) = overviewController.endSwipe(swipe, velocity: velocity)
     overviewSwipe = nil
-    if outcome == .shown { isShowingOverview = true }
-    log.info("overview swipe ended - \(outcome) - \(decision.summary ?? "")")
+    if isShown { isShowingOverview = true }
+    log.info("overview swipe ended - \(decision.summary ?? "")")
     run(decision.effects)
-    guard case .picked(let number) = outcome else { return }
-    if let failure = beginCommand() {
-      log.warning("overview pick failed - workspace \(number) - \(failure)")
-      return
-    }
-    run(overviewController.pick(number, model: &model).effects)
   }
 
   /// Ends a swipe of the overview early, closing it back out to the current workspaces.
@@ -133,10 +135,12 @@ extension WindowManager {
         log.warning("overview preparing failed - \(error.description)")
         return error.description
       }
-    case .track(let progress, let target):
-      overviewPresenter.track(progress, into: target)
-    case .settle(let motion, let target):
-      overviewPresenter.settle(motion, into: target)
+    case .track(let progress):
+      overviewPresenter.track(progress)
+    case .settle(let motion):
+      overviewPresenter.settle(motion)
+    case .refresh(let scene):
+      overviewPresenter.refresh(scene)
     }
     return nil
   }

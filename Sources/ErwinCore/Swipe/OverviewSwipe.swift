@@ -15,13 +15,10 @@ package struct OverviewSwipe: Equatable, Sendable {
   package static let flickVelocity = SwipeSession.flickVelocity
 
   package let isOpening: Bool
-  /// The workspace whose card a swipe down closes into; nil closes back out to the current one.
-  package let target: Int?
   package private(set) var progress: Double
 
-  package init(isOpening: Bool, target: Int? = nil) {
+  package init(isOpening: Bool) {
     self.isOpening = isOpening
-    self.target = target
     progress = isOpening ? 0 : 1
   }
 

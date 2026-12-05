@@ -147,10 +147,10 @@ struct OverviewScenarios {
     let scenario = await makeScenario()
     await scenario.command("overview show")
 
-    await scenario.command("workspace focus 2")
+    await scenario.command("window move-to-workspace 2")
 
     #expect(scenario.overview.hidden == [nil])
-    #expect(scenario.shown == [2, 5])
+    #expect(scenario.isParked(1))
   }
 
   /// erwind took the keys for the overview; a command that focuses nothing itself mustn't leave

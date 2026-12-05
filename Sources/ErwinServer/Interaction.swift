@@ -130,11 +130,14 @@ extension WindowManager {
   }
 
   /// Ends whatever moves the windows besides tiling (a slide, a swipe or a drag), or closes the
-  /// overview, giving the keys it took back to the current workspace.
-  func endInteraction() {
+  /// overview, giving the keys it took back to the current workspace; `keepingOverview`, it stays
+  /// open.
+  func endInteraction(keepingOverview: Bool = false) {
     endSlideOrSwipe()
     endDrag()
     abandonOverviewSwipe()
-    if isShowingOverview { run(OverviewController(context: context).hide().effects) }
+    if isShowingOverview, !keepingOverview {
+      run(OverviewController(context: context).hide().effects)
+    }
   }
 }

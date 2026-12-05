@@ -6,11 +6,6 @@ import ErwinCore
 /// closed, and sends what a test picks in it.
 @MainActor
 package final class FakeOverviewPresenter: OverviewPresenter {
-  package struct Settle: Equatable {
-    package let motion: OverviewMotion
-    package let target: Int?
-  }
-
   package let events: AsyncStream<OverviewEvent>
   private let continuation: AsyncStream<OverviewEvent>.Continuation
   /// Whether erwind has the Screen Recording permission.
@@ -21,7 +16,9 @@ package final class FakeOverviewPresenter: OverviewPresenter {
   package private(set) var prepared: [OverviewScene] = []
   /// Each progress a swipe drew.
   package private(set) var tracked: [Double] = []
-  package private(set) var settled: [Settle] = []
+  package private(set) var settled: [OverviewMotion] = []
+  /// Each scene it was told of while shown, its current workspaces changed.
+  package private(set) var refreshed: [OverviewScene] = []
   package private(set) var permissionPrompts = 0
   /// On screen, or settling there.
   package private(set) var isShown = false
@@ -46,13 +43,17 @@ package final class FakeOverviewPresenter: OverviewPresenter {
     prepared.append(scene)
   }
 
-  package func track(_ progress: Double, into target: Int?) {
+  package func track(_ progress: Double) {
     tracked.append(progress)
   }
 
-  package func settle(_ motion: OverviewMotion, into target: Int?) {
-    settled.append(Settle(motion: motion, target: target))
+  package func settle(_ motion: OverviewMotion) {
+    settled.append(motion)
     isShown = motion.end == 1
+  }
+
+  package func refresh(_ scene: OverviewScene) {
+    refreshed.append(scene)
   }
 
   package func send(_ event: OverviewEvent) {

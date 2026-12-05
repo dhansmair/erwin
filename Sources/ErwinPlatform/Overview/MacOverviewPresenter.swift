@@ -29,9 +29,9 @@ package final class MacOverviewPresenter: OverviewPresenter {
   private var closingPanels: [OverviewPanel] = []
   /// Taking the pictures, before anything shows.
   private var opening: Task<Void, Never>?
+  /// Taking the windows that came into view again, at full size.
+  private var refreshing: Task<Void, Never>?
   private var goal = Goal.follow(0)
-  /// The card the zoom goes out of or into; nil for the current workspaces.
-  private var target: Int?
   private var keyMonitor: Any?
 
   package init() {
@@ -42,7 +42,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
 
   package func show(_ scene: OverviewScene) throws(OverviewFailure) {
     try prepare(scene)
-    settle(OverviewMotion(from: 0, to: 1, wholeDuration: scene.style.duration), into: nil)
+    settle(OverviewMotion(from: 0, to: 1, wholeDuration: scene.style.duration))
   }
 
   package func prepare(_ scene: OverviewScene) throws(OverviewFailure) {
@@ -51,6 +51,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
       throw .noScreenRecording
     }
     opening?.cancel()
+    refreshing?.cancel()
     removeKeyMonitor()
     removeClosingPanels()
     for panel in panels { panel.orderOut(nil) }
@@ -58,7 +59,6 @@ package final class MacOverviewPresenter: OverviewPresenter {
     self.scene = scene
     earlyPictures = [:]
     goal = .follow(0)
-    target = nil
     opening = Task { [weak self, capture] in
       let pictures = await capture.pictures(for: scene) { windowID, picture in
         self?.showLate(picture, of: windowID, in: scene)
@@ -68,22 +68,40 @@ package final class MacOverviewPresenter: OverviewPresenter {
     }
   }
 
-  package func track(_ progress: Double, into target: Int?) {
-    self.target = target
+  package func track(_ progress: Double) {
     goal = .follow(progress)
-    for view in views { view.follow(progress, into: target) }
+    for view in views { view.follow(progress) }
   }
 
-  package func settle(_ motion: OverviewMotion, into target: Int?) {
-    self.target = target
+  package func settle(_ motion: OverviewMotion) {
     goal = .settle(motion)
     guard motion.end > 0 else {
-      close(motion, into: target)
+      close(motion, into: nil)
       return
     }
     guard !panels.isEmpty else { return }
-    for view in views { view.settle(motion, into: target) }
+    for view in views { view.settle(motion, into: nil) }
     takeKeys()
+  }
+
+  /// Each display shows its current workspace, whose windows are taken again at full size: they
+  /// came into view, and the overview closes into them.
+  package func refresh(_ scene: OverviewScene) {
+    guard self.scene != nil else { return }
+    self.scene = scene
+    for view in views {
+      if let row = scene.rows.first(where: { $0.display.id == view.row.display.id }) {
+        view.update(row)
+      }
+    }
+    refreshing?.cancel()
+    refreshing = Task { [weak self, capture] in
+      let pictures = await capture.currentPictures(for: scene)
+      guard let self, !Task.isCancelled, self.scene == scene else { return }
+      for (windowID, picture) in pictures {
+        for view in views { view.show(picture, of: windowID) }
+      }
+    }
   }
 
   package func hide(into number: Int?) {
@@ -96,6 +114,8 @@ package final class MacOverviewPresenter: OverviewPresenter {
   private func close(_ motion: OverviewMotion, into number: Int?) {
     opening?.cancel()
     opening = nil
+    refreshing?.cancel()
+    refreshing = nil
     removeKeyMonitor()
     scene = nil
     for panel in panels {
@@ -133,9 +153,9 @@ package final class MacOverviewPresenter: OverviewPresenter {
     }
     switch goal {
     case .follow(let progress):
-      for view in views { view.follow(progress, into: target) }
+      for view in views { view.follow(progress) }
     case .settle(let motion):
-      for view in views { view.settle(motion, into: target) }
+      for view in views { view.settle(motion, into: nil) }
       takeKeys()
     }
     Self.log.info("overview shown - \(panels.count) displays")

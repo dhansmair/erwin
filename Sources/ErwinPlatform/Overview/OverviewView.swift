@@ -10,15 +10,24 @@ import ErwinRuntime
 /// first and last frames are the display as it is. A display link moves the progress over time.
 final class OverviewView: NSView {
   /// One workspace's layers: `holder` carries the zoom, `lift` grows under the pointer and holds
-  /// the windows.
+  /// the windows, and `border` around them while it is the current workspace.
   private struct Card {
     let card: OverviewScene.Card
+    var isCurrent: Bool
     /// The card in `root`'s coordinates.
     let frame: CGRect
     let holder = CALayer()
     let lift = CALayer()
+    let border = CALayer()
     let label = CATextLayer()
     var windows: [OverviewWindowLayer] = []
+  }
+
+  /// The current workspace's border as drawn, in points, whatever the zoom.
+  private enum Border {
+    static let width: CGFloat = 3
+    static let gap: CGFloat = 6
+    static let cornerRadius: CGFloat = 12
   }
 
   /// The progress moving over time, from the display link's first frame.
@@ -32,7 +41,7 @@ final class OverviewView: NSView {
 
   /// What a click hits, in Accessibility coordinates.
   var onClick: (CGPoint) -> Void = { _ in }
-  let row: OverviewScene.Row
+  private(set) var row: OverviewScene.Row
   private let style: OverviewStyle
   /// Holds the cards with its origin at the top left, as Accessibility's coordinates have it.
   private let root = CALayer()
@@ -83,11 +92,15 @@ final class OverviewView: NSView {
 
   private func makeCard(_ card: OverviewScene.Card, pictures: WindowCapture.Pictures) -> Card {
     let origin = row.display.frame.origin
-    var drawn = Card(card: card, frame: card.frame.offsetBy(dx: -origin.x, dy: -origin.y))
+    var drawn = Card(
+      card: card, isCurrent: card.isCurrent,
+      frame: card.frame.offsetBy(dx: -origin.x, dy: -origin.y))
     let size = drawn.frame.size
     drawn.holder.frame = drawn.frame
     drawn.lift.frame = CGRect(origin: .zero, size: size)
     drawn.holder.addSublayer(drawn.lift)
+    drawn.border.borderColor = NSColor.controlAccentColor.cgColor
+    drawn.lift.addSublayer(drawn.border)
     for window in card.windows {
       let drawnWindow = OverviewWindowLayer(
         window, in: card.frame, picture: pictures.windows[window.id])
@@ -123,14 +136,23 @@ final class OverviewView: NSView {
     windowLayers[windowID]?.show(picture)
   }
 
+  /// The display's current workspace changed while shown: `row` has the same cards.
+  func update(_ row: OverviewScene.Row) {
+    guard row.cards.map(\.number) == self.row.cards.map(\.number) else { return }
+    self.row = row
+    for index in cards.indices { cards[index].isCurrent = row.cards[index].isCurrent }
+    aim(at: nil)
+    apply(progress: progress)
+  }
+
   // MARK: - Opening and closing
 
-  /// Draws it where the fingers are, at `progress`, zoomed out of the card of `number` or this
-  /// display's current one. Shown for the first time part of the way into a swipe up, that is its
-  /// first frame (`OverviewLateStart`); after a settle cut short, it catches up over a short
-  /// motion rather than jumping.
-  func follow(_ progress: Double, into number: Int?) {
-    aim(at: number)
+  /// Draws it where the fingers are, at `progress`, zoomed out of this display's current
+  /// workspace. Shown for the first time part of the way into a swipe up, that is its first frame
+  /// (`OverviewLateStart`); after a settle cut short, it catches up over a short motion rather
+  /// than jumping.
+  func follow(_ progress: Double) {
+    aim(at: nil)
     if run == nil, !isFollowing, self.progress == 0 {
       lateStart = OverviewLateStart(at: progress)
       isFollowing = true
@@ -203,7 +225,8 @@ final class OverviewView: NSView {
   }
 
   /// Draws the row at `progress`: the wallpaper blurring, each card where the camera puts it, its
-  /// windows between where they are on the display and a little apart, and its number.
+  /// windows between where they are on the display and a little apart, the current one's
+  /// border, and its number.
   private func apply(progress: Double) {
     Self.log.debug(
       "overview drawn - display \(row.display.id) - progress \(String(format: "%.4f", progress))")
@@ -216,6 +239,12 @@ final class OverviewView: NSView {
     for card in cards {
       let drawn = camera.apply(card.card.frame).offsetBy(dx: -origin.x, dy: -origin.y)
       card.holder.transform = Self.transform(from: card.frame, to: drawn)
+      let perPoint = 1 / camera.scale
+      card.border.frame = card.lift.bounds.insetBy(
+        dx: -Border.gap * perPoint, dy: -Border.gap * perPoint)
+      card.border.borderWidth = Border.width * perPoint
+      card.border.cornerRadius = Border.cornerRadius * perPoint
+      card.border.opacity = card.isCurrent ? Float(progress.clamped(to: 0...1)) : 0
       for drawnWindow in card.windows {
         let window = drawnWindow.window
         drawnWindow.layer.transform = Self.transform(

@@ -95,6 +95,19 @@ final class WindowCapture {
     return pictures
   }
 
+  /// The current workspaces' windows of `scene`, at full size: those that came into view while
+  /// the overview was shown, which it closes into.
+  func currentPictures(for scene: OverviewScene) async -> [WindowID: WindowPicture] {
+    let kept = list.flatMap { covers($0, scene) ? $0 : nil }
+    let fetched = kept == nil ? await fetchList() : nil
+    guard let content = kept ?? fetched else { return [:] }
+    var pictures: [WindowID: WindowPicture] = [:]
+    for capture in startWindows(of: scene, in: content, onlyCurrent: true) {
+      pictures[capture.id] = await capture.task.value
+    }
+    return pictures
+  }
+
   private var log: ErwinLog { Self.log }
 
   /// Whether `list` has every window and display of `scene`. A window opened since it was
@@ -136,14 +149,15 @@ final class WindowCapture {
     let task: Task<WindowPicture?, Never>
   }
 
-  /// Starts a capture of every window in the scene, so they run side by side.
+  /// Starts a capture of every window in the scene, or `onlyCurrent` of the current workspaces',
+  /// so they run side by side.
   private func startWindows(
-    of scene: OverviewScene, in content: SCShareableContent
+    of scene: OverviewScene, in content: SCShareableContent, onlyCurrent: Bool = false
   ) -> [WindowTask] {
     let shareable = Dictionary(
       content.windows.map { ($0.windowID, $0) }, uniquingKeysWith: { first, _ in first })
     return scene.rows.flatMap { row in
-      row.cards.flatMap { card in
+      row.cards.filter { !onlyCurrent || $0.isCurrent }.flatMap { card in
         let scale =
           card.isCurrent
           ? 1 : min(1, card.frame.width / row.display.frame.width * Self.cardHeadroom)

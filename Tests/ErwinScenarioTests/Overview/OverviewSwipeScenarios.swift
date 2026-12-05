@@ -70,15 +70,16 @@ struct OverviewSwipeScenarios {
     await scenario.swipe(.upward, travel: travel, velocity: velocity)
 
     let settle = try #require(scenario.overview.settled.last)
-    #expect(settle.motion.end == (isShown ? 1 : 0))
+    #expect(settle.end == (isShown ? 1 : 0))
     #expect(scenario.overview.isShown == isShown)
     #expect(
       await scenario.command("overview hide")
         == (isShown ? .message("overview hidden") : .message("the overview isn't shown")))
   }
 
-  /// Closing into the card under the pointer: workspace 2's, on display 1.
-  @Test func aSwipeDownOverAnotherCardSwitchesToIt() async throws {
+  /// The pointer resting on another workspace's card doesn't take the swipe there: it closes into
+  /// the current workspace, as Esc does.
+  @Test func aSwipeDownClosesIntoTheCurrentWorkspaceWhereverThePointerIs() async throws {
     let scenario = await makeScenario(config: Self.swiping)
     await scenario.swipe(.upward)
     let card = try #require(scenario.overview.prepared.last?.rows[0].cards[1])
@@ -86,34 +87,8 @@ struct OverviewSwipeScenarios {
 
     await scenario.swipe(.downward)
 
-    #expect(scenario.overview.settled.last?.target == 2)
+    #expect(scenario.overview.settled.last?.end == 0)
     #expect(!scenario.overview.isShown)
-    #expect(scenario.shown == [2, 5])
-    #expect(scenario.focused == 3)
-  }
-
-  /// The zoom into the card is the switch: no slide plays out once the overview has gone.
-  @Test func aSwipeDownIntoACardSwitchesWithoutASlide() async throws {
-    let scenario = await Scenario.overview(config: Self.swiping, animates: true)
-    await scenario.swipe(.upward)
-    let card = try #require(scenario.overview.prepared.last?.rows[0].cards[1])
-    await scenario.movePointer(to: CGPoint(x: card.frame.midX, y: card.frame.midY))
-    scenario.windowSystem.clearRecordedCalls()
-
-    await scenario.swipe(.downward)
-
-    #expect(scenario.windowSystem.nudges.isEmpty)
-    #expect(scenario.shown == [2, 5])
-  }
-
-  @Test func aSwipeDownBesideTheCardsClosesIntoTheCurrentWorkspace() async {
-    let scenario = await makeScenario(config: Self.swiping)
-    await scenario.swipe(.upward)
-    await scenario.movePointer(to: CGPoint(x: 5, y: 30))
-
-    await scenario.swipe(.downward)
-
-    #expect(scenario.overview.settled.last?.target == nil)
     #expect(scenario.shown == [1, 5])
     #expect(scenario.focused == 1)
   }
@@ -121,8 +96,6 @@ struct OverviewSwipeScenarios {
   @Test func aShortSwipeDownLeavesItShown() async throws {
     let scenario = await makeScenario(config: Self.swiping)
     await scenario.swipe(.upward)
-    let card = try #require(scenario.overview.prepared.last?.rows[0].cards[1])
-    await scenario.movePointer(to: CGPoint(x: card.frame.midX, y: card.frame.midY))
 
     await scenario.swipe(.downward, travel: -0.05)
 
@@ -140,7 +113,7 @@ struct OverviewSwipeScenarios {
     await scenario.command("workspace focus 2")
     await scenario.endSwipe(velocity: 1)
 
-    #expect(scenario.overview.settled.map(\.motion.end) == [0])
+    #expect(scenario.overview.settled.map(\.end) == [0])
     #expect(!scenario.overview.isShown)
     #expect(scenario.shown == [2, 5])
   }

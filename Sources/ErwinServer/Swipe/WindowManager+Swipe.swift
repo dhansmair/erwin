@@ -8,7 +8,7 @@ extension WindowManager {
   /// display.
   func apply(_ update: SwipeUpdate, at location: CGPoint) {
     switch update {
-    case .verticalBegan(let direction): beginOverviewSwipe(direction, at: location)
+    case .verticalBegan(let direction): beginOverviewSwipe(direction)
     case .verticalMoved(let travel): moveOverviewSwipe(to: travel)
     case .verticalEnded(let velocity): endOverviewSwipe(velocity: velocity)
     case .began: beginSwipe(at: location)

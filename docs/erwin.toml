@@ -68,7 +68,8 @@ icon-font = "Symbols Nerd Font"     # the font of the glyphs that [apps] sets as
 command = ""   # what the menu's Open config and `erwin config edit` outside a
                # terminal run, with the file's path appended, such as
                # "open -na Ghostty --args -e nvim"; "" runs $VISUAL or $EDITOR (in the
-               # terminal you use), or the default text editor without either
+               # terminal you use), else an installed nvim, hx, micro or kak, else the
+               # default text editor
 
 [log]
 level = "warning"   # what goes to ~/.erwin/erwin.log: "debug", "info", "warning" or "error"

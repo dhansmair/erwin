@@ -29,14 +29,17 @@ package final class MacWindowStacking: WindowStacking {
   }
 
   package var appWindowsOnScreen: Set<WindowID> {
+    Set(appWindowsFrontToBack)
+  }
+
+  package var appWindowsFrontToBack: [WindowID] {
     let regularApps = Set(
       NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
         .map(\.processIdentifier))
-    return Set(
-      Self.onScreen().filter { listed in
-        !listed.isOwn && listed.window.layer == PointerFocus.normalLayer
-          && regularApps.contains(listed.ownerID)
-      }.map(\.window.id))
+    return Self.onScreen().filter { listed in
+      !listed.isOwn && listed.window.layer == PointerFocus.normalLayer
+        && regularApps.contains(listed.ownerID)
+    }.map(\.window.id)
   }
 
   package func containsWindow(_ windowID: WindowID) -> Bool {

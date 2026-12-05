@@ -82,21 +82,14 @@ package struct OverviewScene: Equatable, Sendable {
       return Row(display: display, cards: cards)
     }
 
-    /// The tiled windows in their slots, then the floating ones: where they are now on a
-    /// workspace in view, where they come back to on a parked one.
+    /// The tiled windows in their slots, then the floating ones.
     private func placements(
       of workspace: Workspace, isCurrent: Bool, on display: DisplayInfo,
       current: (WindowID) -> CGRect?
     ) -> [Placement] {
-      let floating =
-        isCurrent
-        ? workspace.shownFloating.compactMap { windowID in
-          (current(windowID) ?? workspace.floatingFrame(of: windowID)).map {
-            Placement(id: windowID, frame: $0)
-          }
-        }
-        : workspace.floatingPlacements(on: display, among: displays, current: current)
-      return workspace.placements(on: display, gaps: gaps) + floating
+      workspace.placements(on: display, gaps: gaps)
+        + workspace.shownFloatingPlacements(
+          isInView: isCurrent, on: display, among: displays, current: current)
     }
   }
 }

@@ -3,6 +3,33 @@
 erwin follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
 change commands, the config file and the socket protocol; the entry says how.
 
+## 0.6.0 (2026-12-05)
+
+Three new layouts: `float`, where erwin tiles no window, and `hstack` and `vstack`, every window
+side by side or above each other. Commands and the config file stay compatible, with the new
+names added to `layout set`, `layouts.cycle` and `layouts.default`; `layout ratio` now refuses
+outside `tall`. A state file that names a new layout can't be read by an older erwind.
+
+- `erwin layout set float`: each window stays where you put it, and a new window stays where its
+  app opens it. The windows still belong to the workspace: they park with it and come back to
+  where they were after a switch, a swipe, `tiling off` and `erwin restart`. Another layout tiles
+  them again in list order, and a window you floated with `window float` stays floated. `window
+  list` tags them `floated`, and `window swap`, `promote` and `demote` refuse while the focused
+  window floats.
+- `erwin layout set hstack` puts every window of the workspace side by side, `vstack` above each
+  other, in list order. Dragging the edge or the gap between two windows resizes both, a window
+  dropped on another slot takes it, and each stack keeps its own sizes, also across `erwin
+  restart`. The hstack has no limit on its columns, so an app with a minimum width can run past
+  the display's edge when there are many windows.
+- None of the three is in the default `layouts.cycle`; add them there for `erwin layout next`.
+- `erwin layout ratio` refuses in every layout but `tall`, with `<layout> has no master ratio`
+  (#177). In `full` and `strip` it used to change `tall`'s ratio unseen and answer `ok`.
+- Known issue: the menu bar map leaves floating windows out, so a `float` workspace's thumbnail
+  is empty.
+- Known issue: an older erwind reading a state file whose workspace uses `float`, `hstack` or
+  `vstack` starts afresh. Go back with `erwin stop` from the newer build, then `erwin start` from
+  the older one.
+
 ## 0.5.1 (2026-12-04)
 
 Native tab groups follow what an app shows instead of the order of its notifications, a click on

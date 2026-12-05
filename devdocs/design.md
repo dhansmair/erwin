@@ -133,6 +133,14 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   leaves it where it is. It parks and comes back with its workspace like the others. The flags are
   `hidden` and `floating`; minimized and native fullscreen are meant to be flags too, so they keep
   their place in the same way.
+- **The `float` layout places no windows, and its windows float without the `floating` flag.**
+  `FloatLayout` gives no frames (`Layout.placesWindows` is `false`), and `Workspace.isFloating`
+  counts every window of such a workspace as floating, so the floated windows' machinery parks
+  them and brings them back: where each was is remembered as its workspace leaves, it waits
+  beside that, and comes back there. The windows stay in `windows`, unflagged, so choosing
+  another layout tiles them in the order they had, and a window the user floated keeps its flag.
+  Floating every window with the flag instead, when the layout is chosen, would lose which
+  windows the user had floated and would need new windows floated too.
 - **A hidden app's windows are flagged `hidden`.** Hiding takes all of an app's windows at once,
   across workspaces, so Cmd-H has to be reversible: a place in the list moves with its workspace and
   can't drift, which a place remembered beside the list couldn't promise. Unlike a minimized window,

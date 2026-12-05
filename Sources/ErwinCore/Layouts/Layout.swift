@@ -1,10 +1,14 @@
 import CoreGraphics
 
-/// Turns a workspace's windows into one frame each, in list order. Adding a layout means a
+/// Turns a workspace's windows into one frame each, in list order, or into none for a layout that
+/// places no windows (`float`). Adding a layout means a
 /// conforming type with its `State`, a field for it in `LayoutStates`, and a `LayoutKind` case;
 /// the compiler then asks for the case's `bound` and `symbol`.
 package protocol Layout: Sendable {
   associatedtype State: LayoutState
+
+  /// `false` for a layout that gives no frames: its windows float instead.
+  static var placesWindows: Bool { get }
 
   func frames(
     of windows: [WindowID], state: State, in area: CGRect, gaps: LayoutGaps
@@ -19,6 +23,8 @@ package protocol Layout: Sendable {
 }
 
 extension Layout {
+  package static var placesWindows: Bool { true }
+
   package func state(
     after resize: ResizedWindow, of windows: [WindowID], state: State, in area: CGRect,
     gaps: LayoutGaps

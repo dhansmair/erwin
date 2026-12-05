@@ -3,8 +3,8 @@
 A layout turns a workspace's [tiling list](manual.md#tiling-list) into window frames, within the
 display's visible area (the screen without the menu bar and the Dock). Each workspace has its own
 layout: `erwin layout set` sets it by name, and `erwin layout next` goes to the next layout of
-`layouts.cycle` in the [config file](manual.md#configuration) (by default `tall`, `grid`, then `full`: the
-experimental `strip` is left out unless you add it). From a layout the cycle doesn't list,
+`layouts.cycle` in the [config file](manual.md#configuration) (by default `tall`, `grid`, then `full`: `float`
+and the experimental `strip` are left out unless you add them). From a layout the cycle doesn't list,
 `layout next` goes to the cycle's first. The menu bar shows the current layout's symbol, and its
 menu follows the cycle too. Choosing a layout also shows its name briefly in the middle of the display
 (`layouts.notice = false` turns that off). A new workspace starts in `layouts.default` (`tall` unless you change
@@ -53,6 +53,20 @@ Every window fills the whole area, stacked one behind the other; the focused one
 window focus next` brings the next one forward. Dragging a window's edges doesn't change the layout
 (the window snaps back), and dragging one window onto another never moves it, since they all share one
 place.
+
+## float (`◇`)
+
+No window is tiled: each one floats where you put it, as a window you float with
+`erwin window float` does, and erwin leaves it where you move or resize it. A new window stays
+where its app opens it. The windows still belong to the workspace: they park with it when you
+switch away and come back to where they were. Choosing another layout tiles them again in list
+order; a window you floated yourself keeps floating.
+
+`erwin window focus next` and `prev` go through the list and bring each window forward. `window
+swap`, `window promote`, `window demote` and `layout ratio` have nothing to work on, and `erwin`
+says so. Dragging a window moves only that window, by its title bar or with the modifier, and with
+the modifier it resizes freely too. The [menu bar map](features.md#menu-bar-items) leaves floating windows out,
+so a float workspace shows empty there.
 
 ## strip (`↔`, experimental)
 

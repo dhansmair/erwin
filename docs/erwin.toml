@@ -9,8 +9,8 @@ inner = 0   # points between neighbouring tiled windows
 outer = 0   # points between the tiled windows and the edge of the display
 
 [layouts]
-cycle = ["tall", "grid", "full"]   # what `erwin layout next` goes through; add "strip" (experimental)
-default = "tall"                   # the layout new workspaces start with: "tall", "grid", "full" or "strip"
+cycle = ["tall", "grid", "full"]   # what `erwin layout next` goes through; add "float" or "strip" (experimental)
+default = "tall"                   # the layout new workspaces start with: "tall", "grid", "full", "float" or "strip"
 notice = true                      # briefly show a layout's name in the middle of the display when you choose it
 
 [workspaces]

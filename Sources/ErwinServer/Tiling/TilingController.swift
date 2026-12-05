@@ -303,7 +303,7 @@ struct TilingController {
   /// The commands on the focused window's place in the list would otherwise move tiled windows
   /// the user isn't looking at.
   private func refuseWhileFocusedFloats(_ model: Model) throws(Refusal) {
-    guard let windowID = context.registry.focusedID, model.isFloated(windowID) else { return }
+    guard let windowID = context.registry.focusedID, model.floats(windowID) else { return }
     throw .message("the focused window floats")
   }
 

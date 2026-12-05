@@ -16,7 +16,13 @@ package struct Workspace: Equatable, Sendable {
   /// The floating window the focus was on, if it was on one after the tiled `focused`.
   package private(set) var focusedFloating: WindowID?
   package var layout: LayoutKind {
-    didSet { if layout != oldValue { refitView() } }
+    didSet {
+      guard layout != oldValue else { return }
+      // Frames remembered for the float layout's windows, so a later return to it starts from
+      // where the windows are then, not from where they once floated.
+      if placesWindows { for windowID in windows { floatingFrames[windowID] = nil } }
+      refitView()
+    }
   }
   package internal(set) var layoutStates: LayoutStates
   /// The window at the left edge of a scrolling layout's view. Kept in every layout, so a
@@ -55,9 +61,15 @@ package struct Workspace: Equatable, Sendable {
   /// The members the user floated, in order, whether their app is hidden or not.
   package var floating: [WindowID] { members(flagged: .floating) }
 
-  /// The floating members that can be seen: their app isn't hidden.
+  /// The floating members that can be seen (see `isFloating`): their app isn't hidden.
   package var shownFloating: [WindowID] {
-    flags.isEmpty ? [] : members.filter { flags[$0] == .floating }
+    if !placesWindows { return members.filter { flags[$0] == nil || flags[$0] == .floating } }
+    return flags.isEmpty ? [] : members.filter { flags[$0] == .floating }
+  }
+
+  /// Whether the window floats here: floated by the user, or in a layout that places no windows.
+  package func isFloating(_ windowID: WindowID) -> Bool {
+    flags(of: windowID).contains(.floating) || (!placesWindows && tiles(windowID))
   }
 
   /// The window that had the focus last, floating or tiled: the one to focus again when the
@@ -136,6 +148,7 @@ package struct Workspace: Equatable, Sendable {
     }
     guard let index = windows.firstIndex(of: windowID) else { return false }
     layoutStates.remove(windowID, from: windows)
+    floatingFrames[windowID] = nil
     members.removeAll { $0 == windowID }
     refreshWindows()
     vacate(windowID, slotIndex: index)
@@ -195,7 +208,7 @@ package struct Workspace: Equatable, Sendable {
   /// Remembers where the floating members among `placements` are, as their workspace leaves the
   /// screen, so they come back there.
   package mutating func rememberFloatingFrames(_ placements: [Placement]) {
-    for placement in placements where flags[placement.id]?.contains(.floating) == true {
+    for placement in placements where isFloating(placement.id) {
       floatingFrames[placement.id] = placement.frame
     }
   }

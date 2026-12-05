@@ -1,17 +1,13 @@
+import ErwinConfig
 import Foundation
 
 /// Opens a file in the user's editor: `command` if it is set, else `$VISUAL` or `$EDITOR` in
 /// Terminal, else the default text editor.
 package enum TextEditor {
-  /// Creates the file first if it is missing: an editor may refuse a path that doesn't exist, and
-  /// the config file is optional. Returns once the editor is launched, without waiting for it.
+  /// Writes the sample config first if the file is missing: an editor may refuse a path that
+  /// doesn't exist. Returns once the editor is launched, without waiting for it.
   package static func open(_ path: String, command: String) throws {
-    let files = FileManager.default
-    if !files.fileExists(atPath: path) {
-      let directory = (path as NSString).deletingLastPathComponent
-      try files.createDirectory(atPath: directory, withIntermediateDirectories: true)
-      try Data().write(to: URL(fileURLWithPath: path))
-    }
+    _ = try SampleConfig.writeIfMissing(at: path)
     let script = command.isEmpty ? fromEnvironment : command + #" "$1""#
     try Process.run(URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", script, "sh", path])
   }

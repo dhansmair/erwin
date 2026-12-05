@@ -87,9 +87,9 @@ Only one `erwind` can run per socket. Starting a second one fails with `already 
 
 ## Configuration
 
-`erwind` reads its settings from `~/.config/erwin/erwin.toml` when it starts. Set `ERWIN_CONFIG` to use another file. The file is optional: every setting has a default, so list only what you want to change. After editing it, run `erwin config reload` to apply it without restarting `erwind`. To try a setting without editing the file, `erwin config set gaps.inner 8` changes it until `erwind` stops or the file is reloaded, and `erwin config get gaps.inner` shows it; see [config set](#config-set).
+`erwind` reads its settings from `~/.config/erwin/erwin.toml` when it starts. Set `ERWIN_CONFIG` to use another file. When the file is missing, `erwind` writes the sample there as it starts (see below). The file is still optional: every setting has a default, so you can delete what you don't change. After editing it, run `erwin config reload` to apply it without restarting `erwind`. To try a setting without editing the file, `erwin config set gaps.inner 8` changes it until `erwind` stops or the file is reloaded, and `erwin config get gaps.inner` shows it; see [config set](#config-set).
 
-[`erwin.toml`](erwin.toml) next to this manual is a sample with every setting at its default and a comment each: copy it to `~/.config/erwin/erwin.toml` as a starting point. The example below changes a few settings; the table after it lists them all.
+[`erwin.toml`](erwin.toml) next to this manual is that sample: every setting at its default and a comment each. `erwind` never replaces a file that is there, so after an update it is where to look for new settings. The example below changes a few settings; the table after it lists them all.
 
 ```toml
 # ~/.config/erwin/erwin.toml
@@ -520,7 +520,7 @@ Prints `reloaded <path>`. If the file has an error, `erwin config reload` prints
 erwin config edit
 ```
 
-Opens the config file in an editor, creating an empty one if there is none. In a terminal with `$VISUAL` or `$EDITOR` set, it runs that editor right there and waits for it; when you quit the editor, it runs `erwin config reload` and prints what that prints. If `erwind` isn't running, it edits the file `erwind` would read (`ERWIN_CONFIG` or `~/.config/erwin/erwin.toml`) and doesn't reload.
+Opens the config file in an editor, writing the sample config there first if there is none. In a terminal with `$VISUAL` or `$EDITOR` set, it runs that editor right there and waits for it; when you quit the editor, it runs `erwin config reload` and prints what that prints. If `erwind` isn't running, it edits the file `erwind` would read (`ERWIN_CONFIG` or `~/.config/erwin/erwin.toml`) and doesn't reload.
 
 Run from a hotkey, without a terminal, or with neither variable set, it asks `erwind` to open the file as the menu's Open config does: with [`editor.command`](#configuration) if you set it, else in `$VISUAL` or `$EDITOR` in Terminal, else in your default text editor. It prints `opened <path>`, and needs `erwind` running. Run `erwin config reload` after saving.
 

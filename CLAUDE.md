@@ -45,7 +45,7 @@ Sources/
     Pointer/       what the pointer is over and may do: PointerCheck, PointerFocus, a modifier+click or drag (ModifierKeys, ModifierGesture, ResizeEdges), a press in a gap (GapGrab)
     Motion/        animation tracks and easing, and the motion decided ahead: SlidePlan (a workspace switch), ScrollPlan, ViewScroll and ViewSnapshot (a scrolling layout's view), all giving a Transition
     Diagnostics/, Lifecycle/ (SavedState, the restart handover)
-  ErwinConfig/   Config and its sections, ConfigSource, the TOML parser and writer; above the domain, which it parses the file into
+  ErwinConfig/   Config and its sections, ConfigSource, the TOML parser and writer, SampleConfig (docs/erwin.toml built in, through the symlink in Sample/); above the domain, which it parses the file into
   ErwinProtocol/ what erwind and its clients agree on: Wire/ (requests, responses, ServerStatus, Unix sockets) and Indicator/ (IndicatorSnapshot and the Indicator protocol: what every menu bar item is given)
   ErwinServer/   server logic around the @MainActor WindowManager, a folder per feature:
     Manager/       WindowManager (start, stop, the window events, `handle`), the controllers' shared types (Effect, Decision, Refusal, ControllerContext), running effects (+Effects: also laying out, focusing the current workspace, restoring original frames) and the command entries (+Commands: also beginCommand); the slide, swipe or drag in progress and how each ends in Interaction.swift

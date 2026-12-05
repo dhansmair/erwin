@@ -17,8 +17,11 @@ extension Config {
     /// How much darker the wallpaper behind the cards is.
     package var dim: Double
 
-    package init(shrink: Double = 0.85, spread: Double = 1.1, blur: Double = 3, dim: Double = 0.06)
-    {
+    /// The defaults are the style's, so the two can't drift apart.
+    package init(
+      shrink: Double = OverviewStyle().shrink, spread: Double = OverviewStyle().spread,
+      blur: Double = OverviewStyle().blur, dim: Double = OverviewStyle().dim
+    ) {
       self.shrink = shrink
       self.spread = spread
       self.blur = blur

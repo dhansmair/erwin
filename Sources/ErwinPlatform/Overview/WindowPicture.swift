@@ -27,6 +27,15 @@ struct WindowPicture {
     hasShadow = true
   }
 
+  /// The share of the window's middle row that is opaque, for the log: a picture of a window
+  /// that wasn't drawn comes out transparent.
+  var opaqueShare: Double {
+    let line = Self.alpha(of: image, row: Int(window.midY))
+    let inside = line[max(0, Int(window.minX))..<min(line.count, Int(window.maxX))]
+    guard !inside.isEmpty else { return 0 }
+    return Double(inside.filter { $0 >= Self.opaque }.count) / Double(inside.count)
+  }
+
   /// Most of a shadow's alpha is well under this, a window's at 1.
   private static let opaque: UInt8 = 230
   /// How far, in pixels, a run may be from the window's size: apps round their frames.

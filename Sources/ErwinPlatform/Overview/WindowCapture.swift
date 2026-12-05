@@ -102,9 +102,16 @@ final class WindowCapture {
     let fetched = kept == nil ? await fetchList() : nil
     guard let content = kept ?? fetched else { return [:] }
     var pictures: [WindowID: WindowPicture] = [:]
-    for capture in startWindows(of: scene, in: content, onlyCurrent: true) {
+    let captures = startWindows(of: scene, in: content, onlyCurrent: true)
+    for capture in captures {
       pictures[capture.id] = await capture.task.value
     }
+    log.debug(
+      "overview pictures retaken - \(pictures.count) of \(captures.count) windows - "
+        + pictures.map { id, picture in
+          "#\(id.rawValue) \(picture.hasShadow ? "shadow" : "no shadow") "
+            + "\(Int(picture.opaqueShare * 100))% opaque"
+        }.joined(separator: ", "))
     return pictures
   }
 

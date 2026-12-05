@@ -15,9 +15,11 @@ package final class MacOverviewPresenter: OverviewPresenter {
   private let continuation: AsyncStream<OverviewEvent>.Continuation
   private var scene: OverviewScene?
   private var panels: [OverviewPanel] = []
+  /// Zooming into a card, until they go.
+  private var closingPanels: [OverviewPanel] = []
   /// Taking the pictures, before anything shows.
   private var opening: Task<Void, Never>?
-  /// Waiting for the closing zoom to end before the panels go.
+  /// Waiting for the closing zoom to end before `closingPanels` go.
   private var closing: Task<Void, Never>?
   private var keyMonitor: Any?
 
@@ -30,8 +32,11 @@ package final class MacOverviewPresenter: OverviewPresenter {
       WindowCapture.askForPermission()
       throw .noScreenRecording
     }
+    opening?.cancel()
     closing?.cancel()
-    removePanels()
+    removeClosingPanels()
+    for panel in panels { panel.orderOut(nil) }
+    panels = []
     self.scene = scene
     opening = Task { [weak self] in
       let pictures = await WindowCapture.pictures(for: scene)
@@ -47,11 +52,12 @@ package final class MacOverviewPresenter: OverviewPresenter {
     let duration = scene?.style.duration ?? .zero
     scene = nil
     guard !panels.isEmpty else { return }
-    let closingPanels = panels
-    panels = []
-    for panel in closingPanels {
+    for panel in panels {
       (panel.contentView as? OverviewView)?.close(into: number)
     }
+    closingPanels += panels
+    panels = []
+    closing?.cancel()
     closing = Task { [weak self] in
       do {
         try await Task.sleep(for: duration)
@@ -59,7 +65,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
         // Shown again meanwhile: `show` has taken the panels off already.
         return
       }
-      self?.removePanels(closingPanels)
+      self?.removeClosingPanels()
     }
   }
 
@@ -112,9 +118,8 @@ package final class MacOverviewPresenter: OverviewPresenter {
     keyMonitor = nil
   }
 
-  private func removePanels(_ removed: [OverviewPanel]? = nil) {
-    let removed = removed ?? panels
-    for panel in removed { panel.orderOut(nil) }
-    if removed.elementsEqual(panels, by: ===) { panels = [] }
+  private func removeClosingPanels() {
+    for panel in closingPanels { panel.orderOut(nil) }
+    closingPanels = []
   }
 }

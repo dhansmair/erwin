@@ -128,6 +128,19 @@ struct OverviewScenarios {
     #expect(scenario.shown == [2, 5])
   }
 
+  /// erwind took the keys for the overview; a command that focuses nothing itself mustn't leave
+  /// them with erwind.
+  @Test func aCommandThatClosesItGivesTheKeysBack() async {
+    let scenario = await makeScenario()
+    await scenario.command("overview show")
+    scenario.windowSystem.clearRecordedCalls()
+
+    await scenario.command("layout next")
+
+    #expect(scenario.overview.hidden == [nil])
+    #expect(scenario.focused == 1)
+  }
+
   @Test func withoutScreenRecordingItAsksAndShowsNothing() async {
     let scenario = await makeScenario()
     scenario.overview.canTakePictures = false

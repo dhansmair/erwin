@@ -81,9 +81,10 @@ struct OverviewController {
   /// swipes are off or the row has one workspace.
   func beginRowSwipe(at location: CGPoint, model: inout Model) -> OverviewRowSwipe? {
     guard context.config.gestures.swipe else { return nil }
-    model.focusDisplay(under: location, in: context)
-    let row = model.rows.focused
+    let position = model.displayPosition(under: location, in: context)
+    let row = position.map { model.rows[$0] } ?? model.rows.focused
     guard row.count > 1 else { return nil }
+    if let position { model.focusDisplay(at: position) }
     return OverviewRowSwipe(
       display: model.rows.focusedKey, current: row.currentIndex, count: row.count)
   }

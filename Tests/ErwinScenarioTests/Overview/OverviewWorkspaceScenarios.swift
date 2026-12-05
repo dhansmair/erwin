@@ -115,6 +115,22 @@ struct OverviewWorkspaceScenarios {
     #expect(scenario.overview.isShown)
   }
 
+  /// A swipe over a display with one workspace does nothing, so the keys still go back to the
+  /// display they were on when the overview closes.
+  @Test func aSidewaysSwipeOverARowOfOneLeavesTheFocusedDisplay() async {
+    var config = Config()
+    config.gestures.overview = true
+    config.displays = [1: [1, 2, 3, 4], 2: [5]]
+    let scenario = await Scenario.overview(config: config)
+    await scenario.command("overview show")
+    let other = FakeDisplays.secondary.frame
+    await scenario.movePointer(to: CGPoint(x: other.midX, y: other.midY))
+
+    await scenario.swipe(.left)
+
+    #expect(scenario.focusedDisplay == 1)
+  }
+
   @Test func withSidewaysSwipesOffItMovesNothing() async {
     var config = Config()
     config.gestures.swipe = false

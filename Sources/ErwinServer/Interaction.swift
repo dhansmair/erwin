@@ -26,6 +26,15 @@ enum Interaction {
     if case .idle = self { true } else { false }
   }
 
+  /// Whether a slide or a swipe is moving the windows of the workspaces it shows, floating ones
+  /// included, so a window's frame now isn't where it rests.
+  var slidesWindows: Bool {
+    switch self {
+    case .sliding, .swiping: true
+    case .idle, .dragging, .showingOverview: false
+    }
+  }
+
   /// Whether a mouse drag may start or go on: not while a slide or a swipe moves the windows, or
   /// the overview covers them.
   var allowsDrag: Bool {

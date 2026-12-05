@@ -127,6 +127,33 @@ struct IndicatorScenarios {
     #expect(scenario.indicator.shown.last?.floatingFrames == [WindowID(2): moved])
   }
 
+  /// The app reports its floating window at each step of the slide that brings it back, and the
+  /// focus changes on the way, which updates the snapshot too; the map keeps the window where it
+  /// lands.
+  @Test func aSlideDoesNotMoveAFloatingWindowInTheSnapshot() async throws {
+    let scenario = await Scenario(
+      workspaces: [1: [1, 2], 2: [3]], animates: true, slide: .milliseconds(48),
+      frameInterval: .milliseconds(16))
+    await scenario.focus(2)
+    await scenario.command("window float on")
+    let resting = try #require(scenario.windowSystem.frame(of: 2))
+    await scenario.command("workspace focus 2")
+    let before = scenario.indicator.shown.count
+
+    await scenario.start("workspace focus 1")
+    for focused in [WindowID(2), WindowID(1)] {
+      await scenario.wait(.milliseconds(16))
+      let window = try #require(scenario.windowSystem.windows.first { $0.id == WindowID(2) })
+      scenario.windowSystem.send(.updated(window))
+      scenario.windowSystem.send(.focused(focused))
+    }
+    await scenario.runUntilQuiet()
+
+    let during = scenario.indicator.shown.dropFirst(before)
+    #expect(!during.isEmpty)
+    #expect(during.allSatisfy { $0.floatingFrames[WindowID(2)] == resting })
+  }
+
   @Test func aTiledWindowsMoveIsNotShown() async {
     let scenario = await scenario()
     let count = scenario.indicator.shown.count

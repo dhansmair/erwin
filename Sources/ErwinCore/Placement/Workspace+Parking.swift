@@ -20,15 +20,13 @@ extension Workspace {
     on display: DisplayInfo, among displays: [DisplayInfo], current: (WindowID) -> CGRect?
   ) -> [Placement] {
     shownFloating.compactMap { windowID in
-      (floatingFrame(of: windowID) ?? current(windowID)).map { frame in
-        Placement(id: windowID, frame: Self.frameBrought(frame, onto: display, from: displays))
-      }
+      placementComingBack(windowID, onto: display, among: displays, current: current)
     }
   }
 
   /// Where the floating windows that can be seen are when the workspace is in view: where each is
-  /// now on the workspace in view (or, failing that, where it last was), and where it comes back
-  /// to on a parked one.
+  /// now on the workspace in view, and where it comes back to on a parked one. On the workspace in
+  /// view, a window still parked is about to slide in: it is where it comes back to.
   package func shownFloatingPlacements(
     isInView: Bool, on display: DisplayInfo, among displays: [DisplayInfo],
     current: (WindowID) -> CGRect?
@@ -37,7 +35,19 @@ extension Workspace {
       return floatingPlacements(on: display, among: displays, current: current)
     }
     return shownFloating.compactMap { windowID in
-      (current(windowID) ?? floatingFrame(of: windowID)).map { Placement(id: windowID, frame: $0) }
+      if let now = current(windowID), !Parking.isParked(now, on: display) {
+        return Placement(id: windowID, frame: now)
+      }
+      return placementComingBack(windowID, onto: display, among: displays, current: current)
+    }
+  }
+
+  private func placementComingBack(
+    _ windowID: WindowID, onto display: DisplayInfo, among displays: [DisplayInfo],
+    current: (WindowID) -> CGRect?
+  ) -> Placement? {
+    (floatingFrame(of: windowID) ?? current(windowID)).map { frame in
+      Placement(id: windowID, frame: Self.frameBrought(frame, onto: display, from: displays))
     }
   }
 

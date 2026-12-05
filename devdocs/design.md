@@ -539,7 +539,12 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   (`Workspace.shownFloatingPlacements`): where the window is now on the workspace in view, where
   it comes back to on the others. A floating window moves without the workspaces changing, so a
   move of one on the workspace in view updates the snapshot; the map redraws only when the move
-  shows in whole points of the thumbnail, and moves of tiled windows don't touch it.
+  shows in whole points of the thumbnail, and moves of tiled windows don't touch it. The map
+  shows where windows rest, never the steps of erwind's own motion: while a slide or a swipe
+  runs, every floating window is where it comes back to (both remember the frames as they
+  start), and on the workspace in view a window still parked is about to slide in, so it is
+  where it comes back to as well. Without that, the miniatures slid inside their thumbnails
+  with every workspace switch.
 
 ## Configuration and running
 

@@ -21,9 +21,10 @@ extension WindowManager {
     indicator.show(current)
   }
 
-  /// A window moved: the map shows where a floating window on the workspace in view is now.
+  /// A window moved: the map shows where a floating window on the workspace in view is now, but
+  /// not the steps of a slide or swipe.
   func updateIndicator(afterMoving windowID: WindowID) {
-    guard workspaces.current.isFloating(windowID) else { return }
+    guard !interaction.slidesWindows, workspaces.current.isFloating(windowID) else { return }
     updateIndicator()
   }
 
@@ -43,13 +44,16 @@ extension WindowManager {
     return apps
   }
 
+  /// While a slide or swipe moves the windows, every workspace's floating windows are where they
+  /// rest: both remember their frames as they start.
   private func floatingFrames(on display: DisplayInfo) -> [WindowID: CGRect] {
     var frames: [WindowID: CGRect] = [:]
     let row = workspaces
     let displays = connectedDisplays
+    let isSliding = interaction.slidesWindows
     for index in row.indices {
       let placements = row[index].shownFloatingPlacements(
-        isInView: index == row.currentIndex, on: display, among: displays,
+        isInView: index == row.currentIndex && !isSliding, on: display, among: displays,
         current: { registry.window(withID: $0)?.frame })
       for placement in placements { frames[placement.id] = placement.frame }
     }

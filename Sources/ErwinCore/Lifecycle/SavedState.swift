@@ -22,6 +22,10 @@ package struct SavedState: Codable, Equatable, Sendable {
     /// The floating members, with where each was when the workspace last left the screen; missing
     /// in files from before floating windows belonged to a workspace.
     package var floating: [FloatingMember]?
+    /// The windows of a workspace in the `float` layout, which float without being floating
+    /// members, with where each was when the workspace last left the screen; missing in files
+    /// from before the float layout, and for other layouts.
+    package var floatingWindows: [FloatingMember]?
     package var focused: WindowID?
     /// `Workspace.focusedFloating`; missing in files from before floating windows belonged to a
     /// workspace.
@@ -64,6 +68,11 @@ package struct SavedState: Codable, Equatable, Sendable {
         workspace.floating.isEmpty
         ? nil
         : workspace.floating.map { FloatingMember(id: $0, frame: workspace.floatingFrame(of: $0)) }
+      floatingWindows =
+        workspace.placesWindows
+        ? nil
+        : workspace.members.filter { !workspace.flags(of: $0).contains(.floating) }
+          .map { FloatingMember(id: $0, frame: workspace.floatingFrame(of: $0)) }
       focused = workspace.focused
       focusedFloating = workspace.focusedFloating
       layout = workspace.layout
@@ -337,9 +346,12 @@ extension SavedState.SavedWorkspace {
         before: all[(index + 1)...].first(where: workspace.holds))
     }
     workspace.rememberFloatingFrames(
-      floatingFrames.compactMap { windowID, frame in
+      (floatingFrames.compactMap { windowID, frame in
         frame.map { Placement(id: windowID, frame: $0) }
       })
+        + (floatingWindows ?? []).compactMap { member in
+          member.frame.map { Placement(id: member.id, frame: $0) }
+        })
     if let focusedFloating { workspace.setFocus(focusedFloating) }
     return workspace
   }

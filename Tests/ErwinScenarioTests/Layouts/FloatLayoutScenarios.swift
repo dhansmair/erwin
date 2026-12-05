@@ -85,6 +85,16 @@ struct FloatLayoutScenarios {
     #expect(scenario.frame(of: 1) == moved)
   }
 
+  @Test func aRestartKeepsWhereAParkedFloatWorkspacesWindowsWere() async {
+    let scenario = await scenario()
+    await scenario.moveByHand(1, to: moved)
+    await scenario.command("workspace focus next")
+    let next = await scenario.restart()
+    #expect(next.layout(1) == .float)
+    await next.command("workspace focus prev")
+    #expect(next.frame(of: 1) == moved)
+  }
+
   @Test func afterTilingOffAndOnAParkedFloatWorkspacesWindowsStillFloat() async {
     let scenario = await scenario()
     await scenario.moveByHand(1, to: moved)

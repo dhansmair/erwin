@@ -47,12 +47,15 @@ package struct LateHandOver: Equatable, Sendable {
       let floating = Dictionary(
         (workspace.floating ?? []).map { ($0.id, $0.frame) },
         uniquingKeysWith: { first, _ in first })
+      let floatingWindows = Dictionary(
+        (workspace.floatingWindows ?? []).map { ($0.id, $0.frame) },
+        uniquingKeysWith: { first, _ in first })
       for (index, windowID) in all.enumerated() where !taken.contains(windowID) {
         let place = Place(
           number: number, followers: Array(all[(index + 1)...]),
           wasFocused: workspace.focused == windowID || workspace.focusedFloating == windowID,
           isFloating: floating.keys.contains(windowID),
-          floatingFrame: floating[windowID] ?? nil)
+          floatingFrame: floating[windowID] ?? floatingWindows[windowID] ?? nil)
         expected[windowID] = Expected(
           processID: processIDs[windowID], place: place, originalFrame: frames[windowID])
       }
@@ -114,6 +117,9 @@ package struct LateHandOver: Equatable, Sendable {
       if place.wasFocused { workspace.setFocus(window.id) }
     } else {
       workspace.insert(window.id, before: place.followers.first(where: workspace.tiles))
+      if let frame = place.floatingFrame {
+        workspace.rememberFloatingFrames([Placement(id: window.id, frame: frame)])
+      }
       if place.wasFocused { workspace.setFocus(window.id) }
     }
     rows[location.position][location.index] = workspace

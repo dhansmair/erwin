@@ -154,6 +154,31 @@ struct IndicatorScenarios {
     #expect(during.allSatisfy { $0.floatingFrames[WindowID(2)] == resting })
   }
 
+  /// A swap slides the tiled windows only: a floating window moved since its workspace came
+  /// back stays where it is, not where it was when the workspace left.
+  @Test func aSwapKeepsAFloatingWindowWhereItIs() async throws {
+    let scenario = await Scenario(
+      workspaces: [1: [1, 2, 3]], animates: true, slide: .milliseconds(48),
+      frameInterval: .milliseconds(16))
+    await scenario.focus(3)
+    await scenario.command("window float on")
+    await scenario.command("workspace focus 2")
+    await scenario.command("workspace focus 1")
+    let moved = CGRect(x: 400, y: 300, width: 500, height: 400)
+    await scenario.moveByHand(3, to: moved)
+    await scenario.focus(1)
+    let before = scenario.indicator.shown.count
+
+    await scenario.start("window swap next")
+    await scenario.wait(.milliseconds(16))
+    scenario.windowSystem.send(.focused(WindowID(2)))
+    await scenario.runUntilQuiet()
+
+    let during = scenario.indicator.shown.dropFirst(before)
+    #expect(!during.isEmpty)
+    #expect(during.allSatisfy { $0.floatingFrames[WindowID(3)] == moved })
+  }
+
   @Test func aTiledWindowsMoveIsNotShown() async {
     let scenario = await scenario()
     let count = scenario.indicator.shown.count

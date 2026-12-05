@@ -92,14 +92,19 @@ struct WorkspaceMap: Equatable, Sendable {
       return Thumbnail(
         frame: frame,
         windows: placements.map { Self.window($0, in: snapshot) },
-        focusedIndex: isCurrent
-          ? placements.firstIndex { $0.id == workspace.lastFocused } : nil,
+        focusedIndex: isCurrent ? Self.focusedIndex(in: placements, of: workspace) : nil,
         isCurrent: isCurrent)
     }
     numbers = row.numbers
     let width = thumbnails.last?.frame.maxX ?? 0
     size = CGSize(width: width, height: thumbnail.height)
     iconFont = snapshot.settings.map.iconFont
+  }
+
+  /// The window that had the focus last, or the tiled one when that floating window isn't shown.
+  private static func focusedIndex(in placements: [Placement], of workspace: Workspace) -> Int? {
+    placements.firstIndex { $0.id == workspace.lastFocused }
+      ?? placements.firstIndex { $0.id == workspace.focused }
   }
 
   /// The workspace's floating windows that can be seen, scaled from the display into `thumbnail`

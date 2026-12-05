@@ -62,6 +62,17 @@ struct WorkspaceMapFloatingTests {
     #expect(thumbnail.drawingOrder.last == 2)
   }
 
+  @Test func aFocusedFloatingWindowNotShownLeavesTheFocusOnTheTiledOne() throws {
+    var offDisplay = floatingSnapshot(
+      counts: [3], floating: [WindowID(3): CGRect(x: 2300, y: 325, width: 1000, height: 700)])
+    offDisplay.row[0].float(WindowID(3))
+    offDisplay.row[0].setFocus(WindowID(2))
+    offDisplay.row[0].setFocus(WindowID(3))
+    let thumbnail = try #require(WorkspaceMap(offDisplay, height: 14)).thumbnails[0]
+    #expect(thumbnail.windows.count == 2)
+    #expect(thumbnail.focusedIndex == 1)
+  }
+
   @Test func aFloatingWindowHasItsAppsIcon() throws {
     var floated = floatingSnapshot(
       counts: [1], layout: .float, floating: [WindowID(1): Self.floating])

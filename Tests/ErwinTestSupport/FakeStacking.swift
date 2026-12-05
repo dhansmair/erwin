@@ -30,6 +30,18 @@ package final class FakeStacking: WindowStacking {
       ?? Set((windowSystem?.windows ?? []).filter { !$0.isMinimized && !$0.isHidden }.map(\.id))
   }
 
+  /// The window system's windows in `front`'s order, the others after them in theirs.
+  package var appWindowsFrontToBack: [WindowID] {
+    let onScreen = appWindowsOnScreen
+    return frontToBack.filter { onScreen.contains($0.id) }.map(\.id)
+  }
+
+  private var frontToBack: [WindowInfo] {
+    let windows = windowSystem?.windows ?? []
+    return front.compactMap { id in windows.first { $0.id.rawValue == id } }
+      + windows.filter { !front.contains($0.id.rawValue) }
+  }
+
   package func containsWindow(_ windowID: WindowID) -> Bool {
     !goneWindows.contains(windowID)
       && windowSystem?.windows.first { $0.id == windowID }?.isHidden != true
@@ -42,11 +54,7 @@ package final class FakeStacking: WindowStacking {
   package func topmostWindow(at point: CGPoint) -> StackedWindow? {
     queries.append(point)
     if let overlay = overlays.first(where: { $0.frame.contains(point) }) { return overlay.window }
-    let windows = windowSystem?.windows ?? []
-    let ordered =
-      front.compactMap { id in windows.first { $0.id.rawValue == id } }
-      + windows.filter { !front.contains($0.id.rawValue) }
-    return ordered.first { $0.frame.contains(point) }.map {
+    return frontToBack.first { $0.frame.contains(point) }.map {
       StackedWindow(id: $0.id, layer: PointerFocus.normalLayer)
     }
   }

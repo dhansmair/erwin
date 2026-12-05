@@ -36,6 +36,9 @@ package struct IndicatorSnapshot: Equatable, Sendable {
   /// Where each floating window that can be seen is when its workspace is in view, on the
   /// display (see `Workspace.shownFloatingPlacements`).
   package var floatingFrames: [WindowID: CGRect] = [:]
+  /// The row's windows front to back, as the window server stacks them, where it matters: while a
+  /// floating window can be seen on one of its workspaces. Empty otherwise.
+  package var stackingOrder: [WindowID] = []
 
   package init(
     row: WorkspaceRow, tiling: ServerStatus.Tiling,

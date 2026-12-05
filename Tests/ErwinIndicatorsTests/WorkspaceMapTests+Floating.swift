@@ -73,6 +73,25 @@ struct WorkspaceMapFloatingTests {
     #expect(thumbnail.focusedIndex == 1)
   }
 
+  @Test(arguments: [
+    ([1, 2, 3], [2, 1, 0]), ([3, 1, 2], [1, 0, 2]), ([1, 3, 2], [1, 2, 0]),
+  ])
+  func windowsAreDrawnBackToFrontAsTheyAreStacked(frontToBack: [UInt32], order: [Int]) throws {
+    var stacked = floatingSnapshot(counts: [3], floating: [WindowID(3): Self.floating])
+    stacked.row[0].float(WindowID(3))
+    stacked.stackingOrder = frontToBack.map(WindowID.init)
+    let map = try #require(WorkspaceMap(stacked, height: 14))
+    #expect(map.thumbnails[0].drawingOrder == order)
+  }
+
+  @Test func windowsTheStackingDoesNotListAreAtTheBackInListOrder() throws {
+    var partly = floatingSnapshot(counts: [3], floating: [WindowID(3): Self.floating])
+    partly.row[0].float(WindowID(3))
+    partly.stackingOrder = [WindowID(2)]
+    let map = try #require(WorkspaceMap(partly, height: 14))
+    #expect(map.thumbnails[0].drawingOrder == [0, 2, 1])
+  }
+
   @Test func aFloatingWindowHasItsAppsIcon() throws {
     var floated = floatingSnapshot(
       counts: [1], layout: .float, floating: [WindowID(1): Self.floating])

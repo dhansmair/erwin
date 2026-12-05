@@ -179,6 +179,28 @@ struct IndicatorScenarios {
     #expect(during.allSatisfy { $0.floatingFrames[WindowID(3)] == moved })
   }
 
+  @Test func withAFloatingWindowTheSnapshotHoldsTheStackingOrder() async {
+    let scenario = await scenario()
+    #expect(scenario.indicator.shown.last?.stackingOrder == [])
+    scenario.stacking.front = [1]
+    await scenario.focus(2)
+    await scenario.command("window float on")
+    #expect(scenario.indicator.shown.last?.stackingOrder == [WindowID(1), WindowID(2)])
+  }
+
+  /// A move doesn't restack the windows; a focus does, as a click raises the window it focuses.
+  @Test func aMoveKeepsTheStackingOrderAndAFocusReadsItAgain() async {
+    let scenario = await scenario()
+    scenario.stacking.front = [1]
+    await scenario.focus(2)
+    await scenario.command("window float on")
+    scenario.stacking.front = [2]
+    await scenario.moveByHand(2, to: CGRect(x: 400, y: 300, width: 500, height: 400))
+    #expect(scenario.indicator.shown.last?.stackingOrder == [WindowID(1), WindowID(2)])
+    await scenario.focus(1)
+    #expect(scenario.indicator.shown.last?.stackingOrder == [WindowID(2), WindowID(1)])
+  }
+
   @Test func aTiledWindowsMoveIsNotShown() async {
     let scenario = await scenario()
     let count = scenario.indicator.shown.count

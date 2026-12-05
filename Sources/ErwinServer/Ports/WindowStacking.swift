@@ -17,6 +17,8 @@ package protocol WindowStacking: AnyObject {
   /// The on-screen windows of regular apps at the normal layer, erwind's own left out: what
   /// erwind should be able to see through Accessibility.
   var appWindowsOnScreen: Set<WindowID> { get }
+  /// The same windows, front to back.
+  var appWindowsFrontToBack: [WindowID] { get }
   /// Whether the window server still has `windowID`. It knows of a quit before Accessibility does
   /// (`macos-behaviour.md`, "An app's focus across displays"), and says no for a window of a hidden
   /// app, before erwind hears of the hide ("Hiding an app").

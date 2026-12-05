@@ -186,6 +186,11 @@ package final class MapIndicator: NSObject, Indicator {
     NSBezierPath(roundedRect: thumbnail.frame, xRadius: cornerRadius, yRadius: cornerRadius).fill()
     for index in thumbnail.drawingOrder {
       let window = thumbnail.windows[index]
+      // The label colours are translucent: a window clears what is beneath it, and the slot
+      // goes back under it, so a covered window and its icon don't show through.
+      window.frame.fill(using: .clear)
+      slotColor.setFill()
+      window.frame.fill()
       (index == thumbnail.focusedIndex ? focusColor : windowColor).setFill()
       window.frame.fill()
       guard let iconFrame = window.iconFrame,

@@ -534,8 +534,8 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   thumbnail is 16:10, whatever the display's shape: the map shows the focused display's row, and
   thumbnails shaped like each display made the item change width (3 points per workspace between
   a 5:3 and a 16:9 display) whenever focus crossed to the other display.
-- **Floating windows on the map** are drawn above the tiled ones, their frame on the display
-  scaled into the thumbnail, by the same rule as the overview's cards
+- **Floating windows on the map** are drawn with their frame on the display scaled into the
+  thumbnail, by the same rule as the overview's cards
   (`Workspace.shownFloatingPlacements`): where the window is now on the workspace in view, where
   it comes back to on the others. A floating window moves without the workspaces changing, so a
   move of one on the workspace in view updates the snapshot; the map redraws only when the move
@@ -548,6 +548,14 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   swipe runs" was tried first and was wrong: retiles, swaps, drops and strip scrolls run as slides
   too, without the floating frames remembered, so a floating window moved by hand jumped back on
   the map during a swap.
+- **The map stacks windows as the screen does.** A floating window behind a tiled one is hidden
+  by it on the map, so the map draws each thumbnail back to front in the window server's order
+  (`WindowStacking.appWindowsFrontToBack`), with the focused window last as before. Each window
+  clears what is beneath it before it is filled: the label colours are translucent, and a
+  covered window and its app icon showed through. Reading the window list costs about 0.6 ms, so
+  the order is read only while a floating window shows on the row, and a move of one keeps the
+  last order: a move doesn't restack, and the click that raises a window also focuses it, which
+  changes the workspaces and reads the order again.
 
 ## Configuration and running
 

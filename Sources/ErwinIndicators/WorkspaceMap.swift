@@ -44,13 +44,16 @@ struct WorkspaceMap: Equatable, Sendable {
     /// The focused window's index in `windows`; only on the current workspace.
     var focusedIndex: Int?
     var isCurrent: Bool
+    /// The indices of `windows` from back to front, as the window server stacks them; those it
+    /// doesn't list are at the back, in list order.
+    var backToFront: [Int]
 
     var isEmpty: Bool { windows.isEmpty }
 
-    /// The indices of `windows` in the order to draw them: the focused window last, so it shows
-    /// on top where windows share a frame (in `full`).
+    /// The indices of `windows` in the order to draw them: back to front, then the focused window
+    /// last, so it shows on top where windows share a frame (in `full`).
     var drawingOrder: [Int] {
-      let others = windows.indices.filter { $0 != focusedIndex }
+      let others = backToFront.filter { $0 != focusedIndex }
       return focusedIndex.map { others + [$0] } ?? others
     }
   }
@@ -93,12 +96,25 @@ struct WorkspaceMap: Equatable, Sendable {
         frame: frame,
         windows: placements.map { Self.window($0, in: snapshot) },
         focusedIndex: isCurrent ? Self.focusedIndex(in: placements, of: workspace) : nil,
-        isCurrent: isCurrent)
+        isCurrent: isCurrent,
+        backToFront: Self.backToFront(placements, stacked: snapshot.stackingOrder))
     }
     numbers = row.numbers
     let width = thumbnails.last?.frame.maxX ?? 0
     size = CGSize(width: width, height: thumbnail.height)
     iconFont = snapshot.settings.map.iconFont
+  }
+
+  private static func backToFront(_ placements: [Placement], stacked frontToBack: [WindowID])
+    -> [Int]
+  {
+    let depth = Dictionary(
+      frontToBack.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+    return placements.indices.sorted { left, right in
+      let leftDepth = depth[placements[left].id] ?? .max
+      let rightDepth = depth[placements[right].id] ?? .max
+      return leftDepth == rightDepth ? left < right : leftDepth > rightDepth
+    }
   }
 
   /// The window that had the focus last, or the tiled one when that floating window isn't shown.

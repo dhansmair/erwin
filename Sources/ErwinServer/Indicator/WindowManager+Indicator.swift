@@ -7,7 +7,8 @@ extension WindowManager {
   /// Tells the indicator about the workspaces, if the snapshot has changed. Cheap enough to run
   /// on every change to the workspaces, and on every move of a floating window on the workspace
   /// in view, which is when it runs. Each indicator redraws only when what it draws changed.
-  func updateIndicator() {
+  /// `isRestacked` reads the stacking order again; a move keeps the last one.
+  func updateIndicator(isRestacked: Bool = true) {
     guard let indicator else { return }
     var current = IndicatorSnapshot(
       row: workspaces, tiling: tilingStatus,
@@ -16,15 +17,27 @@ extension WindowManager {
       current.displayArea = display.visibleFrame
       current.floatingFrames = floatingFrames(on: display)
     }
+    current.stackingOrder =
+      isRestacked ? stackingOrder(with: current.floatingFrames) : shownSnapshot?.stackingOrder ?? []
     guard current != shownSnapshot else { return }
     shownSnapshot = current
     indicator.show(current)
   }
 
-  /// A window moved: the map shows where a floating window on the workspace in view is now.
+  /// A window moved: the map shows where a floating window on the workspace in view is now. A move
+  /// doesn't change the stacking; a click that raises a window also focuses it.
   func updateIndicator(afterMoving windowID: WindowID) {
     guard workspaces.current.isFloating(windowID) else { return }
-    updateIndicator()
+    updateIndicator(isRestacked: false)
+  }
+
+  /// The row's windows front to back, read only when a floating window shows: without one, the
+  /// layouts place the windows apart (or `full` shows the focused one on top), and the read costs
+  /// a window list.
+  private func stackingOrder(with floatingFrames: [WindowID: CGRect]) -> [WindowID] {
+    guard !floatingFrames.isEmpty, let stacking else { return [] }
+    let members = Set(workspaces.workspaces.flatMap(\.members))
+    return stacking.appWindowsFrontToBack.filter(members.contains)
   }
 
   /// The app of every window on a workspace. A window's app never changes, and a window is in

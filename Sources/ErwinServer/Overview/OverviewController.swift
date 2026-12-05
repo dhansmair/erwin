@@ -71,12 +71,9 @@ struct OverviewController {
   /// once, and the overview shows it as the current one. The keys stay with the overview, for
   /// Esc and the numbers, until it closes and hands them to the current workspace.
   func switchWorkspace(_ target: WorkspaceTarget, model: inout Model) throws(Refusal) -> Decision {
-    let switching = try WorkspaceController(context: context).switchWorkspace(
-      target, instantly: true, model: &model)
+    let switching = try switchBehind(target, handingKeysBack: false, model: &model)
     return Decision(
-      switching.summary,
-      effects: switching.effects.filter { $0 != .focusCurrentWorkspace }
-        + [.followOverview(.refresh(scene(model)))])
+      switching.summary, effects: switching.effects + [.followOverview(.refresh(scene(model)))])
   }
 
   /// A sideways swipe while the overview is shown moves the current workspace of the display
@@ -143,16 +140,23 @@ struct OverviewController {
   /// and gets the keys; if it can't, the current one gets them back. The zoom into the card is
   /// the switch, so the windows don't slide as well: they would go on after it.
   func pick(_ number: Int, model: inout Model) -> Decision {
-    let switching: Decision
     do {
-      switching = try WorkspaceController(context: context).switchWorkspace(
-        .number(number), instantly: true, model: &model)
+      return try switchBehind(.number(number), handingKeysBack: true, model: &model)
     } catch {
       context.log.warning("overview pick failed - workspace \(number) - \(error)")
       return Decision(effects: [.focusCurrentWorkspace])
     }
-    let focus: [Effect] =
-      switching.effects.contains(.focusCurrentWorkspace) ? [] : [.focusCurrentWorkspace]
-    return Decision(switching.summary, effects: switching.effects + focus)
+  }
+
+  /// The windows jump to their places behind the overview, which shows the switch. The current
+  /// workspace gets the keys only `handingKeysBack`: until the overview closes, they are its.
+  private func switchBehind(
+    _ target: WorkspaceTarget, handingKeysBack: Bool, model: inout Model
+  ) throws(Refusal) -> Decision {
+    let switching = try WorkspaceController(context: context).switchWorkspace(
+      target, instantly: true, model: &model)
+    let effects = switching.effects.filter { $0 != .focusCurrentWorkspace }
+    return Decision(
+      switching.summary, effects: effects + (handingKeysBack ? [.focusCurrentWorkspace] : []))
   }
 }

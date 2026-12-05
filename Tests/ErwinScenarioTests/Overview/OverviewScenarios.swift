@@ -198,8 +198,23 @@ struct OverviewScenarios {
     #expect(scenario.overview.isShown)
   }
 
-  @Test func aSwipeUpShowsItAndASwipeDownHidesIt() async {
+  /// The overview's swipe turned on (`gestures.overview`), as it is off by default.
+  private static var swiping: Config {
+    var config = Config()
+    config.gestures.overview = true
+    return config
+  }
+
+  @Test func theSwipeIsOffByDefault() async {
     let scenario = await makeScenario()
+
+    await scenario.swipe(.upward)
+
+    #expect(scenario.overview.shown.isEmpty)
+  }
+
+  @Test func aSwipeUpShowsItAndASwipeDownHidesIt() async {
+    let scenario = await makeScenario(config: Self.swiping)
 
     await scenario.swipe(.upward)
     #expect(scenario.overview.isShown)
@@ -212,7 +227,7 @@ struct OverviewScenarios {
   }
 
   @Test func aSwipeDownWithoutItDoesNothing() async {
-    let scenario = await makeScenario()
+    let scenario = await makeScenario(config: Self.swiping)
     scenario.windowSystem.clearRecordedCalls()
 
     await scenario.swipe(.downward)
@@ -234,8 +249,19 @@ struct OverviewScenarios {
   }
 
   /// The swipes are watched for the overview alone; sideways ones switch nothing.
+  /// A swipe meant for Mission Control mustn't bring up macOS's prompt.
+  @Test func withoutScreenRecordingASwipeAsksNothing() async {
+    let scenario = await makeScenario(config: Self.swiping)
+    scenario.overview.canTakePictures = false
+
+    await scenario.swipe(.upward)
+
+    #expect(scenario.overview.permissionPrompts == 0)
+    #expect(scenario.overview.shown.isEmpty)
+  }
+
   @Test func withSidewaysSwipesOffASwipeUpStillShowsIt() async {
-    var config = Config()
+    var config = Self.swiping
     config.gestures.swipe = false
     let scenario = await makeScenario(config: config)
     #expect(scenario.pointer.swipeFingers == 3, "watched for the overview")

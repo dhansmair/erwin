@@ -29,7 +29,7 @@ struct ConfigDocumentTests {
     swipe = false
     fingers = 4
     swipe-distance = 0.55
-    overview = false
+    overview = true
 
     [indicators.text]
     enabled = false

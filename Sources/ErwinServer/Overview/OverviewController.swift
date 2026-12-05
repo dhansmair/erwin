@@ -19,9 +19,11 @@ struct OverviewController {
     }
   }
 
-  /// A swipe up shows the overview, one down hides it, unless `gestures.overview` is off.
-  func mode(for swipe: VerticalSwipe) -> OverviewMode? {
-    guard context.config.gestures.overview else { return nil }
+  /// A swipe up shows the overview, one down hides it, while `gestures.overview` is on. A swipe
+  /// never asks for the Screen Recording permission: a swipe meant for Mission Control mustn't
+  /// bring up macOS's prompt, so without it a swipe does nothing.
+  func mode(for swipe: VerticalSwipe, canTakePictures: Bool) -> OverviewMode? {
+    guard context.config.gestures.overview, canTakePictures else { return nil }
     return swipe == .upward ? .show : .hide
   }
 

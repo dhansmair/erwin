@@ -74,11 +74,12 @@ package struct Config: Equatable, Sendable {
     package var fingers: Int
     /// How far the fingers travel, in trackpad widths, to slide a whole workspace across.
     package var swipeDistance: Double
-    /// Whether a swipe up with `fingers` fingers shows the overview, and one down hides it.
+    /// Whether a swipe up with `fingers` fingers shows the overview, and one down hides it. Off
+    /// by default: macOS's Mission Control takes the same swipe up until set to four fingers.
     package var overview: Bool
 
     package init(
-      swipe: Bool = true, fingers: Int = 3, swipeDistance: Double = 0.3, overview: Bool = true
+      swipe: Bool = true, fingers: Int = 3, swipeDistance: Double = 0.3, overview: Bool = false
     ) {
       self.swipe = swipe
       self.fingers = fingers

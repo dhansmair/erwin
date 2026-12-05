@@ -20,8 +20,11 @@ extension WindowManager {
   }
 
   func swiped(_ swipe: VerticalSwipe) {
-    guard overviewPresenter != nil, let mode = overviewController.mode(for: swipe) else {
-      log.debug("swipe skipped - \(swipe) - the overview's swipe is off")
+    guard let overviewPresenter,
+      let mode = overviewController.mode(
+        for: swipe, canTakePictures: overviewPresenter.canTakePictures)
+    else {
+      log.debug("swipe skipped - \(swipe) - the overview's swipe is off, or can't take pictures")
       return
     }
     log.info("overview swipe - \(swipe) - \(setOverview(mode))")

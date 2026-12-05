@@ -36,8 +36,6 @@ extension Workspace {
     return true
   }
 
-  package var placesWindows: Bool { layout.bound.placesWindows }
-
   /// Switches to the layout after this one in `cycle` (see `LayoutKind.next(in:)`).
   package mutating func cycleLayout(through cycle: [LayoutKind] = LayoutKind.defaultCycle) {
     layout = layout.next(in: cycle)

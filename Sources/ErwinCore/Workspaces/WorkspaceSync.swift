@@ -175,7 +175,7 @@ extension WorkspaceSync {
               eligible[position][index].append(windowID)
             } else if let onPosition {
               moved[current(at: onPosition), default: []].append(window)
-              if entry.row[index].flags(of: windowID).contains(.floating) {
+              if entry.row[index].isFloating(windowID) {
                 floating.insert(windowID)
               }
             }

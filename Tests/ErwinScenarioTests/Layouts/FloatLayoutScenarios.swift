@@ -85,6 +85,29 @@ struct FloatLayoutScenarios {
     #expect(scenario.frame(of: 1) == moved)
   }
 
+  @Test func afterTilingOffAndOnAParkedFloatWorkspacesWindowsStillFloat() async {
+    let scenario = await scenario()
+    await scenario.moveByHand(1, to: moved)
+    await scenario.command("workspace focus next")
+    await scenario.command("tiling off")
+    await scenario.command("tiling on")
+    #expect(scenario.list(2) == [3], "windows 1 and 2 float on the current workspace")
+    #expect(scenario.frame(of: 1) == moved)
+  }
+
+  @Test func floatOffSaysTheLayoutTilesNoWindow() async {
+    let scenario = await scenario()
+    await scenario.focus(1)
+    #expect(
+      await scenario.command("window float off") == .message("the float layout tiles no window"))
+  }
+
+  @Test func theWindowListShowsItsWindowsAsFloated() async {
+    let scenario = await scenario()
+    let floated = scenario.windowList.filter(\.isFloated).map(\.id.rawValue)
+    #expect(Set(floated) == [1, 2])
+  }
+
   @Test func swapRefusesAsEveryWindowFloats() async {
     let scenario = await scenario()
     await scenario.focus(1)

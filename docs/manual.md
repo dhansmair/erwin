@@ -325,7 +325,7 @@ Shows every window `erwind` knows about, one per row:
 | `TITLE` | The window title |
 | `FRAME` | Position and size, as `x,y widthxheight` in points from the top-left of the main display |
 | `DISPLAY` | The physical display the window is on |
-| `FLAGS` | Any of `focused`, `min` (minimized), `full` (native fullscreen), `hidden` (its app is hidden; it shows its workspace but no slot), `unlisted` (its app doesn't list it: on another Space, or a hidden tab; it shows its workspace but no slot), `floated` (floated with `window float`), `dialog`, `float` (a floating panel), `other` (a window that is never tiled) |
+| `FLAGS` | Any of `focused`, `min` (minimized), `full` (native fullscreen), `hidden` (its app is hidden; it shows its workspace but no slot), `unlisted` (its app doesn't list it: on another Space, or a hidden tab; it shows its workspace but no slot), `floated` (floated with `window float`, or on a workspace in the `float` layout), `dialog`, `float` (a floating panel), `other` (a window that is never tiled) |
 
 `--json` prints the same information as a JSON array, for scripts.
 

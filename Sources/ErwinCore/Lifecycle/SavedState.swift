@@ -71,7 +71,8 @@ package struct SavedState: Codable, Equatable, Sendable {
       floatingWindows =
         workspace.placesWindows
         ? nil
-        : workspace.windows.map { FloatingMember(id: $0, frame: workspace.floatingFrame(of: $0)) }
+        : workspace.members.filter { !workspace.flags(of: $0).contains(.floating) }
+          .map { FloatingMember(id: $0, frame: workspace.floatingFrame(of: $0)) }
       focused = workspace.focused
       focusedFloating = workspace.focusedFloating
       layout = workspace.layout

@@ -31,6 +31,17 @@ struct SavedStateFloatLayoutTests {
     #expect(restored.floatingFrame(of: WindowID(2)) == nil)
   }
 
+  @Test func aWindowWhoseAppIsHiddenKeepsWhereItWas() {
+    var rows = DisplayRows(keys: [display], configured: [[1, 2]], newLayout: .float)
+    rows[0][0].sync(eligible: ids(1, 2))
+    rows[0][0].rememberFloatingFrames([Placement(id: WindowID(1), frame: floatedAt)])
+    rows[0][0].hide(WindowID(1))
+    let state = SavedState(rows: rows, floated: [], tilingEnabled: true, originalFrames: [:])
+    let restored = state.rows(count: 2) { _ in true }[0][0]
+    #expect(restored.hidden == ids(1))
+    #expect(restored.floatingFrame(of: WindowID(1)) == floatedAt)
+  }
+
   @Test func aFileFromBeforeTheFloatLayoutHasNoFloatingWindows() throws {
     var state = saved()
     state.displays?[0].workspaces[0].floatingWindows = nil

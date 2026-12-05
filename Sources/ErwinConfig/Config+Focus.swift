@@ -1,9 +1,11 @@
 extension Config {
   package struct Focus: Equatable, Sendable {
     package var tabs: FocusTabs
+    package var floating: FocusFloating
 
-    package init(tabs: FocusTabs = .skip) {
+    package init(tabs: FocusTabs = .skip, floating: FocusFloating = .within) {
       self.tabs = tabs
+      self.floating = floating
     }
   }
 }
@@ -18,11 +20,22 @@ extension Config.Focus {
     Setting(
       "tabs",
       read: { focus, value, name throws(ConfigError) in
-        guard case .string(let text) = value, let tabs = FocusTabs(rawValue: text) else {
-          let names = FocusTabs.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ")
-          throw .invalid("\(name) must be one of \(names)")
-        }
-        focus.tabs = tabs
-      }, write: { .string($0.tabs.rawValue) })
+        focus.tabs = try choice(value, name)
+      }, write: { .string($0.tabs.rawValue) }),
+    Setting(
+      "floating",
+      read: { focus, value, name throws(ConfigError) in
+        focus.floating = try choice(value, name)
+      }, write: { .string($0.floating.rawValue) }),
   ]
+
+  private static func choice<Choice: RawRepresentable & CaseIterable>(
+    _ value: TOMLValue, _ name: String
+  ) throws(ConfigError) -> Choice where Choice.RawValue == String {
+    guard case .string(let text) = value, let choice = Choice(rawValue: text) else {
+      let names = Choice.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ")
+      throw .invalid("\(name) must be one of \(names)")
+    }
+    return choice
+  }
 }

@@ -61,10 +61,14 @@ extension WindowManager {
   package func focus(_ target: TabTarget) -> Response {
     if let failure = beginCommand() { return failure }
     let workspace = model.rows.focused.current
+    let skippingFloating = tilingController.skipsFloating
+    let origin = workspace.walkOrigin(skippingFloating: skippingFloating)
     var tabs: [WindowID: TabPosition] = [:]
-    if let focused = workspace.focused { tabs[focused] = windowSystem.tabs(of: focused) }
-    let shown = workspace.focused.flatMap { tabs[$0] }
-    if let entered = workspace.windowToEnter(target, from: shown), entered != workspace.focused {
+    if let origin { tabs[origin] = windowSystem.tabs(of: origin) }
+    let shown = origin.flatMap { tabs[$0] }
+    if let entered = workspace.windowToEnter(
+      target, from: shown, skippingFloating: skippingFloating), entered != origin
+    {
       tabs[entered] = windowSystem.tabs(of: entered)
     }
     return respond { () throws(Refusal) in

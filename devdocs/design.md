@@ -359,9 +359,15 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   for a tiled window. A workspace that comes back focuses the window that had the focus last,
   floated ones included (`Workspace.lastFocused`): focusing a tiled one would raise it over a
   floated one that overlaps it, and macOS raises a window above another app's only by focusing it
-  (`macos-behaviour.md`, "Raising without focusing"). `focus next|prev` and `swap` skip it, and while it has the focus, `swap`,
-  `promote` and `demote` change nothing: they say "the focused window", and moving tiled windows
-  the user isn't looking at surprised. One that leaves every workspace
+  (`macos-behaviour.md`, "Raising without focusing"). `swap` skips it, and while it has the focus,
+  `swap`, `promote` and `demote` change nothing: they say "the focused window", and moving tiled
+  windows the user isn't looking at surprised. `focus next|prev` walks it in its place in the
+  list (#129), as xmonad does, unless `focus.floating = "skip"`; never a hidden app's window.
+  `Workspace.focused` stays tiled: a floated window focused is `focusedFloating`, and the walk
+  counts from `lastFocused`. Letting `focused` float would have reached everything that reads it
+  as a slot (where a new window goes, `swap`, the strip's view). In the `float` layout every
+  window is walked alike, whatever the setting, as none is tiled there; the `floating` flag stays,
+  so another layout floats again exactly the windows the user floated. One that leaves every workspace
   (minimized, a display without a row, `tiling off`) stays in `bookkeeping.floated` and joins a
   workspace again floating once it can. The saved state lists each workspace's floating members
   with their frames, and its `floated` list still names every floated window, so an older erwind

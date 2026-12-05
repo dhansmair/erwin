@@ -80,7 +80,7 @@ where its app opens it. The windows still belong to the workspace: they park wit
 switch away and come back to where they were, after an `erwin restart` too. Choosing another layout tiles them again in list
 order; a window you floated yourself keeps floating.
 
-`erwin window focus next` and `prev` go through the list and bring each window forward. `window
+`erwin window focus next` and `prev` go through the list, windows you floated yourself included, and bring each window forward. `window
 swap`, `window promote`, `window demote` and `layout ratio` have nothing to work on, and `erwin`
 says so. Dragging a window moves only that window, by its title bar or with the modifier, and with
 the modifier it resizes freely too. The [menu bar map](features.md#menu-bar-items) leaves floating windows out,

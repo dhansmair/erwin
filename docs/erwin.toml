@@ -18,6 +18,7 @@ count = 4   # workspaces per display, 1 to 10
 
 [focus]
 tabs = "skip"   # "within": `erwin window focus next`/`prev` also walk the tabs of a native tab group
+floating = "within"   # "skip": `erwin window focus next`/`prev` go by tiled windows only
 
 # Settings for one display, by display number (1 is the one with the menu bar), each in a table
 # of its own. A display without a list of workspaces gets `count` of them, numbered on from the

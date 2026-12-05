@@ -12,15 +12,20 @@ struct TilingController {
     return Decision(effects: sync.effects + [.reconcile(force: true)])
   }
 
+  /// `focus.floating = "skip"`: `window focus next` and `prev` go by the tiled windows only.
+  var skipsFloating: Bool { context.config.focus.floating == .skip }
+
   func focus(_ target: ListTarget, model: inout Model) throws(Refusal) -> Decision {
     let before = context.viewSnapshot(of: model.rows)
-    guard let windowID = model.rows.focused.current.focus(target) else {
-      throw .error("no tiled windows")
-    }
+    guard
+      let windowID = model.rows.focused.current.focus(target, skippingFloating: skipsFloating)
+    else { throw noWindow }
     // In a scrolling layout, focusing a window out of view scrolls to it.
     let scroll = before?.scroll(to: model.rows.focused.current).map(Effect.animate)
     return Decision(effects: (scroll.map { [$0] } ?? []) + [.focus(windowID)])
   }
+
+  private var noWindow: Refusal { .error(skipsFloating ? "no tiled windows" : "no windows") }
 
   /// What `window focus next` or `prev` does instead when `focus.tabs` walks tabs.
   func tabTarget(standingFor target: ListTarget) -> TabTarget? {
@@ -36,9 +41,9 @@ struct TilingController {
     throws(Refusal) -> Decision
   {
     let before = context.viewSnapshot(of: model.rows)
-    switch model.rows.focused.current.focus(target, tabs: tabs) {
+    switch model.rows.focused.current.focus(target, tabs: tabs, skippingFloating: skipsFloating) {
     case nil:
-      throw .error("no tiled windows")
+      throw noWindow
     case .tab(let index, let group):
       let front: [Effect] = context.registry.focusedID == group ? [] : [.focus(group)]
       return Decision(effects: front + [.selectTab(index, group: group)])

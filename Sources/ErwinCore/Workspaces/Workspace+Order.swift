@@ -1,28 +1,45 @@
 /// Moving the focus and windows along the list.
 extension Workspace {
-  /// Moves focus within the list to `window(at:)`. Returns the newly focused window.
+  /// Moves the focus to `window(at:skippingFloating:)`. Returns that window.
   @discardableResult
-  package mutating func focus(_ target: ListTarget) -> WindowID? {
-    guard let window = window(at: target) else { return nil }
+  package mutating func focus(_ target: ListTarget, skippingFloating: Bool) -> WindowID? {
+    guard let window = window(at: target, skippingFloating: skippingFloating) else { return nil }
     setFocus(window)
-    return focused
+    return window
   }
 
-  /// The window `target` names, wrapping around. With nothing focused, `next` and `master` name
-  /// the first window and `prev` the last.
-  package func window(at target: ListTarget) -> WindowID? {
-    guard !windows.isEmpty else { return nil }
-    let index: Int
+  /// The window `target` names, counted from `walkOrigin(skippingFloating:)` and wrapping
+  /// around. From no window, `next` names the first and `prev` the last. `master` is the first
+  /// tiled window, or the first of all in a layout that tiles none.
+  package func window(at target: ListTarget, skippingFloating: Bool) -> WindowID? {
+    let order = focusOrder(skippingFloating: skippingFloating)
+    guard !order.isEmpty else { return nil }
+    let origin = walkOrigin(in: order).flatMap(order.firstIndex)
     switch target {
     case .main:
-      index = 0
+      return placesWindows ? windows.first : order.first
     case .next:
-      index = focusedIndex.map { $0.stepped(by: 1, wrappingAt: windows.count) } ?? 0
+      return order[origin.map { $0.stepped(by: 1, wrappingAt: order.count) } ?? 0]
     case .prev:
-      index =
-        focusedIndex.map { $0.stepped(by: -1, wrappingAt: windows.count) } ?? windows.count - 1
+      return order[origin.map { $0.stepped(by: -1, wrappingAt: order.count) } ?? order.count - 1]
     }
-    return windows[index]
+  }
+
+  /// The window `next` and `prev` count from: the last focused one, unless it floats and
+  /// floating windows are skipped, then the tiled one focused before it.
+  package func walkOrigin(skippingFloating: Bool) -> WindowID? {
+    walkOrigin(in: focusOrder(skippingFloating: skippingFloating))
+  }
+
+  private func walkOrigin(in order: [WindowID]) -> WindowID? {
+    lastFocused.flatMap { order.contains($0) ? $0 : nil } ?? focused
+  }
+
+  /// The windows focus walks, in list order: every member whose app isn't hidden, or only the
+  /// tiled ones. A layout that places no windows tiles none, so there every one counts alike,
+  /// floated by the user or not.
+  private func focusOrder(skippingFloating: Bool) -> [WindowID] {
+    skippingFloating && placesWindows ? windows : members.filter(shows)
   }
 
   /// Swaps the focused window with its neighbour (wrapping) or with the master. If the focused

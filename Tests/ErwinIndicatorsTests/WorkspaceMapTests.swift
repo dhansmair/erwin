@@ -97,8 +97,8 @@ struct WorkspaceMapTests {
 
   @Test func onlyTheCurrentWorkspaceShowsFocus() throws {
     var focused = snapshot(counts: [2, 2], current: 1)
-    focused.row[0].focus(.next)
-    focused.row[1].focus(.prev)
+    focused.row[0].focus(.next, skippingFloating: false)
+    focused.row[1].focus(.prev, skippingFloating: false)
     let map = try #require(WorkspaceMap(focused, height: 14))
     #expect(map.thumbnails.map(\.focusedIndex) == [nil, 1])
   }
@@ -106,7 +106,7 @@ struct WorkspaceMapTests {
   @Test(arguments: [(0, [1, 2, 0]), (1, [0, 2, 1]), (2, [0, 1, 2])])
   func theFocusedWindowIsDrawnLast(focused: Int, order: [Int]) throws {
     var full = snapshot(counts: [3], layout: .full)
-    for _ in 0...focused { full.row.current.focus(.next) }
+    for _ in 0...focused { full.row.current.focus(.next, skippingFloating: false) }
     let thumbnail = try #require(WorkspaceMap(full, height: 14)).thumbnails[0]
     #expect(thumbnail.drawingOrder == order)
   }

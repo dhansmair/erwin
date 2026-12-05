@@ -64,38 +64,38 @@ struct WorkspaceTests {
 
   @Test func focusNextWrapsAround() {
     var workspace = makeWorkspace(1, 2, 3, focus: 3)
-    let focusedWindow = workspace.focus(.next)
+    let focusedWindow = workspace.focus(.next, skippingFloating: false)
     #expect(focusedWindow == WindowID(1))
   }
 
   @Test func focusPrevWrapsAround() {
     var workspace = makeWorkspace(1, 2, 3, focus: 1)
-    let focusedWindow = workspace.focus(.prev)
+    let focusedWindow = workspace.focus(.prev, skippingFloating: false)
     #expect(focusedWindow == WindowID(3))
   }
 
   @Test func focusMainGoesToTheFirstWindow() {
     var workspace = makeWorkspace(1, 2, 3, focus: 3)
-    let focusedWindow = workspace.focus(.main)
+    let focusedWindow = workspace.focus(.main, skippingFloating: false)
     #expect(focusedWindow == WindowID(1))
   }
 
   @Test func withNothingFocusedNextAndMainPickFirstAndPrevPicksLast() {
     var workspace = makeWorkspace(1, 2, 3)
-    let focusedWindow = workspace.focus(.next)
+    let focusedWindow = workspace.focus(.next, skippingFloating: false)
     #expect(focusedWindow == WindowID(1))
     workspace = makeWorkspace(1, 2, 3)
-    let focusedWindow2 = workspace.focus(.main)
+    let focusedWindow2 = workspace.focus(.main, skippingFloating: false)
     #expect(focusedWindow2 == WindowID(1))
     workspace = makeWorkspace(1, 2, 3)
-    let focusedWindow3 = workspace.focus(.prev)
+    let focusedWindow3 = workspace.focus(.prev, skippingFloating: false)
     #expect(focusedWindow3 == WindowID(3))
   }
 
   @Test func focusOnASingleWindowStaysPut() {
     var workspace = makeWorkspace(1, focus: 1)
     for target in ListTarget.allCases {
-      let focusedWindow = workspace.focus(target)
+      let focusedWindow = workspace.focus(target, skippingFloating: false)
       #expect(focusedWindow == WindowID(1))
     }
   }
@@ -103,7 +103,7 @@ struct WorkspaceTests {
   @Test func focusOnAnEmptyWorkspaceDoesNothing() {
     var workspace = Workspace()
     for target in ListTarget.allCases {
-      let focusedWindow = workspace.focus(target)
+      let focusedWindow = workspace.focus(target, skippingFloating: false)
       #expect(focusedWindow == nil)
     }
   }

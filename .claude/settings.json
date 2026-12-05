@@ -9,6 +9,10 @@
       "Bash(git push origin refactor/*)",
       "Bash(git push -u origin docs/*)",
       "Bash(git push origin docs/*)"
+    ],
+    "deny": [
+      "Bash(git push *--force*)",
+      "Bash(git push * -f*)"
     ]
   },
   "hooks": {

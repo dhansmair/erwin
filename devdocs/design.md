@@ -544,6 +544,15 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   config does; the menu sends the same request, so the two can't drift apart. Opening an editor is
   platform code, so erwind hands it to `CommandRouter` as a closure rather than ErwinServer
   reaching for it.
+- **Open config guesses the editor and the terminal, so it needs no setting.** It's the first
+  thing a new user does with erwin, before they've set anything. `$VISUAL` or `$EDITOR` says which
+  editor; a known editor with windows of its own runs without a terminal. macOS has no default
+  terminal, so the guess goes from the strongest sign to the weakest: the app that opens
+  `.command` scripts, when it isn't Terminal.app (only a choice the user made changes it), a known
+  terminal that runs, one that is installed, Terminal.app. A terminal that runs `.command` files
+  is given one, the others their own arguments for a command (`EditorLaunch`, `TerminalApp`);
+  both go through `open`, not AppleScript, so no Automation permission is asked for.
+  `editor.command` overrides it all.
 - **One rule for where a setting goes.** Feature sections hold global settings (`[gaps]`,
   `[mouse]`, one section per menu bar item under `[indicators]`); tables keyed by a thing hold the
   settings of that thing (`[apps."<app>"]`, `[displays.<n>]`). So every setting has one dotted

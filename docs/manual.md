@@ -160,7 +160,7 @@ icon = "terminal"                # or an SF Symbol
 | `indicators.map.enabled` | Whether the menu bar shows the map of the workspaces | `true` |
 | `indicators.map.show-icons` | Whether the map shows each window's app icon | `true` |
 | `indicators.map.icon-font` | The font of glyph icons set by `apps.<app>.icon` (family or PostScript name) | `"Symbols Nerd Font"` |
-| `editor.command` | What the menu's Open config and [`erwin config edit`](#config-edit) outside a terminal run, with the config file's path appended: a shell command such as `"open -na Ghostty --args -e nvim"` (run by `/bin/sh`, so give a full path if a program isn't found). Empty runs `$VISUAL` or `$EDITOR` in Terminal, read from your login shell if `erwind` doesn't have them, and the default text editor if neither is set | `""` |
+| `editor.command` | What the menu's Open config and [`erwin config edit`](#config-edit) outside a terminal run, with the config file's path appended: a shell command such as `"open -na Ghostty --args -e nvim"` (run by `/bin/sh`, so give a full path if a program isn't found). Empty runs `$VISUAL` or `$EDITOR`, read from your login shell if `erwind` doesn't have them: an editor with its own windows (`code`, `zed`, `subl`, …) as it is, a terminal editor in [your terminal](#config-edit); and the default text editor if neither is set | `""` |
 | `log.level` | What `erwind` writes to `~/.erwin/erwin.log`: `"error"`, `"warning"` (what you should know, such as an app it gave up on), `"info"` (each decision: a focus, a press with the modifier passed on to the app, a dropped notification) or `"debug"` (every step, such as each rest of the pointer). See [Troubleshooting](troubleshooting.md#where-to-look) | `"warning"` |
 | `apps.<app>.workspace` | The number of the workspace that new windows of `<app>` open on | none |
 | `apps.<app>.icon` | An SF Symbol's name, or one glyph, that the map shows on `<app>`'s windows instead of its icon | none |
@@ -522,7 +522,11 @@ erwin config edit
 
 Opens the config file in an editor, creating an empty one if there is none. In a terminal with `$VISUAL` or `$EDITOR` set, it runs that editor right there and waits for it; when you quit the editor, it runs `erwin config reload` and prints what that prints. If `erwind` isn't running, it edits the file `erwind` would read (`ERWIN_CONFIG` or `~/.config/erwin/erwin.toml`) and doesn't reload.
 
-Run from a hotkey, without a terminal, or with neither variable set, it asks `erwind` to open the file as the menu's Open config does: with [`editor.command`](#configuration) if you set it, else in `$VISUAL` or `$EDITOR` in Terminal, else in your default text editor. It prints `opened <path>`, and needs `erwind` running. Run `erwin config reload` after saving.
+Run from a hotkey, without a terminal, or with neither variable set, it asks `erwind` to open the file as the menu's Open config does: with [`editor.command`](#configuration) if you set it, else in `$VISUAL` or `$EDITOR`, else in your default text editor.
+
+macOS has no setting for a default terminal, so a terminal editor opens in the first of: the app you made open `.command` scripts, if it isn't Terminal (iTerm2's Make iTerm2 Default Term sets it); a terminal that runs (Ghostty, iTerm2, kitty, WezTerm, Alacritty, then Terminal); one of those that is installed; Terminal. Set `editor.command` to choose yourself.
+
+It prints `opened <path>`, and needs `erwind` running. Run `erwin config reload` after saving.
 
 ### debug at
 

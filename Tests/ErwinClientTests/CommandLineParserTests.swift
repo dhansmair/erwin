@@ -137,7 +137,7 @@ struct CommandLineParserTests {
                                      move the current workspace to another display
       workspace retile               put every tiled window back into its slot
 
-      layout set tall|grid|full|strip|float
+      layout set tall|grid|full|hstack|vstack|strip|float
                                      choose the current workspace's layout
       layout next                    switch to the next layout of layouts.cycle
       layout ratio +0.05|-0.05       widen or narrow the master column

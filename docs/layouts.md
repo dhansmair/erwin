@@ -3,8 +3,8 @@
 A layout turns a workspace's [tiling list](manual.md#tiling-list) into window frames, within the
 display's visible area (the screen without the menu bar and the Dock). Each workspace has its own
 layout: `erwin layout set` sets it by name, and `erwin layout next` goes to the next layout of
-`layouts.cycle` in the [config file](manual.md#configuration) (by default `tall`, `grid`, then `full`: `float`
-and the experimental `strip` are left out unless you add them). From a layout the cycle doesn't list,
+`layouts.cycle` in the [config file](manual.md#configuration) (by default `tall`, `grid`, then `full`: `hstack`, `vstack`,
+`float` and the experimental `strip` are left out unless you add them). From a layout the cycle doesn't list,
 `layout next` goes to the cycle's first. The menu bar shows the current layout's symbol, and its
 menu follows the cycle too. Choosing a layout also shows its name briefly in the middle of the display
 (`layouts.notice = false` turns that off). A new workspace starts in `layouts.default` (`tall` unless you change
@@ -53,6 +53,24 @@ Every window fills the whole area, stacked one behind the other; the focused one
 window focus next` brings the next one forward. Dragging a window's edges doesn't change the layout
 (the window snaps back), and dragging one window onto another never moves it, since they all share one
 place.
+
+## hstack (`⫼`)
+
+Every window side by side, in list order from left to right, each as high as the area. One window
+fills the area; two sit side by side as in `tall`, but a third adds a column instead of going under
+the second.
+
+The columns start equally wide. Dragging the edge or the gap between two windows with the mouse sets
+their widths, and the other windows keep theirs; see [Resizing with the
+mouse](features.md#resizing-with-the-mouse). The top and bottom edges snap back. The hstack keeps
+these sizes apart from every other layout's. It has no master ratio: `erwin layout ratio` says so
+and changes nothing, and `window promote` and `demote` have nothing to work on.
+
+## vstack (`☰`)
+
+Every window above the next, in list order from top to bottom, each as wide as the area: an hstack
+turned on its side. Dragging the edge or the gap between two windows sets their heights; the left
+and right edges snap back. Its sizes are its own, apart from the hstack's.
 
 ## float (`◇`)
 

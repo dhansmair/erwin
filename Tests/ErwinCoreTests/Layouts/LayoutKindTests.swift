@@ -35,6 +35,15 @@ struct LayoutKindTests {
     #expect(!LayoutKind.defaultCycle.contains(.float))
   }
 
+  @Test(arguments: [(LayoutKind.hstack, "hstack", "⫼"), (.vstack, "vstack", "☰")])
+  func theStacksAreNamedAndShownButLeftOutOfTheDefaultCycle(
+    kind: LayoutKind, name: String, symbol: String
+  ) {
+    #expect(LayoutKind(rawValue: name) == kind)
+    #expect(kind.symbol == symbol)
+    #expect(!LayoutKind.defaultCycle.contains(kind))
+  }
+
   @Test func ratioIsClampedOnCreation() {
     #expect(TallLayoutState(mainRatio: 0.0).mainRatio == 0.1)
     #expect(TallLayoutState(mainRatio: 5).mainRatio == 0.9)

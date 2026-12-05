@@ -34,9 +34,11 @@ In `tall`, drag the edge between two tiled windows and the layout follows while 
 
 In `grid`, the edge between two columns sets their widths and the edge between two windows of a column their heights; the other columns and rows keep theirs.
 
+In `hstack`, the edge between two windows sets their widths, and in `vstack` their heights; the other windows keep theirs.
+
 With `gaps.inner` set, you can also drag the gap between two windows instead of an edge: it moves the divider the same way, both windows follow, and the focus stays where it was. While the pointer is over a gap you can drag, it turns into the resize arrows. A click in a gap, without moving the mouse, does nothing. Where two gaps cross there is nothing to grab, and a window in front of the gap (a floated one, or another app's) gets the press. Set `mouse.gap-resize = false` to turn this off.
 
-When you let go of the mouse button, every window snaps into its slot. Edges that aren't between two windows (the outer edges, the master's top and bottom) snap back, and so does a window you moved by its title bar without dropping it on another one (see below). A divider stops before either neighbour drops below a tenth of their shared space. Sizes belong to the slot, not the window: a window that moves into a slot takes its size. Each workspace keeps its own sizes, `tall`'s and `grid`'s apart, and `erwin restart` keeps them. `full` doesn't follow the mouse; windows snap back.
+When you let go of the mouse button, every window snaps into its slot. Edges that aren't between two windows (the outer edges, the master's top and bottom) snap back, and so does a window you moved by its title bar without dropping it on another one (see below). A divider stops before either neighbour drops below a tenth of their shared space. Sizes belong to the slot, not the window: a window that moves into a slot takes its size. Each workspace keeps its own sizes, each layout's apart from the others', and `erwin restart` keeps them. `full` doesn't follow the mouse; windows snap back.
 
 Each step of following a drag moves every other window, and slow apps take a while to move. A shorter `mouse.follow-interval` looks smoother but can fall behind the mouse with slow apps; a longer one keeps up but moves in coarser steps. `0` follows every resize the app reports.
 
@@ -83,7 +85,7 @@ While `erwind` runs, it shows the workspaces in the menu bar twice: as text and 
 The text item reads, for example, `1 [2] 3 4  ▥`:
 
 - the number of each workspace, from left to right: the one on screen is in brackets (`[2]`), and empty ones are faint
-- the symbol of the current workspace's [layout](layouts.md): `▥` for tall, `▦` for grid, `▢` for full, `↔` for strip
+- the symbol of the current workspace's [layout](layouts.md): `▥` for tall, `▦` for grid, `▢` for full, `⫼` for hstack, `☰` for vstack, `◇` for float, `↔` for strip
 
 Without tiling it says `erwin: tiling off`, and before Accessibility permission is granted `erwin: no access`. Clicking it opens a menu to switch workspaces, cycle the layout and turn tiling on or off; these do the same as the `erwin` commands, so cycling the layout here also shows the [layout's name](layouts.md) in the middle of the display. At its bottom, Reload config does what `erwin config reload` does, Open config opens the config file (creating an empty one if there is none) with `editor.command` if you set it, else in `$VISUAL` or `$EDITOR` in Terminal, else in your default text editor (as `erwin config edit` does outside a terminal), and Quit erwin stops `erwind` like `erwin stop`, putting the windows back where they were.
 

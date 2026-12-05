@@ -51,6 +51,33 @@ struct GapResizeScenarios {
     #expect(scenario.frame(of: 1) == main, "the main window stays")
   }
 
+  @Test func draggingTheGapInAVStackMovesTheDivider() async {
+    let scenario = await Scenario(
+      workspaces: [1: [1, 2, 3]], layout: .vstack, config: Self.config())
+    let upper = scenario.frame(of: 1) ?? .null
+    let last = scenario.frame(of: 3)
+    let gap = CGPoint(x: upper.midX, y: upper.maxY + 5)
+    #expect(await scenario.dragGap(at: gap, by: CGVector(dx: 0, dy: 100)))
+    let resized = scenario.frame(of: 1) ?? .null
+    #expect(abs(resized.maxY - (upper.maxY + 100)) <= 1)
+    #expect(scenario.frame(of: 2)?.minY == resized.maxY + 10)
+    #expect(scenario.frame(of: 3) == last, "the window past the other divider stays")
+  }
+
+  @Test func draggingTheGapInAnHStackMovesTheDivider() async {
+    let scenario = await Scenario(
+      workspaces: [1: [1, 2, 3]], layout: .hstack, config: Self.config())
+    let first = scenario.frame(of: 1) ?? .null
+    let middle = scenario.frame(of: 2) ?? .null
+    let gap = CGPoint(x: middle.maxX + 5, y: middle.midY)
+    #expect(await scenario.dragGap(at: gap, by: CGVector(dx: -120, dy: 30)))
+    let resized = scenario.frame(of: 2) ?? .null
+    #expect(abs(resized.maxX - (middle.maxX - 120)) <= 1)
+    #expect(resized.minX == middle.minX)
+    #expect(scenario.frame(of: 3)?.minX == resized.maxX + 10)
+    #expect(scenario.frame(of: 1) == first, "the window past the other divider stays")
+  }
+
   @Test func leavesTheFocusAlone() async {
     let scenario = await Self.scenario()
     await scenario.focus(3)

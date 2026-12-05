@@ -9,7 +9,7 @@ erwin has no hotkeys of its own. To drive it from the keyboard, bind keys to `er
 
 This manual explains the concepts, running `erwind`, the config file and every command. The other pages:
 
-- [Layouts](layouts.md): `tall`, `grid`, `full` and the experimental `strip`
+- [Layouts](layouts.md): `tall`, `grid`, `full`, `hstack`, `vstack`, `float` and the experimental `strip`
 - [Features](features.md): swiping, the mouse, the menu bar, several displays, app assignments
 - [Keybindings](keybindings.md): binding keys to `erwin` commands
 - [Troubleshooting](troubleshooting.md): when windows go missing or nothing happens
@@ -54,7 +54,7 @@ Each workspace keeps its tiled windows in an ordered list. The first window is t
 
 ### Layout
 
-A layout turns the tiling list into window frames, within the display's visible area (the screen without the menu bar and the Dock). Each workspace has its own layout (`erwin layout set`): `tall` (the master section on the left, the others stacked on the right), `grid` (columns two windows high), `full` (every window fills the area), `float` (no window is tiled: each stays where you put it) or the experimental `strip` (a row of columns that scrolls). The *master section* of `tall` is the first windows of the list, stacked in the left column: the master alone, unless `erwin window promote` moves more windows there. The *master ratio* is the master column's share of the width in `tall` (`erwin layout ratio`). *Gaps* are the space between neighbouring windows and around them. See [Layouts](layouts.md).
+A layout turns the tiling list into window frames, within the display's visible area (the screen without the menu bar and the Dock). Each workspace has its own layout (`erwin layout set`): `tall` (the master section on the left, the others stacked on the right), `grid` (columns two windows high), `full` (every window fills the area), `hstack` (every window side by side), `vstack` (every window above the next), `float` (no window is tiled: each stays where you put it) or the experimental `strip` (a row of columns that scrolls). The *master section* of `tall` is the first windows of the list, stacked in the left column: the master alone, unless `erwin window promote` moves more windows there. The *master ratio* is the master column's share of the width in `tall` (`erwin layout ratio`). *Gaps* are the space between neighbouring windows and around them. See [Layouts](layouts.md).
 
 ## Running erwind
 
@@ -144,9 +144,9 @@ icon = "terminal"                # or an SF Symbol
 | `mouse.modifier` | The keys that, held while dragging anywhere in a window, move it (left button) or resize it (right): `"none"`, or names from `ctrl`, `option`, `cmd` and `shift` joined by `+` (see [Moving and resizing with the modifier](features.md#moving-and-resizing-with-the-modifier)) | `"option"` |
 | `mouse.gap-resize` | Whether dragging the gap between two tiled windows moves the divider between them (`true` or `false`, see [Resizing with the mouse](features.md#resizing-with-the-mouse)); needs `gaps.inner` | `true` |
 | `focus.tabs` | Whether `erwin window focus next` and `prev` walk the tabs of a native tab group (`"within"`, as `next-tab` and `prev-tab` do) or go from window to window (`"skip"`) | `"skip"` |
-| `layouts.cycle` | The layouts `erwin layout next` and the menu go through, in order: a list of `"tall"`, `"grid"`, `"full"` and `"strip"`, each at most once. Any layout can still be set by name | `["tall", "grid", "full"]` |
+| `layouts.cycle` | The layouts `erwin layout next` and the menu go through, in order: a list of `"tall"`, `"grid"`, `"full"`, `"hstack"`, `"vstack"`, `"float"` and `"strip"`, each at most once. Any layout can still be set by name | `["tall", "grid", "full"]` |
 | `layouts.notice` | Whether choosing a layout (an `erwin layout set` or `next`, or the menu) briefly shows its name in the middle of the display | `true` |
-| `layouts.default` | The layout every workspace starts with: `"tall"`, `"grid"`, `"full"` or `"strip"`. Workspaces that already exist keep theirs on `erwin config reload` and `erwin restart`; only new ones (from a larger `workspaces.count`, a new display) start with the new default. `erwin stop` and `erwin start` apply it everywhere | `"tall"` |
+| `layouts.default` | The layout every workspace starts with: `"tall"`, `"grid"`, `"full"`, `"hstack"`, `"vstack"`, `"float"` or `"strip"`. Workspaces that already exist keep theirs on `erwin config reload` and `erwin restart`; only new ones (from a larger `workspaces.count`, a new display) start with the new default. `erwin stop` and `erwin start` apply it everywhere | `"tall"` |
 | `workspaces.count` | How many workspaces each display has (1 to 10) | `4` |
 | `displays.<n>.workspaces` | The numbers of display `<n>`'s workspaces (1 to 99, at most 10 per display) | `count` each, numbered on from the previous display |
 | `gestures.swipe` | Whether a sideways trackpad swipe moves between workspaces (`true` or `false`) | `true` |
@@ -214,7 +214,7 @@ Commands are grouped by what they act on: `erwin window focus next` focuses a wi
 | `workspace focus prev\|next\|<n>` | Switch to another workspace |
 | `workspace move-to-display prev\|next\|<n>` | Move the current workspace to another display |
 | `workspace retile` | Put every tiled window back into its slot |
-| `layout set tall\|grid\|full\|strip\|float` | Choose the layout |
+| `layout set tall\|grid\|full\|hstack\|vstack\|strip\|float` | Choose the layout |
 | `layout next` | Switch to the next layout of `layouts.cycle` |
 | `layout ratio +<step>\|-<step>` | Widen or narrow the master column |
 | `display focus prev\|next\|<n>` | Focus another display |
@@ -454,12 +454,14 @@ Puts every tiled window on the current workspace back into its slot, for example
 erwin layout set tall
 erwin layout set grid
 erwin layout set full
+erwin layout set hstack # side by side
+erwin layout set vstack # above each other
 erwin layout set strip  # experimental
 erwin layout set float
 erwin layout next       # the next layout of layouts.cycle: tall, grid, full, tall, ...
 ```
 
-Sets the layout of the current workspace and prints its name, and briefly shows the name in the middle of the display (`layouts.notice` in the [configuration](#configuration) turns that off). `strip` is experimental (see [Layouts](layouts.md#strip--experimental)), so `layout next` leaves it out unless `layouts.cycle` in the [configuration](#configuration) lists it; it leaves out `float` too. From a layout the cycle doesn't list, `layout next` goes to the cycle's first.
+Sets the layout of the current workspace and prints its name, and briefly shows the name in the middle of the display (`layouts.notice` in the [configuration](#configuration) turns that off). `strip` is experimental (see [Layouts](layouts.md#strip--experimental)), so `layout next` leaves it out unless `layouts.cycle` in the [configuration](#configuration) lists it; it leaves out `hstack`, `vstack` and `float` too. From a layout the cycle doesn't list, `layout next` goes to the cycle's first.
 
 ### layout ratio
 

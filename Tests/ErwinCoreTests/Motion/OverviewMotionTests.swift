@@ -22,12 +22,23 @@ struct OverviewMotionTests {
     #expect(closing.progress(after: .milliseconds(150)) == 0)
   }
 
-  @Test func itStartsFastAndSlowsToAStop() {
+  @Test func fromRestItStartsSlowAndSlowsToAStop() {
     let opening = OverviewMotion(from: 0, to: 1, wholeDuration: whole)
-    let firstTenth = opening.progress(after: .milliseconds(30))
-    let lastTenth = 1 - opening.progress(after: .milliseconds(270))
-    #expect(firstTenth > 0.1)
-    #expect(lastTenth < 0.1)
+    #expect(opening.share(after: .milliseconds(30)) < 0.01)
+    #expect(opening.share(after: .milliseconds(150)) == 0.5)
+    #expect(1 - opening.share(after: .milliseconds(270)) < 0.01)
+  }
+
+  /// Going on from a swipe, which is already moving.
+  @Test func goingOnItStartsFastAndSlowsToAStop() {
+    let settle = OverviewMotion(from: 0, to: 1, wholeDuration: whole, curve: .easeOut)
+    #expect(settle.share(after: .milliseconds(30)) > 0.1)
+    #expect(1 - settle.share(after: .milliseconds(270)) < 0.1)
+  }
+
+  @Test func aLaterStartKeepsTheCurve() {
+    let settle = OverviewMotion(from: 1, to: 1, wholeDuration: whole, curve: .easeOut)
+    #expect(settle.starting(at: 0).curve == .easeOut)
   }
 
   @Test func goingNowhereEndsAtOnce() {

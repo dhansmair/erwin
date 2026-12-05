@@ -67,6 +67,25 @@ package struct OverviewZoom: Equatable, Sendable {
       offset: CGPoint(x: fixedPoint.x * (1 - scale), y: fixedPoint.y * (1 - scale)))
   }
 
+  /// The progress `share` of the way from `start` to `end`, measured by how far things move on
+  /// screen rather than by progress. The scale goes evenly in log scale, so equal steps of
+  /// progress move things most where the zoom is largest: opening, most of the way on screen was
+  /// in its first tenth, which looked like a snap. Timed on screen, opening and closing mirror
+  /// each other.
+  package func progress(from start: Double, to end: Double, share: Double) -> Double {
+    guard fullScale > 1 else { return start + (end - start) * share }
+    let moved = travelled(at: start) + (travelled(at: end) - travelled(at: start)) * share
+    let scale = max(fullScale - moved * (fullScale - 1), .leastNonzeroMagnitude)
+    return 1 - log(Double(scale)) / log(Double(fullScale))
+  }
+
+  /// How far things have moved on screen at `progress`: 0 where the target covers the display, 1
+  /// where the overview is shown.
+  private func travelled(at progress: Double) -> CGFloat {
+    let scale = CGFloat(exp(log(Double(fullScale)) * (1 - progress)))
+    return (fullScale - scale) / (fullScale - 1)
+  }
+
   /// Where `window` is in its card at `progress`, before the camera: where it is on the display at
   /// 0, a little apart from the others at 1.
   package func frame(of window: OverviewScene.Window, at progress: Double) -> CGRect {

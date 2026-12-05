@@ -48,6 +48,7 @@ struct OverviewSwipeTests {
       .end(velocity: 0, distance: distance, wholeDuration: whole)
     #expect(abs(ending.motion.start - 0.8) < 1e-9)
     #expect(ending.motion.duration < .milliseconds(61))
+    #expect(ending.motion.curve == .easeOut, "it goes on from the fingers without stalling")
   }
 
   @Test func fallingBackSettlesVisibly() {

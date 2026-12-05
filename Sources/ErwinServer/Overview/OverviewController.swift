@@ -67,14 +67,16 @@ struct OverviewController {
   /// `overview show` came during the swipe: it opens from where the fingers have it.
   func settleShown(_ swipe: OverviewSwipe) -> Decision {
     let opening = OverviewMotion(
-      from: swipe.progress, to: 1, wholeDuration: OverviewStyle(context.config).duration)
+      from: swipe.progress, to: 1, wholeDuration: OverviewStyle(context.config).duration,
+      curve: .easeOut)
     return Decision("overview shown", effects: [.stepOverview(.settle(opening))])
   }
 
   /// A command came during the swipe: the overview closes back out to the current workspaces.
   func abandonSwipe(_ swipe: OverviewSwipe) -> Decision {
     let closing = OverviewMotion(
-      from: swipe.progress, to: 0, wholeDuration: OverviewStyle(context.config).duration)
+      from: swipe.progress, to: 0, wholeDuration: OverviewStyle(context.config).duration,
+      curve: .easeOut)
     let focus: [Effect] = swipe.isOpening ? [] : [.focusCurrentWorkspace]
     return Decision(
       "overview swipe abandoned", effects: [.stepOverview(.settle(closing))] + focus)

@@ -178,7 +178,9 @@ final class OverviewView: NSView {
       apply(progress: drawn)
       return
     }
-    start(OverviewMotion(from: self.progress, to: drawn, wholeDuration: style.duration)) {
+    let catchingUp = OverviewMotion(
+      from: self.progress, to: drawn, wholeDuration: style.duration, curve: .easeOut)
+    start(catchingUp) {
       [weak self] in self?.isFollowing = true
     }
   }
@@ -222,7 +224,10 @@ final class OverviewView: NSView {
     let start = run.startTime ?? link.timestamp
     run.startTime = start
     let elapsed = Duration.seconds(link.targetTimestamp - start)
-    apply(progress: run.motion.progress(after: elapsed))
+    let motion = run.motion
+    apply(
+      progress: zoom.progress(
+        from: motion.start, to: motion.end, share: motion.share(after: elapsed)))
     guard run.motion.isFinished(after: elapsed) else {
       self.run = run
       return

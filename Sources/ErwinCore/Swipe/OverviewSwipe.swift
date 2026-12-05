@@ -42,6 +42,7 @@ package struct OverviewSwipe: Equatable, Sendable {
       isShown: isShown,
       motion: OverviewMotion(
         from: progress, to: target, wholeDuration: wholeDuration,
-        minimumDuration: isReturn ? wholeDuration * SwipeSession.returnShare : .zero))
+        minimumDuration: isReturn ? wholeDuration * SwipeSession.returnShare : .zero,
+        curve: .easeOut))
   }
 }

@@ -78,6 +78,34 @@ struct OverviewZoomTests {
     #expect(try !card(2).frame.contains(click), "where the open overview has another card")
   }
 
+  /// Timed on screen: a share of the way moves the cards that share of their way, where equal
+  /// steps of progress move them most at the start of opening.
+  @Test(arguments: [0.1, 0.5, 0.9])
+  func aShareOfTheWayIsThatShareOnScreen(share: Double) throws {
+    let zoom = OverviewZoom(row: row, target: 1)
+    let far = try card(3).frame
+    let start = zoom.camera(at: 0).apply(far).minX
+    let end = zoom.camera(at: 1).apply(far).minX
+    let progress = zoom.progress(from: 0, to: 1, share: share)
+    let drawn = zoom.camera(at: progress).apply(far).minX
+    #expect(abs((drawn - start) / (end - start) - share) < 1e-9)
+    #expect(zoom.camera(at: share).apply(far).minX != drawn, "not progress itself")
+  }
+
+  @Test(arguments: [0.0, 0.3, 1.0])
+  func openingAndClosingMirrorEachOther(share: Double) {
+    let zoom = OverviewZoom(row: row, target: 1)
+    let opening = zoom.progress(from: 0, to: 1, share: share)
+    let closing = zoom.progress(from: 1, to: 0, share: 1 - share)
+    #expect(abs(opening - closing) < 1e-9)
+  }
+
+  @Test func aShareGoesFromWhereTheMotionStarts() {
+    let zoom = OverviewZoom(row: row, target: 1)
+    #expect(abs(zoom.progress(from: 0.4, to: 1, share: 0) - 0.4) < 1e-9)
+    #expect(abs(zoom.progress(from: 0.4, to: 1, share: 1) - 1) < 1e-9)
+  }
+
   @Test func aNumberNotInTheRowZoomsTheCurrentCard() {
     #expect(OverviewZoom(row: row, target: 9).target == 1)
     #expect(OverviewZoom(row: row, target: nil).target == 1)

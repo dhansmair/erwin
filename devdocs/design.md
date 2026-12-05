@@ -530,6 +530,13 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   parser supports what the config needs and rejects the rest with an error; no dependency. Unknown
   keys are errors. A broken file at startup logs the error and uses the defaults; a broken file on
   `config reload` is an error and keeps the current settings.
+- **erwind writes the sample config when there is none**, as it starts, at the path it reads;
+  `config edit` and the menu's Open config do the same. Not at install time: Homebrew runs a
+  formula's install steps in a sandbox that can't write to `~`. It never replaces a file, even an
+  empty one. The text is `docs/erwin.toml` itself, built in with SwiftPM's `embedInCode` through a
+  symlink in `Sources/ErwinConfig/Sample/` (no resource bundle to install beside the binary), so
+  the file written can't fall behind the sample, and the sample holds only defaults
+  (`ConfigSampleTests`), so writing it changes no setting.
 - **`erwin config set` lasts for the running erwind only.** It is for trying a setting out; the
   file stays the one place settings are kept, so `config reload`, `stop` and `restart` drop what
   `set` changed (the handed-over state holds no config). `set` changes the key in the config's

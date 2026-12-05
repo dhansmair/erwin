@@ -47,6 +47,13 @@ LogOutput.shared.setSink { line in FileHandle.standardError.write(Data((line + "
 
 let statePath = Paths.statePath(socketPath: socketPath)
 let configSource = ConfigSource.file(at: Paths.configPath())
+do {
+  if try SampleConfig.writeIfMissing(at: configSource.path) {
+    announce("config created - \(configSource.path)")
+  }
+} catch {
+  warn("config creating failed - \(configSource.path) - \(error.localizedDescription)")
+}
 let configLoad = configSource.load()
 switch configLoad {
 case .loaded: announce("config loaded - \(configSource.path)")

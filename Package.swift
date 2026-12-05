@@ -11,7 +11,9 @@ let package = Package(
   targets: [
     .target(name: "ErwinRuntime"),
     .target(name: "ErwinCore"),
-    .target(name: "ErwinConfig", dependencies: ["ErwinRuntime", "ErwinCore"]),
+    .target(
+      name: "ErwinConfig", dependencies: ["ErwinRuntime", "ErwinCore"],
+      resources: [.embedInCode("Sample/erwin.toml")]),
     .target(
       name: "ErwinProtocol",
       dependencies: ["ErwinRuntime", "ErwinCore", "ErwinConfig"]),
@@ -33,7 +35,7 @@ let package = Package(
       ]),
     .target(
       name: "ErwinClient",
-      dependencies: ["ErwinRuntime", "ErwinCore", "ErwinProtocol"]),
+      dependencies: ["ErwinRuntime", "ErwinCore", "ErwinConfig", "ErwinProtocol"]),
     .executableTarget(
       name: "erwind",
       dependencies: [

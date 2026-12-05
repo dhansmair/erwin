@@ -1,17 +1,13 @@
+import ErwinConfig
 import Foundation
 
 /// Runs an editor in this terminal and waits for it. Not unit tested; keep it thin.
 package enum TerminalEditor {
-  /// `editor` is a shell command, as `$EDITOR` may hold arguments (`code --wait`). Creates the
-  /// file first if it is missing: the config file is optional.
+  /// `editor` is a shell command, as `$EDITOR` may hold arguments (`code --wait`). Writes the
+  /// sample config first if the file is missing.
   package static func edit(_ path: String, with editor: String) throws(EditorError) {
-    let files = FileManager.default
     do {
-      if !files.fileExists(atPath: path) {
-        let directory = (path as NSString).deletingLastPathComponent
-        try files.createDirectory(atPath: directory, withIntermediateDirectories: true)
-        try Data().write(to: URL(fileURLWithPath: path))
-      }
+      _ = try SampleConfig.writeIfMissing(at: path)
     } catch {
       throw .failed("cannot create \(path): \(error.localizedDescription)")
     }

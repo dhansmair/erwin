@@ -468,7 +468,7 @@ erwin layout ratio +0.05  # widen the master column
 erwin layout ratio -0.05  # narrow it
 ```
 
-Changes the master column's share of the width in the `tall` layout. The sign is required. The `grid` has no master ratio: on a grid workspace `erwin` says so and nothing moves. The ratio starts at 0.5 and stays between 0.1 and 0.9; at a limit, `erwin` says so and nothing moves.
+Changes the master column's share of the width in the `tall` layout. The sign is required. Only `tall` has a master ratio: in any other layout `erwin` says so and nothing changes. The ratio starts at 0.5 and stays between 0.1 and 0.9; at a limit, `erwin` says so and nothing moves.
 
 ### display focus
 

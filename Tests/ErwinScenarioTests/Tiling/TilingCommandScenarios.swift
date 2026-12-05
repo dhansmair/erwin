@@ -286,7 +286,7 @@ struct TilingCommandScenarios {
     #expect(
       await scenario.command("workspace retile") == .error(WindowManager.tilingOffMessage))
     #expect(await scenario.command("tiling on") == .message("tiling on"))
-    #expect(await scenario.command("layout set full") == .message("layout full"))
     #expect(await scenario.command("layout ratio +0.05") == .ok)
+    #expect(await scenario.command("layout set full") == .message("layout full"))
   }
 }

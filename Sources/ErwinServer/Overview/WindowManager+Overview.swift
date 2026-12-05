@@ -44,9 +44,12 @@ extension WindowManager {
       return
     }
     isShowingOverview = false
+    if let failure = run(decision.effects).actionFailure {
+      log.warning("overview swipe failed - \(direction) - \(failure)")
+      return
+    }
     overviewSwipe = swipe
     log.info("\(decision.summary ?? "overview swipe") - \(direction)")
-    run(decision.effects)
   }
 
   /// Each move only redraws erwind's own panels, so it needs no pacing.

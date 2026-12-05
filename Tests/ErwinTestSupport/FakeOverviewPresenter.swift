@@ -10,6 +10,9 @@ package final class FakeOverviewPresenter: OverviewPresenter {
   private let continuation: AsyncStream<OverviewEvent>.Continuation
   /// Whether erwind has the Screen Recording permission.
   package var canTakePictures = true
+  /// Getting ready for a swipe fails although it may take pictures: the permission went
+  /// meanwhile.
+  package var failsToPrepare = false
   package private(set) var shown: [OverviewScene] = []
   /// Each close: the card it closed into, or `nil` back out to the current workspaces.
   package private(set) var hidden: [Int?] = []
@@ -42,6 +45,7 @@ package final class FakeOverviewPresenter: OverviewPresenter {
 
   package func prepare(_ scene: OverviewScene) throws(OverviewFailure) {
     try askForPermission()
+    if failsToPrepare { throw .noScreenRecording }
     prepared.append(scene)
   }
 

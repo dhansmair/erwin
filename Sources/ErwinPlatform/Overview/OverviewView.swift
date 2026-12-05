@@ -200,8 +200,9 @@ final class OverviewView: NSView {
   }
 
   private func aim(at number: Int?) {
-    guard OverviewZoom(row: row, target: number).target != zoom.target else { return }
-    zoom = OverviewZoom(row: row, target: number)
+    let aimed = OverviewZoom(row: row, target: number)
+    guard aimed.target != zoom.target else { return }
+    zoom = aimed
   }
 
   private func start(_ motion: OverviewMotion, completion: @escaping () -> Void) {

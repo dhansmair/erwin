@@ -2,11 +2,11 @@ import AppKit
 import ErwinCore
 import ErwinRuntime
 
-/// Watches the trackpad for sideways swipes through a listen-only event tap on gesture events,
-/// and reports them as swipes. A global `NSEvent` monitor gets no gesture events at all, while the
-/// tap gets every touch frame, even with the same swipe assigned to Spaces in System Settings
-/// (measured on macOS 26.7; see `devdocs/macos-behaviour.md`). Listen-only: the events still reach macOS
-/// and the apps.
+/// Watches the trackpad for swipes (sideways, and up or down for the overview) through a
+/// listen-only event tap on gesture events, and reports them. A global `NSEvent` monitor gets no
+/// gesture events at all, while the tap gets every touch frame, even with the same swipe assigned
+/// to Spaces in System Settings (measured on macOS 26.7; see `devdocs/macos-behaviour.md`).
+/// Listen-only: the events still reach macOS and the apps.
 @MainActor
 final class TrackpadGestureListener {
   private static let log = ErwinLog(category: "pointer")
@@ -30,7 +30,9 @@ final class TrackpadGestureListener {
         eventsOfInterest: mask, callback: trackpadGestureCallback,
         userInfo: Unmanaged.passUnretained(self).toOpaque())
     else {
-      Self.log.error("trackpad gesture listener refused - swiping between workspaces is off")
+      Self.log.error(
+        "trackpad gesture listener refused - swiping between workspaces and the overview's swipe are off"
+      )
       return
     }
     let source = CFMachPortCreateRunLoopSource(nil, tap, 0)

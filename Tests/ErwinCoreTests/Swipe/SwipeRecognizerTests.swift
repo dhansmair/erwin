@@ -113,6 +113,18 @@ struct SwipeRecognizerTests {
     #expect(updates == [.vertical(.downward)])
   }
 
+  /// It began with a little drift up, enough to count as vertical, then went sideways.
+  @Test func aSidewaysSwipeThatBeganWithADriftUpIsNoSwipeUp() {
+    let updates = run([
+      frame(0, fingers: 3, x: 0.5, y: 0.5),
+      frame(0.01, fingers: 3, x: 0.51, y: 0.516),
+      frame(0.02, fingers: 3, x: 0.65, y: 0.54),
+      frame(0.03, fingers: 3, x: 0.8, y: 0.58),
+      frame(0.04, fingers: 2, x: 0.8, y: 0.58),
+    ])
+    #expect(updates.isEmpty)
+  }
+
   @Test func aShortMoveUpIsNoSwipe() {
     let updates = run([
       frame(0, fingers: 3, x: 0.5, y: 0.5),

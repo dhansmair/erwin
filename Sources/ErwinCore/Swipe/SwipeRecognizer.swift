@@ -4,10 +4,10 @@ import Foundation
 /// Turns touch frames into a swipe with a given number of fingers. A sideways swipe starts once the
 /// fingers have travelled `lockDistance` mostly sideways, and its offset counts from there, so the
 /// content doesn't jump when it starts to move. A contact that travels mostly vertically first is
-/// a swipe up or down: reported once, when the fingers have gone `verticalDistance` that way, and
-/// nothing more until they lift. Any change in the number of fingers ends a swipe, and fingers land
-/// and lift one at a time, so a 3-finger swipe is framed by 1- and 2-finger frames that don't
-/// count.
+/// a swipe up or down: reported once, when the fingers have gone `verticalDistance` that way while
+/// still mostly vertical, and nothing more until they lift. Any change in the number of fingers
+/// ends a swipe, and fingers land and lift one at a time, so a 3-finger swipe is framed by 1- and
+/// 2-finger frames that don't count.
 ///
 /// Offsets are smoothed with a `OneEuroFilter`: one trackpad width moves the content several
 /// display widths, so the sensor's jitter would otherwise make slowly moving windows twitch. The
@@ -73,6 +73,11 @@ package struct SwipeRecognizer: Equatable, Sendable {
       return []
     case .vertical(let start):
       let along = mean.y - start.y
+      // A sideways swipe that began with a little drift up or down is neither.
+      guard abs(along) >= abs(mean.x - start.x) else {
+        state = .done
+        return []
+      }
       guard abs(along) >= verticalDistance else { return [] }
       state = .done
       // Positions grow upwards (`NSTouch.normalizedPosition`).

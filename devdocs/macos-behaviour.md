@@ -454,6 +454,10 @@ server (a process without one stops in `CGS_REQUIRE_INIT`; one that has touched 
   on a 1× display filled a quarter of it; `SCContentFilter.pointPixelScale` gives the right one.
 - **The wallpaper** is captured as the display filtered to the windows below layer 0 (the desktop
   and its icons).
+- **A borderless `NSPanel` grows in as it is ordered front** unless its `animationBehavior` is
+  `.none` (seen 2026-12-05 on macOS 27.2): the overview's first frames showed the whole panel,
+  wallpaper included, a few points smaller, then at full size, even on an empty workspace. With
+  `.none` it appears at its frame at once.
 - **A translucent window's picture comes out opaque.** Measured 2026-12-05 on macOS 27.2 with a
   terminal set to 0.95 background opacity and a background blur: each of its windows captured
   with alpha 1 everywhere, its background solid, nothing of what lies behind it. Setting

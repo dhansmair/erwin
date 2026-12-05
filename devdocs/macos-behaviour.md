@@ -404,6 +404,21 @@ moves into the gap between two tiled windows, the desktop behind it (a screensho
   cursor. Whether it works without the private call was not settled (the screen changed under the
   test).
 
+Measured again 2026-12-04 on macOS 27.2.1, the same way, with a small background (`.accessory`) app
+and `NSCursor.currentSystem` reading the cursor on screen (the arrow 28×40, `resizeLeftRight` 30×24):
+
+- **The window with the tracking area no longer shows the cursor.** `mouseEntered` and
+  `mouseMoved` still arrive, `cursorUpdate` never does, and a cursor set in the handler, or on the
+  next turn of the run loop, is undone just after each move. A drag still shows the cursor.
+- **Setting it again 20–50 ms after each enter or move shows it**, in 6 runs of 6: it stays while
+  the pointer rests and goes back to the arrow once the pointer leaves, with or without the private
+  call. A 20 ms timer setting it over and over shows it too.
+- **These don't help:** cursor rects (`addCursorRect`), a floating window level, cursor rects
+  turned off. A non-activating `NSPanel` showed it in 1 run of 3. The `.prohibited` activation
+  policy shows it at once, but only with the private call.
+- Whether a person sees the arrow flicker while moving along a gap wasn't settled: with a synthetic
+  move every 8 ms, a quarter of the reads gave the arrow, but those reads race the app.
+
 ## Window layers
 
 - Normal windows 0, the Dock 20, the menu bar 24 (one per display), status items 25, the desktop and

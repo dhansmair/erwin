@@ -48,6 +48,7 @@ Which window counts as new:
 | `follow-interval`: pacing of drag steps | 16 ms (configurable) | Keeps up with fast input |
 | A modifier press becomes a drag | 4 points of movement | Below that it is a click, which is passed on to the app |
 | Smallest side when resizing | 50 points | Keeps a window usable |
+| The resize cursor over a gap is set again after each move | 50 ms | macOS 27 undoes a background app's cursor just after each move; 20 and 50 ms were measured to keep it (`devdocs/macos-behaviour.md`, The cursor from the background) |
 
 A rest on an empty workspace focuses it, keys included, unless a whole-display overlay other than the
 Dock covers it or a floated window has the focus; a rest over the wallpaper of a workspace with windows

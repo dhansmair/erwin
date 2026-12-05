@@ -28,7 +28,7 @@ https://github.com/user-attachments/assets/ee6f163b-b495-4a65-b34a-2030451f2b55
 
 ## Features
 
-- Tiling: Provides basic layouts out of the box: `tall`, `grid`, `full`.
+- Tiling: Provides basic layouts out of the box: `tall`, `grid`, `full`, `hstack`, `vstack`, `float`.
   See [Layouts](docs/layouts.md).
 - Animations: window swapping, resizing, closing or moving between workspaces can be animated.
 - Several displays: each display has its own workspaces.

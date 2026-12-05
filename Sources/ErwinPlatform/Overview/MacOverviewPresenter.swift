@@ -16,6 +16,8 @@ package final class MacOverviewPresenter: OverviewPresenter {
   private let capture = WindowCapture()
   private var scene: OverviewScene?
   private var panels: [OverviewPanel] = []
+  /// Late pictures that came in before the panels were up.
+  private var earlyPictures: [WindowID: CGImage] = [:]
   /// Zooming into a card, until they go.
   private var closingPanels: [OverviewPanel] = []
   /// Taking the pictures, before anything shows.
@@ -39,8 +41,11 @@ package final class MacOverviewPresenter: OverviewPresenter {
     for panel in panels { panel.orderOut(nil) }
     panels = []
     self.scene = scene
+    earlyPictures = [:]
     opening = Task { [weak self, capture] in
-      let pictures = await capture.pictures(for: scene)
+      let pictures = await capture.pictures(for: scene) { windowID, picture in
+        self?.showLate(picture, of: windowID, in: scene)
+      }
       guard !Task.isCancelled else { return }
       self?.present(scene, pictures)
     }
@@ -70,7 +75,10 @@ package final class MacOverviewPresenter: OverviewPresenter {
     }
   }
 
-  private func present(_ scene: OverviewScene, _ pictures: WindowCapture.Pictures) {
+  private func present(_ scene: OverviewScene, _ taken: WindowCapture.Pictures) {
+    var pictures = taken
+    pictures.windows.merge(earlyPictures) { current, _ in current }
+    earlyPictures = [:]
     for row in scene.rows {
       guard let frame = PrimaryScreen.appKitRect(fromAX: row.display.frame) else {
         Self.log.warning("overview skipped - display \(row.display.id) - no screen listed")
@@ -92,6 +100,16 @@ package final class MacOverviewPresenter: OverviewPresenter {
       self?.pressed(event) == true ? nil : event
     }
     Self.log.info("overview shown - \(panels.count) displays")
+  }
+
+  /// A picture that came in after the overview opened, while that overview is still shown.
+  private func showLate(_ picture: CGImage, of windowID: WindowID, in shown: OverviewScene) {
+    guard scene == shown else { return }
+    guard !panels.isEmpty else {
+      earlyPictures[windowID] = picture
+      return
+    }
+    for panel in panels { (panel.contentView as? OverviewView)?.show(picture, of: windowID) }
   }
 
   private func clicked(at point: CGPoint) {

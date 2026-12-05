@@ -6,7 +6,8 @@ import ScreenCaptureKit
 /// Pictures of the overview's windows and of each display's wallpaper, taken with ScreenCaptureKit
 /// (`devdocs/macos-behaviour.md`, Window pictures). Every call is asynchronous: nothing here
 /// waits on the main thread. The windows are taken all at once, the current workspaces' at full
-/// size for the zoom and the others at about their card's size; the wallpapers are kept.
+/// size for the zoom and the others at about their card's size, and handed over late; the
+/// wallpapers are kept.
 @MainActor
 final class WindowCapture {
   struct Pictures {
@@ -46,7 +47,11 @@ final class WindowCapture {
     _ = CGRequestScreenCaptureAccess()
   }
 
-  func pictures(for scene: OverviewScene) async -> Pictures {
+  /// What the overview needs to open: the current workspaces' windows, which the zoom starts
+  /// from, and the wallpapers. The other cards' windows are handed to `late` as each comes in.
+  func pictures(
+    for scene: OverviewScene, late: @escaping @MainActor (WindowID, CGImage) -> Void
+  ) async -> Pictures {
     let started = ContinuousClock.now
     let content: SCShareableContent
     do {
@@ -56,29 +61,50 @@ final class WindowCapture {
       log.warning("overview pictures failed - \(error.localizedDescription)")
       return Pictures()
     }
+    let listed = ContinuousClock.now - started
     let windowTasks = startWindows(of: scene, in: content)
     let wallpaperTasks = startWallpapers(of: scene, in: content)
     var pictures = Pictures()
-    for (windowID, task) in windowTasks {
-      pictures.windows[windowID] = await task.value
+    for capture in windowTasks where capture.isCurrent {
+      pictures.windows[capture.id] = await capture.task.value
     }
+    var taken = 0
     for (display, task) in wallpaperTasks {
       guard let wallpaper = await task.value else { continue }
+      if wallpaper.taken >= started { taken += 1 }
       pictures.wallpapers[display] = wallpaper.picture
       pictures.backgrounds[display] = wallpaper.background
     }
     log.debug(
-      "overview pictures taken - \(pictures.windows.count) windows, "
-        + "\(wallpaperTasks.count) wallpapers taken anew, in \(ContinuousClock.now - started)")
+      "overview pictures taken - \(pictures.windows.count) current windows and "
+        + "\(wallpaperTasks.count - taken) of \(wallpaperTasks.count) wallpapers kept, in "
+        + "\(ContinuousClock.now - started) (windows listed in \(listed))")
+    let others = windowTasks.filter { !$0.isCurrent }
+    Task {
+      for capture in others {
+        if let picture = await capture.task.value { late(capture.id, picture) }
+      }
+      Self.log.debug(
+        "overview pictures taken - \(others.count) more windows, in \(ContinuousClock.now - started)"
+      )
+    }
     return pictures
   }
 
   private var log: ErwinLog { Self.log }
 
+  /// One window's picture being taken.
+  private struct WindowTask {
+    let id: WindowID
+    /// On a current workspace: needed before the overview opens.
+    let isCurrent: Bool
+    let task: Task<CGImage?, Never>
+  }
+
   /// Starts a capture of every window in the scene, so they run side by side.
   private func startWindows(
     of scene: OverviewScene, in content: SCShareableContent
-  ) -> [(WindowID, Task<CGImage?, Never>)] {
+  ) -> [WindowTask] {
     let shareable = Dictionary(
       content.windows.map { ($0.windowID, $0) }, uniquingKeysWith: { first, _ in first })
     return scene.rows.flatMap { row in
@@ -86,22 +112,20 @@ final class WindowCapture {
         let scale =
           card.isCurrent
           ? 1 : min(1, card.frame.width / row.display.frame.width * Self.cardHeadroom)
-        return card.windows.compactMap { window -> (WindowID, Task<CGImage?, Never>)? in
-          guard let window = shareable[window.id.rawValue].map({ (window, $0) }) else {
+        return card.windows.compactMap { window -> WindowTask? in
+          guard let found = shareable[window.id.rawValue] else {
             log.debug("overview picture skipped - #\(window.id.rawValue) - not shareable")
             return nil
           }
-          let (placed, found) = window
           // erwind's size, not ScreenCaptureKit's: its frame can be out of date.
-          let size = placed.frame.size
+          let size = window.frame.size
           let filter = SCContentFilter(desktopIndependentWindow: found)
-          return (
-            placed.id,
-            Task {
+          return WindowTask(
+            id: window.id, isCurrent: card.isCurrent,
+            task: Task {
               await Self.capture(
                 filter, size: size, scale: scale, sourceRect: CGRect(origin: .zero, size: size))
-            }
-          )
+            })
         }
       }
     }

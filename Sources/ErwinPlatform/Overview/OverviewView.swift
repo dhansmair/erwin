@@ -22,6 +22,8 @@ final class OverviewView: NSView {
   }
 
   private static let cornerRadius: CGFloat = 10
+  /// How long a picture that comes in late takes to fade in, in seconds.
+  private static let lateFade = 0.15
   private static let ease = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
 
   /// What a click hits, in Accessibility coordinates.
@@ -33,6 +35,8 @@ final class OverviewView: NSView {
   private let background = CALayer()
   private var cards: [Card] = []
   private var hovered: Int?
+  /// Each window's shadow and picture layers, for a picture that comes in late.
+  private var windowLayers: [WindowID: (shadow: CALayer, image: CALayer)] = [:]
 
   init(row: OverviewScene.Row, style: OverviewStyle, pictures: WindowCapture.Pictures) {
     self.row = row
@@ -81,8 +85,7 @@ final class OverviewView: NSView {
     drawn.lift.addSublayer(drawn.clip)
     let scale = size.width / row.display.frame.width
     for window in card.windows {
-      guard let picture = pictures.windows[window.id] else { continue }
-      let layer = windowLayer(picture, at: window, in: card.frame, scale: scale)
+      let layer = windowLayer(pictures.windows[window.id], at: window, in: card.frame, scale: scale)
       drawn.clip.addSublayer(layer)
       drawn.windows.append((layer, Self.transform(from: window.miniature, to: window.loosened)))
     }
@@ -93,7 +96,7 @@ final class OverviewView: NSView {
 
   /// A window's picture at its miniature, with a soft shadow so windows read as separate.
   private func windowLayer(
-    _ picture: CGImage, at window: OverviewScene.Window, in card: CGRect, scale: CGFloat
+    _ picture: CGImage?, at window: OverviewScene.Window, in card: CGRect, scale: CGFloat
   ) -> CALayer {
     let frame = window.miniature.offsetBy(dx: -card.minX, dy: -card.minY)
     let radius = Self.cornerRadius * scale
@@ -114,6 +117,8 @@ final class OverviewView: NSView {
     image.cornerRadius = radius
     image.masksToBounds = true
     shadow.addSublayer(image)
+    shadow.opacity = picture == nil ? 0 : 1
+    windowLayers[window.id] = (shadow, image)
     return shadow
   }
 
@@ -141,6 +146,18 @@ final class OverviewView: NSView {
   /// What makes `card` cover the whole display.
   private func fullScreen(_ card: Card) -> CATransform3D {
     Self.transform(from: card.frame, to: bounds)
+  }
+
+  /// A window's picture that came in after the overview opened: it fades in.
+  func show(_ picture: CGImage, of windowID: WindowID) {
+    guard let layers = windowLayers[windowID] else { return }
+    layers.image.contents = picture
+    let fade = CABasicAnimation(keyPath: "opacity")
+    fade.fromValue = layers.shadow.presentation()?.opacity ?? 0
+    fade.toValue = 1
+    fade.duration = Self.lateFade
+    layers.shadow.opacity = 1
+    layers.shadow.add(fade, forKey: "fade")
   }
 
   // MARK: - Opening and closing

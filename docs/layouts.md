@@ -59,7 +59,7 @@ place.
 No window is tiled: each one floats where you put it, as a window you float with
 `erwin window float` does, and erwin leaves it where you move or resize it. A new window stays
 where its app opens it. The windows still belong to the workspace: they park with it when you
-switch away and come back to where they were. Choosing another layout tiles them again in list
+switch away and come back to where they were, after an `erwin restart` too. Choosing another layout tiles them again in list
 order; a window you floated yourself keeps floating.
 
 `erwin window focus next` and `prev` go through the list and bring each window forward. `window

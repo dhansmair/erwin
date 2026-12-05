@@ -120,6 +120,12 @@ One display unless the action says otherwise.
 | | GRID-FRAMES | `layout set grid` with 4, 5 and 9 windows | The frames of `docs/layouts.md`, gaps included, every window on screen (`live-check stacking`) | clamp | GridScenarios |
 | | GRID-MOUSE | On the built-in and an external display: resize a column edge with the mouse and with the modifier; move a window by drag; focus follows mouse | The grid follows the edge; the windows in between shift on a move; the focus follows | tap | MouseResizeScenarios, MoveByDragScenarios |
 
+## `float`
+
+| Manual | Id | Action | Expected | Why | Logic in |
+|---|---|---|---|---|---|
+| | LAYOUT-FLOAT | `layout set float` with three windows; move and resize them by hand and with the modifier; switch workspaces and back, once by swipe; open a new window; `layout set tall`; again in `float`, switch away and `erwin restart`, then back; on a display with a neighbour beside it | Choosing `float` moves nothing; each window stays where it is put and comes back there after a switch, a swipe and a restart; a new window stays where it opened; `tall` tiles them in list order; beside a neighbour the switch is instant and nothing shows on the other display | clamp | FloatLayoutScenarios |
+
 ## Strip (experimental)
 
 | Manual | Id | Action | Expected | Why | Logic in |

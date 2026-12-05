@@ -3,9 +3,10 @@ import Foundation
 
 /// Turns touch frames into a swipe with a given number of fingers. A sideways swipe starts once the
 /// fingers have travelled `lockDistance` mostly sideways, a swipe up or down once they have
-/// travelled it clearly up or down (`verticalShare` of the way), and the travel counts from there,
-/// so the content doesn't jump when it starts to move. Until then the contact is undecided. A swipe
-/// up or down that turns sideways ends where it is, with no velocity. Any change in the number of
+/// travelled it clearly up or down (`verticalShare` of the way, or mostly once they have gone
+/// `decisiveDistance`), and the travel counts from there, so the content doesn't jump when it
+/// starts to move. Until then the contact is undecided. A swipe up or down that turns sideways
+/// ends where it is, with no velocity. Any change in the number of
 /// fingers ends a swipe, and fingers land and lift one at a time, so a 3-finger swipe is framed by
 /// 1- and 2-finger frames that don't count.
 ///
@@ -64,6 +65,9 @@ package struct SwipeRecognizer: Equatable, Sendable {
   /// How much more up or down than sideways the fingers must have moved for a swipe up or down,
   /// so a sideways swipe that starts with a little drift stays sideways.
   let verticalShare: Double
+  /// How far, in trackpad sizes, the fingers must have moved for the way they went most to decide,
+  /// so a steep swipe up that isn't `verticalShare` up still starts.
+  let decisiveDistance: Double
   /// How far back, in seconds, the release velocity looks.
   let velocityWindow: TimeInterval
   private var state = State.idle
@@ -74,11 +78,12 @@ package struct SwipeRecognizer: Equatable, Sendable {
 
   package init(
     fingers: Int = 3, lockDistance: Double = 0.015, verticalShare: Double = 2,
-    velocityWindow: TimeInterval = 0.05
+    decisiveDistance: Double = 0.045, velocityWindow: TimeInterval = 0.05
   ) {
     self.fingers = fingers
     self.lockDistance = lockDistance
     self.verticalShare = verticalShare
+    self.decisiveDistance = decisiveDistance
     self.velocityWindow = velocityWindow
   }
 
@@ -132,7 +137,8 @@ package struct SwipeRecognizer: Equatable, Sendable {
       state = .sideways(Tracking(start: mean, time: time))
       return [.began]
     }
-    if abs(along) >= lockDistance, abs(along) >= across * verticalShare {
+    let share = max(across, abs(along)) >= decisiveDistance ? 1 : verticalShare
+    if abs(along) >= lockDistance, abs(along) >= across * share {
       state = .vertical(Tracking(start: mean, time: time), contact: start)
       return [.verticalBegan(along > 0 ? .upward : .downward)]
     }

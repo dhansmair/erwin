@@ -61,6 +61,7 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 | `swipe-distance`: travel for a whole workspace | 0.3 trackpad widths (configurable) | Feel |
 | Fingers must move before the direction locks | 0.015 widths | Separates sideways from vertical |
 | A swipe up or down locks only if it went at least this many times further up or down than sideways | 2 | A sideways swipe often starts with a little drift up; it stays sideways rather than starting the overview |
+| Past this, the way the fingers went most decides, even if not twice as far up or down | 0.045 trackpad sizes (three times the lock) | A steep swipe up would otherwise never lock and do nothing; a drift is decided sideways well before |
 | Release speed is read over the last | 50 ms | Reflects the flick, not the whole swipe |
 | Flick speed that finishes a swipe under halfway | 1 display width per second | Feel |
 | `overview-distance`: travel that opens or closes the overview the whole way | 0.25 trackpad heights (configurable) | Feel; the trackpad is shorter than it is wide, so less than `swipe-distance` |

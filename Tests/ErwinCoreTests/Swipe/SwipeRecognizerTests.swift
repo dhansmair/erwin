@@ -153,6 +153,19 @@ struct SwipeRecognizerTests {
     #expect(!updates.contains(.verticalBegan(.upward)))
   }
 
+  /// Steeply up but not twice as far up as sideways: once the fingers have gone clearly far,
+  /// the way they went most decides.
+  @Test func aSteepDiagonalSwipeUpIsASwipeUp() {
+    let updates = run([
+      frame(0, fingers: 3, x: 0.5, y: 0.5),
+      frame(0.01, fingers: 3, x: 0.52, y: 0.528),
+      frame(0.02, fingers: 3, x: 0.55, y: 0.57),
+      frame(0.03, fingers: 3, x: 0.6, y: 0.64),
+      frame(0.04, fingers: 2, x: 0.6, y: 0.64),
+    ])
+    #expect(updates.first == .verticalBegan(.upward))
+  }
+
   @Test func fingersThatHardlyMoveAreNoSwipe() {
     let updates = run([
       frame(0, fingers: 3, x: 0.5, y: 0.5),

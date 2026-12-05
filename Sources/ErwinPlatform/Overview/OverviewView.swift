@@ -1,5 +1,6 @@
 import AppKit
 import ErwinCore
+import ErwinRuntime
 
 /// One display's row of the overview, drawn in layers: the wallpaper behind, sharp at first and
 /// blurred as it opens, then each workspace's windows' pictures with the workspace numbers below.
@@ -17,8 +18,7 @@ final class OverviewView: NSView {
     let holder = CALayer()
     let lift = CALayer()
     let label = CATextLayer()
-    /// Each window's layer, framed at its miniature, and the window it shows.
-    var windows: [(layer: CALayer, window: OverviewScene.Window)] = []
+    var windows: [OverviewWindowLayer] = []
   }
 
   /// The progress moving over time, from the display link's first frame.
@@ -28,10 +28,7 @@ final class OverviewView: NSView {
     let completion: () -> Void
   }
 
-  /// A window's corners on the display, in points.
-  private static let cornerRadius: CGFloat = 10
-  /// How long a picture that comes in late takes to fade in, in seconds.
-  private static let lateFade = 0.15
+  private static let log = ErwinLog(category: "indicator")
 
   /// What a click hits, in Accessibility coordinates.
   var onClick: (CGPoint) -> Void = { _ in }
@@ -53,8 +50,8 @@ final class OverviewView: NSView {
   private var lateStart: OverviewLateStart?
   private var run: Run?
   private var link: CADisplayLink?
-  /// Each window's shadow and picture layers, for a picture that comes in late.
-  private var windowLayers: [WindowID: (shadow: CALayer, image: CALayer)] = [:]
+  /// For a picture that comes in late.
+  private var windowLayers: [WindowID: OverviewWindowLayer] = [:]
 
   init(row: OverviewScene.Row, style: OverviewStyle, pictures: WindowCapture.Pictures) {
     self.row = row
@@ -91,43 +88,16 @@ final class OverviewView: NSView {
     drawn.holder.frame = drawn.frame
     drawn.lift.frame = CGRect(origin: .zero, size: size)
     drawn.holder.addSublayer(drawn.lift)
-    let scale = size.width / row.display.frame.width
     for window in card.windows {
-      let layer = windowLayer(pictures.windows[window.id], at: window, in: card.frame, scale: scale)
-      drawn.lift.addSublayer(layer)
-      drawn.windows.append((layer, window))
+      let drawnWindow = OverviewWindowLayer(
+        window, in: card.frame, picture: pictures.windows[window.id])
+      drawn.lift.addSublayer(drawnWindow.layer)
+      drawn.windows.append(drawnWindow)
+      windowLayers[window.id] = drawnWindow
     }
     root.addSublayer(drawn.holder)
     label(drawn)
     return drawn
-  }
-
-  /// A window's picture at its miniature, with a soft shadow so windows read as separate.
-  private func windowLayer(
-    _ picture: CGImage?, at window: OverviewScene.Window, in card: CGRect, scale: CGFloat
-  ) -> CALayer {
-    let frame = window.miniature.offsetBy(dx: -card.minX, dy: -card.minY)
-    let radius = Self.cornerRadius * scale
-    let shadow = CALayer()
-    shadow.frame = frame
-    shadow.shadowColor = NSColor.black.cgColor
-    shadow.shadowOpacity = 0.35
-    shadow.shadowRadius = 5
-    shadow.shadowOffset = .zero
-    shadow.shadowPath = CGPath(
-      roundedRect: CGRect(origin: .zero, size: frame.size), cornerWidth: radius,
-      cornerHeight: radius, transform: nil)
-    let image = CALayer()
-    image.frame = shadow.bounds
-    image.contents = picture
-    image.contentsGravity = .resize
-    image.minificationFilter = .trilinear
-    image.cornerRadius = radius
-    image.masksToBounds = true
-    shadow.addSublayer(image)
-    shadow.opacity = picture == nil ? 0 : 1
-    windowLayers[window.id] = (shadow, image)
-    return shadow
   }
 
   /// The workspace's number below its card, in the view's own coordinates (origin at the
@@ -149,15 +119,8 @@ final class OverviewView: NSView {
   }
 
   /// A window's picture that came in after the overview opened: it fades in.
-  func show(_ picture: CGImage, of windowID: WindowID) {
-    guard let layers = windowLayers[windowID] else { return }
-    layers.image.contents = picture
-    let fade = CABasicAnimation(keyPath: "opacity")
-    fade.fromValue = layers.shadow.presentation()?.opacity ?? 0
-    fade.toValue = 1
-    fade.duration = Self.lateFade
-    layers.shadow.opacity = 1
-    layers.shadow.add(fade, forKey: "fade")
+  func show(_ picture: WindowPicture, of windowID: WindowID) {
+    windowLayers[windowID]?.show(picture)
   }
 
   // MARK: - Opening and closing
@@ -242,6 +205,8 @@ final class OverviewView: NSView {
   /// Draws the row at `progress`: the wallpaper blurring, each card where the camera puts it, its
   /// windows between where they are on the display and a little apart, and its number.
   private func apply(progress: Double) {
+    Self.log.debug(
+      "overview drawn - display \(row.display.id) - progress \(String(format: "%.4f", progress))")
     self.progress = progress
     let camera = zoom.camera(at: progress)
     let origin = row.display.frame.origin
@@ -251,8 +216,9 @@ final class OverviewView: NSView {
     for card in cards {
       let drawn = camera.apply(card.card.frame).offsetBy(dx: -origin.x, dy: -origin.y)
       card.holder.transform = Self.transform(from: card.frame, to: drawn)
-      for (layer, window) in card.windows {
-        layer.transform = Self.transform(
+      for drawnWindow in card.windows {
+        let window = drawnWindow.window
+        drawnWindow.layer.transform = Self.transform(
           from: window.miniature, to: zoom.frame(of: window, at: progress))
       }
       card.label.frame = CGRect(

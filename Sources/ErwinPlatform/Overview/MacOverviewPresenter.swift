@@ -24,7 +24,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
   private var scene: OverviewScene?
   private var panels: [OverviewPanel] = []
   /// Late pictures that came in before the panels were up.
-  private var earlyPictures: [WindowID: CGImage] = [:]
+  private var earlyPictures: [WindowID: WindowPicture] = [:]
   /// Zooming into a card, until they go.
   private var closingPanels: [OverviewPanel] = []
   /// Taking the pictures, before anything shows.
@@ -153,7 +153,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
   }
 
   /// A picture that came in after the overview opened, while that overview is still shown.
-  private func showLate(_ picture: CGImage, of windowID: WindowID, in shown: OverviewScene) {
+  private func showLate(_ picture: WindowPicture, of windowID: WindowID, in shown: OverviewScene) {
     guard scene == shown else { return }
     guard !panels.isEmpty else {
       earlyPictures[windowID] = picture

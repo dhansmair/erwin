@@ -43,28 +43,35 @@ custom_rules:
   tiling_below_placement:
     name: "Tiling knows nothing above it"
     included: "Sources/ErwinCore/(Layouts|Workspaces)/.*\\.swift"
-    regex: "\\b(Parking|TilingSnapshot|Reconciler|Track|Easing|Transition|SlidePlan|ScrollPlan|ViewScroll|ViewSnapshot|SwipeSession|DragSession|SwipeRecognizer|ModifierGesture|PointerCheck|SavedState|WindowDrift|PointerDiagnosis)\\b"
+    regex: "\\b(Parking|TilingSnapshot|Reconciler|Track|Easing|Transition|SlidePlan|ScrollPlan|ViewScroll|ViewSnapshot|SwipeSession|DragSession|SwipeRecognizer|ModifierGesture|PointerCheck|SavedState|WindowDrift|PointerDiagnosis|OverviewScene|OverviewLayout|OverviewStyle)\\b"
     match_kinds: [identifier, typeidentifier]
-    message: "Tiling knows nothing of placement, motion, input, sessions, persistence or diagnostics (devdocs/architecture.md)."
+    message: "Tiling knows nothing of placement, motion, the overview, input, sessions, persistence or diagnostics (devdocs/architecture.md)."
     severity: error
   placement_below_motion:
     name: "Placement knows nothing above it"
     included: "Sources/ErwinCore/Placement/.*\\.swift"
-    regex: "\\b(Track|Easing|Transition|SlidePlan|ScrollPlan|ViewScroll|ViewSnapshot|SwipeSession|DragSession|SwipeRecognizer|ModifierGesture|PointerCheck|SavedState|WindowDrift|PointerDiagnosis)\\b"
+    regex: "\\b(Track|Easing|Transition|SlidePlan|ScrollPlan|ViewScroll|ViewSnapshot|SwipeSession|DragSession|SwipeRecognizer|ModifierGesture|PointerCheck|SavedState|WindowDrift|PointerDiagnosis|OverviewScene|OverviewLayout|OverviewStyle)\\b"
     match_kinds: [identifier, typeidentifier]
-    message: "Placement knows nothing of motion, input, sessions, persistence or diagnostics (devdocs/architecture.md)."
+    message: "Placement knows nothing of motion, the overview, input, sessions, persistence or diagnostics (devdocs/architecture.md)."
     severity: error
   motion_below_sessions:
     name: "Motion knows nothing above it"
     included: "Sources/ErwinCore/Motion/.*\\.swift"
-    regex: "\\b(SwipeSession|DragSession|SwipeRecognizer|ModifierGesture|PointerCheck|SavedState|WindowDrift|PointerDiagnosis)\\b"
+    regex: "\\b(SwipeSession|DragSession|SwipeRecognizer|ModifierGesture|PointerCheck|SavedState|WindowDrift|PointerDiagnosis|OverviewScene|OverviewLayout|OverviewStyle)\\b"
     match_kinds: [identifier, typeidentifier]
-    message: "Motion knows nothing of input, sessions, persistence or diagnostics (devdocs/architecture.md)."
+    message: "Motion knows nothing of the overview, input, sessions, persistence or diagnostics (devdocs/architecture.md)."
+    severity: error
+  overview_beside_motion:
+    name: "The overview knows nothing above it"
+    included: "Sources/ErwinCore/Overview/.*\\.swift"
+    regex: "\\b(Track|Easing|Transition|SlidePlan|ScrollPlan|ViewScroll|ViewSnapshot|SwipeSession|DragSession|SwipeRecognizer|ModifierGesture|PointerCheck|SavedState|WindowDrift|PointerDiagnosis)\\b"
+    match_kinds: [identifier, typeidentifier]
+    message: "The overview builds on tiling and placement, and knows nothing of motion, input, sessions, persistence or diagnostics (devdocs/architecture.md)."
     severity: error
   windows_and_displays_at_the_bottom:
     name: "Windows and displays know nothing above them"
     included: "Sources/ErwinCore/(Windows|Displays|Geometry)/.*\\.swift"
-    regex: "\\b(Workspace|WorkspaceRow|DisplayRows|WorkspaceSync|ScrollDirection|ListTarget|WorkspaceTarget|DisplayTarget|LayoutKind|LayoutStates|Parking|TilingSnapshot|Reconciler|Track|Easing|Transition|SlidePlan|ScrollPlan|ViewScroll|ViewSnapshot|SwipeSession|DragSession|SwipeRecognizer|OneEuroFilter|Snap|ModifierGesture|ModifierKeys|PointerCheck|PointerFocus|StackedWindow|SavedState|WindowDrift|PointerDiagnosis)\\b"
+    regex: "\\b(Workspace|WorkspaceRow|DisplayRows|WorkspaceSync|ScrollDirection|ListTarget|WorkspaceTarget|DisplayTarget|LayoutKind|LayoutStates|Parking|TilingSnapshot|Reconciler|Track|Easing|Transition|SlidePlan|ScrollPlan|ViewScroll|ViewSnapshot|SwipeSession|DragSession|SwipeRecognizer|OneEuroFilter|Snap|ModifierGesture|ModifierKeys|PointerCheck|PointerFocus|StackedWindow|SavedState|WindowDrift|PointerDiagnosis|OverviewScene|OverviewLayout|OverviewStyle)\\b"
     match_kinds: [identifier, typeidentifier]
     message: "Windows, displays and geometry are the domain's shared vocabulary and know nothing of the contexts built on them (devdocs/architecture.md)."
     severity: error

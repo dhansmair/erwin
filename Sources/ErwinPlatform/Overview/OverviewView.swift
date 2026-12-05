@@ -144,7 +144,11 @@ final class OverviewView: NSView {
   /// The display's current workspace changed while shown, or a swipe ended: `row` has the same
   /// cards. The highlight glides to the current one.
   func update(_ row: OverviewScene.Row) {
-    guard row.cards.map(\.number) == self.row.cards.map(\.number) else { return }
+    guard row.cards.map(\.number) == self.row.cards.map(\.number) else {
+      Self.log.warning(
+        "overview update skipped - display \(row.display.id) - its workspaces changed while shown")
+      return
+    }
     self.row = row
     highlightPosition = nil
     aim(at: nil)
@@ -268,20 +272,13 @@ final class OverviewView: NSView {
   /// The highlight around the card at its position, or between the two it is between, as the
   /// camera draws them.
   private func placeHighlight(camera: OverviewZoom.Camera, gliding: Bool) {
-    guard !row.cards.isEmpty else { return }
-    let position = highlightPosition ?? Double(row.cards.firstIndex(where: \.isCurrent) ?? 0)
-    let first = Int(position.rounded(.down)).clamped(to: 0...max(0, row.cards.count - 2))
-    let second = min(first + 1, row.cards.count - 1)
+    guard let around = row.highlightFrame(at: highlightPosition) else { return }
     let origin = row.display.frame.origin
-    let drawn = { (index: Int) in
-      camera.apply(self.row.cards[index].frame).offsetBy(dx: -origin.x, dy: -origin.y)
-    }
-    let share = CGFloat(position - Double(first))
-    let frame = drawn(first).interpolated(to: drawn(second), by: share)
     CATransaction.begin()
     CATransaction.setDisableActions(!gliding)
     CATransaction.setAnimationDuration(Border.glide)
-    highlight.frame = frame.insetBy(dx: -Border.gap, dy: -Border.gap)
+    highlight.frame = camera.apply(around).offsetBy(dx: -origin.x, dy: -origin.y)
+      .insetBy(dx: -Border.gap, dy: -Border.gap)
     CATransaction.commit()
   }
 

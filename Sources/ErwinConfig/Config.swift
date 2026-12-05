@@ -91,6 +91,7 @@ package struct Config: Equatable, Sendable {
   package var layouts: Layouts
   package var log: Log
   package var mouse: Mouse
+  package var overview: Overview
   package var workspaces: Workspaces
   /// The workspace numbers of each display that lists its own, by display number (1 is the
   /// primary); see `workspaceNumbers`.
@@ -105,7 +106,7 @@ package struct Config: Equatable, Sendable {
     gestures: Gestures = Gestures(),
     indicators: Indicators = Indicators(),
     layouts: Layouts = Layouts(), log: Log = Log(), mouse: Mouse = Mouse(),
-    workspaces: Workspaces = Workspaces(),
+    overview: Overview = Overview(), workspaces: Workspaces = Workspaces(),
     displays: [Int: [Int]] = [:], apps: [String: App] = [:]
   ) {
     self.animations = animations
@@ -117,6 +118,7 @@ package struct Config: Equatable, Sendable {
     self.layouts = layouts
     self.log = log
     self.mouse = mouse
+    self.overview = overview
     self.workspaces = workspaces
     self.displays = displays
     self.apps = apps
@@ -136,6 +138,7 @@ extension Config {
       + names("indicators.text", Indicators.Text.settings)
       + names("indicators.map", Indicators.Map.settings) + names("layouts", Layouts.settings)
       + names("log", Log.settings) + names("mouse", Mouse.settings)
+      + names("overview", Overview.settings)
       + names("workspaces", Workspaces.settings)
       + names("displays.*", Display.settings) + names("apps.*", App.settings)
   }
@@ -198,6 +201,10 @@ extension Config {
     Setting(
       "mouse", read: { config, value, _ throws(ConfigError) in config.mouse = try Mouse(value) },
       write: { Section.document($0.mouse, Mouse.settings) }),
+    Setting(
+      "overview",
+      read: { config, value, _ throws(ConfigError) in config.overview = try Overview(value) },
+      write: { Section.document($0.overview, Overview.settings) }),
     Setting(
       "workspaces",
       read: { config, value, _ throws(ConfigError) in config.workspaces = try Workspaces(value) },

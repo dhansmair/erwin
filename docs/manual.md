@@ -164,7 +164,6 @@ icon = "terminal"                # or an SF Symbol
 | `overview.shrink` | The share of its size each window keeps in the overview, shrunk around its own middle so the windows of a workspace stand apart (0.5 to 1.0) | `0.85` |
 | `overview.spread` | How far each window moves away from the middle of its workspace in the overview: 1.0 leaves it in place, up to 1.5. A window never leaves its workspace's miniature | `1.1` |
 | `overview.blur` | How much the wallpaper behind the overview is blurred, in points (0 to 30); 0 leaves it sharp | `2.0` |
-| `overview.dim` | How much darker the wallpaper behind the overview is (0 to 1); 0 leaves it as it is | `0.06` |
 | `indicators.text.enabled` | Whether the menu bar shows the workspace numbers (`1 [2] 3 4  ▥`) | `true` |
 | `indicators.map.enabled` | Whether the menu bar shows the map of the workspaces | `true` |
 | `indicators.map.show-icons` | Whether the map shows each window's app icon | `true` |
@@ -324,7 +323,7 @@ erwin overview hide
 erwin overview toggle
 ```
 
-`overview show` shows every display's workspaces side by side, each as a miniature of the display with its windows in it, scaled evenly so they keep their shape and their controls shrink with them. Windows of a workspace that isn't on screen show where they are when it is, not where they wait parked. The windows of a workspace stand a little apart (`overview.shrink`, `overview.spread`), over your wallpaper, blurred and dimmed a little (`overview.blur`, `overview.dim`). The current workspace of each display has a border. It opens by zooming out of the current workspace, the other workspaces coming in from beside it, and closes by zooming into the one you choose (`animations.overview`, see [Configuration](#configuration)). The menu bar stays visible.
+`overview show` shows every display's workspaces side by side, each as a miniature of the display with its windows in it, scaled evenly so they keep their shape and their controls shrink with them. Windows of a workspace that isn't on screen show where they are when it is, not where they wait parked. The windows of a workspace stand a little apart (`overview.shrink`, `overview.spread`), over your wallpaper, blurred a little (`overview.blur`). The current workspace of each display has a border. It opens by zooming out of the current workspace, the other workspaces coming in from beside it, and closes by zooming into the one you choose (`animations.overview`, see [Configuration](#configuration)). The menu bar stays visible.
 
 With `gestures.overview = true`, a swipe up with three fingers on the trackpad shows it too, and a swipe down hides it (`gestures.fingers` sets the fingers). The overview follows your fingers: it opens as far as they have gone, and when you lift them it opens the whole way if they went more than half of `gestures.overview-distance`, or with a quick flick, and closes again otherwise. A swipe down closes into the current workspaces, as Esc does.
 

@@ -23,7 +23,6 @@ final class WindowCapture {
   private struct Wallpaper {
     let frame: CGRect
     let blur: Double
-    let dim: Double
     let taken: ContinuousClock.Instant
     let picture: CGImage
     let background: CGImage?
@@ -174,7 +173,7 @@ final class WindowCapture {
 
   private func isCurrent(_ kept: Wallpaper, for display: DisplayInfo, style: OverviewStyle) -> Bool
   {
-    kept.frame == display.frame && kept.blur == style.blur && kept.dim == style.dim
+    kept.frame == display.frame && kept.blur == style.blur
       && ContinuousClock.now - kept.taken < Self.wallpaperLife
   }
 
@@ -195,7 +194,7 @@ final class WindowCapture {
         SCContentFilter(display: shareable, including: desktop), size: display.frame.size)
     else { return nil }
     let wallpaper = Wallpaper(
-      frame: display.frame, blur: style.blur, dim: style.dim, taken: .now, picture: picture,
+      frame: display.frame, blur: style.blur, taken: .now, picture: picture,
       background: background(from: picture, style))
     wallpapers[display.id] = wallpaper
     return wallpaper
@@ -245,11 +244,10 @@ final class WindowCapture {
     }
   }
 
-  /// The wallpaper at half size, blurred and dimmed as the style says.
+  /// The wallpaper at half size, blurred as the style says.
   private func background(from wallpaper: CGImage, _ style: OverviewStyle) -> CGImage? {
     let half = CIImage(cgImage: wallpaper).transformed(by: CGAffineTransform(scaleX: 0.5, y: 0.5))
     let output = half.clampedToExtent().applyingGaussianBlur(sigma: style.blur)
-      .applyingFilter("CIColorControls", parameters: ["inputBrightness": -style.dim])
       .cropped(to: half.extent)
     return context.createCGImage(output, from: half.extent)
   }

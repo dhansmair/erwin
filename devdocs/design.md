@@ -202,6 +202,11 @@ Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
   least one window stays a master, and new windows open in the stack, so the section only
   changes when the user changes it. The cost of a count: reordering the list in another layout
   changes which windows are masters back in `tall`.
+- **`hstack` and `vstack` are one `StackLayout` with an axis**, over `ColumnLayout` as `tall` and
+  the grid are: the hstack is a column per window, the vstack one column of rows, so frames,
+  resizing by an edge or a gap, and the least share a drag leaves come from the code that already
+  does them for the grid. Two `LayoutKind`s bound to two fields of `LayoutStates` keep each
+  stack's sizes apart, as the grid's are from `tall`'s.
 - **A layout that scrolls** adopts `ScrollingLayout` (only the strip). The workspace owns the view,
   as it owns focus, and stores it as the window at its left edge rather than in points, so it
   survives display and gap changes. The layout answers where the view can rest, how it fits the

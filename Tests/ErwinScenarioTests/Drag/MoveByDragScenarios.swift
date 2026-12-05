@@ -238,6 +238,16 @@ struct MoveByDragScenarios {
     #expect(scenario.frame(of: 3) == scenario.rect(.rightBottom))
   }
 
+  /// In a vstack of three, the last window dropped on the first one's slot: the others move
+  /// down one slot each.
+  @Test func inAVStackTheWindowsInBetweenMoveDown() async {
+    let scenario = await Scenario(workspaces: [1: [1, 2, 3]], layout: .vstack)
+    let slots = [1, 2, 3].map { scenario.frame(of: $0) }
+    await scenario.drag(3, to: Region(across: 0...1, down: 0...0.2))
+    #expect(scenario.list(1) == [3, 1, 2])
+    #expect([3, 1, 2].map { scenario.frame(of: $0) } == slots)
+  }
+
   @Test func droppingAWindowOnItsOwnSlotPutsItBack() async {
     let scenario = await Scenario(workspaces: [1: [1, 2, 3]], layout: .tall)
     await scenario.drag(1, to: .leftHalf)

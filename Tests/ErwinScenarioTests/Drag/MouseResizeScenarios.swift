@@ -235,6 +235,38 @@ struct MouseResizeScenarios {
       await retiledFrames(4, in: scenario) == tall(4, atRatio: 0.5), "tall's ratio is its own")
   }
 
+  @Test func anHStackFollowsTheEdgeBetweenTwoWindows() async {
+    let scenario = await Self.makeStarted([1, 2])
+    await scenario.command("layout set hstack")
+    #expect(scenario.frame(of: 2)?.minX == 928)
+
+    scenario.pointer.isPrimaryButtonDown = true
+    await drag(1, to: CGRect(x: 55, y: 38, width: 1047, height: 1131), in: scenario)
+    scenario.pointer.release()
+    await scenario.harness.settle()
+
+    #expect(scenario.frame(of: 2)?.minX == 1102)
+    #expect(scenario.frame(of: 2)?.width == 698)
+    await scenario.command("layout set vstack")
+    #expect(scenario.frame(of: 1) == scenario.rect(.top), "the vstack's sizes are its own")
+  }
+
+  @Test func aVStackFollowsTheEdgeBetweenTwoWindows() async {
+    let scenario = await Self.makeStarted([1, 2])
+    await scenario.command("layout set vstack")
+    #expect(scenario.frame(of: 2)?.minY == 604)
+
+    scenario.pointer.isPrimaryButtonDown = true
+    await drag(1, to: CGRect(x: 55, y: 38, width: 1745, height: 700), in: scenario)
+    scenario.pointer.release()
+    await scenario.harness.settle()
+
+    #expect(scenario.frame(of: 1)?.height == 700)
+    #expect(scenario.frame(of: 2)?.minY == 738)
+    await scenario.command("layout set hstack")
+    #expect(scenario.frame(of: 1) == scenario.rect(.leftHalf), "the hstack's sizes are its own")
+  }
+
   @Test func resizingWithoutTheButtonDownChangesNothing() async {
     await drag(1, to: CGRect(x: 55, y: 38, width: 1047, height: 1131))
     await stepRelease()

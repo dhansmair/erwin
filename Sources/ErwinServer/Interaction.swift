@@ -10,7 +10,8 @@ enum Interaction {
   case sliding(Slide)
   case swiping(Swipe)
   case dragging(Drag)
-  case showingOverview
+  /// With the sideways swipe moving the current workspace's highlight, while one runs.
+  case showingOverview(OverviewRowSwipe?)
   case swipingOverview(OverviewSwipe)
 
   /// The kind, for `erwin debug at`.
@@ -79,7 +80,18 @@ extension WindowManager {
       if case .showingOverview = interaction { true } else { false }
     }
     set {
-      setInteraction(newValue ? .showingOverview : nil, wasRunning: isShowingOverview)
+      setInteraction(newValue ? .showingOverview(nil) : nil, wasRunning: isShowingOverview)
+    }
+  }
+
+  /// A sideways swipe in the overview, while it is shown.
+  var overviewRowSwipe: OverviewRowSwipe? {
+    get {
+      if case .showingOverview(let swipe) = interaction { swipe } else { nil }
+    }
+    set {
+      guard isShowingOverview else { return }
+      interaction = .showingOverview(newValue)
     }
   }
 
@@ -136,6 +148,7 @@ extension WindowManager {
     endSlideOrSwipe()
     endDrag()
     abandonOverviewSwipe()
+    abandonOverviewRowSwipe()
     if isShowingOverview, !keepingOverview {
       run(OverviewController(context: context).hide().effects)
     }

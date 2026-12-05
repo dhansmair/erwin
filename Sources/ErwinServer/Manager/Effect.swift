@@ -19,6 +19,9 @@ enum Effect: Equatable {
     case settle(OverviewMotion)
     /// The current workspaces changed while it is shown.
     case refresh(OverviewScene)
+    /// The highlight of display `on`'s current workspace follows a sideways swipe: at `position`
+    /// along its row, in cards.
+    case highlight(Double, on: DisplayKey)
   }
 
   /// A slide jumps to its end, a swipe's windows go back where they started.

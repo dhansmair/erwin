@@ -11,8 +11,12 @@ extension WindowManager {
     case .verticalBegan(let direction): beginOverviewSwipe(direction)
     case .verticalMoved(let travel): moveOverviewSwipe(to: travel)
     case .verticalEnded(let velocity): endOverviewSwipe(velocity: velocity)
+    case .began where isShowingOverview: beginOverviewRowSwipe(at: location)
     case .began: beginSwipe(at: location)
+    case .moved(let offset) where overviewRowSwipe != nil: moveOverviewRowSwipe(to: offset)
     case .moved(let travel): moveSwipe(to: travel)
+    case .ended(let velocity) where overviewRowSwipe != nil:
+      endOverviewRowSwipe(velocity: velocity)
     case .ended(let velocity): endSwipe(velocity: velocity)
     }
   }

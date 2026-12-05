@@ -26,4 +26,8 @@ package protocol OverviewPresenter: AnyObject {
   /// The current workspaces changed while it is shown (`scene` has them): it shows which they
   /// are.
   func refresh(_ scene: OverviewScene)
+  /// Moves display `display`'s highlight to `position` along its row, in cards (1.5 is halfway
+  /// between the second and the third), following a swipe; `refresh` puts it back on the
+  /// current workspace.
+  func highlight(_ position: Double, on display: DisplayKey)
 }

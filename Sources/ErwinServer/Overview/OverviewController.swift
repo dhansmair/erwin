@@ -1,3 +1,4 @@
+import CoreGraphics
 import ErwinCore
 
 /// The overview of every display's workspaces: whether a command shows or hides it, what it
@@ -76,6 +77,46 @@ struct OverviewController {
       switching.summary,
       effects: switching.effects.filter { $0 != .focusCurrentWorkspace }
         + [.followOverview(.refresh(scene(model)))])
+  }
+
+  /// A sideways swipe while the overview is shown moves the current workspace of the display
+  /// under the pointer (`location`), as it does outside the overview: no session if sideways
+  /// swipes are off or the row has one workspace.
+  func beginRowSwipe(at location: CGPoint, model: inout Model) -> OverviewRowSwipe? {
+    guard context.config.gestures.swipe else { return nil }
+    model.focusDisplay(under: location, in: context)
+    let row = model.rows.focused
+    guard row.count > 1 else { return nil }
+    return OverviewRowSwipe(
+      display: model.rows.focusedKey, current: row.currentIndex, count: row.count)
+  }
+
+  func moveRowSwipe(_ swipe: inout OverviewRowSwipe, offset: Double) -> Effect {
+    swipe.move(offset: offset, distance: context.config.gestures.swipeDistance)
+    return .followOverview(.highlight(swipe.position, on: swipe.display))
+  }
+
+  /// The fingers lifted: the workspace the highlight settles on comes into view, as with
+  /// `workspace focus`; on the one it began on, the highlight goes back to it.
+  func endRowSwipe(
+    _ swipe: OverviewRowSwipe, velocity: Double, model: inout Model
+  ) -> Decision {
+    let index = swipe.end(velocity: velocity, distance: context.config.gestures.swipeDistance)
+    guard let position = model.rows.position(of: swipe.display), index != swipe.start else {
+      return abandonRowSwipe(model: model)
+    }
+    let number = model.rows[position].number(at: index)
+    do {
+      return try switchWorkspace(.number(number), model: &model)
+    } catch {
+      context.log.warning("overview swipe failed - workspace \(number) - \(error)")
+      return abandonRowSwipe(model: model)
+    }
+  }
+
+  /// The highlight goes back to the current workspace.
+  func abandonRowSwipe(model: Model) -> Decision {
+    Decision(effects: [.followOverview(.refresh(scene(model)))])
   }
 
   func show(model: Model) -> Decision {

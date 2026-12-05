@@ -84,6 +84,10 @@ package final class MacOverviewPresenter: OverviewPresenter {
     takeKeys()
   }
 
+  package func highlight(_ position: Double, on display: DisplayKey) {
+    views.first { $0.row.display.key == display }?.highlight(at: position)
+  }
+
   /// Each display shows its current workspace, whose windows are taken again at full size: they
   /// came into view, and the overview closes into them.
   package func refresh(_ scene: OverviewScene) {

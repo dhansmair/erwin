@@ -62,4 +62,84 @@ struct OverviewWorkspaceScenarios {
     #expect(scene.rows.map { $0.cards.filter(\.isCurrent).map(\.number) } == [[1], [6]])
     #expect(scenario.focusedDisplay == 2)
   }
+
+  /// One card is 0.3 trackpad widths (`gestures.swipe-distance`); fingers moving left go to the
+  /// next workspace, as outside the overview.
+  @Test func aSidewaysSwipeMovesTheHighlightWithTheFingers() async throws {
+    let scenario = await Scenario.overview()
+    await scenario.command("overview show")
+
+    scenario.pointer.swipe(.began)
+    scenario.pointer.swipe(.moved(offset: -0.15))
+    await scenario.runUntilQuiet()
+
+    #expect(abs(try #require(scenario.overview.highlighted.last) - 0.5) < 1e-9)
+    #expect(scenario.shown == [1, 5], "nothing switches before the fingers lift")
+  }
+
+  @Test func aSidewaysSwipeSwitchesToWhereTheHighlightSettles() async throws {
+    let scenario = await Scenario.overview()
+    await scenario.command("overview show")
+
+    await scenario.swipe(.left)
+
+    #expect(scenario.overview.isShown)
+    #expect(scenario.shown == [2, 5])
+    let scene = try #require(scenario.overview.refreshed.last)
+    #expect(scene.rows.map { $0.cards.filter(\.isCurrent).map(\.number) } == [[2], [5]])
+  }
+
+  @Test func aShortSidewaysSwipeGoesBack() async {
+    let scenario = await Scenario.overview()
+    await scenario.command("overview show")
+
+    scenario.pointer.swipe(.began)
+    scenario.pointer.swipe(.moved(offset: -0.05))
+    scenario.pointer.swipe(.ended(velocity: 0))
+    await scenario.runUntilQuiet()
+
+    #expect(scenario.shown == [1, 5])
+    #expect(scenario.overview.refreshed.count == 1, "the highlight goes back")
+  }
+
+  /// Like outside the overview, the swipe moves the row of the display under the pointer.
+  @Test func aSidewaysSwipeOnTheOtherDisplayMovesItsRow() async {
+    let scenario = await Scenario.overview()
+    await scenario.command("overview show")
+    let other = FakeDisplays.secondary.frame
+    await scenario.movePointer(to: CGPoint(x: other.midX, y: other.midY))
+
+    await scenario.swipe(.left)
+
+    #expect(scenario.shown == [1, 6])
+    #expect(scenario.overview.isShown)
+  }
+
+  @Test func withSidewaysSwipesOffItMovesNothing() async {
+    var config = Config()
+    config.gestures.swipe = false
+    config.gestures.overview = true
+    let scenario = await Scenario.overview(config: config)
+    await scenario.command("overview show")
+
+    await scenario.swipe(.left)
+
+    #expect(scenario.shown == [1, 5])
+    #expect(scenario.overview.highlighted.isEmpty)
+  }
+
+  @Test func aCommandDuringTheSwipeTakesTheHighlightBack() async {
+    let scenario = await Scenario.overview()
+    await scenario.command("overview show")
+    scenario.pointer.swipe(.began)
+    scenario.pointer.swipe(.moved(offset: -0.25))
+    await scenario.runUntilQuiet()
+
+    await scenario.command("workspace focus 4")
+    scenario.pointer.swipe(.ended(velocity: 0))
+    await scenario.runUntilQuiet()
+
+    #expect(scenario.shown == [4, 5])
+    #expect(scenario.overview.isShown)
+  }
 }

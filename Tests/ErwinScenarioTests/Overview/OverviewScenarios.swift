@@ -198,16 +198,6 @@ struct OverviewScenarios {
     #expect(scenario.windowSystem.focusCalls.isEmpty)
   }
 
-  @Test func aSwipeUnderItSwitchesNothing() async {
-    let scenario = await makeScenario()
-    await scenario.command("overview show")
-
-    await scenario.swipe(.left)
-
-    #expect(scenario.shown == [1, 5])
-    #expect(scenario.overview.isShown)
-  }
-
   @Test func stoppingErwindClosesIt() async {
     let scenario = await makeScenario()
     await scenario.command("overview show")

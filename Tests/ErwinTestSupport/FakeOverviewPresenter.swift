@@ -19,6 +19,8 @@ package final class FakeOverviewPresenter: OverviewPresenter {
   package private(set) var settled: [OverviewMotion] = []
   /// Each scene it was told of while shown, its current workspaces changed.
   package private(set) var refreshed: [OverviewScene] = []
+  /// Each position a sideways swipe moved the highlight to.
+  package private(set) var highlighted: [Double] = []
   package private(set) var permissionPrompts = 0
   /// On screen, or settling there.
   package private(set) var isShown = false
@@ -54,6 +56,10 @@ package final class FakeOverviewPresenter: OverviewPresenter {
 
   package func refresh(_ scene: OverviewScene) {
     refreshed.append(scene)
+  }
+
+  package func highlight(_ position: Double, on display: DisplayKey) {
+    highlighted.append(position)
   }
 
   package func send(_ event: OverviewEvent) {

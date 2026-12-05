@@ -10,21 +10,21 @@ import ErwinRuntime
 /// first and last frames are the display as it is. A display link moves the progress over time.
 final class OverviewView: NSView {
   /// One workspace's layers: `holder` carries the zoom, `lift` grows under the pointer and holds
-  /// the windows, and `border` around them while it is the current workspace.
+  /// the windows.
   private struct Card {
     let card: OverviewScene.Card
-    var isCurrent: Bool
     /// The card in `root`'s coordinates.
     let frame: CGRect
     let holder = CALayer()
     let lift = CALayer()
-    let border = CALayer()
     let label = CATextLayer()
     var windows: [OverviewWindowLayer] = []
   }
 
-  /// The current workspace's border as drawn, in points, whatever the zoom.
+  /// The highlight around the current workspace, in points, whatever the zoom.
   private enum Border {
+    /// How long it takes to glide to the current workspace, in seconds.
+    static let glide = 0.18
     static let width: CGFloat = 3
     static let gap: CGFloat = 6
     static let cornerRadius: CGFloat = 12
@@ -48,6 +48,11 @@ final class OverviewView: NSView {
   /// The wallpaper as it is on the display, under `background`, its blurred and dimmed copy.
   private let wallpaper = CALayer()
   private let background = CALayer()
+  /// Around the current workspace's card, or between two cards while a swipe moves it.
+  private let highlight = CALayer()
+  /// Where `highlight` is along the row, in cards, while a swipe moves it; else on the current
+  /// workspace.
+  private var highlightPosition: Double?
   private var cards: [Card] = []
   private var hovered: Int?
   private var zoom: OverviewZoom
@@ -82,6 +87,10 @@ final class OverviewView: NSView {
     root.isGeometryFlipped = true
     layer?.addSublayer(root)
     cards = row.cards.map { makeCard($0, pictures: pictures) }
+    highlight.borderColor = NSColor.controlAccentColor.cgColor
+    highlight.borderWidth = Border.width
+    highlight.cornerRadius = Border.cornerRadius
+    root.addSublayer(highlight)
     apply(progress: 0)
   }
 
@@ -92,15 +101,11 @@ final class OverviewView: NSView {
 
   private func makeCard(_ card: OverviewScene.Card, pictures: WindowCapture.Pictures) -> Card {
     let origin = row.display.frame.origin
-    var drawn = Card(
-      card: card, isCurrent: card.isCurrent,
-      frame: card.frame.offsetBy(dx: -origin.x, dy: -origin.y))
+    var drawn = Card(card: card, frame: card.frame.offsetBy(dx: -origin.x, dy: -origin.y))
     let size = drawn.frame.size
     drawn.holder.frame = drawn.frame
     drawn.lift.frame = CGRect(origin: .zero, size: size)
     drawn.holder.addSublayer(drawn.lift)
-    drawn.border.borderColor = NSColor.controlAccentColor.cgColor
-    drawn.lift.addSublayer(drawn.border)
     for window in card.windows {
       let drawnWindow = OverviewWindowLayer(
         window, in: card.frame, picture: pictures.windows[window.id])
@@ -136,12 +141,19 @@ final class OverviewView: NSView {
     windowLayers[windowID]?.show(picture)
   }
 
-  /// The display's current workspace changed while shown: `row` has the same cards.
+  /// The display's current workspace changed while shown, or a swipe ended: `row` has the same
+  /// cards. The highlight glides to the current one.
   func update(_ row: OverviewScene.Row) {
     guard row.cards.map(\.number) == self.row.cards.map(\.number) else { return }
     self.row = row
-    for index in cards.indices { cards[index].isCurrent = row.cards[index].isCurrent }
+    highlightPosition = nil
     aim(at: nil)
+    apply(progress: progress, gliding: true)
+  }
+
+  /// Follows a sideways swipe: the highlight at `position` along the row, in cards.
+  func highlight(at position: Double) {
+    highlightPosition = position
     apply(progress: progress)
   }
 
@@ -227,7 +239,7 @@ final class OverviewView: NSView {
   /// Draws the row at `progress`: the wallpaper blurring, each card where the camera puts it, its
   /// windows between where they are on the display and a little apart, the current one's
   /// border, and its number.
-  private func apply(progress: Double) {
+  private func apply(progress: Double, gliding: Bool = false) {
     Self.log.debug(
       "overview drawn - display \(row.display.id) - progress \(String(format: "%.4f", progress))")
     self.progress = progress
@@ -239,12 +251,6 @@ final class OverviewView: NSView {
     for card in cards {
       let drawn = camera.apply(card.card.frame).offsetBy(dx: -origin.x, dy: -origin.y)
       card.holder.transform = Self.transform(from: card.frame, to: drawn)
-      let perPoint = 1 / camera.scale
-      card.border.frame = card.lift.bounds.insetBy(
-        dx: -Border.gap * perPoint, dy: -Border.gap * perPoint)
-      card.border.borderWidth = Border.width * perPoint
-      card.border.cornerRadius = Border.cornerRadius * perPoint
-      card.border.opacity = card.isCurrent ? Float(progress.clamped(to: 0...1)) : 0
       for drawnWindow in card.windows {
         let window = drawnWindow.window
         drawnWindow.layer.transform = Self.transform(
@@ -254,6 +260,28 @@ final class OverviewView: NSView {
         x: drawn.minX, y: bounds.height - drawn.maxY - 30, width: drawn.width, height: 20)
       card.label.opacity = Float(progress.clamped(to: 0...1))
     }
+    highlight.opacity = Float(progress.clamped(to: 0...1))
+    placeHighlight(camera: camera, gliding: gliding)
+    CATransaction.commit()
+  }
+
+  /// The highlight around the card at its position, or between the two it is between, as the
+  /// camera draws them.
+  private func placeHighlight(camera: OverviewZoom.Camera, gliding: Bool) {
+    guard !row.cards.isEmpty else { return }
+    let position = highlightPosition ?? Double(row.cards.firstIndex(where: \.isCurrent) ?? 0)
+    let first = Int(position.rounded(.down)).clamped(to: 0...max(0, row.cards.count - 2))
+    let second = min(first + 1, row.cards.count - 1)
+    let origin = row.display.frame.origin
+    let drawn = { (index: Int) in
+      camera.apply(self.row.cards[index].frame).offsetBy(dx: -origin.x, dy: -origin.y)
+    }
+    let share = CGFloat(position - Double(first))
+    let frame = drawn(first).interpolated(to: drawn(second), by: share)
+    CATransaction.begin()
+    CATransaction.setDisableActions(!gliding)
+    CATransaction.setAnimationDuration(Border.glide)
+    highlight.frame = frame.insetBy(dx: -Border.gap, dy: -Border.gap)
     CATransaction.commit()
   }
 

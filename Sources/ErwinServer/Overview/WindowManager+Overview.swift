@@ -1,3 +1,4 @@
+import CoreGraphics
 import ErwinCore
 import ErwinProtocol
 
@@ -63,6 +64,42 @@ extension WindowManager {
     if isShown { isShowingOverview = true }
     log.info("overview swipe ended - \(decision.summary ?? "")")
     run(decision.effects)
+  }
+
+  /// A sideways swipe while the overview is shown.
+  func beginOverviewRowSwipe(at location: CGPoint) {
+    guard let swipe = overviewController.beginRowSwipe(at: location, model: &model) else {
+      log.debug("overview swipe skipped - sideways - off, or one workspace")
+      return
+    }
+    overviewRowSwipe = swipe
+  }
+
+  /// Each move only redraws erwind's own panels, so it needs no pacing.
+  func moveOverviewRowSwipe(to offset: Double) {
+    guard var swipe = overviewRowSwipe else { return }
+    let effect = overviewController.moveRowSwipe(&swipe, offset: offset)
+    overviewRowSwipe = swipe
+    run([effect])
+  }
+
+  /// A switch at the end is a command, as `workspace focus` is.
+  func endOverviewRowSwipe(velocity: Double) {
+    guard let swipe = overviewRowSwipe else { return }
+    overviewRowSwipe = nil
+    if let failure = beginCommand(keepingOverview: true) {
+      log.warning("overview swipe failed - \(failure)")
+      return
+    }
+    let decision = overviewController.endRowSwipe(swipe, velocity: velocity, model: &model)
+    log.info("overview swipe ended - sideways - \(decision.summary ?? "stayed")")
+    run(decision.effects)
+  }
+
+  func abandonOverviewRowSwipe() {
+    guard overviewRowSwipe != nil else { return }
+    overviewRowSwipe = nil
+    run(overviewController.abandonRowSwipe(model: model).effects)
   }
 
   /// Ends a swipe of the overview early, closing it back out to the current workspaces.
@@ -141,6 +178,8 @@ extension WindowManager {
       overviewPresenter.settle(motion)
     case .refresh(let scene):
       overviewPresenter.refresh(scene)
+    case .highlight(let position, let display):
+      overviewPresenter.highlight(position, on: display)
     }
     return nil
   }

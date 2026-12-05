@@ -92,6 +92,7 @@ extension WindowManager {
     overviewRowSwipe = nil
     if let failure = beginCommand(keepingOverview: true) {
       log.warning("overview swipe failed - \(failure)")
+      run(overviewController.abandonRowSwipe(model: model).effects)
       return
     }
     let decision = overviewController.endRowSwipe(swipe, velocity: velocity, model: &model)

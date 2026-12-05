@@ -128,6 +128,23 @@ struct OverviewWorkspaceScenarios {
     #expect(scenario.overview.highlighted.isEmpty)
   }
 
+  /// erwind lost the Accessibility permission during the swipe, so nothing can switch: the
+  /// highlight goes back rather than stay where the fingers left it.
+  @Test func aSwipeThatCantSwitchTakesTheHighlightBack() async {
+    let scenario = await Scenario.overview()
+    await scenario.command("overview show")
+    scenario.pointer.swipe(.began)
+    scenario.pointer.swipe(.moved(offset: -0.25))
+    await scenario.runUntilQuiet()
+
+    scenario.harness.manager.state = .waitingForPermission
+    scenario.pointer.swipe(.ended(velocity: 0))
+    await scenario.runUntilQuiet()
+
+    #expect(scenario.shown == [1, 5])
+    #expect(scenario.overview.refreshed.count == 1, "the highlight goes back")
+  }
+
   @Test func aCommandDuringTheSwipeTakesTheHighlightBack() async {
     let scenario = await Scenario.overview()
     await scenario.command("overview show")

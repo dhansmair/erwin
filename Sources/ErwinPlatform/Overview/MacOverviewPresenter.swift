@@ -88,7 +88,10 @@ package final class MacOverviewPresenter: OverviewPresenter {
   /// Each display shows its current workspace. Its windows aren't taken again: the overview has
   /// every window at full size from when it opened.
   package func refresh(_ scene: OverviewScene) {
-    guard self.scene != nil else { return }
+    guard self.scene != nil else {
+      Self.log.debug("overview refresh skipped - it is closing or not shown")
+      return
+    }
     self.scene = scene
     for view in views {
       if let row = scene.rows.first(where: { $0.display.id == view.row.display.id }) {

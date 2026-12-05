@@ -95,7 +95,10 @@ extension WindowManager {
       if case .showingOverview(let swipe) = interaction { swipe } else { nil }
     }
     set {
-      guard isShowingOverview else { return }
+      guard isShowingOverview else {
+        log.error("overview row swipe skipped - the overview isn't shown")
+        return
+      }
       interaction = .showingOverview(newValue)
     }
   }

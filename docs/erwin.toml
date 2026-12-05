@@ -1,7 +1,7 @@
 # erwin's config file, with every setting at its default.
 #
-# Copy it to ~/.config/erwin/erwin.toml (or set ERWIN_CONFIG) and change what you like; you can
-# also delete every line you don't change. Apply changes with `erwin config reload`.
+# erwind writes it to ~/.config/erwin/erwin.toml (or ERWIN_CONFIG) when it starts and finds no
+# file there. Change what you like; you can also delete every line you don't change. Apply changes with `erwin config reload`.
 # The manual's Configuration section (docs/manual.md) explains each setting in full.
 
 [gaps]
@@ -72,3 +72,15 @@ command = ""   # what the menu's Open config and `erwin config edit` outside a
 
 [log]
 level = "warning"   # what goes to ~/.erwin/erwin.log: "debug", "info", "warning" or "error"
+
+# [apps."com.microsoft.teams2"]          # Microsoft Teams
+# workspace = 1
+#
+# [apps."md.obsidian"]                   # Obsidian
+# workspace = 2
+#
+# [apps."org.mozilla.firefox"]           # Firefox
+# workspace = 3
+#
+# [apps."com.microsoft.Outlook"]         # Microsoft Outlook
+# workspace = 4

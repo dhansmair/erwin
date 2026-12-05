@@ -1,4 +1,5 @@
 import AppKit
+import ErwinConfig
 import ErwinRuntime
 import UniformTypeIdentifiers
 
@@ -7,17 +8,12 @@ import UniformTypeIdentifiers
 package enum TextEditor {
   private static let log = ErwinLog(category: "manager")
 
-  /// Creates the file first if it is missing: an editor may refuse a path that doesn't exist, and
-  /// the config file is optional. Returns once the editor is launched, or the login shell asked
-  /// for it, without waiting for either.
+  /// Writes the sample config first if the file is missing: an editor may refuse a path that
+  /// doesn't exist. Returns once the editor is launched, or the login shell asked for it, without
+  /// waiting for either.
   @MainActor
   package static func open(_ path: String, command: String) throws {
-    let files = FileManager.default
-    if !files.fileExists(atPath: path) {
-      let directory = (path as NSString).deletingLastPathComponent
-      try files.createDirectory(atPath: directory, withIntermediateDirectories: true)
-      try Data().write(to: URL(fileURLWithPath: path))
-    }
+    _ = try SampleConfig.writeIfMissing(at: path)
     if !command.isEmpty {
       try Process.run(
         URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", command + #" "$1""#, "sh", path])

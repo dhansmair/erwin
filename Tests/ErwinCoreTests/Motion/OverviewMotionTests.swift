@@ -39,4 +39,12 @@ struct OverviewMotionTests {
   @Test func pastTheEndItStaysThere() {
     #expect(OverviewMotion(from: 1, to: 0, wholeDuration: whole).progress(after: .seconds(1)) == 0)
   }
+
+  @Test func aShortMoveTakesAtLeastTheMinimum() {
+    let back = OverviewMotion(
+      from: 0.1, to: 0, wholeDuration: whole, minimumDuration: .milliseconds(180))
+    #expect(back.duration == .milliseconds(180))
+    let still = OverviewMotion(from: 0, to: 0, wholeDuration: whole, minimumDuration: .seconds(1))
+    #expect(still.duration == .zero, "going nowhere still ends at once")
+  }
 }

@@ -36,11 +36,24 @@ struct OverviewMotionTests {
     #expect(still.progress(after: .zero) == 1)
   }
 
-  @Test func startingElsewhereItTakesTheSameTime() {
+  @Test func startingFurtherBackItTakesItsShareFromThere() {
     let settle = OverviewMotion(from: 0.8, to: 1, wholeDuration: whole).starting(at: 0.6)
     #expect(settle.start == 0.6)
     #expect(settle.end == 1)
-    #expect(abs(settle.duration / .milliseconds(60) - 1) < 1e-9)
+    #expect(abs(settle.duration / .milliseconds(120) - 1) < 1e-9)
+  }
+
+  @Test func fingersLiftedAtTheEndBeforeAnythingWasDrawnItStillMoves() {
+    let settle = OverviewMotion(from: 1, to: 1, wholeDuration: whole).starting(at: 0)
+    #expect(settle.duration == whole)
+    #expect(settle.progress(after: .zero) == 0)
+  }
+
+  @Test func startingFurtherBackKeepsALongerMinimum() {
+    let back = OverviewMotion(
+      from: 0.9, to: 1, wholeDuration: whole, minimumDuration: .milliseconds(180)
+    ).starting(at: 0.5)
+    #expect(back.duration == .milliseconds(180))
   }
 
   @Test func pastTheEndItStaysThere() {

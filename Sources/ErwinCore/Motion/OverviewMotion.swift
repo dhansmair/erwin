@@ -7,25 +7,31 @@ package struct OverviewMotion: Equatable, Sendable {
   package let start: Double
   package let end: Double
   package let duration: Duration
+  private let wholeDuration: Duration
 
   package init(
     from start: Double, to end: Double, wholeDuration: Duration, minimumDuration: Duration = .zero
   ) {
     self.start = start
     self.end = end
+    self.wholeDuration = wholeDuration
     duration = start == end ? .zero : max(wholeDuration * abs(end - start), minimumDuration)
   }
 
-  /// The same move, in the same time, from `progress` instead: from where the drawing is, when it
-  /// lags behind what decided the move.
+  /// The same move from `progress` instead: from where the drawing is, when it lags behind what
+  /// decided the move (the pictures came in after the fingers lifted). It takes at least its share
+  /// of the whole way from there, so a drawing far behind doesn't jump to the end.
   package func starting(at progress: Double) -> OverviewMotion {
-    OverviewMotion(start: progress, end: end, duration: duration)
+    let fromThere = progress == end ? .zero : wholeDuration * abs(end - progress)
+    return OverviewMotion(
+      start: progress, end: end, duration: max(duration, fromThere), wholeDuration: wholeDuration)
   }
 
-  private init(start: Double, end: Double, duration: Duration) {
+  private init(start: Double, end: Double, duration: Duration, wholeDuration: Duration) {
     self.start = start
     self.end = end
     self.duration = duration
+    self.wholeDuration = wholeDuration
   }
 
   package func progress(after elapsed: Duration) -> Double {

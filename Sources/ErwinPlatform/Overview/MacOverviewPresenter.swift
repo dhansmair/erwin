@@ -29,8 +29,6 @@ package final class MacOverviewPresenter: OverviewPresenter {
   private var closingPanels: [OverviewPanel] = []
   /// Taking the pictures, before anything shows.
   private var opening: Task<Void, Never>?
-  /// Taking the windows that came into view again, at full size.
-  private var refreshing: Task<Void, Never>?
   private var goal = Goal.follow(0)
   private var keyMonitor: Any?
 
@@ -51,7 +49,6 @@ package final class MacOverviewPresenter: OverviewPresenter {
       throw .noScreenRecording
     }
     opening?.cancel()
-    refreshing?.cancel()
     removeKeyMonitor()
     removeClosingPanels()
     for panel in panels { panel.orderOut(nil) }
@@ -88,22 +85,14 @@ package final class MacOverviewPresenter: OverviewPresenter {
     views.first { $0.row.display.key == display }?.highlight(at: position)
   }
 
-  /// Each display shows its current workspace, whose windows are taken again at full size: they
-  /// came into view, and the overview closes into them.
+  /// Each display shows its current workspace. Its windows aren't taken again: the overview has
+  /// every window at full size from when it opened.
   package func refresh(_ scene: OverviewScene) {
     guard self.scene != nil else { return }
     self.scene = scene
     for view in views {
       if let row = scene.rows.first(where: { $0.display.id == view.row.display.id }) {
         view.update(row)
-      }
-    }
-    refreshing?.cancel()
-    refreshing = Task { [weak self, capture] in
-      let pictures = await capture.currentPictures(for: scene)
-      guard let self, !Task.isCancelled, self.scene == scene else { return }
-      for (windowID, picture) in pictures {
-        for view in views { view.show(picture, of: windowID) }
       }
     }
   }
@@ -118,8 +107,6 @@ package final class MacOverviewPresenter: OverviewPresenter {
   private func close(_ motion: OverviewMotion, into number: Int?) {
     opening?.cancel()
     opening = nil
-    refreshing?.cancel()
-    refreshing = nil
     removeKeyMonitor()
     scene = nil
     for panel in panels {

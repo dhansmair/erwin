@@ -5,9 +5,10 @@ import ScreenCaptureKit
 
 /// Pictures of the overview's windows and of each display's wallpaper, taken with ScreenCaptureKit
 /// (`devdocs/macos-behaviour.md`, Window pictures). Every call is asynchronous: nothing here
-/// waits on the main thread. The windows are taken all at once, the current workspaces' at full
-/// size for the zoom and the others at about their card's size, and handed over late; the
-/// wallpapers are kept.
+/// waits on the main thread. The windows are taken all at once and at full size, since the
+/// overview may close into any card: the current workspaces' first, with their shadows, the
+/// others handed over late. None is taken again while it is shown: a window that has just come
+/// into view behind it may not have drawn yet (Ghostty's came out grey). The wallpapers are kept.
 @MainActor
 final class WindowCapture {
   struct Pictures {
@@ -30,9 +31,6 @@ final class WindowCapture {
 
   /// A wallpaper is taken again after this, so a new one (or a dynamic one moving on) shows.
   private static let wallpaperLife = Duration.seconds(600)
-  /// A card's pictures are taken this much larger than the card, for the card growing under the
-  /// pointer and a little sharpness.
-  private static let cardHeadroom = 1.5
   /// Room for a window's shadow on each side of it, in points: measured at up to 111 on the
   /// right and 74 below for the focused window (`devdocs/macos-behaviour.md`).
   private static let shadowRoom: CGFloat = 140
@@ -95,26 +93,6 @@ final class WindowCapture {
     return pictures
   }
 
-  /// The current workspaces' windows of `scene`, at full size: those that came into view while
-  /// the overview was shown, which it closes into.
-  func currentPictures(for scene: OverviewScene) async -> [WindowID: WindowPicture] {
-    let kept = list.flatMap { covers($0, scene) ? $0 : nil }
-    let fetched = kept == nil ? await fetchList() : nil
-    guard let content = kept ?? fetched else { return [:] }
-    var pictures: [WindowID: WindowPicture] = [:]
-    let captures = startWindows(of: scene, in: content, onlyCurrent: true)
-    for capture in captures {
-      pictures[capture.id] = await capture.task.value
-    }
-    log.debug(
-      "overview pictures retaken - \(pictures.count) of \(captures.count) windows - "
-        + pictures.map { id, picture in
-          "#\(id.rawValue) \(picture.hasShadow ? "shadow" : "no shadow") "
-            + "\(Int(picture.opaqueShare * 100))% opaque"
-        }.joined(separator: ", "))
-    return pictures
-  }
-
   private var log: ErwinLog { Self.log }
 
   /// Whether `list` has every window and display of `scene`. A window opened since it was
@@ -156,19 +134,15 @@ final class WindowCapture {
     let task: Task<WindowPicture?, Never>
   }
 
-  /// Starts a capture of every window in the scene, or `onlyCurrent` of the current workspaces',
-  /// so they run side by side.
+  /// Starts a capture of every window in the scene, so they run side by side.
   private func startWindows(
-    of scene: OverviewScene, in content: SCShareableContent, onlyCurrent: Bool = false
+    of scene: OverviewScene, in content: SCShareableContent
   ) -> [WindowTask] {
     let shareable = Dictionary(
       content.windows.map { ($0.windowID, $0) }, uniquingKeysWith: { first, _ in first })
     return scene.rows.flatMap { row in
-      row.cards.filter { !onlyCurrent || $0.isCurrent }.flatMap { card in
-        let scale =
-          card.isCurrent
-          ? 1 : min(1, card.frame.width / row.display.frame.width * Self.cardHeadroom)
-        return card.windows.compactMap { window -> WindowTask? in
+      row.cards.flatMap { card in
+        card.windows.compactMap { window -> WindowTask? in
           guard let found = shareable[window.id.rawValue] else {
             log.debug("overview picture skipped - #\(window.id.rawValue) - not shareable")
             return nil
@@ -178,7 +152,7 @@ final class WindowCapture {
           return WindowTask(
             id: window.id, isCurrent: card.isCurrent,
             task: Task {
-              await Self.picture(of: found, size: size, scale: scale, shadow: card.isCurrent)
+              await Self.picture(of: found, size: size, shadow: card.isCurrent)
             })
         }
       }
@@ -233,12 +207,12 @@ final class WindowCapture {
   /// room around it and the window is found in it. Without, or where it can't be found, the
   /// window is taken without its shadow, filling its picture.
   private static func picture(
-    of window: SCWindow, size: CGSize, scale: CGFloat, shadow: Bool
+    of window: SCWindow, size: CGSize, shadow: Bool
   ) async -> WindowPicture? {
     let filter = SCContentFilter(desktopIndependentWindow: window)
-    let pixels = CGFloat(filter.pointPixelScale) * scale
+    let pixels = CGFloat(filter.pointPixelScale)
     let room = CGSize(width: size.width + 2 * shadowRoom, height: size.height + 2 * shadowRoom)
-    if shadow, let shadowed = await capture(filter, size: room, scale: scale, shadow: true),
+    if shadow, let shadowed = await capture(filter, size: room, shadow: true),
       let picture = WindowPicture(
         shadowed: shadowed,
         windowSize: CGSize(width: size.width * pixels, height: size.height * pixels))
@@ -246,18 +220,17 @@ final class WindowCapture {
       return picture
     }
     log.debug("overview picture without its shadow - #\(window.windowID)")
-    return await capture(
-      filter, size: size, scale: scale, sourceRect: CGRect(origin: .zero, size: size)
-    ).map(WindowPicture.init(filling:))
+    return await capture(filter, size: size, sourceRect: CGRect(origin: .zero, size: size))
+      .map(WindowPicture.init(filling:))
   }
 
-  /// `size` in points, taken at the display's own scale times `scale`.
+  /// `size` in points, taken at the display's own scale.
   private static func capture(
-    _ filter: SCContentFilter, size: CGSize, scale: CGFloat = 1, sourceRect: CGRect? = nil,
+    _ filter: SCContentFilter, size: CGSize, sourceRect: CGRect? = nil,
     shadow: Bool = false
   ) async -> CGImage? {
     let configuration = SCStreamConfiguration()
-    let pixels = CGFloat(filter.pointPixelScale) * scale
+    let pixels = CGFloat(filter.pointPixelScale)
     configuration.width = max(1, Int(size.width * pixels))
     configuration.height = max(1, Int(size.height * pixels))
     if let sourceRect { configuration.sourceRect = sourceRect }

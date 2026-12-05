@@ -1,3 +1,4 @@
+import CoreGraphics
 import ErwinConfig
 import ErwinCore
 
@@ -26,10 +27,18 @@ package struct IndicatorSnapshot: Equatable, Sendable {
   package var row: WorkspaceRow
   package var tiling: ServerStatus.Tiling
   package var settings: Config.Indicators
-  /// Each tiled window's app, so an indicator can show its icon.
+  /// The app of each window on a workspace, so an indicator can show its icon.
   package var apps: [WindowID: App]
   /// The layouts `layout next` goes through, so the menu can say which comes next.
   package var layoutCycle: [LayoutKind]
+  /// The visible frame of the row's display; `nil` while it isn't connected.
+  package var displayArea: CGRect?
+  /// Where each floating window that can be seen is when its workspace is in view, on the
+  /// display (see `Workspace.shownFloatingPlacements`).
+  package var floatingFrames: [WindowID: CGRect] = [:]
+  /// The row's windows front to back, as the window server stacks them, where it matters: while a
+  /// floating window can be seen on one of its workspaces. Empty otherwise.
+  package var stackingOrder: [WindowID] = []
 
   package init(
     row: WorkspaceRow, tiling: ServerStatus.Tiling,

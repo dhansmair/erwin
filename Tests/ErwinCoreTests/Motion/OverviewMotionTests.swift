@@ -36,6 +36,13 @@ struct OverviewMotionTests {
     #expect(still.progress(after: .zero) == 1)
   }
 
+  @Test func startingElsewhereItTakesTheSameTime() {
+    let settle = OverviewMotion(from: 0.8, to: 1, wholeDuration: whole).starting(at: 0.6)
+    #expect(settle.start == 0.6)
+    #expect(settle.end == 1)
+    #expect(abs(settle.duration / .milliseconds(60) - 1) < 1e-9)
+  }
+
   @Test func pastTheEndItStaysThere() {
     #expect(OverviewMotion(from: 1, to: 0, wholeDuration: whole).progress(after: .seconds(1)) == 0)
   }

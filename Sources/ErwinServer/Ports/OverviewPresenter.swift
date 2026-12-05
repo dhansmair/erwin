@@ -14,4 +14,13 @@ package protocol OverviewPresenter: AnyObject {
   /// Closes the overview, into the card of workspace `number` if given, or back out to the
   /// current workspaces.
   func hide(into number: Int?)
+  /// Gets `scene` ready for a swipe to open it: its pictures are taken, and it shows at the
+  /// swipe's progress once the current workspaces' are in.
+  func prepare(_ scene: OverviewScene) throws(OverviewFailure)
+  /// Draws the overview at `progress` (0 the display as it is, 1 shown), zoomed out of the card
+  /// of workspace `target` if given, or out of the current workspaces.
+  func track(_ progress: Double, into target: Int?)
+  /// Moves the overview to where `motion` ends: shown, or closed into the card of `target`
+  /// (the current workspaces if nil), after which it goes.
+  func settle(_ motion: OverviewMotion, into target: Int?)
 }

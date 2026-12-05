@@ -43,7 +43,9 @@ final class OverviewView: NSView {
   private var hovered: Int?
   private var zoom: OverviewZoom
   /// Where the drawing is now: 0 until it opens.
-  private var progress = 0.0
+  private(set) var progress = 0.0
+  /// Drawn where the fingers are, each time they move, rather than catching up with them.
+  private var isFollowing = false
   private var run: Run?
   private var link: CADisplayLink?
   /// Each window's shadow and picture layers, for a picture that comes in late.
@@ -167,25 +169,41 @@ final class OverviewView: NSView {
 
   // MARK: - Opening and closing
 
-  /// Zooms out of the current workspace.
-  func open() {
-    zoom = OverviewZoom(row: row, target: nil)
-    move(to: 1) {}
+  /// Draws it at `progress`, following the fingers, zoomed out of the card of `number` or this
+  /// display's current one. While the drawing lags behind (its first frames, or a settle cut
+  /// short), it catches up over a short motion rather than jumping.
+  func follow(_ progress: Double, into number: Int?) {
+    aim(at: number)
+    guard run != nil || !isFollowing else {
+      apply(progress: progress)
+      return
+    }
+    start(OverviewMotion(from: self.progress, to: progress, wholeDuration: style.duration)) {
+      [weak self] in self?.isFollowing = true
+    }
   }
 
-  /// Zooms into the card of `number`, or this display's current one if it has no such card,
-  /// from wherever the drawing is; `completion` runs once it is there.
-  func close(into number: Int?, completion: @escaping () -> Void = {}) {
+  /// Moves it as `motion` has it, shown or closed into the card of `number` (this display's
+  /// current one if it has no such card); `completion` runs once it is there.
+  func settle(
+    _ motion: OverviewMotion, into number: Int?, completion: @escaping () -> Void = {}
+  ) {
+    aim(at: number)
+    isFollowing = false
+    if motion.end <= 0 {
+      hovered = nil
+      for card in cards { card.lift.transform = CATransform3DIdentity }
+    }
+    start(motion, completion: completion)
+  }
+
+  private func aim(at number: Int?) {
+    guard OverviewZoom(row: row, target: number).target != zoom.target else { return }
     zoom = OverviewZoom(row: row, target: number)
-    hovered = nil
-    for card in cards { card.lift.transform = CATransform3DIdentity }
-    move(to: 0, completion: completion)
   }
 
-  private func move(to end: Double, completion: @escaping () -> Void) {
-    run = Run(
-      motion: OverviewMotion(from: progress, to: end, wholeDuration: style.duration),
-      completion: completion)
+  private func start(_ motion: OverviewMotion, completion: @escaping () -> Void) {
+    run = Run(motion: motion, completion: completion)
     if link == nil {
       let link = displayLink(target: self, selector: #selector(step))
       link.add(to: .main, forMode: .common)

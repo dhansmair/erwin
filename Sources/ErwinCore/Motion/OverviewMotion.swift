@@ -16,6 +16,18 @@ package struct OverviewMotion: Equatable, Sendable {
     duration = start == end ? .zero : max(wholeDuration * abs(end - start), minimumDuration)
   }
 
+  /// The same move, in the same time, from `progress` instead: from where the drawing is, when it
+  /// lags behind what decided the move.
+  package func starting(at progress: Double) -> OverviewMotion {
+    OverviewMotion(start: progress, end: end, duration: duration)
+  }
+
+  private init(start: Double, end: Double, duration: Duration) {
+    self.start = start
+    self.end = end
+    self.duration = duration
+  }
+
   package func progress(after elapsed: Duration) -> Double {
     guard duration > .zero else { return end }
     return start + (end - start) * Easing.easeOut(elapsed / duration)

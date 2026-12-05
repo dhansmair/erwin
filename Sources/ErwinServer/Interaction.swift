@@ -1,15 +1,17 @@
 import ErwinCore
 
 /// What is moving the windows besides tiling (a slide, a trackpad swipe or a mouse drag), or the
-/// overview covering them. At most one runs at a time, and the enum makes any other state
-/// impossible to write: a command or a slide ends a drag, a swipe ends a slide, a swipe never
-/// starts during a drag or the overview, and a command closes the overview.
+/// overview covering them or being swiped open or closed over them. At most one runs at a time,
+/// and the enum makes any other state impossible to write: a command or a slide ends a drag, a
+/// swipe ends a slide, a swipe never starts during a drag or the overview, and a command closes
+/// the overview, or ends its swipe closing it.
 enum Interaction {
   case idle
   case sliding(Slide)
   case swiping(Swipe)
   case dragging(Drag)
   case showingOverview
+  case swipingOverview(OverviewSwipe)
 
   /// The kind, for `erwin debug at`.
   var name: String {
@@ -19,6 +21,7 @@ enum Interaction {
     case .swiping: "swiping"
     case .dragging: "dragging"
     case .showingOverview: "overview"
+    case .swipingOverview: "overview swipe"
     }
   }
 
@@ -31,7 +34,7 @@ enum Interaction {
   var allowsDrag: Bool {
     switch self {
     case .idle, .dragging: true
-    case .sliding, .swiping, .showingOverview: false
+    case .sliding, .swiping, .showingOverview, .swipingOverview: false
     }
   }
 }
@@ -60,6 +63,15 @@ extension WindowManager {
       if case .dragging(let drag) = interaction { drag } else { nil }
     }
     set { setInteraction(newValue.map(Interaction.dragging), wasRunning: drag != nil) }
+  }
+
+  var overviewSwipe: OverviewSwipe? {
+    get {
+      if case .swipingOverview(let swipe) = interaction { swipe } else { nil }
+    }
+    set {
+      setInteraction(newValue.map(Interaction.swipingOverview), wasRunning: overviewSwipe != nil)
+    }
   }
 
   var isShowingOverview: Bool {
@@ -102,6 +114,7 @@ extension WindowManager {
       case .swiping: "swipe"
       case .dragging: "drag"
       case .showingOverview: "overview"
+      case .swipingOverview: "overview swipe"
       }
     log.info("\(kind) finished - \(cost.summary(naming: named))")
   }
@@ -121,6 +134,7 @@ extension WindowManager {
   func endInteraction() {
     endSlideOrSwipe()
     endDrag()
+    abandonOverviewSwipe()
     if isShowingOverview { run(OverviewController(context: context).hide().effects) }
   }
 }

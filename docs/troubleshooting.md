@@ -128,6 +128,10 @@ erwin's items are among them when the menu bar is full: turn off an item you don
 (`indicators.text.enabled` or `indicators.map.enabled`, or another app's), or hold Command and
 drag erwin's item further right.
 
+## `erwin overview` asks for the Screen Recording permission
+
+The overview shows pictures of your windows, which macOS allows only with the Screen Recording permission. Turn it on in System Settings > Privacy & Security > Screen & System Audio Recording for the app that has erwin's Accessibility permission: `Erwin.app`, or the terminal that runs `erwind` (see [Running erwind](manual.md#running-erwind)), then run the command again. macOS may ask to quit and reopen that app first; for `Erwin.app`, `erwin restart` does it. Nothing else in erwin needs the permission.
+
 ## Slides, swipes or resizes are jerky
 
 At `log.level` `info`, every slide, swipe and drag that moved windows leaves one line on what it

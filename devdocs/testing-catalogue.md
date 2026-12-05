@@ -145,6 +145,16 @@ One display unless the action says otherwise.
 | | NOTICE-POINTER | While it shows, `debug at` at its middle, and a click there | The window beneath is on top, grab and focus as without the notice, and the click reaches that window | Only the window server shows what is under the pointer | `MacWindowStacking` |
 | | NOTICE-OFF | `config set layouts.notice false`, then `layout next` | No notice | Scenario tests cover the decision; this checks the file's setting end to end | `LayoutController` |
 
+## Overview
+
+| Manual | Id | Action | Expected | Why | Logic in |
+|---|---|---|---|---|---|
+| | OVERVIEW-SHOW | Two displays, windows on two workspaces of each (one parked, one floating); `overview show` | Each display shows its row of workspaces below the menu bar, which stays visible; every window at its slot, the parked ones too, a little apart, with its real contents; the wallpaper behind, lightly blurred. It zooms out of the current workspace | The pictures and the look are ScreenCaptureKit's and the window server's | `MacOverviewPresenter`, `OverviewScene` |
+| | OVERVIEW-PICK | Click another workspace's card; then show it again and type a workspace's number on the other display | The card zooms in while that workspace comes into view behind it; the focus goes to its focused window, on the other display for the number | Clicks and keys reach erwind's panel only on real input | `MacOverviewPresenter`, `OverviewController` |
+| | OVERVIEW-CLOSE | Show it, press Esc; show it, click beside the cards; show it, run `workspace focus next` from a hotkey | Esc and the click zoom back into the current workspace and give its window the keys back; the hotkey closes it and switches | Keyboard focus moves between apps only on real windows | `MacOverviewPresenter`, `OverviewController` |
+| | OVERVIEW-SAFE | Show it; press Cmd-Option-Esc; move the pointer over a window behind it; swipe | Force Quit opens above the overview; focus doesn't follow the pointer; the swipe switches nothing | The window levels are the window server's | `OverviewPanel` |
+| | OVERVIEW-PERMISSION | With Screen Recording off for erwind, `overview show` | It fails with what to do, and macOS lists erwind under Screen & System Audio Recording | The permission is macOS's | `WindowCapture` |
+
 ## Workspaces
 
 One display, `tall`.

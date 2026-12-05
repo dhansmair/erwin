@@ -80,12 +80,13 @@ It is most likely parked: moved just past the edge of its display, with a one-po
 Some apps have a minimum size (System Settings, for example), and terminals size their windows in
 whole character cells. macOS then keeps the window a little larger or smaller than its slot.
 
-## A swipe also switches Spaces or goes back a page
+## A swipe also switches Spaces, goes back a page or opens Mission Control
 
 macOS's own swipes still work alongside erwin's. In System Settings > Trackpad > More Gestures, set
-*Swipe between full-screen applications* to four fingers (or off), and make sure *Swipe between
-pages* doesn't use three fingers. Or set `gestures.fingers = 4` and keep macOS on three. See
-[Swiping between workspaces](features.md#swiping-between-workspaces).
+*Swipe between full-screen applications*, *Mission Control* and *App Exposé* to four fingers (or
+off), and make sure *Swipe between pages* doesn't use three fingers. Or set `gestures.fingers = 4`
+and keep macOS on three. See [Swiping between workspaces](features.md#swiping-between-workspaces)
+and [Overview of the workspaces](features.md#overview-of-the-workspaces).
 
 ## Swipes, focus follows mouse or Option-drag do nothing
 

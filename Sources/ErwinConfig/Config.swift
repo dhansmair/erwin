@@ -74,11 +74,16 @@ package struct Config: Equatable, Sendable {
     package var fingers: Int
     /// How far the fingers travel, in trackpad widths, to slide a whole workspace across.
     package var swipeDistance: Double
+    /// Whether a swipe up with `fingers` fingers shows the overview, and one down hides it.
+    package var overview: Bool
 
-    package init(swipe: Bool = true, fingers: Int = 3, swipeDistance: Double = 0.3) {
+    package init(
+      swipe: Bool = true, fingers: Int = 3, swipeDistance: Double = 0.3, overview: Bool = true
+    ) {
       self.swipe = swipe
       self.fingers = fingers
       self.swipeDistance = swipeDistance
+      self.overview = overview
     }
   }
 
@@ -263,6 +268,11 @@ extension Config.Gestures {
         gestures.swipeDistance = try Section.number(
           value, name, in: Self.swipeDistanceRange, unit: "trackpad widths")
       }, write: { .float($0.swipeDistance) }),
+    Setting(
+      "overview",
+      read: { gestures, value, name throws(ConfigError) in
+        gestures.overview = try Section.boolean(value, name)
+      }, write: { .boolean($0.overview) }),
   ]
 }
 

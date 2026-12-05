@@ -1,12 +1,13 @@
 import CoreGraphics
 import Foundation
 
-/// Turns touch frames into a horizontal swipe with a given number of fingers. A swipe starts once the
+/// Turns touch frames into a swipe with a given number of fingers. A sideways swipe starts once the
 /// fingers have travelled `lockDistance` mostly sideways, and its offset counts from there, so the
 /// content doesn't jump when it starts to move. A contact that travels mostly vertically first is
-/// ignored until the fingers lift, which leaves vertical swipes to macOS. Any change in the number
-/// of fingers ends a swipe, and fingers land and lift one at a time, so a 3-finger swipe is framed by
-/// 1- and 2-finger frames that don't count.
+/// a swipe up or down: reported once, when the fingers have gone `verticalDistance` that way, and
+/// nothing more until they lift. Any change in the number of fingers ends a swipe, and fingers land
+/// and lift one at a time, so a 3-finger swipe is framed by 1- and 2-finger frames that don't
+/// count.
 ///
 /// Offsets are smoothed with a `OneEuroFilter`: one trackpad width moves the content several
 /// display widths, so the sensor's jitter would otherwise make slowly moving windows twitch. The
@@ -18,8 +19,10 @@ package struct SwipeRecognizer: Equatable, Sendable {
     case pending(start: CGPoint)
     /// Moving sideways. `samples` holds recent (time, offset) pairs for the velocity.
     case swiping(start: CGPoint, samples: [Sample], smoothing: OneEuroFilter)
-    /// Moved vertically first: ignored until the number of fingers changes.
-    case rejected
+    /// Moved vertically first, from `start`: not reported yet.
+    case vertical(start: CGPoint)
+    /// Reported as a swipe up or down: nothing more until the number of fingers changes.
+    case done
   }
 
   private struct Sample: Equatable, Sendable {
@@ -30,6 +33,8 @@ package struct SwipeRecognizer: Equatable, Sendable {
   package let fingers: Int
   /// How far, in trackpad widths, the fingers must move before the swipe's axis is decided.
   let lockDistance: Double
+  /// How far, in trackpad heights, the fingers must move up or down for a swipe up or down.
+  let verticalDistance: Double
   /// How far back, in seconds, the release velocity looks.
   let velocityWindow: TimeInterval
   private var state = State.idle
@@ -39,10 +44,12 @@ package struct SwipeRecognizer: Equatable, Sendable {
   package static let smoothing = OneEuroFilter(minimumCutoff: 2, speedCoefficient: 20)
 
   package init(
-    fingers: Int = 3, lockDistance: Double = 0.015, velocityWindow: TimeInterval = 0.05
+    fingers: Int = 3, lockDistance: Double = 0.015, verticalDistance: Double = 0.08,
+    velocityWindow: TimeInterval = 0.05
   ) {
     self.fingers = fingers
     self.lockDistance = lockDistance
+    self.verticalDistance = verticalDistance
     self.velocityWindow = velocityWindow
   }
 
@@ -62,8 +69,14 @@ package struct SwipeRecognizer: Equatable, Sendable {
     case .idle:
       state = .pending(start: mean)
       return []
-    case .rejected:
+    case .done:
       return []
+    case .vertical(let start):
+      let along = mean.y - start.y
+      guard abs(along) >= verticalDistance else { return [] }
+      state = .done
+      // Positions grow upwards (`NSTouch.normalizedPosition`).
+      return [.vertical(along > 0 ? .upward : .downward)]
     case .pending(let start):
       let across = mean.x - start.x
       let along = mean.y - start.y
@@ -74,7 +87,7 @@ package struct SwipeRecognizer: Equatable, Sendable {
           start: mean, samples: [Sample(time: frame.time, offset: 0)], smoothing: smoothing)
         return [.began]
       }
-      if abs(along) >= lockDistance { state = .rejected }
+      if abs(along) >= lockDistance { state = .vertical(start: start) }
       return []
     case .swiping(let start, var samples, var smoothing):
       let offset = Double(mean.x - start.x)

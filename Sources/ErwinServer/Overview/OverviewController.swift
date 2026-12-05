@@ -19,6 +19,12 @@ struct OverviewController {
     }
   }
 
+  /// A swipe up shows the overview, one down hides it, unless `gestures.overview` is off.
+  func mode(for swipe: VerticalSwipe) -> OverviewMode? {
+    guard context.config.gestures.overview else { return nil }
+    return swipe == .upward ? .show : .hide
+  }
+
   func show(model: Model) -> Decision {
     let scene = OverviewScene(
       rows: model.rows, displays: context.displays, gaps: context.gaps,

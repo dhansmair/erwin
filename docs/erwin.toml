@@ -49,6 +49,7 @@ gap-resize = true      # dragging the gap between two windows moves the divider
 swipe = true           # a sideways trackpad swipe moves between workspaces
 fingers = 3            # fingers for that swipe, 3 or 4
 swipe-distance = 0.3   # trackpad widths to swipe a whole workspace across, 0.1 to 1.0
+overview = true        # a swipe up with those fingers shows the overview, a swipe down hides it
 
 [animations]
 swap = 250           # milliseconds `erwin window swap` takes to move the windows; 0 is instant

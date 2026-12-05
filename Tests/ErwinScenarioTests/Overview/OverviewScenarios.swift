@@ -198,6 +198,55 @@ struct OverviewScenarios {
     #expect(scenario.overview.isShown)
   }
 
+  @Test func aSwipeUpShowsItAndASwipeDownHidesIt() async {
+    let scenario = await makeScenario()
+
+    await scenario.swipe(.upward)
+    #expect(scenario.overview.isShown)
+    await scenario.swipe(.upward)
+    #expect(scenario.overview.shown.count == 1, "already shown")
+    await scenario.swipe(.downward)
+
+    #expect(!scenario.overview.isShown)
+    #expect(scenario.focused == 1)
+  }
+
+  @Test func aSwipeDownWithoutItDoesNothing() async {
+    let scenario = await makeScenario()
+    scenario.windowSystem.clearRecordedCalls()
+
+    await scenario.swipe(.downward)
+
+    #expect(scenario.overview.hidden.isEmpty)
+    #expect(scenario.windowSystem.focusCalls.isEmpty)
+  }
+
+  @Test func withItsSwipeTurnedOffASwipeUpDoesNothing() async {
+    var config = Config()
+    config.gestures.overview = false
+    config.gestures.swipe = false
+    let scenario = await makeScenario(config: config)
+    #expect(scenario.pointer.swipeFingers == nil, "no swipe is watched")
+
+    await scenario.swipe(.upward)
+
+    #expect(scenario.overview.shown.isEmpty)
+  }
+
+  /// The swipes are watched for the overview alone; sideways ones switch nothing.
+  @Test func withSidewaysSwipesOffASwipeUpStillShowsIt() async {
+    var config = Config()
+    config.gestures.swipe = false
+    let scenario = await makeScenario(config: config)
+    #expect(scenario.pointer.swipeFingers == 3, "watched for the overview")
+
+    await scenario.swipe(.left)
+    #expect(scenario.shown == [1, 5])
+    await scenario.swipe(.upward)
+
+    #expect(scenario.overview.isShown)
+  }
+
   @Test func stoppingErwindClosesIt() async {
     let scenario = await makeScenario()
     await scenario.command("overview show")

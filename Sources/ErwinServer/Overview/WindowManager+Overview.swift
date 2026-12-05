@@ -19,6 +19,14 @@ extension WindowManager {
     }
   }
 
+  func swiped(_ swipe: VerticalSwipe) {
+    guard overviewPresenter != nil, let mode = overviewController.mode(for: swipe) else {
+      log.debug("swipe skipped - \(swipe) - the overview's swipe is off")
+      return
+    }
+    log.info("overview swipe - \(swipe) - \(setOverview(mode))")
+  }
+
   /// Starts listening to the overview, if there is one. Subscribes once, like the pointer.
   func startOverview() {
     guard let overviewPresenter, overviewPump == nil else { return }

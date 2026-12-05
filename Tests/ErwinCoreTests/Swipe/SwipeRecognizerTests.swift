@@ -90,20 +90,37 @@ struct SwipeRecognizerTests {
     #expect(offsets.last ?? 0 < -0.02, "it still follows the fingers")
   }
 
-  @Test func aVerticalContactIsIgnoredUntilTheFingersLift() {
-    var recognizer = SwipeRecognizer()
-    var updates: [SwipeUpdate] = []
-    for frame in [
+  /// One swipe up per contact: moving on, even sideways, adds nothing until the fingers lift.
+  @Test func aVerticalContactIsOneSwipeUpUntilTheFingersLift() {
+    let updates = run([
       frame(0, fingers: 3, x: 0.5, y: 0.2),
       frame(0.01, fingers: 3, x: 0.5, y: 0.3),
-      frame(0.02, fingers: 3, x: 0.2, y: 0.3),  // sideways afterwards: still ignored
-      frame(0.03, fingers: 2, x: 0.2),
-      frame(0.04, fingers: 3, x: 0.2),
-      frame(0.05, fingers: 3, x: 0.3),
-    ] {
-      updates += recognizer.feed(frame)
-    }
-    #expect(updates == [.began])  // only the second contact counts
+      frame(0.02, fingers: 3, x: 0.5, y: 0.5),
+      frame(0.03, fingers: 3, x: 0.2, y: 0.5),  // sideways afterwards: still nothing
+      frame(0.04, fingers: 2, x: 0.2),
+      frame(0.05, fingers: 3, x: 0.2),
+      frame(0.06, fingers: 3, x: 0.3),
+    ])
+    #expect(updates == [.vertical(.upward), .began])  // the second contact is a sideways swipe
+  }
+
+  @Test func fingersMovingDownAreASwipeDown() {
+    let updates = run([
+      frame(0, fingers: 3, x: 0.5, y: 0.6),
+      frame(0.01, fingers: 3, x: 0.5, y: 0.55),
+      frame(0.02, fingers: 3, x: 0.5, y: 0.45),
+    ])
+    #expect(updates == [.vertical(.downward)])
+  }
+
+  @Test func aShortMoveUpIsNoSwipe() {
+    let updates = run([
+      frame(0, fingers: 3, x: 0.5, y: 0.5),
+      frame(0.01, fingers: 3, x: 0.5, y: 0.53),
+      frame(0.02, fingers: 3, x: 0.5, y: 0.56),
+      frame(0.03, fingers: 2, x: 0.5, y: 0.56),
+    ])
+    #expect(updates.isEmpty)
   }
 
   @Test(arguments: [2, 4])

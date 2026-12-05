@@ -1,0 +1,120 @@
+import AppKit
+import ErwinCore
+import ErwinRuntime
+import ErwinServer
+
+/// The real `OverviewPresenter`: takes the pictures, then shows a panel per display
+/// (`OverviewPanel`, `OverviewView`). It takes the keyboard focus while shown, for Esc and the
+/// workspace numbers; the manager gives it back when the overview closes.
+@MainActor
+package final class MacOverviewPresenter: OverviewPresenter {
+  private static let log = ErwinLog(category: "indicator")
+  private static let escape: UInt16 = 53
+
+  package let events: AsyncStream<OverviewEvent>
+  private let continuation: AsyncStream<OverviewEvent>.Continuation
+  private var scene: OverviewScene?
+  private var panels: [OverviewPanel] = []
+  /// Taking the pictures, before anything shows.
+  private var opening: Task<Void, Never>?
+  /// Waiting for the closing zoom to end before the panels go.
+  private var closing: Task<Void, Never>?
+  private var keyMonitor: Any?
+
+  package init() {
+    (events, continuation) = AsyncStream.makeStream()
+  }
+
+  package func show(_ scene: OverviewScene) throws(OverviewFailure) {
+    guard WindowCapture.isPermitted else {
+      WindowCapture.askForPermission()
+      throw .noScreenRecording
+    }
+    closing?.cancel()
+    removePanels()
+    self.scene = scene
+    opening = Task { [weak self] in
+      let pictures = await WindowCapture.pictures(for: scene)
+      guard !Task.isCancelled else { return }
+      self?.present(scene, pictures)
+    }
+  }
+
+  package func hide(into number: Int?) {
+    opening?.cancel()
+    opening = nil
+    removeKeyMonitor()
+    let duration = scene?.style.duration ?? .zero
+    scene = nil
+    guard !panels.isEmpty else { return }
+    let closingPanels = panels
+    panels = []
+    for panel in closingPanels {
+      (panel.contentView as? OverviewView)?.close(into: number)
+    }
+    closing = Task { [weak self] in
+      do {
+        try await Task.sleep(for: duration)
+      } catch {
+        // Shown again meanwhile: `show` has taken the panels off already.
+        return
+      }
+      self?.removePanels(closingPanels)
+    }
+  }
+
+  private func present(_ scene: OverviewScene, _ pictures: WindowCapture.Pictures) {
+    for row in scene.rows {
+      guard let frame = PrimaryScreen.appKitRect(fromAX: row.display.frame) else {
+        Self.log.warning("overview skipped - display \(row.display.id) - no screen listed")
+        continue
+      }
+      let panel = OverviewPanel(frame: frame)
+      let view = OverviewView(row: row, style: scene.style, pictures: pictures)
+      view.onClick = { [weak self] in self?.clicked(at: $0) }
+      panel.contentView = view
+      panel.setFrame(frame, display: false)
+      view.open()
+      panel.orderFrontRegardless()
+      panels.append(panel)
+    }
+    NSApp.activate()
+    let mouse = NSEvent.mouseLocation
+    let key = panels.first { $0.frame.contains(mouse) } ?? panels.first
+    key?.makeKey()
+    keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+      self?.pressed(event) == true ? nil : event
+    }
+    Self.log.info("overview shown - \(panels.count) displays")
+  }
+
+  private func clicked(at point: CGPoint) {
+    guard let scene else { return }
+    continuation.yield(scene.card(at: point).map { .picked($0.number) } ?? .dismissed)
+  }
+
+  /// Whether the overview took the key: Esc, or the number of one of its workspaces.
+  private func pressed(_ event: NSEvent) -> Bool {
+    guard let scene else { return false }
+    if event.keyCode == Self.escape {
+      continuation.yield(.dismissed)
+      return true
+    }
+    guard let number = event.charactersIgnoringModifiers.flatMap({ Int($0) }),
+      scene.rows.contains(where: { $0.cards.contains { $0.number == number } })
+    else { return false }
+    continuation.yield(.picked(number))
+    return true
+  }
+
+  private func removeKeyMonitor() {
+    if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+    keyMonitor = nil
+  }
+
+  private func removePanels(_ removed: [OverviewPanel]? = nil) {
+    let removed = removed ?? panels
+    for panel in removed { panel.orderOut(nil) }
+    if removed.elementsEqual(panels, by: ===) { panels = [] }
+  }
+}

@@ -68,6 +68,16 @@ struct OverviewZoomTests {
     #expect(zip(lefts, lefts.dropFirst()).allSatisfy { $1 < $0 })
   }
 
+  /// Part of the way open, the current card still covers most of the display: a click there is
+  /// on it, not on the card that will be there once the overview is open.
+  @Test func aClickDuringTheZoomIsOnTheCardDrawnThere() throws {
+    let camera = OverviewZoom(row: row, target: 2).camera(at: 0.3)
+    let drawn = camera.apply(try card(2).frame)
+    let click = CGPoint(x: drawn.minX + 10, y: drawn.midY)
+    #expect(try card(2).frame.contains(camera.point(drawnAt: click)))
+    #expect(try !card(2).frame.contains(click), "where the open overview has another card")
+  }
+
   @Test func aNumberNotInTheRowZoomsTheCurrentCard() {
     #expect(OverviewZoom(row: row, target: 9).target == 1)
     #expect(OverviewZoom(row: row, target: nil).target == 1)

@@ -313,10 +313,11 @@ final class OverviewView: NSView {
     onClick(location(of: event))
   }
 
-  /// Where `event` happened, in Accessibility coordinates.
+  /// The point of the row under `event`, in Accessibility coordinates, as the zoom draws it now.
   private func location(of event: NSEvent) -> CGPoint {
     let point = convert(event.locationInWindow, from: nil)
-    return CGPoint(
+    let drawn = CGPoint(
       x: row.display.frame.minX + point.x, y: row.display.frame.minY + bounds.height - point.y)
+    return zoom.camera(at: progress).point(drawnAt: drawn)
   }
 }

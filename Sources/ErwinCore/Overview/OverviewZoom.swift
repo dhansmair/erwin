@@ -17,6 +17,12 @@ package struct OverviewZoom: Equatable, Sendable {
       CGPoint(x: point.x * scale + offset.x, y: point.y * scale + offset.y)
     }
 
+    /// The point of the row drawn at `drawn`: what a click there is on, part of the way through
+    /// the zoom as well.
+    package func point(drawnAt drawn: CGPoint) -> CGPoint {
+      CGPoint(x: (drawn.x - offset.x) / scale, y: (drawn.y - offset.y) / scale)
+    }
+
     package func apply(_ rect: CGRect) -> CGRect {
       CGRect(
         origin: apply(rect.origin),

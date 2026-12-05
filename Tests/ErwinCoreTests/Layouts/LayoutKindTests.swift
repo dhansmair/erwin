@@ -26,7 +26,13 @@ struct LayoutKindTests {
     let frames = kind.bound.frames(
       of: ids(1, 2), states: LayoutStates(), view: 0,
       in: CGRect(x: 0, y: 0, width: 100, height: 100), gaps: LayoutGaps())
-    #expect(frames.count == 2)
+    #expect(frames.count == (kind.bound.placesWindows ? 2 : 0))
+  }
+
+  @Test func floatIsNamedAndShownButLeftOutOfTheDefaultCycle() {
+    #expect(LayoutKind(rawValue: "float") == .float)
+    #expect(LayoutKind.float.symbol == "◇")
+    #expect(!LayoutKind.defaultCycle.contains(.float))
   }
 
   @Test func ratioIsClampedOnCreation() {

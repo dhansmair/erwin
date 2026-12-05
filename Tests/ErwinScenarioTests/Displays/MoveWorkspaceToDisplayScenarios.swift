@@ -48,6 +48,16 @@ struct MoveWorkspaceToDisplayScenarios {
     #expect(scenario.list(1) == [1], "still floating")
   }
 
+  @Test func aFloatWorkspacesWindowsGoWithIt() async {
+    let scenario = await scenario()
+    await scenario.command("layout set float")
+    await scenario.command("workspace move-to-display 2")
+    for window: UInt32 in [1, 2] {
+      #expect(scenario.rect(.full, display: 2).contains(scenario.frame(of: window) ?? .zero))
+      #expect(scenario.workspaces[window] == 1)
+    }
+  }
+
   @Test func theDisplayItLeftBringsBackItsNextWorkspacesFloatedWindow() async {
     let scenario = await scenario()
     await scenario.command("workspace focus next")

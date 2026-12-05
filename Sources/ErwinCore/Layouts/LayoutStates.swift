@@ -5,15 +5,18 @@ package struct LayoutStates: Codable, Equatable, Sendable {
   package var grid: GridLayoutState
   package var full: FullLayoutState
   package var strip: StripLayoutState
+  package var float: FloatLayoutState
 
   package init(
     tall: TallLayoutState = .init(), grid: GridLayoutState = .init(),
-    full: FullLayoutState = .init(), strip: StripLayoutState = .init()
+    full: FullLayoutState = .init(), strip: StripLayoutState = .init(),
+    float: FloatLayoutState = .init()
   ) {
     self.tall = tall
     self.grid = grid
     self.full = full
     self.strip = strip
+    self.float = float
   }
 
   /// A layout missing from the file, as in one written before that layout existed, gets a new
@@ -24,6 +27,7 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     grid = try container.decodeIfPresent(GridLayoutState.self, forKey: .grid) ?? .init()
     full = try container.decodeIfPresent(FullLayoutState.self, forKey: .full) ?? .init()
     strip = try container.decodeIfPresent(StripLayoutState.self, forKey: .strip) ?? .init()
+    float = try container.decodeIfPresent(FloatLayoutState.self, forKey: .float) ?? .init()
   }
 
   /// `windows` is the list the window leaves, still holding it.

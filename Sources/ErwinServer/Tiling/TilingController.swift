@@ -116,7 +116,9 @@ struct TilingController {
     }
     let floats = mode == .toggle ? !isFloated : mode == .on
     guard floats != isFloated else {
-      throw .message(isFloated ? "already floating" : "already tiled")
+      if isFloated { throw .message("already floating") }
+      if model.floats(windowID) { throw .message("the float layout tiles no window") }
+      throw .message("already tiled")
     }
     let before = model.rows
     if floats {
@@ -265,7 +267,7 @@ struct TilingController {
       restored += model.rows[position].current.windows.filter(offView.contains)
       let current = model.rows[position].current
       // A floating window whose app is hidden is where it floated.
-      restored += current.hidden.filter { !current.flags(of: $0).contains(.floating) }
+      restored += current.hidden.filter { !current.isFloating($0) }
       let display = context.display(for: model.rows.entries[position].key)
       for index in model.rows[position].indices where index != model.rows[position].currentIndex {
         let workspace = model.rows[position][index]
@@ -276,7 +278,7 @@ struct TilingController {
           } ?? []
         floating += unparked
         restored += workspace.members.filter { id in !unparked.contains { $0.id == id } }
-        model.bookkeeping.floated.formUnion(workspace.floating)
+        model.bookkeeping.floated.formUnion(workspace.floatingMembers)
         model.rows[position][index].sync(eligible: [])
       }
     }
@@ -303,7 +305,7 @@ struct TilingController {
   /// The commands on the focused window's place in the list would otherwise move tiled windows
   /// the user isn't looking at.
   private func refuseWhileFocusedFloats(_ model: Model) throws(Refusal) {
-    guard let windowID = context.registry.focusedID, model.isFloated(windowID) else { return }
+    guard let windowID = context.registry.focusedID, model.floats(windowID) else { return }
     throw .message("the focused window floats")
   }
 

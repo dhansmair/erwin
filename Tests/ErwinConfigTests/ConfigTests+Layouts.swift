@@ -5,6 +5,10 @@ import Testing
 
 @Suite("Config: layouts")
 struct ConfigLayoutsTests {
+  private static let cycleRefusal =
+    "layouts.cycle must list layouts from \"tall\", \"grid\", \"full\", \"strip\", \"float\", "
+    + "like [\"tall\", \"full\"]"
+
   @Test func layoutsDefaultToTallAndFullStartingWithTall() throws {
     #expect(
       try Config.parse("").layouts == Config.Layouts(cycle: [.tall, .grid, .full], initial: .tall))
@@ -33,25 +37,25 @@ struct ConfigLayoutsTests {
     ("[layouts]\norder = []", "unknown setting 'layouts.order' (use cycle, default or notice)"),
     (
       "[layouts]\ncycle = []",
-      "layouts.cycle must list layouts from \"tall\", \"grid\", \"full\", \"strip\", like [\"tall\", \"full\"]"
+      cycleRefusal
     ),
     (
       "[layouts]\ncycle = \"tall\"",
-      "layouts.cycle must list layouts from \"tall\", \"grid\", \"full\", \"strip\", like [\"tall\", \"full\"]"
+      cycleRefusal
     ),
     (
       "[layouts]\ncycle = [\"tall\", \"wide\"]",
-      "layouts.cycle must list layouts from \"tall\", \"grid\", \"full\", \"strip\", like [\"tall\", \"full\"]"
+      cycleRefusal
     ),
     ("[layouts]\ncycle = [\"tall\", \"tall\"]", "layouts.cycle lists tall twice"),
     ("[layouts]\nnotice = 1", "layouts.notice must be true or false"),
     (
       "[layouts]\ndefault = \"wide\"",
-      "layouts.default must be one of \"tall\", \"grid\", \"full\", \"strip\""
+      "layouts.default must be one of \"tall\", \"grid\", \"full\", \"strip\", \"float\""
     ),
     (
       "[layouts]\ndefault = 1",
-      "layouts.default must be one of \"tall\", \"grid\", \"full\", \"strip\""
+      "layouts.default must be one of \"tall\", \"grid\", \"full\", \"strip\", \"float\""
     ),
   ])
   func rejectsInvalidLayouts(text: String, message: String) {

@@ -10,6 +10,7 @@ struct LayoutInvariantsTests {
   private static let area = CGRect(x: 10, y: 30, width: 1000, height: 600)
   private static let display = DisplayInfo(id: 1, frame: area, visibleFrame: area)
   private static let gaps = [LayoutGaps(), LayoutGaps(inner: 8, outer: 12)]
+  private static let placing = LayoutKind.allCases.filter { $0.bound.placesWindows }
 
   /// A workspace of `count` windows in `kind`, the last one focused.
   private func workspace(_ kind: LayoutKind, count: Int) -> Workspace {
@@ -19,7 +20,7 @@ struct LayoutInvariantsTests {
     return workspace
   }
 
-  @Test(arguments: LayoutKind.allCases, [0, 1, 2, 3, 5, 8])
+  @Test(arguments: placing, [0, 1, 2, 3, 5, 8])
   func everyWindowGetsOneFrameInListOrder(kind: LayoutKind, count: Int) {
     let workspace = workspace(kind, count: count)
     for gaps in Self.gaps {
@@ -48,7 +49,7 @@ struct LayoutInvariantsTests {
     }
   }
 
-  @Test(arguments: LayoutKind.allCases, [1, 2, 3, 5, 8])
+  @Test(arguments: placing, [1, 2, 3, 5, 8])
   func theFocusedWindowIsInView(kind: LayoutKind, count: Int) {
     let workspace = workspace(kind, count: count)
     for gaps in Self.gaps {
@@ -58,5 +59,13 @@ struct LayoutInvariantsTests {
         #expect(shown == workspace.windows, "only the strip has windows out of view")
       }
     }
+  }
+
+  @Test(arguments: LayoutKind.allCases.filter { !$0.bound.placesWindows }, [0, 1, 3])
+  func aLayoutThatPlacesNoWindowsFloatsThemAll(kind: LayoutKind, count: Int) {
+    let workspace = workspace(kind, count: count)
+    #expect(workspace.arrangement(in: Self.area, gaps: LayoutGaps()).isEmpty)
+    #expect(workspace.shownFloating == workspace.windows)
+    #expect(workspace.windows.allSatisfy(workspace.isFloating))
   }
 }

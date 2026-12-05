@@ -4,6 +4,7 @@ import CoreGraphics
 /// without knowing the type of its state. Only a scrolling layout answers the view's questions.
 protocol BoundLayout {
   var scrolls: Bool { get }
+  var placesWindows: Bool { get }
 
   func frames(
     of windows: [WindowID], states: LayoutStates, view: Int, in area: CGRect, gaps: LayoutGaps

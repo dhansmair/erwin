@@ -54,7 +54,7 @@ Each workspace keeps its tiled windows in an ordered list. The first window is t
 
 ### Layout
 
-A layout turns the tiling list into window frames, within the display's visible area (the screen without the menu bar and the Dock). Each workspace has its own layout (`erwin layout set`): `tall` (the master section on the left, the others stacked on the right), `grid` (columns two windows high), `full` (every window fills the area) or the experimental `strip` (a row of columns that scrolls). The *master section* of `tall` is the first windows of the list, stacked in the left column: the master alone, unless `erwin window promote` moves more windows there. The *master ratio* is the master column's share of the width in `tall` (`erwin layout ratio`). *Gaps* are the space between neighbouring windows and around them. See [Layouts](layouts.md).
+A layout turns the tiling list into window frames, within the display's visible area (the screen without the menu bar and the Dock). Each workspace has its own layout (`erwin layout set`): `tall` (the master section on the left, the others stacked on the right), `grid` (columns two windows high), `full` (every window fills the area), `float` (no window is tiled: each stays where you put it) or the experimental `strip` (a row of columns that scrolls). The *master section* of `tall` is the first windows of the list, stacked in the left column: the master alone, unless `erwin window promote` moves more windows there. The *master ratio* is the master column's share of the width in `tall` (`erwin layout ratio`). *Gaps* are the space between neighbouring windows and around them. See [Layouts](layouts.md).
 
 ## Running erwind
 
@@ -214,7 +214,7 @@ Commands are grouped by what they act on: `erwin window focus next` focuses a wi
 | `workspace focus prev\|next\|<n>` | Switch to another workspace |
 | `workspace move-to-display prev\|next\|<n>` | Move the current workspace to another display |
 | `workspace retile` | Put every tiled window back into its slot |
-| `layout set tall\|grid\|full\|strip` | Choose the layout |
+| `layout set tall\|grid\|full\|strip\|float` | Choose the layout |
 | `layout next` | Switch to the next layout of `layouts.cycle` |
 | `layout ratio +<step>\|-<step>` | Widen or narrow the master column |
 | `display focus prev\|next\|<n>` | Focus another display |
@@ -325,7 +325,7 @@ Shows every window `erwind` knows about, one per row:
 | `TITLE` | The window title |
 | `FRAME` | Position and size, as `x,y widthxheight` in points from the top-left of the main display |
 | `DISPLAY` | The physical display the window is on |
-| `FLAGS` | Any of `focused`, `min` (minimized), `full` (native fullscreen), `hidden` (its app is hidden; it shows its workspace but no slot), `unlisted` (its app doesn't list it: on another Space, or a hidden tab; it shows its workspace but no slot), `floated` (floated with `window float`), `dialog`, `float` (a floating panel), `other` (a window that is never tiled) |
+| `FLAGS` | Any of `focused`, `min` (minimized), `full` (native fullscreen), `hidden` (its app is hidden; it shows its workspace but no slot), `unlisted` (its app doesn't list it: on another Space, or a hidden tab; it shows its workspace but no slot), `floated` (floated with `window float`, or on a workspace in the `float` layout), `dialog`, `float` (a floating panel), `other` (a window that is never tiled) |
 
 `--json` prints the same information as a JSON array, for scripts.
 
@@ -370,7 +370,7 @@ erwin window float off     # tile it again
 erwin window float toggle  # float it if it is tiled, tile it if it floats
 ```
 
-`on` takes the focused window out of tiling, leaving it in its place in the workspace's list without a slot, and moves it 30 points toward the middle of its display, so none of its edges lines up with the tiled windows behind it. Along a side where the window reached from edge to edge it can't move, so it shrinks instead, leaving 60 points free on both ends: the only window on a workspace shrinks on every side, the right one of two side by side moves left and gets shorter; `off` puts a floated window back into its slot, in the place in the list it had. The window and the windows that make room for it or take its place slide over `animations.retile` milliseconds (in the `strip` layout a floated window stays where it is, and the others jump). If the window already is in that state, nothing changes and `erwin` says so (`already floating`, `already tiled`). Windows that are never tiled (dialogs, panels) can't be floated.
+`on` takes the focused window out of tiling, leaving it in its place in the workspace's list without a slot, and moves it 30 points toward the middle of its display, so none of its edges lines up with the tiled windows behind it. Along a side where the window reached from edge to edge it can't move, so it shrinks instead, leaving 60 points free on both ends: the only window on a workspace shrinks on every side, the right one of two side by side moves left and gets shorter; `off` puts a floated window back into its slot, in the place in the list it had. The window and the windows that make room for it or take its place slide over `animations.retile` milliseconds (in the `strip` layout a floated window stays where it is, and the others jump). If the window already is in that state, nothing changes and `erwin` says so (`already floating`, `already tiled`). Windows that are never tiled (dialogs, panels) can't be floated. In the `float` layout every window already floats where it is, so `on` and `off` move nothing: they only decide whether the window keeps floating once the workspace has another layout.
 
 ### window close
 
@@ -455,10 +455,11 @@ erwin layout set tall
 erwin layout set grid
 erwin layout set full
 erwin layout set strip  # experimental
+erwin layout set float
 erwin layout next       # the next layout of layouts.cycle: tall, grid, full, tall, ...
 ```
 
-Sets the layout of the current workspace and prints its name, and briefly shows the name in the middle of the display (`layouts.notice` in the [configuration](#configuration) turns that off). `strip` is experimental (see [Layouts](layouts.md#strip--experimental)), so `layout next` leaves it out unless `layouts.cycle` in the [configuration](#configuration) lists it. From a layout the cycle doesn't list, `layout next` goes to the cycle's first.
+Sets the layout of the current workspace and prints its name, and briefly shows the name in the middle of the display (`layouts.notice` in the [configuration](#configuration) turns that off). `strip` is experimental (see [Layouts](layouts.md#strip--experimental)), so `layout next` leaves it out unless `layouts.cycle` in the [configuration](#configuration) lists it; it leaves out `float` too. From a layout the cycle doesn't list, `layout next` goes to the cycle's first.
 
 ### layout ratio
 

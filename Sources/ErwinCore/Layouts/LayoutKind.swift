@@ -4,6 +4,7 @@ package enum LayoutKind: String, Codable, CaseIterable, Sendable {
   case grid
   case full
   case strip
+  case float
 
   /// The layouts `layout next` goes through unless the config says otherwise. The strip is
   /// left out while it is experimental.
@@ -23,6 +24,7 @@ package enum LayoutKind: String, Codable, CaseIterable, Sendable {
     case .grid: Bound(layout: GridLayout(), state: \.grid)
     case .full: Bound(layout: FullLayout(), state: \.full)
     case .strip: BoundScrolling(layout: StripLayout(), state: \.strip)
+    case .float: Bound(layout: FloatLayout(), state: \.float)
     }
   }
 
@@ -33,6 +35,7 @@ package enum LayoutKind: String, Codable, CaseIterable, Sendable {
     case .grid: "▦"
     case .full: "▢"
     case .strip: "↔"
+    case .float: "◇"
     }
   }
 }

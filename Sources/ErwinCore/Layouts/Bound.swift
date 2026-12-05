@@ -5,6 +5,7 @@ struct Bound<L: Layout>: BoundLayout {
   let state: WritableKeyPath<LayoutStates, L.State>
 
   var scrolls: Bool { false }
+  var placesWindows: Bool { L.placesWindows }
 
   func frames(
     of windows: [WindowID], states: LayoutStates, view: Int, in area: CGRect, gaps: LayoutGaps

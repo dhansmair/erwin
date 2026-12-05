@@ -61,6 +61,21 @@ struct WorkspaceSyncFloatingTests {
     #expect(syncs[1].floating[0] == [WindowID(1)])
   }
 
+  @Test func aWindowOfAFloatWorkspaceMovedToTheOtherDisplayFloatsThere() throws {
+    var rows = DisplayRows(keys: [primary.key, secondary.key], configured: [[1, 2], [3, 4]])
+    rows[0][0].layout = .float
+    rows[0][0].sync(eligible: ids(1, 2))
+    rows[1][0].sync(eligible: ids(4))
+    let syncs = try #require(
+      WorkspaceSync.plan(
+        for: rows, windows: [window(1), window(2, left: 2500), window(4, left: 2000)],
+        displays: [primary, secondary],
+        marks: WorkspaceSync.Marks(floated: [], seen: Set(ids(1, 2, 4)), sliding: []),
+        assignedWorkspace: { _ in nil }))
+    #expect(syncs[1].eligible[0] == ids(4, 2))
+    #expect(syncs[1].floating[0] == [WindowID(2)])
+  }
+
   @Test func aWindowFloatedOnNoWorkspaceJoinsItsDisplayFloating() throws {
     let syncs = try #require(plan(windows + [window(5, left: 2000)], floated: [WindowID(5)]))
     #expect(syncs[1].eligible[0] == ids(4, 5))

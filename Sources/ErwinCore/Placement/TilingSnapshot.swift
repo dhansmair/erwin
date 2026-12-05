@@ -106,7 +106,7 @@ package struct TilingSnapshot: Sendable {
   package func rowsRememberingFloatingFrames(frame: (WindowID) -> CGRect?) -> DisplayRows {
     var rows = rows
     for position in rows.entries.indices {
-      let onScreen = rows[position].current.floating.compactMap { windowID in
+      let onScreen = rows[position].current.floatingMembers.compactMap { windowID in
         frame(windowID).flatMap { frame in
           displays.contains { Parking.isParked(frame, on: $0) }
             ? nil : Placement(id: windowID, frame: frame)
@@ -138,7 +138,7 @@ package struct TilingSnapshot: Sendable {
     let workspace = rows[location.position][location.index]
     let resting =
       workspace.placements(on: display, gaps: gaps).first { $0.id == windowID }?.frame
-      ?? (workspace.flags(of: windowID).contains(.floating)
+      ?? (workspace.isFloating(windowID)
         ? workspace.floatingFrame(of: windowID) ?? frame
         : CGRect(origin: display.visibleFrame.origin, size: frame.size))
     return Placement(id: windowID, frame: Parking.frame(for: resting, on: display))

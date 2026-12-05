@@ -27,9 +27,10 @@ package enum TextEditor {
       try launch(.choose(editor: editor, terminals: terminals), path: path)
       return
     }
-    try askLoginShell { editor in
+    try askLoginShell { found in
+      log.info("editor looking up - \(found.map { "\($0)" } ?? "none found") - by the login shell")
       do {
-        try launch(.choose(editor: editor, terminals: terminals), path: path)
+        try launch(.choose(editor: found?.editor, terminals: terminals), path: path)
       } catch {
         log.warning("editor launching failed - \(path) - \(error.localizedDescription)")
       }
@@ -61,14 +62,16 @@ package enum TextEditor {
   }
 
   /// The shell runs in the background, so a slow one doesn't hold erwind up.
-  private static func askLoginShell(then open: @escaping @Sendable (String?) -> Void) throws {
+  private static func askLoginShell(then open: @escaping @Sendable (EditorLookup.Found?) -> Void)
+    throws
+  {
     let process = Process()
     let output = Pipe()
     process.executableURL = URL(fileURLWithPath: "/bin/sh")
     // `tail` keeps the pipe from filling up, whatever the startup files print.
     process.arguments = [
       "-c", #""$1" -lic "$2" </dev/null 2>/dev/null | tail -n "$3""#,
-      "sh", shell, EditorLookup.query, String(EditorLookup.answerLines),
+      "sh", shell, EditorLookup.query, String(EditorLookup.outputLinesKept),
     ]
     process.standardOutput = output
     process.terminationHandler = { _ in

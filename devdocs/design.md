@@ -551,20 +551,21 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   config does; the menu sends the same request, so the two can't drift apart. Opening an editor is
   platform code, so erwind hands it to `CommandRouter` as a closure rather than ErwinServer
   reaching for it.
-- **Open config guesses the editor and the terminal, so it needs no setting.** It's the first
-  thing a new user does with erwin, before they've set anything. `$VISUAL` or `$EDITOR` says which
+- **Open config guesses the editor and the terminal, so it needs no setting.** It's the first thing
+  a new user does with erwin, before they've set anything. `$VISUAL` or `$EDITOR` says which
   editor; without them, a terminal editor no one has without installing it (`nvim`, `hx`, `micro`,
-  `kak`, `emacs`, in `EditorLookup`). vim, vi and nano aren't looked for: macOS ships them, so they
-  say nothing, and someone who never chose vim would be left in it. A known editor with windows of its own runs without a terminal. macOS has no default
-  terminal, so the guess goes from the strongest sign to the weakest: the app that opens
-  `.command` scripts, when it is a known terminal other than Terminal.app (only a choice the user
-  made changes it; an unknown handler is often an editor set to show scripts), a known terminal
-  that runs, one that is installed, Terminal.app. A terminal that runs `.command` files
-  is given one, the others their own arguments for a command (`EditorLaunch`, `TerminalApp`);
-  both go through `open`, not AppleScript, so no Automation permission is asked for. The window
-  is titled after the editor and the file (`--title=`, or the title escape in the script), as it
-  would otherwise say only the shell. The editor runs in the user's login shell for their `PATH`,
-  with the path quoted into the command rather than passed as `$1`, which fish doesn't read.
+  `kak`, in `EditorLookup`; not emacs, as the Emacs.app cask's `emacs` opens a window of its own).
+  vim, vi and nano aren't looked for: macOS ships them, so they say nothing, and someone who never
+  chose vim would be left in it. A known editor with windows of its own runs without a terminal.
+  macOS has no default terminal, so the guess goes from the strongest sign to the weakest: the app
+  that opens `.command` scripts, when it is a known terminal other than Terminal.app (only a choice
+  the user made changes it; an unknown handler is often an editor set to show scripts), a known
+  terminal that runs, one that is installed, Terminal.app. A terminal that runs `.command` files is
+  given one, the others their own arguments for a command (`EditorLaunch`, `TerminalApp`); both go
+  through `open`, not AppleScript, so no Automation permission is asked for. The window is titled
+  after the editor and the file (`--title=`, or the title escape in the script), as it would
+  otherwise say only the shell. The editor runs in the user's login shell for their `PATH`, with
+  the path quoted into the command rather than passed as `$1`, which fish doesn't read.
   `editor.command` overrides it all.
 - **One rule for where a setting goes.** Feature sections hold global settings (`[gaps]`,
   `[mouse]`, one section per menu bar item under `[indicators]`); tables keyed by a thing hold the

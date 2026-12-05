@@ -32,7 +32,8 @@ struct OverviewController {
     Decision("overview hidden", effects: [.hideOverview(into: nil), .focusCurrentWorkspace])
   }
 
-  /// The overview closes into the card picked, while that workspace comes into view behind it.
+  /// The workspace picked comes into view behind the overview, which has closed into its card
+  /// already, and gets the keys; if it can't, the current one gets them back.
   func pick(_ number: Int, model: inout Model) -> Decision {
     let switching: Decision
     do {
@@ -40,12 +41,10 @@ struct OverviewController {
         .number(number), model: &model)
     } catch {
       context.log.warning("overview pick failed - workspace \(number) - \(error)")
-      return hide()
+      return Decision(effects: [.focusCurrentWorkspace])
     }
     let focus: [Effect] =
       switching.effects.contains(.focusCurrentWorkspace) ? [] : [.focusCurrentWorkspace]
-    return Decision(
-      switching.summary,
-      effects: [.hideOverview(into: number)] + switching.effects + focus)
+    return Decision(switching.summary, effects: switching.effects + focus)
   }
 }

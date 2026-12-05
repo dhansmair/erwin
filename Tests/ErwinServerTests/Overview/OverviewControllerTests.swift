@@ -69,11 +69,8 @@ struct OverviewControllerTests {
     #expect(setUp().0.hide().effects == [.hideOverview(into: nil), .focusCurrentWorkspace])
   }
 
-  @Test func aPickOfAWorkspaceThatIsntThereJustCloses() {
+  @Test func aPickOfAWorkspaceThatIsntThereGivesTheCurrentOneTheKeys() {
     var (controller, model) = setUp()
-    #expect(
-      controller.pick(9, model: &model).effects == [
-        .hideOverview(into: nil), .focusCurrentWorkspace,
-      ])
+    #expect(controller.pick(9, model: &model).effects == [.focusCurrentWorkspace])
   }
 }

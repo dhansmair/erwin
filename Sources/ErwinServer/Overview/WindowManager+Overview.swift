@@ -36,12 +36,18 @@ extension WindowManager {
       return
     }
     log.info("overview event - \(event)")
-    let decision =
-      switch event {
-      case .picked(let number): overviewController.pick(number, model: &model)
-      case .dismissed: overviewController.hide()
+    switch event {
+    case .picked(let number):
+      // Into the card first: a command's start closes the overview back out.
+      hideOverview(into: number)
+      if let failure = beginCommand() {
+        log.warning("overview pick failed - workspace \(number) - \(failure)")
+        return
       }
-    run(decision.effects)
+      run(overviewController.pick(number, model: &model).effects)
+    case .dismissed:
+      run(overviewController.hide().effects)
+    }
   }
 
   /// Returns why it couldn't be shown.

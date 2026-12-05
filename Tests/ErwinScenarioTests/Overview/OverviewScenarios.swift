@@ -81,6 +81,21 @@ struct OverviewScenarios {
     #expect(scenario.focused == 4)
   }
 
+  /// A pick is a command: it cancels the wait for a focus on a parked window (here Cmd-Tab to
+  /// window 3 just before), which would otherwise bring that window's workspace in after it.
+  @Test func aPickCancelsAPendingFocusOnAParkedWindow() async {
+    let scenario = await makeScenario()
+    await scenario.command("overview show")
+    scenario.harness.windowSystem.send(.focused(WindowID(3)))
+    await scenario.harness.settle()
+
+    scenario.overview.send(.picked(5))
+    await scenario.runUntilQuiet()
+
+    #expect(scenario.shown == [1, 5])
+    #expect(scenario.focused == 4)
+  }
+
   @Test func pickingTheCurrentWorkspaceGivesItTheKeysBack() async {
     let scenario = await makeScenario()
     await scenario.command("overview show")

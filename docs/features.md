@@ -28,7 +28,7 @@ macOS has its own sideways swipes, and erwind doesn't stop them: in System Setti
 
 ## Overview of the workspaces
 
-`erwin overview toggle`, bound to a key, shows every display's workspaces side by side, each with its windows in miniature, the way Mission Control shows windows but in erwin's workspaces. The miniatures are pictures of the windows, so they keep their shape and their contents shrink with them; windows of workspaces that aren't on screen show where they are when they are. Click a workspace or type its number to go there; Esc closes the overview. It needs the Screen Recording permission. See [`erwin overview`](manual.md#overview) for the details and the settings.
+`erwin overview toggle`, bound to a key, shows every display's workspaces side by side, each with its windows in miniature, the way Mission Control shows windows but in erwin's workspaces. The miniatures are pictures of the windows, so they keep their shape and their contents shrink with them; windows of workspaces that aren't on screen show where they are when they are. Click a workspace or type its number (1 to 9) to go there; Esc closes the overview. It needs the Screen Recording permission. See [`erwin overview`](manual.md#overview) for the details and the settings.
 
 ## Resizing with the mouse
 

@@ -4,8 +4,8 @@ import ErwinRuntime
 import ErwinServer
 
 /// The real `OverviewPresenter`: takes the pictures, then shows a panel per display
-/// (`OverviewPanel`, `OverviewView`). It takes the keyboard focus while shown, for Esc and the
-/// workspace numbers; the manager gives it back when the overview closes.
+/// (`OverviewPanel`, `OverviewView`). Its panel takes the keys while shown, for Esc and the
+/// workspace numbers; the manager gives the focus back when the overview closes.
 @MainActor
 package final class MacOverviewPresenter: OverviewPresenter {
   private static let log = ErwinLog(category: "indicator")
@@ -84,7 +84,6 @@ package final class MacOverviewPresenter: OverviewPresenter {
       panel.orderFrontRegardless()
       panels.append(panel)
     }
-    NSApp.activate()
     let mouse = NSEvent.mouseLocation
     let key = panels.first { $0.frame.contains(mouse) } ?? panels.first
     key?.makeKey()

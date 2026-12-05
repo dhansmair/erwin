@@ -155,6 +155,7 @@ icon = "terminal"                # or an SF Symbol
 | `gestures.fingers` | How many fingers that swipe takes (3 or 4) | `3` |
 | `gestures.swipe-distance` | How far your fingers travel to swipe a whole workspace across, in trackpad widths (0.1 to 1.0): lower is more sensitive | `0.3` |
 | `gestures.overview` | Whether a swipe up with `gestures.fingers` fingers shows the [overview](#overview) and a swipe down hides it (`true` or `false`). A swipe never asks for the Screen Recording permission: without it, the swipe does nothing. macOS's Mission Control takes the same swipe up: give it four fingers or turn it off first (see [Overview of the workspaces](features.md#overview-of-the-workspaces)) | `false` |
+| `gestures.overview-distance` | How far your fingers travel up or down to open or close the overview the whole way, in trackpad heights (0.1 to 1.0); past half of it, it opens or closes when they lift, and a quick flick does it from anywhere | `0.25` |
 | `animations.swap` | How long [`erwin window swap`](#window-swap) takes to move the windows to their new places, in milliseconds (0 to 1000); 0 moves them at once | `250` |
 | `animations.drag-preview` | How long the preview of a [drag](features.md#moving-windows-by-dragging) takes to move a window to where a drop would put it, on the dragged window's own display or on another one, in milliseconds (0 to 1000); 0 moves it at once | `200` |
 | `animations.retile` | How long the windows that stay on a workspace take to slide into their new slots when one leaves it (sent to another workspace, closed, minimized, floated, its app quit), and how long a window takes to move out of its slot when floated and back into it when tiled again, in milliseconds (0 to 1000); 0 moves them at once. In the `strip` layout they always move at once | `250` |
@@ -162,7 +163,7 @@ icon = "terminal"                # or an SF Symbol
 | `animations.overview` | How long the overview of the workspaces takes to open out of the current workspace and to close into the one you choose, in milliseconds (0 to 1000); 0 shows and hides it at once | `300` |
 | `overview.shrink` | The share of its size each window keeps in the overview, shrunk around its own middle so the windows of a workspace stand apart (0.5 to 1.0) | `0.85` |
 | `overview.spread` | How far each window moves away from the middle of its workspace in the overview: 1.0 leaves it in place, up to 1.5. A window never leaves its workspace's miniature | `1.1` |
-| `overview.blur` | How much the wallpaper behind the overview is blurred, in points (0 to 30); 0 leaves it sharp | `3.0` |
+| `overview.blur` | How much the wallpaper behind the overview is blurred, in points (0 to 30); 0 leaves it sharp | `2.0` |
 | `overview.dim` | How much darker the wallpaper behind the overview is (0 to 1); 0 leaves it as it is | `0.06` |
 | `indicators.text.enabled` | Whether the menu bar shows the workspace numbers (`1 [2] 3 4  ▥`) | `true` |
 | `indicators.map.enabled` | Whether the menu bar shows the map of the workspaces | `true` |

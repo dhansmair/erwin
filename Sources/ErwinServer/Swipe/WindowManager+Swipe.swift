@@ -8,7 +8,9 @@ extension WindowManager {
   /// display.
   func apply(_ update: SwipeUpdate, at location: CGPoint) {
     switch update {
-    case .vertical(let direction): swiped(direction)
+    case .verticalBegan(let direction): beginOverviewSwipe(direction, at: location)
+    case .verticalMoved(let travel): moveOverviewSwipe(to: travel)
+    case .verticalEnded(let velocity): endOverviewSwipe(velocity: velocity)
     case .began: beginSwipe(at: location)
     case .moved(let travel): moveSwipe(to: travel)
     case .ended(let velocity): endSwipe(velocity: velocity)
@@ -18,7 +20,7 @@ extension WindowManager {
   var swipingWindows: Set<WindowID> { swipe?.session.windows ?? [] }
 
   private func beginSwipe(at location: CGPoint) {
-    guard !isShowingOverview else {
+    guard !isShowingOverview, overviewSwipe == nil else {
       log.info("swipe skipped - the overview is shown")
       return
     }

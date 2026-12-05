@@ -30,6 +30,7 @@ struct ConfigDocumentTests {
     fingers = 4
     swipe-distance = 0.55
     overview = true
+    overview-distance = 0.4
 
     [indicators.text]
     enabled = false

@@ -19,7 +19,7 @@ package struct OverviewStyle: Equatable, Sendable {
   package var heightShare: Double
 
   package init(
-    shrink: Double = 0.85, spread: Double = 1.1, blur: Double = 3, dim: Double = 0.06,
+    shrink: Double = 0.85, spread: Double = 1.1, blur: Double = 2, dim: Double = 0.06,
     duration: Duration = .milliseconds(300), margin: Double = 56, spacing: Double = 36,
     heightShare: Double = 0.62
   ) {

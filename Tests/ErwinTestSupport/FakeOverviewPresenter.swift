@@ -2,10 +2,15 @@ import ErwinCore
 
 @testable import ErwinServer
 
-/// An `OverviewPresenter` that remembers what it showed and how it was closed, and sends what a
-/// test picks in it.
+/// An `OverviewPresenter` that remembers what it showed, how a swipe drew it and how it was
+/// closed, and sends what a test picks in it.
 @MainActor
 package final class FakeOverviewPresenter: OverviewPresenter {
+  package struct Settle: Equatable {
+    package let motion: OverviewMotion
+    package let target: Int?
+  }
+
   package let events: AsyncStream<OverviewEvent>
   private let continuation: AsyncStream<OverviewEvent>.Continuation
   /// Whether erwind has the Screen Recording permission.
@@ -13,27 +18,51 @@ package final class FakeOverviewPresenter: OverviewPresenter {
   package private(set) var shown: [OverviewScene] = []
   /// Each close: the card it closed into, or `nil` back out to the current workspaces.
   package private(set) var hidden: [Int?] = []
+  package private(set) var prepared: [OverviewScene] = []
+  /// Each progress a swipe drew.
+  package private(set) var tracked: [Double] = []
+  package private(set) var settled: [Settle] = []
   package private(set) var permissionPrompts = 0
+  /// On screen, or settling there.
+  package private(set) var isShown = false
 
   package init() {
     (events, continuation) = AsyncStream.makeStream()
   }
 
-  package var isShown: Bool { shown.count > hidden.count }
-
   package func show(_ scene: OverviewScene) throws(OverviewFailure) {
-    guard canTakePictures else {
-      permissionPrompts += 1
-      throw .noScreenRecording
-    }
+    try askForPermission()
     shown.append(scene)
+    isShown = true
   }
 
   package func hide(into number: Int?) {
     hidden.append(number)
+    isShown = false
+  }
+
+  package func prepare(_ scene: OverviewScene) throws(OverviewFailure) {
+    try askForPermission()
+    prepared.append(scene)
+  }
+
+  package func track(_ progress: Double, into target: Int?) {
+    tracked.append(progress)
+  }
+
+  package func settle(_ motion: OverviewMotion, into target: Int?) {
+    settled.append(Settle(motion: motion, target: target))
+    isShown = motion.end == 1
   }
 
   package func send(_ event: OverviewEvent) {
     continuation.yield(event)
+  }
+
+  private func askForPermission() throws(OverviewFailure) {
+    guard canTakePictures else {
+      permissionPrompts += 1
+      throw .noScreenRecording
+    }
   }
 }

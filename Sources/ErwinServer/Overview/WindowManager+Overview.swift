@@ -1,3 +1,4 @@
+import CoreGraphics
 import ErwinCore
 import ErwinProtocol
 
@@ -19,15 +20,54 @@ extension WindowManager {
     }
   }
 
-  func swiped(_ swipe: VerticalSwipe) {
+  /// A swipe up opening the overview is a command, as `overview show` is.
+  func beginOverviewSwipe(_ direction: VerticalSwipe, at location: CGPoint) {
     guard let overviewPresenter,
-      let mode = overviewController.mode(
-        for: swipe, canTakePictures: overviewPresenter.canTakePictures)
+      let (swipe, decision) = overviewController.beginSwipe(
+        direction, at: location, isShown: isShowingOverview,
+        canTakePictures: overviewPresenter.canTakePictures, model: model)
     else {
-      log.debug("swipe skipped - \(swipe) - the overview's swipe is off, or can't take pictures")
+      log.debug("overview swipe skipped - \(direction) - off, no pictures, or the other way")
       return
     }
-    log.info("overview swipe - \(swipe) - \(setOverview(mode))")
+    if swipe.isOpening, let failure = beginCommand() {
+      log.info("overview swipe skipped - \(failure)")
+      return
+    }
+    isShowingOverview = false
+    overviewSwipe = swipe
+    log.info("\(decision.summary ?? "overview swipe") - \(direction)")
+    run(decision.effects)
+  }
+
+  /// Each move only redraws erwind's own panels, so it needs no pacing.
+  func moveOverviewSwipe(to travel: Double) {
+    guard var swipe = overviewSwipe else { return }
+    let effect = overviewController.moveSwipe(&swipe, travel: travel)
+    overviewSwipe = swipe
+    run([effect])
+  }
+
+  func endOverviewSwipe(velocity: Double) {
+    guard let swipe = overviewSwipe else { return }
+    let (outcome, decision) = overviewController.endSwipe(swipe, velocity: velocity)
+    overviewSwipe = nil
+    if outcome == .shown { isShowingOverview = true }
+    log.info("overview swipe ended - \(outcome) - \(decision.summary ?? "")")
+    run(decision.effects)
+    guard case .picked(let number) = outcome else { return }
+    if let failure = beginCommand() {
+      log.warning("overview pick failed - workspace \(number) - \(failure)")
+      return
+    }
+    run(overviewController.pick(number, model: &model).effects)
+  }
+
+  /// Ends a swipe of the overview early, closing it back out to the current workspaces.
+  func abandonOverviewSwipe() {
+    guard let swipe = overviewSwipe else { return }
+    overviewSwipe = nil
+    run(overviewController.abandonSwipe(swipe).effects)
   }
 
   /// Starts listening to the overview, if there is one. Subscribes once, like the pointer.
@@ -74,10 +114,31 @@ extension WindowManager {
     return nil
   }
 
+  /// Closes the overview, or ends its swipe, closing it.
   func hideOverview(into number: Int?) {
-    guard isShowingOverview else { return }
+    guard isShowingOverview || overviewSwipe != nil else { return }
     overviewPresenter?.hide(into: number)
     isShowingOverview = false
+    overviewSwipe = nil
+  }
+
+  /// Returns why the overview couldn't get ready for a swipe.
+  func followOverview(_ step: Effect.OverviewStep) -> String? {
+    guard let overviewPresenter else { return "erwind has no overview" }
+    switch step {
+    case .prepare(let scene):
+      do {
+        try overviewPresenter.prepare(scene)
+      } catch {
+        log.warning("overview preparing failed - \(error.description)")
+        return error.description
+      }
+    case .track(let progress, let target):
+      overviewPresenter.track(progress, into: target)
+    case .settle(let motion, let target):
+      overviewPresenter.settle(motion, into: target)
+    }
+    return nil
   }
 
   private var overviewController: OverviewController { OverviewController(context: context) }

@@ -13,6 +13,7 @@ struct ConfigDocumentTests {
     drag-preview = 300
     retile = 100
     drop = 50
+    overview = 150
 
     [editor]
     command = "open -na Ghostty --args -e nvim"
@@ -51,6 +52,12 @@ struct ConfigDocumentTests {
     focus-delay = 250
     modifier = "ctrl+option"
     gap-resize = false
+
+    [overview]
+    shrink = 0.7
+    spread = 1.3
+    blur = 12
+    dim = 0.25
 
     [workspaces]
     count = 6

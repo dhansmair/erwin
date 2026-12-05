@@ -44,6 +44,7 @@ Sources/
     Drag/          DragSession: what dragging a tiled window previews and what dropping it does (an arrival on another display, a resize, a move to another place)
     Pointer/       what the pointer is over and may do: PointerCheck, PointerFocus, a modifier+click or drag (ModifierKeys, ModifierGesture, ResizeEdges), a press in a gap (GapGrab)
     Motion/        animation tracks and easing, and the motion decided ahead: SlidePlan (a workspace switch), ScrollPlan, ViewScroll and ViewSnapshot (a scrolling layout's view), all giving a Transition
+    Overview/      the overview of the workspaces: OverviewScene (each display's cards and the windows in them), OverviewLayout (where cards and miniatures go), OverviewStyle
     Diagnostics/, Lifecycle/ (SavedState, the restart handover)
   ErwinConfig/   Config and its sections, ConfigSource, the TOML parser and writer, SampleConfig (docs/erwin.toml built in, through the symlink in Sample/); above the domain, which it parses the file into
   ErwinProtocol/ what erwind and its clients agree on: Wire/ (requests, responses, ServerStatus, Unix sockets) and Indicator/ (IndicatorSnapshot and the Indicator protocol: what every menu bar item is given)

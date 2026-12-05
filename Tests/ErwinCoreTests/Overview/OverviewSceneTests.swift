@@ -1,0 +1,96 @@
+import CoreGraphics
+import Testing
+
+@testable import ErwinCore
+
+/// Two displays side by side, 1000 × 600 each: the laptop (workspaces 1 and 2) and the external
+/// display (3 and 4). Workspace 1 holds windows 1 and 2 and the floating window 8; workspace 2
+/// holds window 3 and the floating window 9 (parked); workspace 3 holds the strip 4, 5, 6, 7, of
+/// which 4 and 5 are in view.
+@Suite("OverviewScene")
+struct OverviewSceneTests {
+  private let laptop = DisplayInfo(
+    id: 1, key: DisplayKey("laptop"), frame: CGRect(x: 0, y: 0, width: 1000, height: 600),
+    visibleFrame: CGRect(x: 0, y: 25, width: 1000, height: 575))
+  private let external = DisplayInfo(
+    id: 2, key: DisplayKey("external"), frame: CGRect(x: 1000, y: 0, width: 1000, height: 600),
+    visibleFrame: CGRect(x: 1000, y: 25, width: 1000, height: 575))
+  private let gaps = LayoutGaps()
+  private let floatingNow = CGRect(x: 300, y: 200, width: 200, height: 150)
+  private let floatingWhenParked = CGRect(x: 100, y: 100, width: 300, height: 200)
+
+  private var rows: DisplayRows {
+    var rows = DisplayRows(keys: [laptop.key, external.key], configured: [[1, 2], [3, 4]])
+    rows[0][0].sync(eligible: ids(1, 2, 8))
+    rows[0][0].float(WindowID(8))
+    rows[0][1].sync(eligible: ids(3, 9))
+    rows[0][1].float(WindowID(9))
+    rows[0][1].rememberFloatingFrames([Placement(id: WindowID(9), frame: floatingWhenParked)])
+    var strip = Workspace(layout: .strip)
+    for value in UInt32(4)...7 { strip.append(WindowID(value)) }
+    strip.setFocus(WindowID(4))
+    rows[1][0] = strip
+    return rows
+  }
+
+  private func scene(connected: [DisplayInfo]? = nil) -> OverviewScene {
+    OverviewScene(
+      rows: rows, displays: DisplayArrangement.sided(connected ?? [laptop, external]), gaps: gaps,
+      style: OverviewStyle(), current: { $0 == WindowID(8) ? floatingNow : nil })
+  }
+
+  private func card(_ number: Int) throws -> OverviewScene.Card {
+    try #require(scene().rows.flatMap(\.cards).first { $0.number == number })
+  }
+
+  @Test func eachConnectedDisplayShowsItsRowOfWorkspaces() {
+    let scene = scene()
+    #expect(scene.rows.map(\.display.key) == [laptop.key, external.key])
+    #expect(scene.rows.map { $0.cards.map(\.number) } == [[1, 2], [3, 4]])
+    #expect(scene.rows.map { $0.cards.map(\.isCurrent) } == [[true, false], [true, false]])
+  }
+
+  @Test func aDisplayNotConnectedIsLeftOut() {
+    #expect(scene(connected: [laptop]).rows.map(\.display.key) == [laptop.key])
+  }
+
+  @Test func windowsInViewShowAtTheirSlotsThenTheFloatingOnesWhereTheyAre() throws {
+    let card = try card(1)
+    let slots = rows[0][0].placements(on: laptop, gaps: gaps)
+    #expect(card.windows.map(\.id) == ids(1, 2, 8))
+    #expect(Array(card.windows.prefix(2).map(\.frame)) == slots.map(\.frame))
+    #expect(card.windows.last?.frame == floatingNow)
+  }
+
+  @Test func aParkedWorkspacesWindowsShowAtTheirSlotsNotWhereTheyWait() throws {
+    let card = try card(2)
+    #expect(card.windows.map(\.id) == ids(3, 9))
+    let window = try #require(card.windows.first)
+    #expect(laptop.visibleFrame.contains(window.frame))
+    #expect(window.frame == rows[0][1].placements(on: laptop, gaps: gaps).first?.frame)
+    #expect(card.windows.last?.frame == floatingWhenParked)
+  }
+
+  @Test func aStripShowsOnlyTheWindowsInView() throws {
+    #expect(try card(3).windows.map(\.id) == ids(4, 5))
+  }
+
+  @Test func anEmptyWorkspaceHasACardWithoutWindows() throws {
+    #expect(try card(4).windows.isEmpty)
+  }
+
+  @Test func windowsAreDrawnInTheirCardAndLoosenedThere() throws {
+    let card = try card(1)
+    for window in card.windows {
+      #expect(card.frame.insetBy(dx: -0.001, dy: -0.001).contains(window.miniature))
+      #expect(window.loosened.width < window.miniature.width)
+    }
+  }
+
+  @Test func theCardUnderAPointIsFoundOnEitherDisplay() throws {
+    let scene = scene()
+    let three = try card(3)
+    #expect(scene.card(at: CGPoint(x: three.frame.midX, y: three.frame.midY))?.number == 3)
+    #expect(scene.card(at: CGPoint(x: 1, y: 599)) == nil, "the background")
+  }
+}

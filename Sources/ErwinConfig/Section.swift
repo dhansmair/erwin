@@ -54,9 +54,9 @@ enum Section {
     return number
   }
 
-  /// A number in `range`; whole numbers count too.
+  /// A number in `range`; whole numbers count too. Without a unit it is a plain factor.
   static func number(
-    _ value: TOMLValue, _ name: String, in range: ClosedRange<Double>, unit: String
+    _ value: TOMLValue, _ name: String, in range: ClosedRange<Double>, unit: String? = nil
   ) throws(ConfigError) -> Double {
     let number: Double? =
       switch value {
@@ -65,8 +65,8 @@ enum Section {
       default: nil
       }
     guard let number, range.contains(number) else {
-      throw .invalid(
-        "\(name) must be a number of \(unit), \(range.lowerBound) to \(range.upperBound)")
+      let kind = unit.map { "a number of \($0)" } ?? "a number"
+      throw .invalid("\(name) must be \(kind), \(range.lowerBound) to \(range.upperBound)")
     }
     return number
   }

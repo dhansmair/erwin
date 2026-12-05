@@ -120,7 +120,7 @@ no feature logic.
 
 The pure code falls into contexts with one-way dependencies. SwiftPM targets keep the coarse
 ones apart, checked by the compiler: ErwinCore (the domain: Windows and displays, Tiling,
-Placement, Motion, Input, Sessions, Persistence, Diagnostics), ErwinConfig above it, and
+Placement, Motion, Overview, Input, Sessions, Persistence, Diagnostics), ErwinConfig above it, and
 ErwinProtocol above that (the wire, and what menu bar items are given). Beside them,
 ErwinRuntime holds what concerns erwin as a running program (its log, its files, its version);
 ErwinCore doesn't depend on it, so the compiler keeps the pure core from logging or touching
@@ -134,6 +134,7 @@ flowchart BT
     tiling["Tiling (Layouts/, Workspaces/): Workspace, WorkspaceRow, DisplayRows, WorkspaceSync, ScrollDirection, the command arguments (ListTarget, WorkspaceTarget and the like), the layouts"]
     placement["Placement (Placement/): Parking, TilingSnapshot, Reconciler"]
     motion["Motion (Motion/): Track, Easing, Transition, SlidePlan, ScrollPlan, ViewScroll, ViewSnapshot"]
+    overview["Overview (Overview/): OverviewScene, OverviewLayout, OverviewStyle"]
     input["Input (Pointer/, the recognisers in Swipe/): SwipeRecognizer, OneEuroFilter, Snap, ModifierGesture, PointerCheck"]
     sessions["Sessions (Swipe/, Drag/): SwipeSession, DragSession"]
     edges["Persistence (Lifecycle/), Diagnostics (Diagnostics/)"]
@@ -144,6 +145,7 @@ flowchart BT
   tiling & input --> foundation
   placement --> tiling
   motion --> placement
+  overview --> placement
   sessions --> motion & input
   edges --> tiling & input
   config --> coreTarget & runtime
@@ -166,7 +168,9 @@ The arrows point from a context to what it depends on, and never back:
   the other way round. It doesn't know where a window is parked or how it moves.
 - **Placement** turns the tiling model into frames on displays. **Motion** turns two placements
   into tracks over time. **Input** turns touches and clicks into travel and gestures.
-  **Sessions** combine input and motion into a swipe's or a drag's decisions.
+  **Sessions** combine input and motion into a swipe's or a drag's decisions. **Overview** lays
+  out the overview's cards and the windows in them, from the tiling model and its placements; it
+  stands beside Motion and knows nothing of it.
 - **Config**, **Protocol**, **Persistence** and **Diagnostics** sit at the edge and map the
   domain to and from a file, bytes, a menu bar snapshot, a state file or a report.
 

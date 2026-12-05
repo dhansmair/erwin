@@ -1,3 +1,5 @@
+import ErwinCore
+
 extension Config {
   /// How long windows take to move to their new places, in milliseconds; 0 moves them at once.
   package struct Animations: Equatable, Sendable {
@@ -11,12 +13,18 @@ extension Config {
     package var retile: Int
     /// The windows a drop moves into their slots, the dropped one included.
     package var drop: Int
+    /// The overview opening out of the current workspace, and closing into the one chosen.
+    package var overview: Int
 
-    package init(swap: Int = 250, dragPreview: Int = 200, retile: Int = 250, drop: Int = 0) {
+    package init(
+      swap: Int = 250, dragPreview: Int = 200, retile: Int = 250, drop: Int = 0,
+      overview: Int = Int(OverviewStyle().duration / .milliseconds(1))
+    ) {
       self.swap = swap
       self.dragPreview = dragPreview
       self.retile = retile
       self.drop = drop
+      self.overview = overview
     }
   }
 }
@@ -28,7 +36,7 @@ extension Config.Animations {
 
   /// The keys of `[animations]`, and how each is read.
   static let settings: [Setting<Self>] = [
-    swapSetting, dragPreviewSetting, retileSetting, dropSetting,
+    swapSetting, dragPreviewSetting, retileSetting, dropSetting, overviewSetting,
   ]
 
   private static let swapSetting = Setting<Self>(
@@ -55,4 +63,11 @@ extension Config.Animations {
     read: { animations, value, name throws(ConfigError) in
       animations.drop = try Section.integer(value, name, in: durationRange, unit: "milliseconds")
     }, write: { .integer($0.drop) })
+
+  private static let overviewSetting = Setting<Self>(
+    "overview",
+    read: { animations, value, name throws(ConfigError) in
+      animations.overview = try Section.integer(
+        value, name, in: durationRange, unit: "milliseconds")
+    }, write: { .integer($0.overview) })
 }

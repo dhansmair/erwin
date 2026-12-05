@@ -60,22 +60,20 @@ package enum TextEditor {
     try process.run()
   }
 
-  /// erwind started at login doesn't have the variables a shell's startup files set. The shell
-  /// runs in the background, so a slow one doesn't hold erwind up.
+  /// The shell runs in the background, so a slow one doesn't hold erwind up.
   private static func askLoginShell(then open: @escaping @Sendable (String?) -> Void) throws {
     let process = Process()
     let output = Pipe()
     process.executableURL = URL(fileURLWithPath: "/bin/sh")
-    // `tail` keeps only the two lines, whatever the startup files print before them.
+    // `tail` keeps the pipe from filling up, whatever the startup files print.
     process.arguments = [
-      "-c", #""$1" -lic 'echo "$VISUAL"; echo "$EDITOR"' </dev/null 2>/dev/null | tail -n 2"#,
-      "sh", shell,
+      "-c", #""$1" -lic "$2" </dev/null 2>/dev/null | tail -n "$3""#,
+      "sh", shell, EditorLookup.query, String(EditorLookup.answerLines),
     ]
     process.standardOutput = output
     process.terminationHandler = { _ in
       let data = output.fileHandleForReading.readDataToEndOfFile()
-      let lines = (String(bytes: data, encoding: .utf8) ?? "").split(separator: "\n")
-      open(lines.map(String.init).first { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
+      open(EditorLookup.editor(fromOutput: String(bytes: data, encoding: .utf8) ?? ""))
     }
     try process.run()
   }

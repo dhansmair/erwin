@@ -3,7 +3,7 @@ extension Config {
   package struct Editor: Equatable, Sendable {
     /// A shell command the file's path is appended to, such as `open -na Ghostty --args -e nvim`.
     /// Empty runs `$VISUAL` or `$EDITOR` (a terminal editor in the terminal the user seems to
-    /// use), or else the default text editor.
+    /// use), else an editor the user installed (`nvim`), else the default text editor.
     package var command: String
 
     package init(command: String = "") {

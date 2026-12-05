@@ -62,7 +62,7 @@ overview = 300       # milliseconds `erwin overview` takes to open and close; 0 
 [overview]
 shrink = 0.85   # the share of its size each window keeps in the overview, 0.5 to 1.0
 spread = 1.1    # how far windows move apart in the overview, 1.0 (not at all) to 1.5
-blur = 3.0      # points of blur on the wallpaper behind the overview, 0 to 30
+blur = 2.0      # points of blur on the wallpaper behind the overview, 0 to 30
 dim = 0.06      # how much darker the wallpaper behind the overview is, 0 to 1
 
 [indicators.text]

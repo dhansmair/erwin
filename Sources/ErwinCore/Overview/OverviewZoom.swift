@@ -67,12 +67,6 @@ package struct OverviewZoom: Equatable, Sendable {
     window.miniature.interpolated(to: window.loosened, by: CGFloat(Self.clamped(progress)))
   }
 
-  /// A card's corner radius at `progress`, before the camera, such that it is drawn growing from
-  /// square at 0 to `radius` at 1.
-  package func cornerRadius(_ radius: CGFloat, at progress: Double) -> CGFloat {
-    radius * CGFloat(Self.clamped(progress)) / camera(at: progress).scale
-  }
-
   private static func clamped(_ progress: Double) -> Double {
     progress.clamped(to: 0...1)
   }

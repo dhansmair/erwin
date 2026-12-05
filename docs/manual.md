@@ -163,7 +163,7 @@ icon = "terminal"                # or an SF Symbol
 | `animations.overview` | How long the overview of the workspaces takes to open out of the current workspace and to close into the one you choose, in milliseconds (0 to 1000); 0 shows and hides it at once | `300` |
 | `overview.shrink` | The share of its size each window keeps in the overview, shrunk around its own middle so the windows of a workspace stand apart (0.5 to 1.0) | `0.85` |
 | `overview.spread` | How far each window moves away from the middle of its workspace in the overview: 1.0 leaves it in place, up to 1.5. A window never leaves its workspace's miniature | `1.1` |
-| `overview.blur` | How much the wallpaper behind the overview is blurred, in points (0 to 30); 0 leaves it sharp | `3.0` |
+| `overview.blur` | How much the wallpaper behind the overview is blurred, in points (0 to 30); 0 leaves it sharp | `2.0` |
 | `overview.dim` | How much darker the wallpaper behind the overview is (0 to 1); 0 leaves it as it is | `0.06` |
 | `indicators.text.enabled` | Whether the menu bar shows the workspace numbers (`1 [2] 3 4  ▥`) | `true` |
 | `indicators.map.enabled` | Whether the menu bar shows the map of the workspaces | `true` |

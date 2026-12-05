@@ -7,7 +7,7 @@ import Testing
 struct ConfigOverviewTests {
   @Test func theOverviewHasDefaults() throws {
     let config = try Config.parse("")
-    #expect(config.overview == Config.Overview(shrink: 0.85, spread: 1.1, blur: 3, dim: 0.06))
+    #expect(config.overview == Config.Overview(shrink: 0.85, spread: 1.1, blur: 2, dim: 0.06))
     #expect(config.animations.overview == 300)
   }
 

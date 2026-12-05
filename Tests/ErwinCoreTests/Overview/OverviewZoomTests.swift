@@ -86,11 +86,4 @@ struct OverviewZoomTests {
     #expect(zoom.frame(of: window, at: 1) == window.loosened)
     #expect(zoom.frame(of: window, at: 2) == window.loosened, "past the end, it stays apart")
   }
-
-  @Test(arguments: [0.0, 0.5, 1])
-  func theCornersAreDrawnGrowingFromSquare(_ progress: Double) {
-    let zoom = OverviewZoom(row: row, target: 1)
-    let drawn = zoom.cornerRadius(10, at: progress) * zoom.camera(at: progress).scale
-    #expect(abs(drawn - 10 * progress) < 1e-9)
-  }
 }

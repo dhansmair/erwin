@@ -1,21 +1,21 @@
 import AppKit
 import ErwinCore
 
-/// One display's row of the overview, drawn in layers: the wallpaper behind, a card per
-/// workspace with its windows' pictures, and the workspace numbers below. Everything is drawn
+/// One display's row of the overview, drawn in layers: the wallpaper behind, sharp at first and
+/// blurred as it opens, then each workspace's windows' pictures with the workspace numbers below.
+/// A workspace has no background of its own: its card is where its windows are. Everything is drawn
 /// from a progress between the display as it is (0) and the overview (1), as `OverviewZoom` has
 /// it: it opens by zooming out of the current workspace and closes by zooming into a card, so its
 /// first and last frames are the display as it is. A display link moves the progress over time.
 final class OverviewView: NSView {
-  /// One workspace's layers: `holder` carries the zoom and the shadow, `lift` grows under the
-  /// pointer, `clip` rounds the corners and holds the wallpaper and the windows.
+  /// One workspace's layers: `holder` carries the zoom, `lift` grows under the pointer and holds
+  /// the windows.
   private struct Card {
     let card: OverviewScene.Card
     /// The card in `root`'s coordinates.
     let frame: CGRect
     let holder = CALayer()
     let lift = CALayer()
-    let clip = CALayer()
     let label = CATextLayer()
     /// Each window's layer, framed at its miniature, and the window it shows.
     var windows: [(layer: CALayer, window: OverviewScene.Window)] = []
@@ -28,6 +28,7 @@ final class OverviewView: NSView {
     let completion: () -> Void
   }
 
+  /// A window's corners on the display, in points.
   private static let cornerRadius: CGFloat = 10
   /// How long a picture that comes in late takes to fade in, in seconds.
   private static let lateFade = 0.15
@@ -38,6 +39,8 @@ final class OverviewView: NSView {
   private let style: OverviewStyle
   /// Holds the cards with its origin at the top left, as Accessibility's coordinates have it.
   private let root = CALayer()
+  /// The wallpaper as it is on the display, under `background`, its blurred and dimmed copy.
+  private let wallpaper = CALayer()
   private let background = CALayer()
   private var cards: [Card] = []
   private var hovered: Int?
@@ -58,15 +61,19 @@ final class OverviewView: NSView {
     super.init(frame: CGRect(origin: .zero, size: row.display.frame.size))
     wantsLayer = true
     layer?.backgroundColor = NSColor.black.cgColor
-    background.frame = bounds
-    background.contents = pictures.backgrounds[row.display.id]
-    background.contentsGravity = .resizeAspectFill
-    layer?.addSublayer(background)
+    for (layer, picture) in [
+      (wallpaper, pictures.wallpapers[row.display.id]),
+      (background, pictures.backgrounds[row.display.id]),
+    ] {
+      layer.frame = bounds
+      layer.contents = picture
+      layer.contentsGravity = .resizeAspectFill
+      self.layer?.addSublayer(layer)
+    }
     root.frame = bounds
     root.isGeometryFlipped = true
     layer?.addSublayer(root)
-    let wallpaper = pictures.wallpapers[row.display.id]
-    cards = row.cards.map { makeCard($0, wallpaper: wallpaper, pictures: pictures) }
+    cards = row.cards.map { makeCard($0, pictures: pictures) }
     apply(progress: 0)
   }
 
@@ -75,33 +82,17 @@ final class OverviewView: NSView {
 
   // MARK: - Drawing
 
-  private func makeCard(
-    _ card: OverviewScene.Card, wallpaper: CGImage?, pictures: WindowCapture.Pictures
-  ) -> Card {
+  private func makeCard(_ card: OverviewScene.Card, pictures: WindowCapture.Pictures) -> Card {
     let origin = row.display.frame.origin
     var drawn = Card(card: card, frame: card.frame.offsetBy(dx: -origin.x, dy: -origin.y))
     let size = drawn.frame.size
     drawn.holder.frame = drawn.frame
-    drawn.holder.shadowColor = NSColor.black.cgColor
-    drawn.holder.shadowOpacity = 0.45
-    drawn.holder.shadowRadius = 14
-    drawn.holder.shadowOffset = CGSize(width: 0, height: 4)
-    drawn.holder.shadowPath = CGPath(
-      roundedRect: CGRect(origin: .zero, size: size), cornerWidth: Self.cornerRadius,
-      cornerHeight: Self.cornerRadius, transform: nil)
     drawn.lift.frame = CGRect(origin: .zero, size: size)
-    drawn.clip.frame = drawn.lift.bounds
-    drawn.clip.cornerRadius = Self.cornerRadius
-    drawn.clip.masksToBounds = true
-    drawn.clip.contents = wallpaper
-    drawn.clip.contentsGravity = .resizeAspectFill
-    drawn.clip.backgroundColor = NSColor.darkGray.cgColor
     drawn.holder.addSublayer(drawn.lift)
-    drawn.lift.addSublayer(drawn.clip)
     let scale = size.width / row.display.frame.width
     for window in card.windows {
       let layer = windowLayer(pictures.windows[window.id], at: window, in: card.frame, scale: scale)
-      drawn.clip.addSublayer(layer)
+      drawn.lift.addSublayer(layer)
       drawn.windows.append((layer, window))
     }
     root.addSublayer(drawn.holder)
@@ -239,19 +230,18 @@ final class OverviewView: NSView {
     if window == nil { stopLink() }
   }
 
-  /// Draws the row at `progress`: each card where the camera puts it, its corners, its windows
-  /// between where they are on the display and a little apart, and its number.
+  /// Draws the row at `progress`: the wallpaper blurring, each card where the camera puts it, its
+  /// windows between where they are on the display and a little apart, and its number.
   private func apply(progress: Double) {
     self.progress = progress
     let camera = zoom.camera(at: progress)
     let origin = row.display.frame.origin
-    let radius = zoom.cornerRadius(Self.cornerRadius, at: progress)
     CATransaction.begin()
     CATransaction.setDisableActions(true)
+    background.opacity = Float(progress.clamped(to: 0...1))
     for card in cards {
       let drawn = camera.apply(card.card.frame).offsetBy(dx: -origin.x, dy: -origin.y)
       card.holder.transform = Self.transform(from: card.frame, to: drawn)
-      card.clip.cornerRadius = radius
       for (layer, window) in card.windows {
         layer.transform = Self.transform(
           from: window.miniature, to: zoom.frame(of: window, at: progress))

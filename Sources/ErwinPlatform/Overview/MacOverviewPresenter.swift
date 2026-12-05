@@ -13,6 +13,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
 
   package let events: AsyncStream<OverviewEvent>
   private let continuation: AsyncStream<OverviewEvent>.Continuation
+  private let capture = WindowCapture()
   private var scene: OverviewScene?
   private var panels: [OverviewPanel] = []
   /// Zooming into a card, until they go.
@@ -28,8 +29,8 @@ package final class MacOverviewPresenter: OverviewPresenter {
   }
 
   package func show(_ scene: OverviewScene) throws(OverviewFailure) {
-    guard WindowCapture.isPermitted else {
-      WindowCapture.askForPermission()
+    guard capture.isPermitted else {
+      capture.askForPermission()
       throw .noScreenRecording
     }
     opening?.cancel()
@@ -38,8 +39,8 @@ package final class MacOverviewPresenter: OverviewPresenter {
     for panel in panels { panel.orderOut(nil) }
     panels = []
     self.scene = scene
-    opening = Task { [weak self] in
-      let pictures = await WindowCapture.pictures(for: scene)
+    opening = Task { [weak self, capture] in
+      let pictures = await capture.pictures(for: scene)
       guard !Task.isCancelled else { return }
       self?.present(scene, pictures)
     }

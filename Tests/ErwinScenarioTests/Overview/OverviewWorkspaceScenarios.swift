@@ -145,6 +145,25 @@ struct OverviewWorkspaceScenarios {
     #expect(scenario.overview.refreshed.count == 1, "the highlight goes back")
   }
 
+  /// A display plugged in again during the swipe takes its workspaces home, so the row the swipe
+  /// began on is shorter when the fingers lift than where they left the highlight.
+  @Test func aRowThatShrankDuringTheSwipeEndsOnItsLastWorkspace() async throws {
+    let scenario = await Scenario.overview()
+    await scenario.changeDisplays(to: [FakeDisplays.main])
+    await scenario.command("overview show")
+    let count = scenario.harness.manager.rows.focused.count
+    scenario.pointer.swipe(.began)
+    scenario.pointer.swipe(.moved(offset: -0.3 * Double(count)))
+    await scenario.runUntilQuiet()
+
+    await scenario.changeDisplays(to: [FakeDisplays.main, FakeDisplays.secondary])
+    #expect(scenario.harness.manager.rows.focused.count < count)
+    scenario.pointer.swipe(.ended(velocity: 0))
+    await scenario.runUntilQuiet()
+
+    #expect(scenario.shown == [4, 5])
+  }
+
   @Test func aCommandDuringTheSwipeTakesTheHighlightBack() async {
     let scenario = await Scenario.overview()
     await scenario.command("overview show")

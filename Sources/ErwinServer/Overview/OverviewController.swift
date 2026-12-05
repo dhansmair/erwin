@@ -101,11 +101,15 @@ struct OverviewController {
   func endRowSwipe(
     _ swipe: OverviewRowSwipe, velocity: Double, model: inout Model
   ) -> Decision {
-    let index = swipe.end(velocity: velocity, distance: context.config.gestures.swipeDistance)
-    guard let position = model.rows.position(of: swipe.display), index != swipe.start else {
+    let settled = swipe.end(velocity: velocity, distance: context.config.gestures.swipeDistance)
+    guard let position = model.rows.position(of: swipe.display) else {
       return abandonRowSwipe(model: model)
     }
-    let number = model.rows[position].number(at: index)
+    // A display change during the swipe can have taken workspaces off the row.
+    let row = model.rows[position]
+    let index = min(settled, row.count - 1)
+    guard index >= 0, index != swipe.start else { return abandonRowSwipe(model: model) }
+    let number = row.number(at: index)
     do {
       return try switchWorkspace(.number(number), model: &model)
     } catch {

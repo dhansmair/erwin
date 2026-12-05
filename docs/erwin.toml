@@ -55,7 +55,7 @@ swap = 250           # milliseconds `erwin window swap` takes to move the window
 drag-preview = 200   # milliseconds the drag preview takes to move a window; 0 is instant
 retile = 250         # milliseconds the windows that stay take to re-tile when one leaves; 0 is instant
 drop = 0             # milliseconds a dropped window takes to move into its slot; 0 is instant
-overview = 250       # milliseconds `erwin overview` takes to open and close; 0 is instant
+overview = 300       # milliseconds `erwin overview` takes to open and close; 0 is instant
 
 [overview]
 shrink = 0.85   # the share of its size each window keeps in the overview, 0.5 to 1.0

@@ -37,6 +37,11 @@ final class WindowCapture {
 
   private var wallpapers: [UInt32: Wallpaper] = [:]
   private let context = CIContext()
+  /// ScreenCaptureKit's list of windows and displays, kept from one open to the next: fetching
+  /// it took about 50 ms of each open.
+  private var list: SCShareableContent?
+  /// Fetching the next `list` after an open used the kept one.
+  private var listing: Task<Void, Never>?
 
   /// Whether erwind has the Screen Recording permission.
   var isPermitted: Bool { CGPreflightScreenCaptureAccess() }
@@ -53,21 +58,17 @@ final class WindowCapture {
     for scene: OverviewScene, late: @escaping @MainActor (WindowID, CGImage) -> Void
   ) async -> Pictures {
     let started = ContinuousClock.now
-    let content: SCShareableContent
-    do {
-      content = try await SCShareableContent.excludingDesktopWindows(
-        false, onScreenWindowsOnly: false)
-    } catch {
-      log.warning("overview pictures failed - \(error.localizedDescription)")
-      return Pictures()
-    }
-    let listed = ContinuousClock.now - started
+    let keptList = list.flatMap { covers($0, scene) ? $0 : nil }
+    let fetchedList = keptList == nil ? await fetchList() : nil
+    guard let content = keptList ?? fetchedList else { return Pictures() }
+    let listed = keptList == nil ? "listed in \(ContinuousClock.now - started)" : "list kept"
     let windowTasks = startWindows(of: scene, in: content)
     let wallpaperTasks = startWallpapers(of: scene, in: content)
     var pictures = Pictures()
     for capture in windowTasks where capture.isCurrent {
       pictures.windows[capture.id] = await capture.task.value
     }
+    if keptList != nil { renewList() }
     var taken = 0
     for (display, task) in wallpaperTasks {
       guard let wallpaper = await task.value else { continue }
@@ -78,7 +79,7 @@ final class WindowCapture {
     log.debug(
       "overview pictures taken - \(pictures.windows.count) current windows and "
         + "\(wallpaperTasks.count - taken) of \(wallpaperTasks.count) wallpapers kept, in "
-        + "\(ContinuousClock.now - started) (windows listed in \(listed))")
+        + "\(ContinuousClock.now - started) (windows \(listed))")
     let others = windowTasks.filter { !$0.isCurrent }
     Task {
       for capture in others {
@@ -92,6 +93,37 @@ final class WindowCapture {
   }
 
   private var log: ErwinLog { Self.log }
+
+  /// Whether `list` has every window and display of `scene`. A window opened since it was
+  /// fetched isn't in it, so a new list is fetched then; one closed since is in it but no longer
+  /// in the scene.
+  private func covers(_ list: SCShareableContent, _ scene: OverviewScene) -> Bool {
+    let windows = Set(list.windows.map(\.windowID))
+    let displays = Set(list.displays.map(\.displayID))
+    return scene.windows.allSatisfy { windows.contains($0.id.rawValue) }
+      && scene.rows.allSatisfy { displays.contains($0.display.id) }
+  }
+
+  private func fetchList() async -> SCShareableContent? {
+    do {
+      let fetched = try await SCShareableContent.excludingDesktopWindows(
+        false, onScreenWindowsOnly: false)
+      list = fetched
+      return fetched
+    } catch {
+      log.warning("overview windows listing failed - \(error.localizedDescription)")
+      return nil
+    }
+  }
+
+  /// Fetches a new list for the next open, in the background.
+  private func renewList() {
+    guard listing == nil else { return }
+    listing = Task {
+      _ = await fetchList()
+      listing = nil
+    }
+  }
 
   /// One window's picture being taken.
   private struct WindowTask {

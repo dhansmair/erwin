@@ -25,15 +25,12 @@ package struct StackLayout: Layout {
     after resize: ResizedWindow, of windows: [WindowID], state: StackLayoutState, in area: CGRect,
     gaps: LayoutGaps
   ) -> StackLayoutState? {
-    guard
-      let weights = columns(count: windows.count, state: state).resize(
-        index: resize.index, to: resize.frame, in: area, gaps: gaps),
-      weights != state.weights
-    else { return nil }
-    return StackLayoutState(weights: weights)
+    columns(count: windows.count, state: state)
+      .changedWeights(afterResizing: resize.index, to: resize.frame, in: area, gaps: gaps)
+      .map(StackLayoutState.init(weights:))
   }
 
-  func columns(count: Int, state: StackLayoutState) -> ColumnLayout {
+  private func columns(count: Int, state: StackLayoutState) -> ColumnLayout {
     let rowCounts =
       switch axis {
       case .horizontal: Array(repeating: 1, count: count)

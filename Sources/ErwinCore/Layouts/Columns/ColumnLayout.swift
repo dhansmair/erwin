@@ -2,8 +2,8 @@ import CoreGraphics
 
 /// Windows in columns, left to right, each column a stack of rows, top to bottom. The list
 /// fills the first column from the top, then the next. Layouts that are columns of rows
-/// (`tall`, `grid` and the stacks) only say how many windows go in each column and how big the slots
-/// are; the frames, and the weights after a mouse resize, are worked out here once.
+/// (`tall`, `grid` and the stacks) only say how many windows go in each column and how big the
+/// slots are; the frames, and the weights after a mouse resize, are worked out here once.
 struct ColumnLayout: Equatable {
   /// Windows per column, left to right.
   let rowCounts: [Int]
@@ -84,6 +84,15 @@ struct ColumnLayout: Equatable {
     }
 
     return didMove ? updated : nil
+  }
+
+  /// The weights after `resize(index:to:in:gaps:)`, or `nil` when they come out as they were.
+  func changedWeights(
+    afterResizing index: Int, to frame: CGRect, in area: CGRect, gaps: LayoutGaps
+  ) -> ColumnWeights? {
+    guard let updated = resize(index: index, to: frame, in: area, gaps: gaps), updated != weights
+    else { return nil }
+    return updated
   }
 
   /// `weights` with the two at `pair` and `pair + 1` sharing their total in the proportion of

@@ -21,12 +21,9 @@ package struct GridLayout: Layout {
     after resize: ResizedWindow, of windows: [WindowID], state: GridLayoutState, in area: CGRect,
     gaps: LayoutGaps
   ) -> GridLayoutState? {
-    guard
-      let weights = Self.columns(count: windows.count, state: state).resize(
-        index: resize.index, to: resize.frame, in: area, gaps: gaps),
-      weights != state.weights
-    else { return nil }
-    return GridLayoutState(weights: weights)
+    Self.columns(count: windows.count, state: state)
+      .changedWeights(afterResizing: resize.index, to: resize.frame, in: area, gaps: gaps)
+      .map(GridLayoutState.init(weights:))
   }
 
   /// How many windows go in each column, left to right: 1 → `[1]`, 3 → `[1, 2]`, 5 →

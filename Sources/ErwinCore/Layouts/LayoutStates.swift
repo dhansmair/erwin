@@ -42,6 +42,8 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     tall.remove(windowID, from: windows)
     grid.remove(windowID, from: windows)
     full.remove(windowID, from: windows)
+    hstack.remove(windowID, from: windows)
+    vstack.remove(windowID, from: windows)
     strip.remove(windowID, from: windows)
   }
 
@@ -54,6 +56,8 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     tall.adopt(windowID, from: other.tall)
     grid.adopt(windowID, from: other.grid)
     full.adopt(windowID, from: other.full)
+    hstack.adopt(windowID, from: other.hstack)
+    vstack.adopt(windowID, from: other.vstack)
     strip.adopt(windowID, from: other.strip)
   }
 }

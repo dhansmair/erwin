@@ -161,6 +161,32 @@ struct OverviewSwipeScenarios {
     #expect(!scenario.overview.isShown)
   }
 
+  /// A key bound to `overview show` during a swipe up opens it, though the swipe is short.
+  @Test func showDuringASwipeUpOpensIt() async {
+    let scenario = await makeScenario(config: Self.swiping)
+    await scenario.beginSwipe(.upward)
+    scenario.pointer.swipe(.verticalMoved(travel: 0.01))
+    await scenario.runUntilQuiet()
+
+    #expect(await scenario.command("overview show") == .message("overview shown"))
+    await scenario.endSwipe()
+
+    #expect(scenario.overview.settled.map(\.end) == [1])
+    #expect(scenario.overview.isShown)
+  }
+
+  @Test func showDuringASwipeDownKeepsItShown() async {
+    let scenario = await makeScenario(config: Self.swiping)
+    await scenario.swipe(.upward)
+    await scenario.beginSwipe(.downward)
+
+    #expect(await scenario.command("overview show") == .message("overview shown"))
+    await scenario.endSwipe()
+
+    #expect(scenario.overview.hidden.isEmpty)
+    #expect(scenario.overview.isShown)
+  }
+
   @Test func aDragDoesntStartDuringTheSwipe() async {
     let scenario = await makeScenario(config: Self.swiping)
     await scenario.beginSwipe(.upward)

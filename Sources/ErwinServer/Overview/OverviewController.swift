@@ -7,12 +7,18 @@ struct OverviewController {
   enum Action: Equatable {
     case show
     case hide
+    /// `overview show` during a swipe of it: the swipe settles shown, whichever way it went.
+    case settleShown(OverviewSwipe)
   }
 
   let context: ControllerContext
 
-  func action(for mode: OverviewMode, isShown: Bool) throws(Refusal) -> Action {
-    switch (mode, isShown) {
+  /// `isShown` counts a swipe of it under way (`swipe`): `hide` and `toggle` close it then.
+  func action(
+    for mode: OverviewMode, isShown: Bool, swipe: OverviewSwipe? = nil
+  ) throws(Refusal) -> Action {
+    if mode == .show, let swipe { return .settleShown(swipe) }
+    return switch (mode, isShown) {
     case (.show, true): throw .message("the overview is already shown")
     case (.hide, false): throw .message("the overview isn't shown")
     case (.show, false), (.toggle, false): .show
@@ -56,6 +62,13 @@ struct OverviewController {
     if ending.isShown { return (true, Decision("overview shown", effects: [settle])) }
     if swipe.isOpening { return (false, Decision("overview swipe fell back", effects: [settle])) }
     return (false, Decision("overview hidden", effects: [settle, .focusCurrentWorkspace]))
+  }
+
+  /// `overview show` came during the swipe: it opens from where the fingers have it.
+  func settleShown(_ swipe: OverviewSwipe) -> Decision {
+    let opening = OverviewMotion(
+      from: swipe.progress, to: 1, wholeDuration: OverviewStyle(context.config).duration)
+    return Decision("overview shown", effects: [.followOverview(.settle(opening))])
   }
 
   /// A command came during the swipe: the overview closes back out to the current workspaces.

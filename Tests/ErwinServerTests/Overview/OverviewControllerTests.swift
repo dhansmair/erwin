@@ -38,6 +38,15 @@ struct OverviewControllerTests {
     #expect(try setUp().0.action(for: mode, isShown: isShown) == action)
   }
 
+  @Test(arguments: [true, false])
+  func showDuringASwipeSettlesItShown(isOpening: Bool) throws {
+    let swipe = OverviewSwipe(isOpening: isOpening)
+    let controller = setUp().0
+    #expect(try controller.action(for: .show, isShown: true, swipe: swipe) == .settleShown(swipe))
+    #expect(try controller.action(for: .hide, isShown: true, swipe: swipe) == .hide)
+    #expect(try controller.action(for: .toggle, isShown: true, swipe: swipe) == .hide)
+  }
+
   @Test func showingWhatIsShownOrHidingWhatIsntIsRefused() {
     let controller = setUp().0
     #expect(throws: Refusal.message("the overview is already shown")) {

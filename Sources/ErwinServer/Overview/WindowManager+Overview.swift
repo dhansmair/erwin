@@ -16,7 +16,8 @@ extension WindowManager {
   package func setOverview(_ mode: OverviewMode) -> Response {
     let action: OverviewController.Action
     do {
-      action = try overviewController.action(for: mode, isShown: isOverviewOnScreen)
+      action = try overviewController.action(
+        for: mode, isShown: isOverviewOnScreen, swipe: overviewSwipe)
     } catch {
       return Response(error)
     }
@@ -26,6 +27,10 @@ extension WindowManager {
       return respond { overviewController.show(model: model) }
     case .hide:
       return respond { overviewController.hide() }
+    case .settleShown(let swipe):
+      overviewSwipe = nil
+      isShowingOverview = true
+      return respond { overviewController.settleShown(swipe) }
     }
   }
 

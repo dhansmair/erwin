@@ -49,7 +49,7 @@ struct DisplayController {
     }
     let number = model.rows.focused.number(at: model.rows.focused.currentIndex)
     let source = context.display(for: model.rows.focusedKey)
-    let floating = model.rows.focused.current.floating
+    let floating = model.rows.focused.current.floatingMembers
     let pushedOut = model.rows[position].current.members
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
     do {
@@ -117,7 +117,7 @@ struct DisplayController {
         copy.workspace = row.number(at: location.index)
         copy.slot = row[location.index].slot(of: window.id)
       }
-      copy.isFloated = model.isFloated(window.id)
+      copy.isFloated = model.floats(window.id)
       return copy
     }
   }

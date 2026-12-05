@@ -26,13 +26,21 @@ struct WorkspaceFloatLayoutTests {
     #expect(workspace.placements(on: display, gaps: LayoutGaps()).isEmpty)
   }
 
-  @Test func aFloatedWindowAndAHiddenOneKeepTheirOwnState() {
+  @Test func aHiddenWindowFloatsButIsNotShown() {
     var workspace = floatWorkspace(1, 2, 3)
     workspace.float(WindowID(2))
     workspace.hide(WindowID(3))
     #expect(workspace.shownFloating == ids(1, 2))
-    #expect(workspace.isFloating(WindowID(2)))
-    #expect(!workspace.isFloating(WindowID(3)))
+    #expect(workspace.floatingMembers == ids(1, 2, 3))
+    #expect(workspace.isFloating(WindowID(3)))
+  }
+
+  @Test func leavingTheFloatLayoutForgetsWhereAHiddenWindowWasToo() {
+    var workspace = floatWorkspace(1, 2)
+    workspace.rememberFloatingFrames([Placement(id: WindowID(2), frame: spot)])
+    workspace.hide(WindowID(2))
+    workspace.layout = .tall
+    #expect(workspace.floatingFrame(of: WindowID(2)) == nil)
   }
 
   @Test func inALayoutThatPlacesWindowsOnlyAFloatedWindowFloats() {

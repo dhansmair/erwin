@@ -16,7 +16,7 @@ struct Model: Equatable {
   /// Whether the window moves and resizes freely: floated, or on a workspace whose layout places
   /// no windows.
   func floats(_ windowID: WindowID) -> Bool {
-    isFloated(windowID)
+    bookkeeping.floated.contains(windowID)
       || rows.location(holding: windowID).map { location in
         rows[location.position][location.index].isFloating(windowID)
       } == true

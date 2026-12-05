@@ -18,12 +18,19 @@ package struct Workspace: Equatable, Sendable {
   package var layout: LayoutKind {
     didSet {
       guard layout != oldValue else { return }
+      placesWindows = layout.bound.placesWindows
       // Frames remembered for the float layout's windows, so a later return to it starts from
       // where the windows are then, not from where they once floated.
-      if placesWindows { for windowID in windows { floatingFrames[windowID] = nil } }
+      if placesWindows {
+        for windowID in members where flags[windowID]?.contains(.floating) != true {
+          floatingFrames[windowID] = nil
+        }
+      }
       refitView()
     }
   }
+  /// Whether the layout gives the windows frames; stored, as `isFloating` asks it per member.
+  package private(set) var placesWindows: Bool
   package internal(set) var layoutStates: LayoutStates
   /// The window at the left edge of a scrolling layout's view. Kept in every layout, so a
   /// scrolling layout comes back to the view it had.
@@ -32,6 +39,7 @@ package struct Workspace: Equatable, Sendable {
   package init(layout: LayoutKind = .tall, layoutStates: LayoutStates = LayoutStates()) {
     self.layout = layout
     self.layoutStates = layoutStates
+    placesWindows = layout.bound.placesWindows
   }
 
   package var count: Int { windows.count }
@@ -60,17 +68,6 @@ package struct Workspace: Equatable, Sendable {
 
   /// The members the user floated, in order, whether their app is hidden or not.
   package var floating: [WindowID] { members(flagged: .floating) }
-
-  /// The floating members that can be seen (see `isFloating`): their app isn't hidden.
-  package var shownFloating: [WindowID] {
-    if !placesWindows { return members.filter { flags[$0] == nil || flags[$0] == .floating } }
-    return flags.isEmpty ? [] : members.filter { flags[$0] == .floating }
-  }
-
-  /// Whether the window floats here: floated by the user, or in a layout that places no windows.
-  package func isFloating(_ windowID: WindowID) -> Bool {
-    flags(of: windowID).contains(.floating) || (!placesWindows && tiles(windowID))
-  }
 
   /// The window that had the focus last, floating or tiled: the one to focus again when the
   /// workspace comes back on screen.

@@ -9,8 +9,10 @@ struct WorkspaceController {
   /// The target's windows slide in while the current ones slide out and park, then focus goes
   /// to the target's focused window (none if it is empty). `prev` and `next` stay on the focused
   /// display; a number on another display goes there, which then becomes the focused display.
+  /// `instantly`, they jump instead, for a switch something else already shows moving (the
+  /// overview zooming into the target's card).
   func switchWorkspace(
-    _ target: WorkspaceTarget, model: inout Model
+    _ target: WorkspaceTarget, instantly: Bool = false, model: inout Model
   ) throws(Refusal) -> Decision {
     var changedDisplay = false
     if case .number(let number) = target { changedDisplay = model.focusDisplay(holding: number) }
@@ -22,8 +24,8 @@ struct WorkspaceController {
       return Decision(summary, effects: changedDisplay ? [.focusCurrentWorkspace] : [])
     }
     let direction = target.direction(from: model.rows.focused.currentIndex, to: index)
-    return Decision(
-      summary, effects: show(index, direction: direction, model: &model) + [.focusCurrentWorkspace])
+    let effects = show(index, direction: direction, instantly: instantly, model: &model)
+    return Decision(summary, effects: effects + [.focusCurrentWorkspace])
   }
 
   /// The focused tiled window goes to another workspace, where it becomes that workspace's

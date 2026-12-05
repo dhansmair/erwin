@@ -4,8 +4,11 @@ import ErwinCore
 extension WorkspaceController {
   /// Makes the workspace at `index` of the focused display current: the current windows slide
   /// out sideways by the width of the visible frame and park, the target's slide in from the
-  /// other side. Focus stays where it is: a command focuses the workspace afterwards.
-  func show(_ index: Int, direction: ScrollDirection, model: inout Model) -> [Effect] {
+  /// other side, or `instantly` jump there. Focus stays where it is: a command focuses the
+  /// workspace afterwards.
+  func show(
+    _ index: Int, direction: ScrollDirection, instantly: Bool = false, model: inout Model
+  ) -> [Effect] {
     var effects = context.endInteractionEffects(model)
     let context = context.endingInteraction
     // Sync before switching, never after: the target's windows are parked, and a parked frame
@@ -18,7 +21,9 @@ extension WorkspaceController {
     }
     let plan = slidePlan(to: index, direction: direction, on: display, rows: model.rows)
     model.rows.focused.select(index)
-    effects.append(.animate(plan.transition))
+    var transition = plan.transition
+    if instantly { transition.duration = .zero }
+    effects.append(.animate(transition))
     return effects
   }
 

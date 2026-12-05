@@ -98,13 +98,14 @@ struct OverviewController {
     Decision("overview hidden", effects: [.hideOverview(into: nil), .focusCurrentWorkspace])
   }
 
-  /// The workspace picked comes into view behind the overview, which has closed into its card
-  /// already, and gets the keys; if it can't, the current one gets them back.
+  /// The workspace picked comes into view behind the overview, which is closing into its card,
+  /// and gets the keys; if it can't, the current one gets them back. The zoom into the card is
+  /// the switch, so the windows don't slide as well: they would go on after it.
   func pick(_ number: Int, model: inout Model) -> Decision {
     let switching: Decision
     do {
       switching = try WorkspaceController(context: context).switchWorkspace(
-        .number(number), model: &model)
+        .number(number), instantly: true, model: &model)
     } catch {
       context.log.warning("overview pick failed - workspace \(number) - \(error)")
       return Decision(effects: [.focusCurrentWorkspace])

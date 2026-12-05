@@ -92,6 +92,20 @@ struct OverviewSwipeScenarios {
     #expect(scenario.focused == 3)
   }
 
+  /// The zoom into the card is the switch: no slide plays out once the overview has gone.
+  @Test func aSwipeDownIntoACardSwitchesWithoutASlide() async throws {
+    let scenario = await Scenario.overview(config: Self.swiping, animates: true)
+    await scenario.swipe(.upward)
+    let card = try #require(scenario.overview.prepared.last?.rows[0].cards[1])
+    await scenario.movePointer(to: CGPoint(x: card.frame.midX, y: card.frame.midY))
+    scenario.windowSystem.clearRecordedCalls()
+
+    await scenario.swipe(.downward)
+
+    #expect(scenario.windowSystem.nudges.isEmpty)
+    #expect(scenario.shown == [2, 5])
+  }
+
   @Test func aSwipeDownBesideTheCardsClosesIntoTheCurrentWorkspace() async {
     let scenario = await makeScenario(config: Self.swiping)
     await scenario.swipe(.upward)

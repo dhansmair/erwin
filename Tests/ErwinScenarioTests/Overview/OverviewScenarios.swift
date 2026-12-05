@@ -64,6 +64,21 @@ struct OverviewScenarios {
     #expect(scenario.isParked(1) && scenario.isParked(2))
   }
 
+  /// The zoom into the card is the switch: the windows don't slide behind it as well, which
+  /// would go on after the overview has closed.
+  @Test func pickingAWorkspaceSwitchesWithoutASlide() async {
+    let scenario = await Scenario.overview(animates: true)
+    await scenario.command("overview show")
+    scenario.windowSystem.clearRecordedCalls()
+
+    scenario.overview.send(.picked(2))
+    await scenario.runUntilQuiet()
+
+    #expect(scenario.windowSystem.nudges.isEmpty)
+    #expect(scenario.shown == [2, 5])
+    #expect(scenario.isParked(1) && !scenario.isParked(3))
+  }
+
   @Test func pickingAWorkspaceOnTheOtherDisplayFocusesIt() async {
     let scenario = await makeScenario()
     await scenario.command("overview show")

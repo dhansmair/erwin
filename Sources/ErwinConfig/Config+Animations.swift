@@ -1,3 +1,5 @@
+import ErwinCore
+
 extension Config {
   /// How long windows take to move to their new places, in milliseconds; 0 moves them at once.
   package struct Animations: Equatable, Sendable {
@@ -15,7 +17,8 @@ extension Config {
     package var overview: Int
 
     package init(
-      swap: Int = 250, dragPreview: Int = 200, retile: Int = 250, drop: Int = 0, overview: Int = 300
+      swap: Int = 250, dragPreview: Int = 200, retile: Int = 250, drop: Int = 0,
+      overview: Int = Int(OverviewStyle().duration / .milliseconds(1))
     ) {
       self.swap = swap
       self.dragPreview = dragPreview

@@ -1,28 +1,39 @@
+import CoreGraphics
 import ErwinCore
 import ErwinProtocol
 
 /// Keeping the menu bar indicators in step with the workspaces.
 extension WindowManager {
   /// Tells the indicator about the workspaces, if the snapshot has changed. Cheap enough to run
-  /// on every change to the workspaces, which is when it runs. Each indicator redraws only when
-  /// what it draws changed.
+  /// on every change to the workspaces, and on every move of a floating window on the workspace
+  /// in view, which is when it runs. Each indicator redraws only when what it draws changed.
   func updateIndicator() {
     guard let indicator else { return }
-    let current = IndicatorSnapshot(
+    var current = IndicatorSnapshot(
       row: workspaces, tiling: tilingStatus,
-      settings: config.indicators, apps: tiledApps, layoutCycle: config.layouts.cycle)
+      settings: config.indicators, apps: workspaceApps, layoutCycle: config.layouts.cycle)
+    if let display = focusedDisplay {
+      current.displayArea = display.visibleFrame
+      current.floatingFrames = floatingFrames(on: display)
+    }
     guard current != shownSnapshot else { return }
     shownSnapshot = current
     indicator.show(current)
   }
 
+  /// A window moved: the map shows where a floating window on the workspace in view is now.
+  func updateIndicator(afterMoving windowID: WindowID) {
+    guard workspaces.current.isFloating(windowID) else { return }
+    updateIndicator()
+  }
+
   /// The app of every window on a workspace. A window's app never changes, and a window is in
   /// the registry before it joins a workspace, so this is complete whenever the workspaces
   /// change.
-  private var tiledApps: [WindowID: IndicatorSnapshot.App] {
+  private var workspaceApps: [WindowID: IndicatorSnapshot.App] {
     var apps: [WindowID: IndicatorSnapshot.App] = [:]
     for workspace in workspaces.workspaces {
-      for windowID in workspace.windows {
+      for windowID in workspace.members {
         guard let window = registry.window(withID: windowID) else { continue }
         apps[windowID] = IndicatorSnapshot.App(
           processID: window.processID, name: window.appName, bundleID: window.bundleID,
@@ -30,5 +41,18 @@ extension WindowManager {
       }
     }
     return apps
+  }
+
+  private func floatingFrames(on display: DisplayInfo) -> [WindowID: CGRect] {
+    var frames: [WindowID: CGRect] = [:]
+    let row = workspaces
+    let displays = connectedDisplays
+    for index in row.indices {
+      let placements = row[index].shownFloatingPlacements(
+        isInView: index == row.currentIndex, on: display, among: displays,
+        current: { registry.window(withID: $0)?.frame })
+      for placement in placements { frames[placement.id] = placement.frame }
+    }
+    return frames
   }
 }

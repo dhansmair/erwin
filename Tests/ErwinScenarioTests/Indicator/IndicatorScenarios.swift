@@ -91,6 +91,49 @@ struct IndicatorScenarios {
     #expect(scenario.indicator.shown.last?.apps == expected)
   }
 
+  @Test func aFloatedWindowIsInTheSnapshotWhereItIsAndFollowsItsMoves() async throws {
+    let scenario = await scenario()
+    await scenario.focus(2)
+    await scenario.command("window float on")
+    let floated = try #require(scenario.windowSystem.frame(of: 2))
+    var last = scenario.indicator.shown.last
+    #expect(last?.displayArea == FakeDisplays.main.visibleFrame)
+    #expect(last?.floatingFrames == [WindowID(2): floated])
+    #expect(last?.apps[WindowID(2)] != nil)
+
+    let moved = CGRect(x: 400, y: 300, width: 500, height: 400)
+    await scenario.moveByHand(2, to: moved)
+    last = scenario.indicator.shown.last
+    #expect(last?.floatingFrames == [WindowID(2): moved])
+  }
+
+  @Test func inTheFloatLayoutEveryWindowIsInTheSnapshotWhereItIs() async throws {
+    let scenario = await scenario()
+    await scenario.command("layout set float")
+    let moved = CGRect(x: 400, y: 300, width: 500, height: 400)
+    await scenario.moveByHand(1, to: moved)
+    let frames = scenario.indicator.shown.last?.floatingFrames
+    #expect(frames?[WindowID(1)] == moved)
+    #expect(frames?[WindowID(2)] == scenario.windowSystem.frame(of: 2))
+  }
+
+  @Test func aFloatingWindowOnAParkedWorkspaceIsWhereItComesBack() async throws {
+    let scenario = await scenario()
+    await scenario.focus(2)
+    await scenario.command("window float on")
+    let moved = CGRect(x: 400, y: 300, width: 500, height: 400)
+    await scenario.moveByHand(2, to: moved)
+    await scenario.command("workspace focus 2")
+    #expect(scenario.indicator.shown.last?.floatingFrames == [WindowID(2): moved])
+  }
+
+  @Test func aTiledWindowsMoveIsNotShown() async {
+    let scenario = await scenario()
+    let count = scenario.indicator.shown.count
+    await scenario.moveByHand(1, to: CGRect(x: 400, y: 300, width: 500, height: 400))
+    #expect(scenario.indicator.shown.count == count)
+  }
+
   @Test func theSnapshotHoldsTheIconTheConfigFileSetsForAnApp() async {
     let scenario = await scenario(
       config: Config(apps: ["app": Config.App(icon: .symbol("terminal"))]))

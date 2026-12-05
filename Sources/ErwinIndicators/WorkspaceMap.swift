@@ -4,7 +4,8 @@ import ErwinCore
 import ErwinProtocol
 
 /// The map item's picture: one thumbnail per workspace, side by side, each with a rectangle for
-/// every tiled window in view, placed as its layout places it. Coordinates are in points with the
+/// every tiled window in view, placed as its layout places it, and above them one for every
+/// floating window, where it is on the display. Coordinates are in points with the
 /// origin at the top left, like the windows' own frames. Every rect is in whole points (the
 /// thumbnails are, and the layouts split them in whole points), so the map only changes, and
 /// redraws, when it visibly changes.
@@ -83,20 +84,46 @@ struct WorkspaceMap: Equatable, Sendable {
         size: thumbnail)
       let workspace = row[index]
       let thumbnailDisplay = DisplayInfo(id: 0, frame: frame, visibleFrame: frame)
-      let placements = workspace.placements(on: thumbnailDisplay, gaps: Self.gaps).map {
+      let tiled = workspace.placements(on: thumbnailDisplay, gaps: Self.gaps).map {
         Placement(id: $0.id, frame: $0.frame.intersection(frame))
       }
+      let placements = tiled + Self.floatingPlacements(of: workspace, in: frame, snapshot)
       let isCurrent = index == row.currentIndex
       return Thumbnail(
         frame: frame,
         windows: placements.map { Self.window($0, in: snapshot) },
-        focusedIndex: isCurrent ? placements.firstIndex { $0.id == workspace.focused } : nil,
+        focusedIndex: isCurrent
+          ? placements.firstIndex { $0.id == workspace.lastFocused } : nil,
         isCurrent: isCurrent)
     }
     numbers = row.numbers
     let width = thumbnails.last?.frame.maxX ?? 0
     size = CGSize(width: width, height: thumbnail.height)
     iconFont = snapshot.settings.map.iconFont
+  }
+
+  /// The workspace's floating windows that can be seen, scaled from the display into `thumbnail`
+  /// and cut at its edges; one wholly off the display is left out.
+  private static func floatingPlacements(
+    of workspace: Workspace, in thumbnail: CGRect, _ snapshot: IndicatorSnapshot
+  ) -> [Placement] {
+    guard let area = snapshot.displayArea, area.width > 0, area.height > 0 else { return [] }
+    return workspace.shownFloating.compactMap { windowID in
+      guard let frame = snapshot.floatingFrames[windowID] else { return nil }
+      let shown = scaled(frame, from: area, to: thumbnail).intersection(thumbnail)
+      return shown.isEmpty ? nil : Placement(id: windowID, frame: shown)
+    }
+  }
+
+  /// `frame` on `area` at the same place in `thumbnail`, in whole points.
+  private static func scaled(_ frame: CGRect, from area: CGRect, to thumbnail: CGRect) -> CGRect {
+    let scaleX = thumbnail.width / area.width
+    let scaleY = thumbnail.height / area.height
+    let minX = (thumbnail.minX + (frame.minX - area.minX) * scaleX).rounded()
+    let maxX = (thumbnail.minX + (frame.maxX - area.minX) * scaleX).rounded()
+    let minY = (thumbnail.minY + (frame.minY - area.minY) * scaleY).rounded()
+    let maxY = (thumbnail.minY + (frame.maxY - area.minY) * scaleY).rounded()
+    return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
   }
 
   /// A placed window, with its app's icon or symbol unless icons are turned off.

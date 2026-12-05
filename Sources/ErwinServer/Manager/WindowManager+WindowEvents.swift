@@ -21,6 +21,7 @@ extension WindowManager {
     switch intent {
     case .moved(let window, let previous):
       followDrag(of: window, from: previous)
+      updateIndicator(afterMoving: window.id)
     case .listsMayHaveChanged:
       reconcile()
     case .focused(let windowID, let isEcho, let previous):

@@ -426,6 +426,34 @@ moves into the gap between two tiled windows, the desktop behind it (a screensho
   round the shared display at 2147483631 (`kCGMaximumWindowLevel`), a whole display's frame. Clicks
   go through all of them. erwind skips every window at the cursor's layer or above.
 - Open menus are expected at layer 101 (`kCGPopUpMenuWindowLevel`); not measured.
+- **The Force Quit window is at layer 996** (measured 2026-12-05, macOS 27.2, opened with
+  Cmd-Option-Esc): owner loginwindow, just below the screen saver's 1000. A window of erwind's at
+  the screen saver's level covers it: a full-screen one that stops answering then leaves no way to
+  force quit anything, and the Mac looks frozen. That happened once with a prototype of the
+  overview; erwind's own full-screen windows stay below the menu bar (`design.md`, Overview).
+
+## Window pictures (ScreenCaptureKit)
+
+Measured 2026-12-04 and 05 with a prototype of the overview, on macOS 27.2 (a built-in Retina
+display and an external display above it) and in the macOS 26.6 VM. ScreenCaptureKit needs the
+Screen Recording permission of the app responsible for the process, and a connection to the window
+server (a process without one stops in `CGS_REQUIRE_INIT`; one that has touched AppKit has it).
+
+- **Every window erwind tracks can be captured**, wherever it is:
+  `SCContentFilter(desktopIndependentWindow:)` with `SCScreenshotManager.captureImage` gave a full
+  picture of windows in view, parked past a display's edge, of a hidden app, and minimized. About
+  25 ms a window at full resolution on the Mac, 130 to 250 ms for six windows in the VM.
+- **A parked window's picture stays current.** On the Mac, two captures 65 s apart differed in a
+  parked window showing a VM (its clock) and in a hidden app's window; minimized windows didn't change, as their picture
+  is taken when they are minimized. Browsers and Electron apps, which slow their drawing when
+  hidden, weren't checked parked.
+- **`SCWindow.frame` can be out of date**: it gave a window 1,000 points wider than the frame
+  Accessibility and erwind reported, and the picture at that size was 56% transparent. Capturing
+  `sourceRect` at erwind's own size gave a full picture.
+- **Each display has its own scale.** A picture sized with the main display's 2× scale of a window
+  on a 1× display filled a quarter of it; `SCContentFilter.pointPixelScale` gives the right one.
+- **The wallpaper** is captured as the display filtered to the windows below layer 0 (the desktop
+  and its icons).
 
 ## Raising without focusing
 

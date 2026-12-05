@@ -153,6 +153,7 @@ One display unless the action says otherwise.
 | | OVERVIEW-PICK | Click another workspace's card; then show it again and type a workspace's number on the other display | The card zooms in while that workspace comes into view behind it; the focus goes to its focused window, on the other display for the number | Clicks and keys reach erwind's panel only on real input | `MacOverviewPresenter`, `OverviewController` |
 | | OVERVIEW-CLOSE | Show it, press Esc; show it, click beside the cards; show it, run `workspace focus next` from a hotkey | Esc and the click zoom back into the current workspace and give its window the keys back; the hotkey closes it and switches | Keyboard focus moves between apps only on real windows | `MacOverviewPresenter`, `OverviewController` |
 | | OVERVIEW-SAFE | Show it; press Cmd-Option-Esc; move the pointer over a window behind it; swipe | Force Quit opens above the overview; focus doesn't follow the pointer; the swipe switches nothing | The window levels are the window server's | `OverviewPanel` |
+| | OVERVIEW-SWIPE | Mission Control on four fingers; swipe up with three fingers, then down; then `config set gestures.overview false` and swipe up | Up shows the overview, down closes it into the current workspace; with the setting off, nothing | A real trackpad gives the touches; the VM's swipes have none | `SwipeRecognizer`, `OverviewController` |
 | | OVERVIEW-PERMISSION | With Screen Recording off for erwind, `overview show` | It fails with what to do, and macOS lists erwind under Screen & System Audio Recording | The permission is macOS's | `WindowCapture` |
 
 ## Workspaces
@@ -172,7 +173,7 @@ One display.
 
 | Manual | Id | Action | Expected | Why | Logic in |
 |---|---|---|---|---|---|
-| yes | SWIPE-SWITCH | A full, a slow and a short three-finger swipe; a four-finger and a vertical swipe | The full and slow swipes switch smoothly; the short one goes back; the others do nothing | tap | SwipeScenarios, SwipeRecognizerTests |
+| yes | SWIPE-SWITCH | A full, a slow and a short three-finger swipe; a four-finger swipe | The full and slow swipes switch smoothly; the short one goes back; the four-finger one does nothing (a vertical one shows the overview: OVERVIEW-SWIPE) | tap | SwipeScenarios, SwipeRecognizerTests |
 | yes | SWIPE-STRIP | Swipe across a strip | The windows follow the fingers, the partly visible one too | tap | StripSwipeScenarios |
 | yes | SWIPE-SLOW-APP | Swipe, on workspaces and across a strip, with a slow app (Firefox) on screen | The windows keep up with the fingers | timing | |
 

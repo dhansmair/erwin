@@ -133,11 +133,11 @@ struct ConfigTests {
     ),
     (
       "gestures = 3",
-      "gestures must be a table: write [gestures] and put swipe, fingers and swipe-distance below it"
+      "gestures must be a table: write [gestures] and put swipe, fingers, swipe-distance and overview below it"
     ),
     (
       "[gestures]\nswype = true",
-      "unknown setting 'gestures.swype' (use swipe, fingers or swipe-distance)"
+      "unknown setting 'gestures.swype' (use swipe, fingers, swipe-distance or overview)"
     ),
     ("[gestures]\nswipe = 1", "gestures.swipe must be true or false"),
     ("[gestures]\nfingers = 2", "gestures.fingers must be 3 or 4"),

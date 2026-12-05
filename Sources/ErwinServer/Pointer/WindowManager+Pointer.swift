@@ -21,11 +21,13 @@ extension WindowManager {
   /// Has the pointer watch for the configured swipe, and for moves while focus follows the mouse;
   /// or stop watching what is turned off.
   func applyPointerSettings() {
+    let watchesSwipes =
+      config.gestures.swipe || (config.gestures.overview && overviewPresenter != nil)
     let followsFocus = config.mouse.focusFollows && stacking != nil
     let showsGapCursor = gapHover != nil && stacking != nil && config.mouse.gapResize
     pointer?.watch(
       PointerWatch(
-        swipeFingers: config.gestures.swipe ? config.gestures.fingers : nil,
+        swipeFingers: watchesSwipes ? config.gestures.fingers : nil,
         moves: followsFocus || showsGapCursor,
         modifierKeys: stacking == nil ? [] : config.mouse.modifier,
         gapPresses: stacking != nil && config.mouse.gapResize))

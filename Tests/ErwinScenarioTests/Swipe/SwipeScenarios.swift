@@ -199,6 +199,7 @@ struct SwipeScenarios {
     #expect(scenario.pointer.swipeFingers == 3)
     var config = Config()
     config.gestures.swipe = false
+    config.gestures.overview = false
     file.write(.config(config))
     await scenario.command("config reload")
     #expect(scenario.pointer.swipeFingers == nil)

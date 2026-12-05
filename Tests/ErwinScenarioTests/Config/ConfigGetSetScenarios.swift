@@ -98,6 +98,8 @@ struct ConfigGetSetScenarios {
     #expect(scenario.pointer.swipeFingers == 4)
     await scenario.command("config set gestures.swipe false")
     #expect(scenario.pointer.swipeFingers == nil)
+    await scenario.command("config set gestures.overview true")
+    #expect(scenario.pointer.swipeFingers == 4, "watched for the overview's swipe")
   }
 
   @Test func reloadDropsWhatSetChanged() async {

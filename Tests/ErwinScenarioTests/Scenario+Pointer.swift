@@ -80,6 +80,12 @@ extension Scenario {
     await runUntilQuiet()
   }
 
+  /// A swipe up or down on the trackpad, far enough to count.
+  func swipe(_ direction: VerticalSwipe) async {
+    pointer.swipe(.vertical(direction))
+    await runUntilQuiet()
+  }
+
   /// The user moves or resizes `window` by hand to `frame`; its app reports the new frame.
   func moveByHand(_ window: UInt32, to frame: CGRect) async {
     await harness.windowSystem.userMoves(window, to: frame)

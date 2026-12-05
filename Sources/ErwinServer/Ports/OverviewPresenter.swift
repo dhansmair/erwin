@@ -6,6 +6,8 @@ import ErwinCore
 package protocol OverviewPresenter: AnyObject {
   /// What the user picks in the overview, from the moment the manager starts.
   var events: AsyncStream<OverviewEvent> { get }
+  /// Whether it may take pictures of the windows (the Screen Recording permission).
+  var canTakePictures: Bool { get }
   /// Shows `scene` on every display in it; the pictures come in without holding up the caller.
   /// Without the Screen Recording permission it opens macOS's prompt and shows nothing.
   func show(_ scene: OverviewScene) throws(OverviewFailure)

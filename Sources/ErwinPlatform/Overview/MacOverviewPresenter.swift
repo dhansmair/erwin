@@ -30,6 +30,8 @@ package final class MacOverviewPresenter: OverviewPresenter {
     (events, continuation) = AsyncStream.makeStream()
   }
 
+  package var canTakePictures: Bool { capture.isPermitted }
+
   package func show(_ scene: OverviewScene) throws(OverviewFailure) {
     guard capture.isPermitted else {
       capture.askForPermission()

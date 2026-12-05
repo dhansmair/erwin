@@ -2,9 +2,10 @@ import AppKit
 import ErwinCore
 
 /// One display's row of the overview, drawn in layers: the wallpaper behind, a card per
-/// workspace with its windows' pictures, and the workspace numbers below. It opens by zooming out
-/// of the current workspace and closes by zooming into a card, so its first and last frames are
-/// the display as it is.
+/// workspace with its windows' pictures, and the workspace numbers below. Everything is drawn
+/// from a progress between the display as it is (0) and the overview (1), as `OverviewZoom` has
+/// it: it opens by zooming out of the current workspace and closes by zooming into a card, so its
+/// first and last frames are the display as it is. A display link moves the progress over time.
 final class OverviewView: NSView {
   /// One workspace's layers: `holder` carries the zoom and the shadow, `lift` grows under the
   /// pointer, `clip` rounds the corners and holds the wallpaper and the windows.
@@ -16,15 +17,20 @@ final class OverviewView: NSView {
     let lift = CALayer()
     let clip = CALayer()
     let label = CATextLayer()
-    /// Each window's layer and the transform that loosens it; with no transform the window is
-    /// where it is on the display.
-    var windows: [(layer: CALayer, loose: CATransform3D)] = []
+    /// Each window's layer, framed at its miniature, and the window it shows.
+    var windows: [(layer: CALayer, window: OverviewScene.Window)] = []
+  }
+
+  /// The progress moving over time, from the display link's first frame.
+  private struct Run {
+    let motion: OverviewMotion
+    var startTime: CFTimeInterval?
+    let completion: () -> Void
   }
 
   private static let cornerRadius: CGFloat = 10
   /// How long a picture that comes in late takes to fade in, in seconds.
   private static let lateFade = 0.15
-  private static let ease = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
 
   /// What a click hits, in Accessibility coordinates.
   var onClick: (CGPoint) -> Void = { _ in }
@@ -35,12 +41,18 @@ final class OverviewView: NSView {
   private let background = CALayer()
   private var cards: [Card] = []
   private var hovered: Int?
+  private var zoom: OverviewZoom
+  /// Where the drawing is now: 0 until it opens.
+  private var progress = 0.0
+  private var run: Run?
+  private var link: CADisplayLink?
   /// Each window's shadow and picture layers, for a picture that comes in late.
   private var windowLayers: [WindowID: (shadow: CALayer, image: CALayer)] = [:]
 
   init(row: OverviewScene.Row, style: OverviewStyle, pictures: WindowCapture.Pictures) {
     self.row = row
     self.style = style
+    zoom = OverviewZoom(row: row, target: nil)
     super.init(frame: CGRect(origin: .zero, size: row.display.frame.size))
     wantsLayer = true
     layer?.backgroundColor = NSColor.black.cgColor
@@ -53,6 +65,7 @@ final class OverviewView: NSView {
     layer?.addSublayer(root)
     let wallpaper = pictures.wallpapers[row.display.id]
     cards = row.cards.map { makeCard($0, wallpaper: wallpaper, pictures: pictures) }
+    apply(progress: 0)
   }
 
   @available(*, unavailable)
@@ -87,7 +100,7 @@ final class OverviewView: NSView {
     for window in card.windows {
       let layer = windowLayer(pictures.windows[window.id], at: window, in: card.frame, scale: scale)
       drawn.clip.addSublayer(layer)
-      drawn.windows.append((layer, Self.transform(from: window.miniature, to: window.loosened)))
+      drawn.windows.append((layer, window))
     }
     root.addSublayer(drawn.holder)
     label(drawn)
@@ -123,7 +136,7 @@ final class OverviewView: NSView {
   }
 
   /// The workspace's number below its card, in the view's own coordinates (origin at the
-  /// bottom left), where text isn't drawn upside down.
+  /// bottom left), where text isn't drawn upside down; `apply` places it.
   private func label(_ card: Card) {
     card.label.string = NSAttributedString(
       string: "\(card.card.number)",
@@ -132,20 +145,12 @@ final class OverviewView: NSView {
       ])
     card.label.alignmentMode = .center
     card.label.contentsScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
-    card.label.frame = CGRect(
-      x: card.frame.minX, y: bounds.height - card.frame.maxY - 30, width: card.frame.width,
-      height: 20)
     layer?.addSublayer(card.label)
   }
 
   private static func transform(from frame: CGRect, to target: CGRect) -> CATransform3D {
     let moved = CATransform3DMakeTranslation(target.midX - frame.midX, target.midY - frame.midY, 0)
     return CATransform3DScale(moved, target.width / frame.width, target.height / frame.height, 1)
-  }
-
-  /// What makes `card` cover the whole display.
-  private func fullScreen(_ card: Card) -> CATransform3D {
-    Self.transform(from: card.frame, to: bounds)
   }
 
   /// A window's picture that came in after the overview opened: it fades in.
@@ -162,58 +167,82 @@ final class OverviewView: NSView {
 
   // MARK: - Opening and closing
 
+  /// Zooms out of the current workspace.
   func open() {
-    for card in cards {
-      if card.card.isCurrent {
-        card.holder.zPosition = 10
-        animate(card.holder, "transform", from: fullScreen(card), to: CATransform3DIdentity)
-        animate(card.clip, "cornerRadius", from: 0, to: Self.cornerRadius)
-      } else {
-        animate(card.holder, "opacity", from: 0, to: 1)
-        animate(
-          card.holder, "transform", from: CATransform3DMakeScale(0.9, 0.9, 1),
-          to: CATransform3DIdentity)
-      }
-      animate(card.label, "opacity", from: 0, to: 1)
-      for window in card.windows {
-        animate(window.layer, "transform", from: CATransform3DIdentity, to: window.loose)
-      }
-    }
-    animate(background, "opacity", from: 0, to: 1)
+    zoom = OverviewZoom(row: row, target: nil)
+    move(to: 1) {}
   }
 
-  /// Zooms into the card of `number`, or this display's current one if it has no such card.
-  func close(into number: Int?) {
-    let target = cards.first { $0.card.number == number } ?? cards.first { $0.card.isCurrent }
+  /// Zooms into the card of `number`, or this display's current one if it has no such card,
+  /// from wherever the drawing is; `completion` runs once it is there.
+  func close(into number: Int?, completion: @escaping () -> Void = {}) {
+    zoom = OverviewZoom(row: row, target: number)
     hovered = nil
-    for card in cards {
-      if card.card.number == target?.card.number {
-        card.holder.zPosition = 10
-        card.lift.transform = CATransform3DIdentity
-        animate(card.holder, "transform", from: CATransform3DIdentity, to: fullScreen(card))
-        animate(card.clip, "cornerRadius", from: Self.cornerRadius, to: 0)
-        for window in card.windows {
-          animate(window.layer, "transform", from: window.loose, to: CATransform3DIdentity)
-        }
-      } else {
-        animate(card.holder, "opacity", from: 1, to: 0)
-      }
-      animate(card.label, "opacity", from: 1, to: 0)
-    }
-    animate(background, "opacity", from: 1, to: 0)
+    for card in cards { card.lift.transform = CATransform3DIdentity }
+    move(to: 0, completion: completion)
   }
 
-  /// Ends at `end`, which stays after the animation.
-  private func animate(_ layer: CALayer, _ keyPath: String, from start: Any, to end: Any) {
-    layer.removeAnimation(forKey: keyPath)
-    let animation = CABasicAnimation(keyPath: keyPath)
-    animation.fromValue = start
-    animation.toValue = end
-    animation.duration = style.duration / .seconds(1)
-    animation.timingFunction = Self.ease
-    animation.fillMode = .both
-    animation.isRemovedOnCompletion = false
-    layer.add(animation, forKey: keyPath)
+  private func move(to end: Double, completion: @escaping () -> Void) {
+    run = Run(
+      motion: OverviewMotion(from: progress, to: end, wholeDuration: style.duration),
+      completion: completion)
+    if link == nil {
+      let link = displayLink(target: self, selector: #selector(step))
+      link.add(to: .main, forMode: .common)
+      self.link = link
+    }
+  }
+
+  @objc private func step(_ link: CADisplayLink) {
+    guard var run else {
+      stopLink()
+      return
+    }
+    let start = run.startTime ?? link.timestamp
+    run.startTime = start
+    let elapsed = Duration.seconds(link.targetTimestamp - start)
+    apply(progress: run.motion.progress(after: elapsed))
+    guard run.motion.isFinished(after: elapsed) else {
+      self.run = run
+      return
+    }
+    self.run = nil
+    stopLink()
+    run.completion()
+  }
+
+  private func stopLink() {
+    link?.invalidate()
+    link = nil
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    if window == nil { stopLink() }
+  }
+
+  /// Draws the row at `progress`: each card where the camera puts it, its corners, its windows
+  /// between where they are on the display and a little apart, and its number.
+  private func apply(progress: Double) {
+    self.progress = progress
+    let camera = zoom.camera(at: progress)
+    let origin = row.display.frame.origin
+    let radius = zoom.cornerRadius(Self.cornerRadius, at: progress)
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    for card in cards {
+      let drawn = camera.apply(card.card.frame).offsetBy(dx: -origin.x, dy: -origin.y)
+      card.holder.transform = Self.transform(from: card.frame, to: drawn)
+      card.clip.cornerRadius = radius
+      for (layer, window) in card.windows {
+        layer.transform = Self.transform(
+          from: window.miniature, to: zoom.frame(of: window, at: progress))
+      }
+      card.label.frame = CGRect(
+        x: drawn.minX, y: bounds.height - drawn.maxY - 30, width: drawn.width, height: 20)
+      card.label.opacity = Float(progress.clamped(to: 0...1))
+    }
+    CATransaction.commit()
   }
 
   // MARK: - The pointer

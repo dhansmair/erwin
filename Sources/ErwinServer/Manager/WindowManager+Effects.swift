@@ -38,11 +38,30 @@ extension WindowManager {
         setbacks.actionFailure = selectTab(index, of: group)
       case .findMissedWindows:
         windowSystem.trackUntrackedWindows()
-      case .showLayoutNotice(let layout, let area):
-        layoutNotice?.show(layout.rawValue, in: area)
+      case .showLayoutNotice, .showOverview, .hideOverview:
+        setbacks.actionFailure = present(effect) ?? setbacks.actionFailure
       }
     }
     return setbacks
+  }
+
+  /// What erwind shows on screen itself: the layout notice and the overview. Returns why it
+  /// couldn't.
+  private func present(_ effect: Effect) -> String? {
+    switch effect {
+    case .showLayoutNotice(let layout, let area):
+      layoutNotice?.show(layout.rawValue, in: area)
+    case .showOverview(let scene):
+      return showOverview(scene)
+    case .hideOverview(let number):
+      hideOverview(into: number)
+    case .endSlideOrSwipe, .forgetDrag, .reconcile, .place, .placeInPassing, .nudge, .carry,
+      .carryFrame, .animate, .preview, .focus, .focusCurrentWorkspace, .close, .selectTab,
+      .restoreOriginalFrames, .rememberOriginalFrames, .applyPointerSettings, .releaseCrossings,
+      .findMissedWindows:
+      log.error("effect not presented - \(effect) - not one erwind shows")
+    }
+    return nil
   }
 
   /// Returns how many windows could not be placed.
@@ -60,7 +79,7 @@ extension WindowManager {
     case .restoreOriginalFrames(let windowIDs): restoreOriginalFrames(of: windowIDs)
     case .focus, .focusCurrentWorkspace, .endSlideOrSwipe, .forgetDrag, .releaseCrossings,
       .applyPointerSettings, .rememberOriginalFrames, .close, .findMissedWindows,
-      .showLayoutNotice, .selectTab:
+      .showLayoutNotice, .showOverview, .hideOverview, .selectTab:
       0
     }
   }
@@ -78,7 +97,8 @@ extension WindowManager {
     case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate, .preview,
       .restoreOriginalFrames,
       .endSlideOrSwipe, .forgetDrag, .releaseCrossings, .applyPointerSettings,
-      .rememberOriginalFrames, .close, .findMissedWindows, .showLayoutNotice, .selectTab:
+      .rememberOriginalFrames, .close, .findMissedWindows, .showLayoutNotice, .showOverview,
+      .hideOverview, .selectTab:
       break
     }
   }
@@ -92,7 +112,8 @@ extension WindowManager {
     case .applyPointerSettings: applyPointerSettings()
     case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate, .preview,
       .restoreOriginalFrames,
-      .focus, .focusCurrentWorkspace, .close, .findMissedWindows, .showLayoutNotice, .selectTab:
+      .focus, .focusCurrentWorkspace, .close, .findMissedWindows, .showLayoutNotice, .showOverview,
+      .hideOverview, .selectTab:
       break
     }
   }

@@ -86,6 +86,9 @@ package final class WindowManager {
   /// The resize cursor over the gap under the pointer, or `nil` when there is none to show.
   let gapHover: GapHover?
   let layoutNotice: (any LayoutNotice)?
+  /// The overview of every display's workspaces, or `nil` when erwind has none.
+  let overviewPresenter: (any OverviewPresenter)?
+  var overviewPump: Task<Void, Never>?
   /// Waits for the pointer to rest before focus follows it (see `pointerMoved(to:)`).
   let pointerRest: Debounce
   /// Waits for a focus on a parked window to last (see `followFocus(to:isEcho:from:)`).
@@ -119,6 +122,7 @@ package final class WindowManager {
     stacking: (any WindowStacking)? = nil,
     gapCursor: (any GapCursor)? = nil,
     layoutNotice: (any LayoutNotice)? = nil,
+    overviewPresenter: (any OverviewPresenter)? = nil,
     clock: any Clock<Duration> = ContinuousClock(),
     logOutput: LogOutput = .shared,
     restoring saved: SavedState? = nil
@@ -139,6 +143,7 @@ package final class WindowManager {
     self.stacking = stacking
     gapHover = gapCursor.map(GapHover.init(cursor:))
     self.layoutNotice = layoutNotice
+    self.overviewPresenter = overviewPresenter
     self.clock = clock
     pointerRest = Debounce(clock: clock)
     displaySettling = Debounce(clock: clock)
@@ -173,6 +178,7 @@ package final class WindowManager {
     }
     windowSystem.start()
     startPointer()
+    startOverview()
     startDisplays()
     registry.replaceAll(windowSystem.snapshot())
     let restored = restorePending()
@@ -250,6 +256,7 @@ package final class WindowManager {
   /// Puts every window back where it was before erwind first moved it (parked windows included),
   /// then stops observing. A window that can't be restored is logged and doesn't stop the rest.
   package func stop() {
+    hideOverview(into: nil)
     cancelSlide()
     forgetSwipe()
     if state == .running { restoreOriginalFrames(of: registry.windows.map(\.id)) }
@@ -281,7 +288,7 @@ package final class WindowManager {
     case .tiling(let mode): setTiling(mode)
     case .retile, .focus, .focusTab, .swap, .promote, .demote, .layout, .size, .ratio, .float:
       handleTilingRequest(request)
-    case .workspace, .moveToWorkspace: handleWorkspaceRequest(request)
+    case .workspace, .moveToWorkspace, .overview: handleWorkspaceRequest(request)
     case .display, .moveToDisplay, .moveWorkspaceToDisplay: handleDisplayRequest(request)
     case .debugAt, .debugWindows: handleDebugRequest(request)
     }

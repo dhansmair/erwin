@@ -19,6 +19,10 @@ package enum CommandLineParser {
         name: "tiling", arguments: choices(TilingMode.allCases),
         summary: "start or stop tiling (off unparks hidden windows)"
       ) { Invocation(request: .tiling(try parseChoice($0, for: "tiling"))) },
+      CommandSpec(
+        name: "overview", arguments: choices(OverviewMode.allCases),
+        summary: "show every display's workspaces with their windows, or hide them"
+      ) { Invocation(request: .overview(try parseChoice($0, for: "overview"))) },
     ] + windowCommands + workspaceCommands + layoutCommands + displayCommands + configCommands
     + [debugAt, debugWindows]
 

@@ -8,7 +8,8 @@ extension WindowManager {
     switch request {
     case .debugAt(let point): pointerDiagnosis(at: point)
     case .debugWindows: windowDrift()
-    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .retile,
+    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
+      .retile,
       .focus, .focusTab, .swap, .promote, .demote,
       .layout, .size, .ratio, .float, .close, .workspace, .moveToWorkspace, .display,
       .moveToDisplay, .moveWorkspaceToDisplay:

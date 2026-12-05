@@ -116,6 +116,7 @@ struct CommandLineParserTests {
                                      show erwind's log and follow it
       ping                           check that erwind is running
       tiling on|off|toggle           start or stop tiling (off unparks hidden windows)
+      overview show|hide|toggle      show every display's workspaces with their windows, or hide them
 
       window list [--json]           show the windows erwind is tracking
       window focus next|prev|master|next-tab|prev-tab

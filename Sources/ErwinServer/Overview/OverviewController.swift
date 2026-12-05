@@ -1,0 +1,51 @@
+import ErwinCore
+
+/// The overview of every display's workspaces: whether a command shows or hides it, what it
+/// shows, and what a pick in it does.
+struct OverviewController {
+  enum Action: Equatable {
+    case show
+    case hide
+  }
+
+  let context: ControllerContext
+
+  func action(for mode: OverviewMode, isShown: Bool) throws(Refusal) -> Action {
+    switch (mode, isShown) {
+    case (.show, true): throw .message("the overview is already shown")
+    case (.hide, false): throw .message("the overview isn't shown")
+    case (.show, false), (.toggle, false): .show
+    case (.hide, true), (.toggle, true): .hide
+    }
+  }
+
+  func show(model: Model) -> Decision {
+    let scene = OverviewScene(
+      rows: model.rows, displays: context.displays, gaps: context.gaps,
+      style: OverviewStyle(context.config), current: context.frame(of:))
+    return Decision("overview shown", effects: [.showOverview(scene)])
+  }
+
+  /// erwind took the keyboard focus for the overview's keys, so the current workspace gets it
+  /// back.
+  func hide() -> Decision {
+    Decision("overview hidden", effects: [.hideOverview(into: nil), .focusCurrentWorkspace])
+  }
+
+  /// The overview closes into the card picked, while that workspace comes into view behind it.
+  func pick(_ number: Int, model: inout Model) -> Decision {
+    let switching: Decision
+    do {
+      switching = try WorkspaceController(context: context).switchWorkspace(
+        .number(number), model: &model)
+    } catch {
+      context.log.warning("overview pick failed - workspace \(number) - \(error)")
+      return hide()
+    }
+    let focus: [Effect] =
+      switching.effects.contains(.focusCurrentWorkspace) ? [] : [.focusCurrentWorkspace]
+    return Decision(
+      switching.summary,
+      effects: [.hideOverview(into: number)] + switching.effects + focus)
+  }
+}

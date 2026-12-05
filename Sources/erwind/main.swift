@@ -113,6 +113,7 @@ let manager = WindowManager(
   stacking: MacWindowStacking(),
   gapCursor: MacGapCursor(),
   layoutNotice: MacLayoutNotice(),
+  overviewPresenter: MacOverviewPresenter(),
   restoring: handedOver
 )
 // The binary's modification time at launch lets `erwin status` notice a rebuild since.

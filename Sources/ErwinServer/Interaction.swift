@@ -1,13 +1,15 @@
 import ErwinCore
 
-/// What is moving the windows besides tiling: a slide, a trackpad swipe or a mouse drag. At most one
-/// runs at a time, and the enum makes any other state impossible to write: a command or a slide
-/// ends a drag, a swipe ends a slide, and a swipe never starts during a drag.
+/// What is moving the windows besides tiling (a slide, a trackpad swipe or a mouse drag), or the
+/// overview covering them. At most one runs at a time, and the enum makes any other state
+/// impossible to write: a command or a slide ends a drag, a swipe ends a slide, a swipe never
+/// starts during a drag or the overview, and a command closes the overview.
 enum Interaction {
   case idle
   case sliding(Slide)
   case swiping(Swipe)
   case dragging(Drag)
+  case showingOverview
 
   /// The kind, for `erwin debug at`.
   var name: String {
@@ -16,6 +18,7 @@ enum Interaction {
     case .sliding: "sliding"
     case .swiping: "swiping"
     case .dragging: "dragging"
+    case .showingOverview: "overview"
     }
   }
 
@@ -23,11 +26,12 @@ enum Interaction {
     if case .idle = self { true } else { false }
   }
 
-  /// Whether a mouse drag may start or go on: not while a slide or a swipe moves the windows.
+  /// Whether a mouse drag may start or go on: not while a slide or a swipe moves the windows, or
+  /// the overview covers them.
   var allowsDrag: Bool {
     switch self {
     case .idle, .dragging: true
-    case .sliding, .swiping: false
+    case .sliding, .swiping, .showingOverview: false
     }
   }
 }
@@ -56,6 +60,15 @@ extension WindowManager {
       if case .dragging(let drag) = interaction { drag } else { nil }
     }
     set { setInteraction(newValue.map(Interaction.dragging), wasRunning: drag != nil) }
+  }
+
+  var isShowingOverview: Bool {
+    get {
+      if case .showingOverview = interaction { true } else { false }
+    }
+    set {
+      setInteraction(newValue ? .showingOverview : nil, wasRunning: isShowingOverview)
+    }
   }
 
   /// Sets one kind of interaction, or ends it (`nil`). `wasRunning` is whether that kind was
@@ -88,6 +101,7 @@ extension WindowManager {
       case .sliding: "slide"
       case .swiping: "swipe"
       case .dragging: "drag"
+      case .showingOverview: "overview"
       }
     log.info("\(kind) finished - \(cost.summary(naming: named))")
   }
@@ -102,9 +116,11 @@ extension WindowManager {
     finishSlide()
   }
 
-  /// Ends whatever moves the windows besides tiling: a slide, a swipe or a drag.
+  /// Ends whatever moves the windows besides tiling (a slide, a swipe or a drag), or closes the
+  /// overview, giving the keys it took back to the current workspace.
   func endInteraction() {
     endSlideOrSwipe()
     endDrag()
+    if isShowingOverview { run(OverviewController(context: context).hide().effects) }
   }
 }

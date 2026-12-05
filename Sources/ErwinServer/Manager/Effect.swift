@@ -52,4 +52,8 @@ enum Effect: Equatable {
   case findMissedWindows
   /// Names `layout` in the middle of `area`, in Accessibility coordinates.
   case showLayoutNotice(LayoutKind, over: CGRect)
+  /// A failure makes the command's reply an error.
+  case showOverview(OverviewScene)
+  /// Closes the overview into workspace `into`'s card, or back out to the current workspaces.
+  case hideOverview(into: Int?)
 }

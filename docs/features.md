@@ -6,6 +6,7 @@ The terms (display, workspace, tiling list, slot) are explained in the
 [Configuration](manual.md#configuration) section.
 
 - [Swiping between workspaces](#swiping-between-workspaces)
+- [Overview of the workspaces](#overview-of-the-workspaces)
 - [Resizing with the mouse](#resizing-with-the-mouse)
 - [Moving windows by dragging](#moving-windows-by-dragging)
 - [Moving and resizing with the modifier](#moving-and-resizing-with-the-modifier)
@@ -24,6 +25,10 @@ On a workspace in the experimental `strip` layout, the swipe scrolls the strip i
 A swipe does nothing while tiling is off, while you drag a window, or when there is only one workspace. Vertical swipes and swipes with another number of fingers are left to macOS. Any command in the middle of a swipe puts the windows back first.
 
 macOS has its own sideways swipes, and erwind doesn't stop them: in System Settings > Trackpad > More Gestures, set *Swipe between full-screen applications* to four fingers (or off), and make sure *Swipe between pages* doesn't use three fingers. Otherwise a swipe may switch Spaces or go back a page as well. To use four fingers for erwin instead, set `gestures.fingers = 4` and give macOS's swipe three fingers or turn it off. `gestures.swipe = false` turns swiping off, and `gestures.swipe-distance` sets how far your fingers travel for a whole workspace.
+
+## Overview of the workspaces
+
+`erwin overview toggle`, bound to a key, shows every display's workspaces side by side, each with its windows in miniature, the way Mission Control shows windows but in erwin's workspaces. The miniatures are pictures of the windows, so they keep their shape and their contents shrink with them; windows of workspaces that aren't on screen show where they are when they are. Click a workspace or type its number (1 to 9) to go there; Esc closes the overview. It needs the Screen Recording permission. See [`erwin overview`](manual.md#overview) for the details and the settings.
 
 ## Resizing with the mouse
 

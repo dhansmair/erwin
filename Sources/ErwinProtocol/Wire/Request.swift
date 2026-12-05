@@ -18,6 +18,8 @@ package enum Request: Codable, Equatable, Sendable {
   case configEdit
   case retile
   case tiling(TilingMode)
+  /// Shows or hides the overview of every display's workspaces.
+  case overview(OverviewMode)
   case focus(ListTarget)
   /// Shows the tab beside the shown one in the focused window's tab group, or past the group's
   /// last or first tab, focuses the next or previous window.

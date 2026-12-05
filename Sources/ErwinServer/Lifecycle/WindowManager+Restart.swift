@@ -35,6 +35,9 @@ extension WindowManager {
     pump = nil
     pointerPump?.cancel()
     pointerPump = nil
+    hideOverview(into: nil)
+    overviewPump?.cancel()
+    overviewPump = nil
     pointerRest.cancel()
     parkedFocus.cancel()
     closeFocusMemory.cancel()

@@ -17,6 +17,10 @@ extension WindowManager {
   var swipingWindows: Set<WindowID> { swipe?.session.windows ?? [] }
 
   private func beginSwipe(at location: CGPoint) {
+    guard !isShowingOverview else {
+      log.info("swipe skipped - the overview is shown")
+      return
+    }
     endSlideOrSwipe()
     let (session, effects) = SwipeController(context: context).begin(at: location, model: &model)
     run(effects)

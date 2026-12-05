@@ -25,7 +25,8 @@ extension WindowManager {
     case .demote: demote()
     case .layout, .size, .ratio: handleLayoutRequest(request)
     case .float(let mode): setFloat(mode)
-    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .close,
+    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
+      .close,
       .workspace,
       .moveToWorkspace, .display, .moveToDisplay, .moveWorkspaceToDisplay, .debugAt,
       .debugWindows:
@@ -38,7 +39,8 @@ extension WindowManager {
     case .layout(let choice): setLayout(choice)
     case .size(let choice): setSize(choice)
     case .ratio(let delta): adjustRatio(by: delta)
-    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .retile,
+    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
+      .retile,
       .focus, .focusTab, .swap, .promote, .demote, .float, .close, .workspace, .moveToWorkspace,
       .display, .moveToDisplay, .moveWorkspaceToDisplay, .debugAt, .debugWindows:
       .error("not a layout request")
@@ -116,7 +118,9 @@ extension WindowManager {
     switch request {
     case .workspace(let target): switchWorkspace(target)
     case .moveToWorkspace(let target, let follow): moveToWorkspace(target, follow: follow)
-    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .retile,
+    case .overview(let mode): setOverview(mode)
+    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling,
+      .retile,
       .focus, .focusTab, .swap, .promote, .demote,
       .layout, .size, .ratio, .float, .close, .display, .moveToDisplay, .moveWorkspaceToDisplay,
       .debugAt,
@@ -144,7 +148,8 @@ extension WindowManager {
     case .display(let target): switchDisplay(target)
     case .moveToDisplay(let target, let follow): moveToDisplay(target, follow: follow)
     case .moveWorkspaceToDisplay(let target): moveWorkspaceToDisplay(target)
-    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .retile,
+    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
+      .retile,
       .focus, .focusTab, .swap, .promote, .demote,
       .layout, .size, .ratio, .float, .close, .workspace, .moveToWorkspace, .debugAt,
       .debugWindows:

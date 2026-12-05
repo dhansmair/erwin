@@ -28,6 +28,7 @@ another modifier, such as Option or Ctrl+Option, if you need them.
 | Cmd+Shift+Space | `erwin layout next` |
 | Option+T | `erwin window float toggle` |
 | Cmd+Shift+T | `erwin tiling toggle` |
+| Cmd+Option+O | `erwin overview toggle` |
 | Cmd+Shift+Q | `erwin window close` |
 | Cmd+I / Cmd+O | `erwin workspace focus prev` / `erwin workspace focus next` |
 | Cmd+Shift+I / Cmd+Shift+O | `erwin window move-to-workspace prev --follow` / `next --follow` |
@@ -59,6 +60,7 @@ cmd + shift - 0x18 : erwin layout ratio +0.05
 cmd + shift - space : erwin layout next
 alt - t : erwin window float toggle
 cmd + shift - t : erwin tiling toggle
+cmd + alt - o : erwin overview toggle
 cmd + shift - q : erwin window close
 
 cmd - i : erwin workspace focus prev

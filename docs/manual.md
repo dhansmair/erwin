@@ -75,7 +75,9 @@ You can also run `erwind` yourself in a terminal, which keeps its output there; 
 
 Run `erwin stop` before you switch off or remove that permission: taking it away while `erwind` runs can stop all keyboard and mouse input until a forced restart (see [Troubleshooting](troubleshooting.md#nothing-is-tiled-or-commands-say-there-is-no-permission)). If the permission is switched off anyway, `erwind` stops watching the mouse at once, leaves every window where it is and waits for the permission; once it is back, `erwind` carries on with its workspaces.
 
-As soon as it has permission, `erwind` tiles the windows on the main display, ordered left to right as they were on screen.
+[`erwin overview`](#overview) also needs the Screen Recording permission, for the same app, in System Settings > Privacy & Security > Screen & System Audio Recording; nothing else does. `erwind` asks for it the first time you show the overview.
+
+As soon as it has the Accessibility permission, `erwind` tiles the windows on the main display, ordered left to right as they were on screen.
 
 **Stopping.** `erwin stop`, Ctrl-C in the terminal running `erwind`, or SIGTERM (`pkill erwind`) all stop it cleanly: `erwind` puts every window it moved back where it was, parked windows included. A crash or `kill -9` skips this step, and windows of other workspaces stay parked at the edge of the display. Run `erwin start` to get them back: it tiles every window it finds, parked ones included, and a later `erwin stop` leaves them in view.
 
@@ -156,7 +158,7 @@ icon = "terminal"                # or an SF Symbol
 | `animations.drag-preview` | How long the preview of a [drag](features.md#moving-windows-by-dragging) takes to move a window to where a drop would put it, on the dragged window's own display or on another one, in milliseconds (0 to 1000); 0 moves it at once | `200` |
 | `animations.retile` | How long the windows that stay on a workspace take to slide into their new slots when one leaves it (sent to another workspace, closed, minimized, floated, its app quit), and how long a window takes to move out of its slot when floated and back into it when tiled again, in milliseconds (0 to 1000); 0 moves them at once. In the `strip` layout they always move at once | `250` |
 | `animations.drop` | How long the windows take to move into their slots when you drop a [dragged](features.md#moving-windows-by-dragging) window, the dropped window included, changing size on the way, in milliseconds (0 to 1000); 0 moves them at once. A drop that ends a resize, and one in the `strip` layout, always moves them at once. Until they are there, a new drag or a press with the modifier isn't taken up | `0` |
-| `animations.overview` | How long the overview of the workspaces takes to open out of the current workspace and to close into the one you choose, in milliseconds (0 to 1000); 0 shows and hides it at once | `400` |
+| `animations.overview` | How long the overview of the workspaces takes to open out of the current workspace and to close into the one you choose, in milliseconds (0 to 1000); 0 shows and hides it at once | `300` |
 | `overview.shrink` | The share of its size each window keeps in the overview, shrunk around its own middle so the windows of a workspace stand apart (0.5 to 1.0) | `0.85` |
 | `overview.spread` | How far each window moves away from the middle of its workspace in the overview: 1.0 leaves it in place, up to 1.5. A window never leaves its workspace's miniature | `1.1` |
 | `overview.blur` | How much the wallpaper behind the overview is blurred, in points (0 to 30); 0 leaves it sharp | `3.0` |
@@ -311,6 +313,20 @@ erwin tiling toggle
 `tiling off` stops `erwind` from moving windows. Windows on the current workspace stay where they are, and windows parked on other workspaces come back to where they were before `erwind` moved them. Use it when something goes wrong, or before arranging windows by hand.
 
 `tiling on` tiles every eligible window onto the current workspace, keeping the order the list had before. Windows opened while tiling was off go to their app's assigned workspace, if it has one.
+
+### overview
+
+```bash
+erwin overview show
+erwin overview hide
+erwin overview toggle
+```
+
+`overview show` shows every display's workspaces side by side, each as a miniature of the display with its windows in it, scaled evenly so they keep their shape and their controls shrink with them. Windows of a workspace that isn't on screen show where they are when it is, not where they wait parked. The windows of a workspace stand a little apart (`overview.shrink`, `overview.spread`), over your wallpaper, blurred and dimmed a little (`overview.blur`, `overview.dim`). It opens by zooming out of the current workspace and closes by zooming into the one you choose (`animations.overview`, see [Configuration](#configuration)). The menu bar stays visible.
+
+Click a workspace, or type its number (1 to 9), to switch to it; Esc or a click beside the workspaces closes the overview and leaves everything as it was. Any other `erwin` command that changes windows closes it too (`window list`, `status`, `config` and `debug` don't), and while it is shown, focus doesn't follow the mouse and swipes and drags do nothing. `overview hide` closes it without switching, and `toggle` shows it or hides it, which suits a key binding.
+
+The miniatures are pictures of the windows, taken when the overview opens: they don't change while it is shown. Taking them needs the Screen Recording permission, for the same app that has the Accessibility permission (see [Running erwind](#running-erwind)). Without it, `overview show` fails and macOS asks for it; allow it and try again. A tab group shows its tab in front; minimized windows and windows in native fullscreen aren't on a workspace, so they don't show.
 
 ### window list
 

@@ -12,7 +12,7 @@ struct EditorLaunchTests {
   func withoutAnEditorOpensTheDefaultTextEditor(editor: String?) {
     let launch = EditorLaunch.choose(editor: editor, terminals: TerminalFacts())
     #expect(launch == .defaultTextEditor)
-    #expect(invocation(of: launch).arguments == ["/usr/bin/open", "-t", "/c/erwin.toml"])
+    #expect(invocation(of: launch).arguments == ["/usr/bin/open", "-t", "/h/c/erwin.toml"])
   }
 
   @Test(arguments: ["code --wait", "/usr/local/bin/zed --wait", "subl -w"])
@@ -21,8 +21,15 @@ struct EditorLaunchTests {
       editor: editor, terminals: TerminalFacts(running: [Self.ghostty]))
     #expect(launch == .direct(editor: editor))
     #expect(
-      invocation(of: launch).arguments == [
-        "/bin/zsh", "-lic", editor + #" "$1""#, "erwin", "/c/erwin.toml",
+      invocation(of: launch).arguments == ["/bin/zsh", "-lic", editor + " '/h/c/erwin.toml'"])
+  }
+
+  /// Quoted into the command, not passed as `$1`, so that fish reads it too.
+  @Test func thePathIsQuotedIntoTheCommand() {
+    let launch = EditorLaunch.direct(editor: "code --wait")
+    #expect(
+      invocation(of: launch, path: "/it's here/erwin.toml").arguments == [
+        "/bin/zsh", "-lic", #"code --wait '/it'\''s here/erwin.toml'"#,
       ])
   }
 
@@ -48,34 +55,57 @@ struct EditorLaunchTests {
     #expect(app.bundleID == expected)
   }
 
-  @Test func aTerminalThatTakesArgumentsIsGivenTheCommand() {
+  @Test func aTerminalThatTakesArgumentsIsGivenTheCommandAndATitle() {
     let launch = EditorLaunch.choose(
       editor: "nvim", terminals: TerminalFacts(running: [Self.ghostty]))
     let invocation = invocation(of: launch)
     #expect(
       invocation.arguments == [
-        "/usr/bin/open", "-n", "-b", Self.ghostty, "--args", "-e",
-        "/bin/zsh", "-lic", #"exec nvim "$1""#, "erwin", "/c/erwin.toml",
+        "/usr/bin/open", "-n", "-b", Self.ghostty, "--args", "--title=nvim ~/c/erwin.toml", "-e",
+        "/bin/zsh", "-lic", "exec nvim '/h/c/erwin.toml'",
       ])
     #expect(invocation.script == nil)
   }
 
-  @Test func aTerminalThatOpensScriptsIsGivenAQuotedScript() {
+  @Test func aTerminalWithoutATitleOptionIsGivenOnlyTheCommand() {
+    let wezTerm = TerminalApp(
+      bundleID: "com.github.wez.wezterm",
+      opening: .arguments(leading: ["start", "--"], titleOption: nil))
+    #expect(
+      invocation(of: .inTerminal(wezTerm, editor: "nvim")).arguments == [
+        "/usr/bin/open", "-n", "-b", wezTerm.bundleID, "--args", "start", "--",
+        "/bin/zsh", "-lic", "exec nvim '/h/c/erwin.toml'",
+      ])
+  }
+
+  @Test func aTerminalThatOpensScriptsIsGivenATitledScript() {
     let launch = EditorLaunch.choose(editor: "nvim", terminals: TerminalFacts())
-    let invocation = invocation(of: launch, path: "/it's here/erwin.toml")
+    let invocation = invocation(of: launch)
     #expect(invocation.arguments == ["/usr/bin/open", "-b", Self.terminal, "/t/edit.command"])
     #expect(
       invocation.script
         == #"""
         #!/bin/sh
-        exec '/bin/zsh' '-lic' 'exec nvim "$1"' 'erwin' '/it'\''s here/erwin.toml'
+        printf '\033]0;%s\007' 'nvim ~/c/erwin.toml'
+        exec '/bin/zsh' '-lic' 'exec nvim '\''/h/c/erwin.toml'\'''
 
         """#)
   }
 
-  private func invocation(of launch: EditorLaunch, path: String = "/c/erwin.toml")
+  @Test(arguments: [
+    ("/h/c/erwin.toml", "nvim ~/c/erwin.toml"),
+    ("/hx/erwin.toml", "nvim /hx/erwin.toml"),
+  ])
+  func theTitleShortensOnlyAPathInTheHomeFolder(path: String, title: String) {
+    let ghostty = TerminalApp(
+      bundleID: Self.ghostty, opening: .arguments(leading: ["-e"], titleOption: "--title="))
+    let arguments = invocation(of: .inTerminal(ghostty, editor: "nvim"), path: path).arguments
+    #expect(arguments.contains("--title=" + title))
+  }
+
+  private func invocation(of launch: EditorLaunch, path: String = "/h/c/erwin.toml")
     -> EditorLaunch.Invocation
   {
-    launch.invocation(path: path, shell: "/bin/zsh", scriptPath: "/t/edit.command")
+    launch.invocation(path: path, shell: "/bin/zsh", scriptPath: "/t/edit.command", home: "/h")
   }
 }

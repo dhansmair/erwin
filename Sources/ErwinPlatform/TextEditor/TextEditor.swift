@@ -39,7 +39,8 @@ package enum TextEditor {
   private static func launch(_ launch: EditorLaunch, path: String) throws {
     let scriptURL = FileManager.default.temporaryDirectory
       .appendingPathComponent("erwin/edit-config.command")
-    let invocation = launch.invocation(path: path, shell: shell, scriptPath: scriptURL.path)
+    let invocation = launch.invocation(
+      path: path, shell: shell, scriptPath: scriptURL.path, home: NSHomeDirectory())
     if let script = invocation.script {
       try FileManager.default.createDirectory(
         at: scriptURL.deletingLastPathComponent(), withIntermediateDirectories: true)

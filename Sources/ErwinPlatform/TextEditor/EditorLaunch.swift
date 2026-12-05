@@ -23,29 +23,44 @@ package enum EditorLaunch: Equatable, Sendable {
   }
 
   /// The editor runs in the user's login shell, interactive so that `.zshrc` is read too: erwind
-  /// started at login, and a terminal started by `open`, don't have the `PATH` that finds it.
-  package func invocation(path: String, shell: String, scriptPath: String) -> Invocation {
+  /// started at login, and a terminal started by `open`, don't have the `PATH` that finds it. The
+  /// path is quoted into the command rather than passed as `$1`, which fish doesn't read. The
+  /// window is titled after the editor and the file (`nvim ~/.config/erwin/erwin.toml`), not the
+  /// shell.
+  package func invocation(path: String, shell: String, scriptPath: String, home: String)
+    -> Invocation
+  {
     switch self {
     case .defaultTextEditor:
       // The default text editor rather than the file type's handler: a `.toml` file often has
       // none, or an IDE.
       return Invocation(arguments: ["/usr/bin/open", "-t", path], script: nil)
     case .direct(let editor):
-      return Invocation(arguments: [shell, "-lic", editor + #" "$1""#, "erwin", path], script: nil)
+      return Invocation(
+        arguments: [shell, "-lic", editor + " " + Self.quoted(path)], script: nil)
     case .inTerminal(let terminal, let editor):
-      let command = [shell, "-lic", "exec " + editor + #" "$1""#, "erwin", path]
+      let command = [shell, "-lic", "exec " + editor + " " + Self.quoted(path)]
+      let title = editor + " " + Self.abbreviated(path, home: home)
       switch terminal.opening {
       case .commandFile:
-        let script = "#!/bin/sh\nexec " + command.map(Self.quoted).joined(separator: " ") + "\n"
+        let script =
+          "#!/bin/sh\nprintf '\\033]0;%s\\007' " + Self.quoted(title) + "\nexec "
+          + command.map(Self.quoted).joined(separator: " ") + "\n"
         return Invocation(
           arguments: ["/usr/bin/open", "-b", terminal.bundleID, scriptPath], script: script)
-      case .arguments(let leading):
+      case .arguments(let leading, let titleOption):
+        let titled = titleOption.map { [$0 + title] } ?? []
         return Invocation(
-          arguments: ["/usr/bin/open", "-n", "-b", terminal.bundleID, "--args"] + leading
+          arguments: ["/usr/bin/open", "-n", "-b", terminal.bundleID, "--args"] + titled + leading
             + command,
           script: nil)
       }
     }
+  }
+
+  private static func abbreviated(_ path: String, home: String) -> String {
+    guard !home.isEmpty, path.hasPrefix(home + "/") else { return path }
+    return "~" + path.dropFirst(home.count)
   }
 
   private static let graphicalEditors: Set<String> = [

@@ -558,7 +558,10 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   `.command` scripts, when it isn't Terminal.app (only a choice the user made changes it), a known
   terminal that runs, one that is installed, Terminal.app. A terminal that runs `.command` files
   is given one, the others their own arguments for a command (`EditorLaunch`, `TerminalApp`);
-  both go through `open`, not AppleScript, so no Automation permission is asked for.
+  both go through `open`, not AppleScript, so no Automation permission is asked for. The window
+  is titled after the editor and the file (`--title=`, or the title escape in the script), as it
+  would otherwise say only the shell. The editor runs in the user's login shell for their `PATH`,
+  with the path quoted into the command rather than passed as `$1`, which fish doesn't read.
   `editor.command` overrides it all.
 - **One rule for where a setting goes.** Feature sections hold global settings (`[gaps]`,
   `[mouse]`, one section per menu bar item under `[indicators]`); tables keyed by a thing hold the

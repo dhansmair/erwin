@@ -44,7 +44,7 @@ package enum EditorLaunch: Equatable, Sendable {
       switch terminal.opening {
       case .commandFile:
         let script =
-          "#!/bin/sh\nprintf '\\033]0;%s\\007' " + Self.quoted(title) + "\nexec "
+          "#!/bin/sh\nrm -f -- \"$0\"\nprintf '\\033]0;%s\\007' " + Self.quoted(title) + "\nexec "
           + command.map(Self.quoted).joined(separator: " ") + "\n"
         return Invocation(
           arguments: ["/usr/bin/open", "-b", terminal.bundleID, scriptPath], script: script)

@@ -35,14 +35,16 @@ struct EditorLaunchTests {
 
   @Test(arguments: [
     // A script handler chosen on purpose wins over a running terminal.
-    (TerminalFacts(scriptHandler: iTerm, running: [ghostty]), iTerm),
+    (TerminalFacts(commandScriptHandler: iTerm, running: [ghostty]), iTerm),
+    // An unknown handler is often an editor set to show scripts.
+    (TerminalFacts(commandScriptHandler: "com.barebones.bbedit", running: [ghostty]), ghostty),
     // Terminal.app as the handler is only the default.
-    (TerminalFacts(scriptHandler: terminal, running: [ghostty]), ghostty),
+    (TerminalFacts(commandScriptHandler: terminal, running: [ghostty]), ghostty),
     // A running terminal wins over an installed one, Terminal.app over none.
     (TerminalFacts(running: [terminal], installed: [ghostty]), terminal),
     (TerminalFacts(running: [terminal, ghostty]), ghostty),
     (TerminalFacts(installed: [ghostty]), ghostty),
-    (TerminalFacts(scriptHandler: terminal), terminal),
+    (TerminalFacts(commandScriptHandler: terminal), terminal),
     (TerminalFacts(), terminal),
   ])
   func aTerminalEditorRunsInTheTerminalTheUserPrefers(terminals: TerminalFacts, expected: String) {
@@ -67,10 +69,8 @@ struct EditorLaunchTests {
     #expect(invocation.script == nil)
   }
 
-  @Test func aTerminalWithoutATitleOptionIsGivenOnlyTheCommand() {
-    let wezTerm = TerminalApp(
-      bundleID: "com.github.wez.wezterm",
-      opening: .arguments(leading: ["start", "--"], titleOption: nil))
+  @Test func aTerminalWithoutATitleOptionIsGivenOnlyTheCommand() throws {
+    let wezTerm = try #require(Self.known("com.github.wez.wezterm"))
     #expect(
       invocation(of: .inTerminal(wezTerm, editor: "nvim")).arguments == [
         "/usr/bin/open", "-n", "-b", wezTerm.bundleID, "--args", "start", "--",
@@ -86,6 +86,7 @@ struct EditorLaunchTests {
       invocation.script
         == #"""
         #!/bin/sh
+        rm -f -- "$0"
         printf '\033]0;%s\007' 'nvim ~/c/erwin.toml'
         exec '/bin/zsh' '-lic' 'exec nvim '\''/h/c/erwin.toml'\'''
 
@@ -96,11 +97,14 @@ struct EditorLaunchTests {
     ("/h/c/erwin.toml", "nvim ~/c/erwin.toml"),
     ("/hx/erwin.toml", "nvim /hx/erwin.toml"),
   ])
-  func theTitleShortensOnlyAPathInTheHomeFolder(path: String, title: String) {
-    let ghostty = TerminalApp(
-      bundleID: Self.ghostty, opening: .arguments(leading: ["-e"], titleOption: "--title="))
+  func theTitleShortensOnlyAPathInTheHomeFolder(path: String, title: String) throws {
+    let ghostty = try #require(Self.known(Self.ghostty))
     let arguments = invocation(of: .inTerminal(ghostty, editor: "nvim"), path: path).arguments
     #expect(arguments.contains("--title=" + title))
+  }
+
+  private static func known(_ bundleID: String) -> TerminalApp? {
+    TerminalApp.known.first { $0.bundleID == bundleID }
   }
 
   private func invocation(of launch: EditorLaunch, path: String = "/h/c/erwin.toml")

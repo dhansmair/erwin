@@ -22,7 +22,7 @@ package enum TextEditor {
     let terminals = terminalFacts()
     let environment = ProcessInfo.processInfo.environment
     if let editor = [environment["VISUAL"], environment["EDITOR"]]
-      .compactMap({ $0 }).first(where: { !$0.isEmpty })
+      .compactMap({ $0 }).first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
     {
       try launch(.choose(editor: editor, terminals: terminals), path: path)
       return
@@ -37,16 +37,20 @@ package enum TextEditor {
   }
 
   private static func launch(_ launch: EditorLaunch, path: String) throws {
+    // A script of its own for each launch, which removes itself, so two quick launches can't
+    // write one script while the other runs it.
     let scriptURL = FileManager.default.temporaryDirectory
-      .appendingPathComponent("erwin/edit-config.command")
+      .appendingPathComponent("erwin/edit-config-\(UUID().uuidString).command")
     let invocation = launch.invocation(
       path: path, shell: shell, scriptPath: scriptURL.path, home: NSHomeDirectory())
     if let script = invocation.script {
       try FileManager.default.createDirectory(
         at: scriptURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try Data(script.utf8).write(to: scriptURL)
-      try FileManager.default.setAttributes(
-        [.posixPermissions: 0o755], ofItemAtPath: scriptURL.path)
+      guard
+        FileManager.default.createFile(
+          atPath: scriptURL.path, contents: Data(script.utf8),
+          attributes: [.posixPermissions: 0o755])
+      else { throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: scriptURL.path]) }
     }
     log.info("editor launching - \(launch)")
     let process = Process()
@@ -91,7 +95,7 @@ package enum TextEditor {
       .flatMap { workspace.urlForApplication(toOpen: $0) }
       .flatMap { Bundle(url: $0)?.bundleIdentifier }
     return TerminalFacts(
-      scriptHandler: handler,
+      commandScriptHandler: handler,
       running: Set(workspace.runningApplications.compactMap(\.bundleIdentifier)),
       installed: Set(
         TerminalApp.known.map(\.bundleID).filter {

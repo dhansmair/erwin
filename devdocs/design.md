@@ -555,8 +555,9 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   thing a new user does with erwin, before they've set anything. `$VISUAL` or `$EDITOR` says which
   editor; a known editor with windows of its own runs without a terminal. macOS has no default
   terminal, so the guess goes from the strongest sign to the weakest: the app that opens
-  `.command` scripts, when it isn't Terminal.app (only a choice the user made changes it), a known
-  terminal that runs, one that is installed, Terminal.app. A terminal that runs `.command` files
+  `.command` scripts, when it is a known terminal other than Terminal.app (only a choice the user
+  made changes it; an unknown handler is often an editor set to show scripts), a known terminal
+  that runs, one that is installed, Terminal.app. A terminal that runs `.command` files
   is given one, the others their own arguments for a command (`EditorLaunch`, `TerminalApp`);
   both go through `open`, not AppleScript, so no Automation permission is asked for. The window
   is titled after the editor and the file (`--title=`, or the title escape in the script), as it

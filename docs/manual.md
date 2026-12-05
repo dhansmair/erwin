@@ -524,7 +524,7 @@ Opens the config file in an editor, writing the sample config there first if the
 
 Run from a hotkey, without a terminal, or with neither variable set, it asks `erwind` to open the file as the menu's Open config does: with [`editor.command`](#configuration) if you set it, else in `$VISUAL` or `$EDITOR`, else in your default text editor.
 
-macOS has no setting for a default terminal, so a terminal editor opens in the first of: the app you made open `.command` scripts, if it isn't Terminal (iTerm2's Make iTerm2 Default Term sets it); a terminal that runs (Ghostty, iTerm2, kitty, WezTerm, Alacritty, then Terminal); one of those that is installed; Terminal. Set `editor.command` to choose yourself.
+macOS has no setting for a default terminal, so a terminal editor opens in the first of: one of Ghostty, iTerm2, kitty, WezTerm and Alacritty that you made open `.command` scripts (iTerm2's Make iTerm2 Default Term does); one of those that runs, then Terminal if it runs; one of those that is installed; Terminal. Set `editor.command` to choose yourself.
 
 It prints `opened <path>`, and needs `erwind` running. Run `erwin config reload` after saving.
 

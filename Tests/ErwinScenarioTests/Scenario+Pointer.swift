@@ -80,9 +80,9 @@ extension Scenario {
     await runUntilQuiet()
   }
 
-  /// A swipe up or down on the trackpad, far enough to count.
+  /// A swipe up or down on the trackpad.
   func swipe(_ direction: VerticalSwipe) async {
-    pointer.swipe(.vertical(direction))
+    pointer.swipe(.verticalBegan(direction))
     await runUntilQuiet()
   }
 

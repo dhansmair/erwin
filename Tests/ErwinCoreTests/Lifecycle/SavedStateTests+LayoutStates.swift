@@ -56,10 +56,12 @@ struct SavedStateLayoutStatesTests {
   @Test func aLayoutMissingFromTheFileGetsANewWorkspacesState() throws {
     let states = LayoutStates(
       tall: TallLayoutState(mainRatio: 0.7),
-      grid: GridLayoutState(weights: ColumnWeights(columns: [2, 1])))
+      grid: GridLayoutState(weights: ColumnWeights(columns: [2, 1])),
+      hstack: StackLayoutState(weights: ColumnWeights(columns: [2, 1])),
+      vstack: StackLayoutState(weights: ColumnWeights(rows: [[2, 1]])))
     let data = try JSONEncoder().encode(states)
     var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-    object["grid"] = nil
+    for layout in ["grid", "hstack", "vstack"] { object[layout] = nil }
     let decoded = try JSONDecoder().decode(
       LayoutStates.self, from: try JSONSerialization.data(withJSONObject: object))
     #expect(decoded == LayoutStates(tall: TallLayoutState(mainRatio: 0.7)))

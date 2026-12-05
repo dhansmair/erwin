@@ -80,14 +80,17 @@ struct CommandLineParserTilingTests {
     ),
     (["window", "swap"], "window swap takes exactly one argument: next|prev|master"),
     (["window", "swap", "up"], "unknown window swap argument 'up' (use next|prev|master)"),
-    (["layout", "set"], "layout set takes exactly one argument: tall|grid|full|strip|float"),
+    (
+      ["layout", "set"],
+      "layout set takes exactly one argument: tall|grid|full|hstack|vstack|strip|float"
+    ),
     (
       ["layout", "set", "wide"],
-      "unknown layout set argument 'wide' (use tall|grid|full|strip|float)"
+      "unknown layout set argument 'wide' (use tall|grid|full|hstack|vstack|strip|float)"
     ),
     (
       ["layout", "set", "next"],
-      "unknown layout set argument 'next' (use tall|grid|full|strip|float)"
+      "unknown layout set argument 'next' (use tall|grid|full|hstack|vstack|strip|float)"
     ),
     (["window", "size"], "window size takes exactly one argument: half|full|quarter|next"),
     (["window", "size", "huge"], "unknown window size 'huge' (use half|full|quarter|next)"),

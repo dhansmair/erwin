@@ -92,7 +92,7 @@ struct SavedStateTests {
   }
 
   /// One workspace holding the state of every layout at once comes back whole from the file:
-  /// tall's ratio and rows, the grid's sizes, the strip's sizes and its view.
+  /// tall's ratio and rows, the grid's and the stacks' sizes, the strip's sizes and its view.
   @Test func everyLayoutsStateComesBackFromTheFile() throws {
     let path = NSTemporaryDirectory() + "erwin-state-\(UUID().uuidString).json"
     defer { try? FileManager.default.removeItem(atPath: path) }
@@ -100,7 +100,9 @@ struct SavedStateTests {
       layout: .strip,
       layoutStates: LayoutStates(
         tall: TallLayoutState(mainRatio: 0.7, rowWeights: [[], [1, 3]]),
-        grid: GridLayoutState(weights: ColumnWeights(columns: [2, 1], rows: [[1, 3]]))))
+        grid: GridLayoutState(weights: ColumnWeights(columns: [2, 1], rows: [[1, 3]])),
+        hstack: StackLayoutState(weights: ColumnWeights(columns: [1, 2, 3])),
+        vstack: StackLayoutState(weights: ColumnWeights(rows: [[3, 1]]))))
     for raw in [1, 2, 3, 4, 5, 6] as [UInt32] { workspace.append(WindowID(raw)) }
     workspace.setSize(.full, of: WindowID(1))
     workspace.setSizeWithPartner(.quarter, of: WindowID(3))

@@ -4,17 +4,22 @@ package struct LayoutStates: Codable, Equatable, Sendable {
   package var tall: TallLayoutState
   package var grid: GridLayoutState
   package var full: FullLayoutState
+  package var hstack: StackLayoutState
+  package var vstack: StackLayoutState
   package var strip: StripLayoutState
   package var float: FloatLayoutState
 
   package init(
     tall: TallLayoutState = .init(), grid: GridLayoutState = .init(),
-    full: FullLayoutState = .init(), strip: StripLayoutState = .init(),
+    full: FullLayoutState = .init(), hstack: StackLayoutState = .init(),
+    vstack: StackLayoutState = .init(), strip: StripLayoutState = .init(),
     float: FloatLayoutState = .init()
   ) {
     self.tall = tall
     self.grid = grid
     self.full = full
+    self.hstack = hstack
+    self.vstack = vstack
     self.strip = strip
     self.float = float
   }
@@ -26,6 +31,8 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     tall = try container.decodeIfPresent(TallLayoutState.self, forKey: .tall) ?? .init()
     grid = try container.decodeIfPresent(GridLayoutState.self, forKey: .grid) ?? .init()
     full = try container.decodeIfPresent(FullLayoutState.self, forKey: .full) ?? .init()
+    hstack = try container.decodeIfPresent(StackLayoutState.self, forKey: .hstack) ?? .init()
+    vstack = try container.decodeIfPresent(StackLayoutState.self, forKey: .vstack) ?? .init()
     strip = try container.decodeIfPresent(StripLayoutState.self, forKey: .strip) ?? .init()
     float = try container.decodeIfPresent(FloatLayoutState.self, forKey: .float) ?? .init()
   }

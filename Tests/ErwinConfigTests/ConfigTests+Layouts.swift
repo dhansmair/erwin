@@ -6,8 +6,8 @@ import Testing
 @Suite("Config: layouts")
 struct ConfigLayoutsTests {
   private static let cycleRefusal =
-    "layouts.cycle must list layouts from \"tall\", \"grid\", \"full\", \"strip\", \"float\", "
-    + "like [\"tall\", \"full\"]"
+    "layouts.cycle must list layouts from \"tall\", \"grid\", \"full\", \"hstack\", \"vstack\", "
+    + "\"strip\", \"float\", like [\"tall\", \"full\"]"
 
   @Test func layoutsDefaultToTallAndFullStartingWithTall() throws {
     #expect(
@@ -51,11 +51,13 @@ struct ConfigLayoutsTests {
     ("[layouts]\nnotice = 1", "layouts.notice must be true or false"),
     (
       "[layouts]\ndefault = \"wide\"",
-      "layouts.default must be one of \"tall\", \"grid\", \"full\", \"strip\", \"float\""
+      "layouts.default must be one of \"tall\", \"grid\", \"full\", \"hstack\", \"vstack\", "
+        + "\"strip\", \"float\""
     ),
     (
       "[layouts]\ndefault = 1",
-      "layouts.default must be one of \"tall\", \"grid\", \"full\", \"strip\", \"float\""
+      "layouts.default must be one of \"tall\", \"grid\", \"full\", \"hstack\", \"vstack\", "
+        + "\"strip\", \"float\""
     ),
   ])
   func rejectsInvalidLayouts(text: String, message: String) {

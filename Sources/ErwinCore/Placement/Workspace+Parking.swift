@@ -26,6 +26,21 @@ extension Workspace {
     }
   }
 
+  /// Where the floating windows that can be seen are when the workspace is in view: where each is
+  /// now on the workspace in view (or, failing that, where it last was), and where it comes back
+  /// to on a parked one.
+  package func shownFloatingPlacements(
+    isInView: Bool, on display: DisplayInfo, among displays: [DisplayInfo],
+    current: (WindowID) -> CGRect?
+  ) -> [Placement] {
+    guard isInView else {
+      return floatingPlacements(on: display, among: displays, current: current)
+    }
+    return shownFloating.compactMap { windowID in
+      (current(windowID) ?? floatingFrame(of: windowID)).map { Placement(id: windowID, frame: $0) }
+    }
+  }
+
   private static func frameBrought(
     _ frame: CGRect, onto display: DisplayInfo, from displays: [DisplayInfo]
   ) -> CGRect {

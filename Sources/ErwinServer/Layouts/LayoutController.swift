@@ -25,9 +25,8 @@ struct LayoutController {
   }
 
   func adjustRatio(by delta: Double, model: inout Model) throws(Refusal) -> Decision {
-    guard model.rows.focused.current.layout != .grid else {
-      throw .message("grid has no master ratio")
-    }
+    let layout = model.rows.focused.current.layout
+    guard layout == .tall else { throw .message("\(layout.rawValue) has no master ratio") }
     guard model.rows.focused.current.update(\.tall, { tall, _ in tall.adjustRatio(by: delta) })
     else {
       let ratio = model.rows.focused.current.layoutStates.tall.mainRatio

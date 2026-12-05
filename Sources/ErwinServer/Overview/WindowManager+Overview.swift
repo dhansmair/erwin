@@ -171,7 +171,7 @@ extension WindowManager {
   }
 
   /// Returns why the overview couldn't get ready for a swipe.
-  func followOverview(_ step: Effect.OverviewStep) -> String? {
+  func stepOverview(_ step: Effect.OverviewStep) -> String? {
     guard let overviewPresenter else { return "erwind has no overview" }
     switch step {
     case .prepare(let scene):

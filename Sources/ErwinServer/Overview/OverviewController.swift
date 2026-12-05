@@ -38,7 +38,7 @@ struct OverviewController {
     case (.upward, false):
       return (
         OverviewSwipe(isOpening: true),
-        Decision("overview swipe began", effects: [.followOverview(.prepare(scene(model)))])
+        Decision("overview swipe began", effects: [.stepOverview(.prepare(scene(model)))])
       )
     case (.downward, true):
       return (OverviewSwipe(isOpening: false), Decision("overview swipe began"))
@@ -49,7 +49,7 @@ struct OverviewController {
 
   func moveSwipe(_ swipe: inout OverviewSwipe, travel: Double) -> Effect {
     swipe.move(travel: travel, distance: context.config.gestures.overviewDistance)
-    return .followOverview(.track(swipe.progress))
+    return .stepOverview(.track(swipe.progress))
   }
 
   /// The fingers lifted: the overview settles shown or hidden. Closing, it gives the keys it took
@@ -58,7 +58,7 @@ struct OverviewController {
     let ending = swipe.end(
       velocity: velocity, distance: context.config.gestures.overviewDistance,
       wholeDuration: OverviewStyle(context.config).duration)
-    let settle = Effect.followOverview(.settle(ending.motion))
+    let settle = Effect.stepOverview(.settle(ending.motion))
     if ending.isShown { return (true, Decision("overview shown", effects: [settle])) }
     if swipe.isOpening { return (false, Decision("overview swipe fell back", effects: [settle])) }
     return (false, Decision("overview hidden", effects: [settle, .focusCurrentWorkspace]))
@@ -68,7 +68,7 @@ struct OverviewController {
   func settleShown(_ swipe: OverviewSwipe) -> Decision {
     let opening = OverviewMotion(
       from: swipe.progress, to: 1, wholeDuration: OverviewStyle(context.config).duration)
-    return Decision("overview shown", effects: [.followOverview(.settle(opening))])
+    return Decision("overview shown", effects: [.stepOverview(.settle(opening))])
   }
 
   /// A command came during the swipe: the overview closes back out to the current workspaces.
@@ -77,7 +77,7 @@ struct OverviewController {
       from: swipe.progress, to: 0, wholeDuration: OverviewStyle(context.config).duration)
     let focus: [Effect] = swipe.isOpening ? [] : [.focusCurrentWorkspace]
     return Decision(
-      "overview swipe abandoned", effects: [.followOverview(.settle(closing))] + focus)
+      "overview swipe abandoned", effects: [.stepOverview(.settle(closing))] + focus)
   }
 
   /// `workspace focus` while the overview is shown: the workspace comes into view behind it at
@@ -86,7 +86,7 @@ struct OverviewController {
   func switchWorkspace(_ target: WorkspaceTarget, model: inout Model) throws(Refusal) -> Decision {
     let switching = try switchBehind(target, handingKeysBack: false, model: &model)
     return Decision(
-      switching.summary, effects: switching.effects + [.followOverview(.refresh(scene(model)))])
+      switching.summary, effects: switching.effects + [.stepOverview(.refresh(scene(model)))])
   }
 
   /// A sideways swipe while the overview is shown moves the current workspace of the display
@@ -104,7 +104,7 @@ struct OverviewController {
 
   func moveRowSwipe(_ swipe: inout OverviewRowSwipe, offset: Double) -> Effect {
     swipe.move(offset: offset, distance: context.config.gestures.swipeDistance)
-    return .followOverview(.highlight(swipe.position, on: swipe.display))
+    return .stepOverview(.highlight(swipe.position, on: swipe.display))
   }
 
   /// The fingers lifted: the workspace the highlight settles on comes into view, as with
@@ -131,7 +131,7 @@ struct OverviewController {
 
   /// The highlight goes back to the current workspace.
   func abandonRowSwipe(model: Model) -> Decision {
-    Decision(effects: [.followOverview(.refresh(scene(model)))])
+    Decision(effects: [.stepOverview(.refresh(scene(model)))])
   }
 
   func show(model: Model) -> Decision {

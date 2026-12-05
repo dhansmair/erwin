@@ -71,5 +71,7 @@ enum Effect: Equatable {
   case showOverview(OverviewScene)
   /// Closes the overview into workspace `into`'s card, or back out to the current workspaces.
   case hideOverview(into: Int?)
-  case followOverview(OverviewStep)
+  /// One of the overview's steps between shown and hidden: getting ready, following a swipe,
+  /// settling, showing new current workspaces, moving the highlight.
+  case stepOverview(OverviewStep)
 }

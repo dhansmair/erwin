@@ -15,7 +15,7 @@ extension Config {
     package var overview: Int
 
     package init(
-      swap: Int = 250, dragPreview: Int = 200, retile: Int = 250, drop: Int = 0, overview: Int = 400
+      swap: Int = 250, dragPreview: Int = 200, retile: Int = 250, drop: Int = 0, overview: Int = 250
     ) {
       self.swap = swap
       self.dragPreview = dragPreview

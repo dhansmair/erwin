@@ -11,7 +11,7 @@ package struct Workspace: Equatable, Sendable {
   /// The members without a flag, in order: what the layout places. Stored, so the layouts and
   /// each frame of a slide read it without work; `refreshWindows()` keeps it in step.
   package private(set) var windows: [WindowID] = []
-  /// The tiled window that `focus` and `swap` are relative to.
+  /// The tiled window that `swap` and the slots are relative to, and where a new window goes.
   package internal(set) var focused: WindowID?
   /// The floating window the focus was on, if it was on one after the tiled `focused`.
   package private(set) var focusedFloating: WindowID?
@@ -297,7 +297,7 @@ package struct Workspace: Equatable, Sendable {
   // MARK: - Focus and order
 
   /// Records that the operating system focused `windowID`. A floating window becomes
-  /// `lastFocused` only, so `focus next` stays relative to the last tiled window you used.
+  /// `lastFocused` only, so `focused` stays the tiled window `swap` and the slots go by.
   /// Returns whether anything changed.
   @discardableResult
   package mutating func setFocus(_ windowID: WindowID) -> Bool {

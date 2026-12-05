@@ -13,7 +13,7 @@ struct TilingController {
   }
 
   /// `focus.floating = "skip"`: `window focus next` and `prev` go by the tiled windows only.
-  var skipsFloating: Bool { context.config.focus.floating == .skip }
+  private var skipsFloating: Bool { context.config.focus.floating == .skip }
 
   func focus(_ target: ListTarget, model: inout Model) throws(Refusal) -> Decision {
     let before = context.viewSnapshot(of: model.rows)
@@ -25,12 +25,28 @@ struct TilingController {
     return Decision(effects: (scroll.map { [$0] } ?? []) + [.focus(windowID)])
   }
 
-  private var noWindow: Refusal { .error(skipsFloating ? "no tiled windows" : "no windows") }
+  private var noWindow: Refusal { .error("no window to focus") }
 
   /// What `window focus next` or `prev` does instead when `focus.tabs` walks tabs.
   func tabTarget(standingFor target: ListTarget) -> TabTarget? {
     guard context.config.focus.tabs == .within else { return nil }
     return TabTarget(walking: target)
+  }
+
+  /// The tab positions `focus(_:tabs:model:)` needs, each asked of its app with `read`: the
+  /// window in front's, and the window the focus moves to's if it leaves that group. An app may
+  /// not answer, so it is asked only when needed.
+  func tabs(
+    for target: TabTarget, model: Model, read: (WindowID) -> TabPosition?
+  ) -> [WindowID: TabPosition] {
+    let workspace = model.rows.focused.current
+    var tabs: [WindowID: TabPosition] = [:]
+    let front = workspace.lastFocused
+    if let front { tabs[front] = read(front) }
+    let entered = workspace.windowToEnter(
+      target, from: front.flatMap { tabs[$0] }, skippingFloating: skipsFloating)
+    if let entered, entered != front { tabs[entered] = read(entered) }
+    return tabs
   }
 
   /// Shows a tab beside the shown one in the focused window's group, which needs its app in

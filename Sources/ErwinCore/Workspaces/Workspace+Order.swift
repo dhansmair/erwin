@@ -8,16 +8,16 @@ extension Workspace {
     return window
   }
 
-  /// The window `target` names, counted from `walkOrigin(skippingFloating:)` and wrapping
+  /// The window `target` names, counted from `walkOrigin(in:)` and wrapping
   /// around. From no window, `next` names the first and `prev` the last. `master` is the first
-  /// tiled window, or the first of all in a layout that tiles none.
+  /// tiled window, or the first of all when none is tiled.
   package func window(at target: ListTarget, skippingFloating: Bool) -> WindowID? {
     let order = focusOrder(skippingFloating: skippingFloating)
     guard !order.isEmpty else { return nil }
     let origin = walkOrigin(in: order).flatMap(order.firstIndex)
     switch target {
     case .main:
-      return placesWindows ? windows.first : order.first
+      return placesWindows ? windows.first ?? order.first : order.first
     case .next:
       return order[origin.map { $0.stepped(by: 1, wrappingAt: order.count) } ?? 0]
     case .prev:
@@ -25,21 +25,18 @@ extension Workspace {
     }
   }
 
-  /// The window `next` and `prev` count from: the last focused one, unless it floats and
-  /// floating windows are skipped, then the tiled one focused before it.
-  package func walkOrigin(skippingFloating: Bool) -> WindowID? {
-    walkOrigin(in: focusOrder(skippingFloating: skippingFloating))
-  }
-
+  /// The window `next` and `prev` count from: the last focused one, or the tiled one focused
+  /// before it when the floating one is skipped.
   private func walkOrigin(in order: [WindowID]) -> WindowID? {
-    lastFocused.flatMap { order.contains($0) ? $0 : nil } ?? focused
+    focusedFloating.flatMap { order.contains($0) ? $0 : nil } ?? focused
   }
 
   /// The windows focus walks, in list order: every member whose app isn't hidden, or only the
   /// tiled ones. A layout that places no windows tiles none, so there every one counts alike,
   /// floated by the user or not.
   private func focusOrder(skippingFloating: Bool) -> [WindowID] {
-    skippingFloating && placesWindows ? windows : members.filter(shows)
+    skippingFloating && placesWindows
+      ? windows : members.filter { flags(of: $0).isSubset(of: .floating) }
   }
 
   /// Swaps the focused window with its neighbour (wrapping) or with the master. If the focused

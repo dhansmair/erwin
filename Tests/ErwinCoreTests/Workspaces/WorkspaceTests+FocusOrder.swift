@@ -84,13 +84,22 @@ struct WorkspaceFocusOrderTests {
     #expect(workspace.windows == ids(1, 3))
   }
 
-  @Test func theTabsOfAFocusedFloatingGroupAreWalked() {
+  /// The tabs of the window in front, even where `next` and `prev` skip floating windows.
+  @Test(arguments: [false, true])
+  func theTabsOfAFocusedFloatingGroupAreWalked(skippingFloating: Bool) {
     var workspace = floating2(focus: 1)
     workspace.setFocus(WindowID(2))
     let tabs = [WindowID(2): TabPosition(index: 0, count: 2)]
     #expect(
-      workspace.focus(.next, tabs: tabs, skippingFloating: false) == .tab(1, group: WindowID(2)))
-    #expect(workspace.walkOrigin(skippingFloating: false) == WindowID(2))
+      workspace.focus(.next, tabs: tabs, skippingFloating: skippingFloating)
+        == .tab(1, group: WindowID(2)))
+  }
+
+  @Test func withEveryWindowFloatedMainIsTheFirstOfThem() {
+    var workspace = makeWorkspace(1, 2, focus: 2)
+    workspace.float(WindowID(1))
+    workspace.float(WindowID(2))
+    #expect(workspace.focus(.main, skippingFloating: false) == WindowID(1))
   }
 
   @Test func theWindowEnteredPastATabGroupMayFloat() {

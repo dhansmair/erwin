@@ -99,8 +99,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
     removeKeyMonitor()
     scene = nil
     for panel in panels {
-      let view = panel.contentView as? OverviewView
-      view?.settle(motion.starting(at: view?.progress ?? motion.start), into: number) {
+      (panel.contentView as? OverviewView)?.settle(motion, into: number) {
         [weak self, weak panel] in
         guard let self, let panel else { return }
         panel.orderOut(nil)
@@ -136,7 +135,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
     case .follow(let progress):
       for view in views { view.follow(progress, into: target) }
     case .settle(let motion):
-      for view in views { view.settle(motion.starting(at: 0), into: target) }
+      for view in views { view.settle(motion, into: target) }
       takeKeys()
     }
     Self.log.info("overview shown - \(panels.count) displays")

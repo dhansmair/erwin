@@ -46,9 +46,11 @@ final class OverviewView: NSView {
   private var hovered: Int?
   private var zoom: OverviewZoom
   /// Where the drawing is now: 0 until it opens.
-  private(set) var progress = 0.0
+  private var progress = 0.0
   /// Drawn where the fingers are, each time they move, rather than catching up with them.
   private var isFollowing = false
+  /// Shown part of the way into a swipe up: where the fingers were then is its first frame.
+  private var lateStart: OverviewLateStart?
   private var run: Run?
   private var link: CADisplayLink?
   /// Each window's shadow and picture layers, for a picture that comes in late.
@@ -160,16 +162,22 @@ final class OverviewView: NSView {
 
   // MARK: - Opening and closing
 
-  /// Draws it at `progress`, following the fingers, zoomed out of the card of `number` or this
-  /// display's current one. While the drawing lags behind (its first frames, or a settle cut
-  /// short), it catches up over a short motion rather than jumping.
+  /// Draws it where the fingers are, at `progress`, zoomed out of the card of `number` or this
+  /// display's current one. Shown for the first time part of the way into a swipe up, that is its
+  /// first frame (`OverviewLateStart`); after a settle cut short, it catches up over a short
+  /// motion rather than jumping.
   func follow(_ progress: Double, into number: Int?) {
     aim(at: number)
+    if run == nil, !isFollowing, self.progress == 0 {
+      lateStart = OverviewLateStart(at: progress)
+      isFollowing = true
+    }
+    let drawn = lateStart?.drawn(at: progress) ?? progress
     guard run != nil || !isFollowing else {
-      apply(progress: progress)
+      apply(progress: drawn)
       return
     }
-    start(OverviewMotion(from: self.progress, to: progress, wholeDuration: style.duration)) {
+    start(OverviewMotion(from: self.progress, to: drawn, wholeDuration: style.duration)) {
       [weak self] in self?.isFollowing = true
     }
   }
@@ -181,11 +189,12 @@ final class OverviewView: NSView {
   ) {
     aim(at: number)
     isFollowing = false
+    lateStart = nil
     if motion.end <= 0 {
       hovered = nil
       for card in cards { card.lift.transform = CATransform3DIdentity }
     }
-    start(motion, completion: completion)
+    start(motion.starting(at: progress), completion: completion)
   }
 
   private func aim(at number: Int?) {

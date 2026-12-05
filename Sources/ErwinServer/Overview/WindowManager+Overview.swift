@@ -16,7 +16,7 @@ extension WindowManager {
   package func setOverview(_ mode: OverviewMode) -> Response {
     let action: OverviewController.Action
     do {
-      action = try overviewController.action(for: mode, isShown: isShowingOverview)
+      action = try overviewController.action(for: mode, isShown: isOverviewOnScreen)
     } catch {
       return Response(error)
     }
@@ -124,7 +124,7 @@ extension WindowManager {
   }
 
   func apply(_ event: OverviewEvent) {
-    guard isShowingOverview else {
+    guard isOverviewOnScreen else {
       log.info("overview event skipped - \(event) - the overview isn't shown")
       return
     }
@@ -158,7 +158,7 @@ extension WindowManager {
 
   /// Closes the overview, or ends its swipe, closing it.
   func hideOverview(into number: Int?) {
-    guard isShowingOverview || overviewSwipe != nil else { return }
+    guard isOverviewOnScreen else { return }
     overviewPresenter?.hide(into: number)
     isShowingOverview = false
     overviewSwipe = nil

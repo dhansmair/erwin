@@ -118,6 +118,49 @@ struct OverviewSwipeScenarios {
     #expect(scenario.shown == [2, 5])
   }
 
+  /// The overview is on screen until a swipe down settles, so what is done in it counts.
+  @Test func escDuringASwipeDownClosesIt() async {
+    let scenario = await makeScenario(config: Self.swiping)
+    await scenario.swipe(.upward)
+    await scenario.beginSwipe(.downward)
+
+    scenario.overview.send(.dismissed)
+    await scenario.runUntilQuiet()
+    await scenario.endSwipe()
+
+    #expect(scenario.overview.hidden == [nil])
+    #expect(!scenario.overview.isShown)
+    #expect(scenario.focused == 1)
+  }
+
+  @Test func aPickDuringASwipeDownSwitches() async {
+    let scenario = await makeScenario(config: Self.swiping)
+    await scenario.swipe(.upward)
+    await scenario.beginSwipe(.downward)
+
+    scenario.overview.send(.picked(2))
+    await scenario.runUntilQuiet()
+    await scenario.endSwipe()
+
+    #expect(scenario.overview.hidden == [2])
+    #expect(scenario.shown == [2, 5])
+    #expect(scenario.focused == 3)
+  }
+
+  /// A key bound to `overview toggle` during a swipe down closes it rather than opening it again.
+  @Test func toggleDuringASwipeDownHidesIt() async {
+    let scenario = await makeScenario(config: Self.swiping)
+    await scenario.swipe(.upward)
+    await scenario.beginSwipe(.downward)
+
+    #expect(await scenario.command("overview toggle") == .message("overview hidden"))
+    await scenario.endSwipe()
+
+    #expect(scenario.overview.hidden == [nil])
+    #expect(scenario.overview.shown.isEmpty)
+    #expect(!scenario.overview.isShown)
+  }
+
   @Test func aDragDoesntStartDuringTheSwipe() async {
     let scenario = await makeScenario(config: Self.swiping)
     await scenario.beginSwipe(.upward)

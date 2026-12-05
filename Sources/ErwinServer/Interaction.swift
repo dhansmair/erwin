@@ -84,6 +84,11 @@ extension WindowManager {
     }
   }
 
+  /// Shown, or being swiped open or closed: what is done in it and `overview hide` count.
+  var isOverviewOnScreen: Bool {
+    isShowingOverview || overviewSwipe != nil
+  }
+
   /// A sideways swipe in the overview, while it is shown.
   var overviewRowSwipe: OverviewRowSwipe? {
     get {

@@ -1,4 +1,16 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(git push -u origin feature/*)",
+      "Bash(git push origin feature/*)",
+      "Bash(git push -u origin fix/*)",
+      "Bash(git push origin fix/*)",
+      "Bash(git push -u origin refactor/*)",
+      "Bash(git push origin refactor/*)",
+      "Bash(git push -u origin docs/*)",
+      "Bash(git push origin docs/*)"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {

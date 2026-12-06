@@ -457,18 +457,18 @@
 
 /* overview */
 @keyframes fd-overview-world {
-  0.00% { transform: scale(1) translate(-16.67%, -161.90%); }
-  8.57% { transform: scale(1) translate(-16.67%, -161.90%); }
-  15.00% { transform: scale(0.2100) translate(0%, 0%); }
-  32.86% { transform: scale(0.2100) translate(0%, 0%); }
-  38.57% { transform: scale(1) translate(-245.24%, -161.90%); }
-  50.00% { transform: scale(1) translate(-245.24%, -161.90%); }
-  57.86% { transform: scale(0.2100) translate(0%, 0%); }
-  73.57% { transform: scale(0.2100) translate(0%, 0%); }
-  79.29% { transform: scale(1) translate(-16.67%, -161.90%); }
-  100.00% { transform: scale(1) translate(-16.67%, -161.90%); }
+  0.00% { transform: translate(-16.67%, -161.90%) scale(1); }
+  8.57% { transform: translate(-16.67%, -161.90%) scale(1); }
+  15.00% { transform: translate(0%, 0%) scale(0.2100); }
+  32.86% { transform: translate(0%, 0%) scale(0.2100); }
+  38.57% { transform: translate(-245.24%, -161.90%) scale(1); }
+  50.00% { transform: translate(-245.24%, -161.90%) scale(1); }
+  57.86% { transform: translate(0%, 0%) scale(0.2100); }
+  73.57% { transform: translate(0%, 0%) scale(0.2100); }
+  79.29% { transform: translate(-16.67%, -161.90%) scale(1); }
+  100.00% { transform: translate(-16.67%, -161.90%) scale(1); }
 }
-.feature-demo-overview .fd-world { transform: scale(1) translate(-16.67%, -161.90%); animation-name: fd-overview-world; animation-duration: 14s; }
+.feature-demo-overview .fd-world { transform: translate(-16.67%, -161.90%) scale(1); animation-name: fd-overview-world; animation-duration: 14s; }
 @keyframes fd-overview-blur {
   0.00% { opacity: 0; }
   8.57% { opacity: 0; }

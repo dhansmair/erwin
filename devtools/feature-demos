@@ -253,10 +253,13 @@ def overview():
     # The world is laid out at full size, each card as large as the desk, and shrunk for the
     # overview: shrinking stays sharp, where a browser draws a small card blurred when enlarged.
     def camera(card):
-        """The world's transform: filling the desk with card `card`, or (None) the overview."""
+        """The world's transform: filling the desk with card `card`, or (None) the overview.
+        Translate before scale maps a point p to t + s * p: the browser moves t and s each in a
+        straight line, so every corner of a card does too. (Scale before translate, s * (p + t),
+        multiplies the two, and the card on its way in or out drifted along a curve.)"""
         if card is None:
-            return f"transform: scale({1 / zoom:.4f}) translate(0%, 0%);"
-        return f"transform: scale(1) translate({-lefts[card] * zoom:.2f}%, {-top * zoom:.2f}%);"
+            return f"transform: translate(0%, 0%) scale({1 / zoom:.4f});"
+        return f"transform: translate({-lefts[card] * zoom:.2f}%, {-top * zoom:.2f}%) scale(1);"
 
     centre = lambda card: (lefts[card] + card_w / 2, top + card_w / 2)  # noqa: E731
     pointer = lambda x, y, shown=True, press=False: (  # noqa: E731

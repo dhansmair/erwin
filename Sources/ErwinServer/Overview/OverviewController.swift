@@ -127,7 +127,7 @@ struct OverviewController {
     if let position { model.focusDisplay(at: position) }
     let selected = selection.selected.flatMap { row.numbers.firstIndex(of: $0) }
     return OverviewRowSwipe(
-      display: model.rows.focusedKey, current: selected ?? row.currentIndex, count: row.count)
+      display: model.rows.focusedKey, start: selected ?? row.currentIndex, count: row.count)
   }
 
   func moveRowSwipe(_ swipe: inout OverviewRowSwipe, offset: Double) -> Effect {

@@ -61,14 +61,21 @@ final class WindowStreams: WindowStreaming {
 
   private var streams: [(SCStream, Output)] = []
   private var starting: Task<Void, Never>?
-  /// Stopping the streams of the last overview, which goes on after it closed.
+  /// Stopping the last overview's streams, which goes on after it closed. Their outputs, and the
+  /// frames they hold, stay until the streams have stopped: the closing zoom still shows them.
   private var stopping: Task<Void, Never>?
+  /// Each start's, so a stream that finished starting after a stop is told apart.
+  private var generation = 0
 
   func start(
     for scene: OverviewScene, deliver: @escaping @MainActor (WindowID, IOSurfaceRef) -> Void
   ) {
     stop()
+    let current = generation
+    let previous = stopping
     starting = Task {
+      // A window streamed twice at once: the last overview's stream of it may not have stopped.
+      await previous?.value
       let content: SCShareableContent
       do {
         content = try await SCShareableContent.excludingDesktopWindows(
@@ -77,27 +84,40 @@ final class WindowStreams: WindowStreaming {
         Self.log.warning("overview streams skipped - \(error.localizedDescription)")
         return
       }
+      guard current == generation else { return }
       let shareable = Dictionary(
         content.windows.map { ($0.windowID, $0) }, uniquingKeysWith: { first, _ in first })
-      let began = ContinuousClock.now
-      for window in scene.windows {
-        guard !Task.isCancelled else { return }
-        guard let found = shareable[window.id.rawValue] else { continue }
-        await begin(found, size: window.frame.size, id: window.id, deliver: deliver)
+      let windows = scene.windows.compactMap { window in
+        shareable[window.id.rawValue].map { (window, $0) }
       }
-      Self.log.debug(
-        "overview streams started - \(streams.count) windows, in \(ContinuousClock.now - began)")
+      let began = ContinuousClock.now
+      // One after another: started side by side, 9 took as long (0.46 s against 0.44).
+      var started = 0
+      for (window, found) in windows {
+        guard current == generation else { return }
+        let didStart = await begin(
+          found, size: window.frame.size, id: window.id, deliver: deliver, for: current)
+        if didStart { started += 1 }
+      }
+      guard current == generation else { return }
+      Self.log.info(
+        "overview streams started - \(started) of \(windows.count) windows, in "
+          + "\(ContinuousClock.now - began)")
     }
   }
 
   func stop() {
+    generation += 1
     starting?.cancel()
     starting = nil
-    let stopping = streams.map(\.0)
+    let stopped = streams
     streams = []
-    guard !stopping.isEmpty else { return }
-    self.stopping = Task {
-      for stream in stopping { await Self.stop(stream) }
+    guard !stopped.isEmpty else { return }
+    let previous = stopping
+    stopping = Task {
+      await previous?.value
+      for (stream, _) in stopped { await Self.stop(stream) }
+      withExtendedLifetime(stopped) {}
     }
   }
 
@@ -109,10 +129,11 @@ final class WindowStreams: WindowStreaming {
     }
   }
 
+  /// Whether the stream started, for start `current`.
   private func begin(
     _ window: SCWindow, size: CGSize, id: WindowID,
-    deliver: @escaping @MainActor (WindowID, IOSurfaceRef) -> Void
-  ) async {
+    deliver: @escaping @MainActor (WindowID, IOSurfaceRef) -> Void, for current: Int
+  ) async -> Bool {
     let configuration = SCStreamConfiguration()
     configuration.width = max(1, Int(size.width * Self.pixelsPerPoint))
     configuration.height = max(1, Int(size.height * Self.pixelsPerPoint))
@@ -121,7 +142,9 @@ final class WindowStreams: WindowStreaming {
     configuration.minimumFrameInterval = CMTime(value: 1, timescale: Self.framesPerSecond)
     configuration.showsCursor = false
     configuration.ignoreShadowsSingleWindow = true
-    configuration.queueDepth = 4
+    // The fewest ScreenCaptureKit takes: each is a frame of the window's size, and one more is
+    // held while it is shown.
+    configuration.queueDepth = 3
     let output = Output(id: id, deliver: deliver)
     let stream = SCStream(
       filter: SCContentFilter(desktopIndependentWindow: window), configuration: configuration,
@@ -131,12 +154,13 @@ final class WindowStreams: WindowStreaming {
       try await stream.startCapture()
     } catch {
       Self.log.debug("overview stream failed - #\(id.rawValue) - \(error.localizedDescription)")
-      return
+      return false
     }
-    guard !Task.isCancelled else {
+    guard current == generation else {
       await Self.stop(stream)
-      return
+      return false
     }
     streams.append((stream, output))
+    return true
   }
 }

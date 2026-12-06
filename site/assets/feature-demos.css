@@ -1,0 +1,393 @@
+/* The animations of the Features page, written by devtools/feature-demos: change the script,
+   not this file. The page shows one with {{< feature-demo <scene> >}}. */
+
+.feature-demo {
+  width: min(100%, 24rem);
+  margin: 1rem 0 1.5rem;
+}
+
+.fd-screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  background: linear-gradient(135deg, #2b3a67 0%, #4f5d95 45%, #b07aa1 100%);
+  container-type: size;
+}
+
+.fd-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6cqh;
+  background: rgba(20, 22, 30, 0.55);
+  color: #d7dae0;
+  font: 600 3.6cqh ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.fd-bar > span {
+  position: absolute;
+  top: 0;
+  width: 5%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fd-bar > .fd-pill {
+  top: 18%;
+  height: 64%;
+  border-radius: 1cqh;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.fd-desk {
+  position: absolute;
+  inset: 6cqh 0 0;
+  overflow: hidden;
+}
+
+/* The row of workspaces slides by its left, so it keeps the display's width. */
+.fd-row {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+}
+
+/* A workspace of the row; its left is set in the markup, a display's width apart. */
+.fd-page {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+}
+
+.fd-win {
+  position: absolute;
+  box-sizing: border-box;
+  background: #1a1c22;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.4cqw;
+  box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, 0.45);
+}
+
+/* The three buttons of the title bar. */
+.fd-win::before {
+  content: "";
+  position: absolute;
+  top: 1.6cqw;
+  left: 1.8cqw;
+  width: 1.4cqw;
+  height: 1.4cqw;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: 2.2cqw 0 #febc2e, 4.4cqw 0 #28c840;
+}
+
+/* Three fingertips on the trackpad, drawn over the screen. */
+.fd-fingers {
+  position: absolute;
+  top: 62%;
+  display: flex;
+  gap: 2.4cqw;
+  transform: translateX(-50%);
+}
+
+.fd-fingers i {
+  width: 5cqw;
+  height: 5cqw;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 0.5cqw rgba(255, 255, 255, 0.2);
+}
+
+.fd-fingers i:nth-child(2) {
+  transform: translateY(-1.6cqw);
+}
+
+.fd-pointer {
+  position: absolute;
+  z-index: 10;
+  width: 0;
+  height: 0;
+}
+
+.fd-pointer svg {
+  position: absolute;
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.fd-arrow {
+  width: 3.2cqw;
+  left: -0.2cqw;
+  top: -0.2cqw;
+}
+
+.fd-ew {
+  width: 5cqw;
+  left: -2.5cqw;
+  top: -1.5cqw;
+}
+
+.fd-ns {
+  width: 3cqw;
+  left: -1.5cqw;
+  top: -2.5cqw;
+}
+
+.fd-row,
+.fd-pill,
+.fd-fingers,
+.fd-pointer,
+.fd-pointer svg,
+.fd-win,
+.fd-captions > span {
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+  animation-iteration-count: infinite;
+}
+
+.fd-captions {
+  display: grid;
+  margin-top: 0.6rem;
+  color: var(--gray-500, #9aa0ad);
+  font-size: var(--font-size-smaller, 0.875rem);
+}
+
+.fd-captions > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+
+/* Without animation (reduced motion), a scene rests at its start, with its first caption. */
+@media (prefers-reduced-motion: reduce) {
+  .feature-demo * {
+    animation: none !important;
+  }
+
+  .fd-captions > span:first-child {
+    opacity: 1;
+  }
+
+  .fd-fingers {
+    opacity: 0;
+  }
+}
+
+/* swipe */
+@keyframes fd-swipe-row {
+  0.00% { left: 0.00%; }
+  10.00% { left: 0.00%; }
+  22.00% { left: -60.00%; }
+  22.00% { left: -60.00%; }
+  26.50% { left: -100.00%; }
+  37.00% { left: -100.00%; }
+  45.00% { left: -76.00%; }
+  45.00% { left: -76.00%; }
+  49.00% { left: -100.00%; }
+  60.00% { left: -100.00%; }
+  72.00% { left: -40.00%; }
+  72.00% { left: -40.00%; }
+  76.50% { left: 0.00%; }
+  100.00% { left: 0.00%; }
+}
+.feature-demo-swipe .fd-row { left: 0.00%; animation-name: fd-swipe-row; animation-duration: 10s; }
+@keyframes fd-swipe-pill {
+  0.00% { left: 74.00%; }
+  22.00% { left: 74.00%; }
+  26.50% { left: 80.00%; }
+  72.00% { left: 80.00%; }
+  76.50% { left: 74.00%; }
+  100.00% { left: 74.00%; }
+}
+.feature-demo-swipe .fd-pill { left: 74.00%; animation-name: fd-swipe-pill; animation-duration: 10s; }
+@keyframes fd-swipe-fingers {
+  0.00% { left: 62.00%; opacity: 0; }
+  6.00% { left: 62.00%; opacity: 0; }
+  8.50% { left: 62.00%; opacity: 1; }
+  10.00% { left: 62.00%; opacity: 1; }
+  22.00% { left: 32.00%; opacity: 1; }
+  22.00% { left: 32.00%; opacity: 1; }
+  24.50% { left: 32.00%; opacity: 0; }
+  33.00% { left: 32.00%; opacity: 0; }
+  35.50% { left: 40.00%; opacity: 1; }
+  37.00% { left: 40.00%; opacity: 1; }
+  45.00% { left: 52.00%; opacity: 1; }
+  45.00% { left: 52.00%; opacity: 1; }
+  47.50% { left: 52.00%; opacity: 0; }
+  56.00% { left: 52.00%; opacity: 0; }
+  58.50% { left: 32.00%; opacity: 1; }
+  60.00% { left: 32.00%; opacity: 1; }
+  72.00% { left: 62.00%; opacity: 1; }
+  72.00% { left: 62.00%; opacity: 1; }
+  74.50% { left: 62.00%; opacity: 0; }
+  100.00% { left: 62.00%; opacity: 0; }
+}
+.feature-demo-swipe .fd-fingers { left: 62.00%; opacity: 0; animation-name: fd-swipe-fingers; animation-duration: 10s; }
+@keyframes fd-swipe-caption-0 {
+  0.00% { opacity: 0; }
+  3.50% { opacity: 0; }
+  6.00% { opacity: 1; }
+  29.00% { opacity: 1; }
+  31.50% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-swipe .fd-caption-0 { animation-name: fd-swipe-caption-0; animation-duration: 10s; }
+@keyframes fd-swipe-caption-1 {
+  0.00% { opacity: 0; }
+  30.50% { opacity: 0; }
+  33.00% { opacity: 1; }
+  51.00% { opacity: 1; }
+  53.50% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-swipe .fd-caption-1 { animation-name: fd-swipe-caption-1; animation-duration: 10s; }
+@keyframes fd-swipe-caption-2 {
+  0.00% { opacity: 0; }
+  53.50% { opacity: 0; }
+  56.00% { opacity: 1; }
+  80.00% { opacity: 1; }
+  82.50% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-swipe .fd-caption-2 { animation-name: fd-swipe-caption-2; animation-duration: 10s; }
+
+/* resize */
+@keyframes fd-resize-w1 {
+  0.00% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; }
+  14.55% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; }
+  25.45% { left: 1.20%; top: 2.00%; width: 62.03%; height: 96.00%; }
+  40.00% { left: 1.20%; top: 2.00%; width: 62.03%; height: 96.00%; }
+  49.09% { left: 1.20%; top: 2.00%; width: 62.03%; height: 96.00%; }
+  56.36% { left: 1.20%; top: 2.00%; width: 62.03%; height: 96.00%; }
+  64.55% { left: 1.20%; top: 2.00%; width: 62.03%; height: 96.00%; }
+  75.45% { left: 1.20%; top: 2.00%; width: 62.03%; height: 96.00%; }
+  84.55% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; }
+  100.00% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; }
+}
+.feature-demo-resize .fd-w1 { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; animation-name: fd-resize-w1; animation-duration: 11s; }
+@keyframes fd-resize-w2 {
+  0.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; }
+  14.55% { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; }
+  25.45% { left: 64.43%; top: 2.00%; width: 34.37%; height: 47.00%; }
+  40.00% { left: 64.43%; top: 2.00%; width: 34.37%; height: 47.00%; }
+  49.09% { left: 64.43%; top: 2.00%; width: 34.37%; height: 66.60%; }
+  56.36% { left: 64.43%; top: 2.00%; width: 34.37%; height: 66.60%; }
+  64.55% { left: 64.43%; top: 2.00%; width: 34.37%; height: 47.00%; }
+  75.45% { left: 64.43%; top: 2.00%; width: 34.37%; height: 47.00%; }
+  84.55% { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; }
+  100.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; }
+}
+.feature-demo-resize .fd-w2 { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; animation-name: fd-resize-w2; animation-duration: 11s; }
+@keyframes fd-resize-w3 {
+  0.00% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; }
+  14.55% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; }
+  25.45% { left: 64.43%; top: 51.00%; width: 34.37%; height: 47.00%; }
+  40.00% { left: 64.43%; top: 51.00%; width: 34.37%; height: 47.00%; }
+  49.09% { left: 64.43%; top: 70.60%; width: 34.37%; height: 27.40%; }
+  56.36% { left: 64.43%; top: 70.60%; width: 34.37%; height: 27.40%; }
+  64.55% { left: 64.43%; top: 51.00%; width: 34.37%; height: 47.00%; }
+  75.45% { left: 64.43%; top: 51.00%; width: 34.37%; height: 47.00%; }
+  84.55% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; }
+  100.00% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; }
+}
+.feature-demo-resize .fd-w3 { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; animation-name: fd-resize-w3; animation-duration: 11s; }
+@keyframes fd-resize-pointer {
+  0.00% { left: 72.00%; top: 78.00%; }
+  4.55% { left: 72.00%; top: 78.00%; }
+  11.82% { left: 50.00%; top: 76.00%; }
+  14.55% { left: 50.00%; top: 76.00%; }
+  25.45% { left: 63.83%; top: 76.00%; }
+  30.00% { left: 63.83%; top: 76.00%; }
+  37.27% { left: 81.92%; top: 50.00%; }
+  40.00% { left: 81.92%; top: 50.00%; }
+  49.09% { left: 81.92%; top: 69.60%; }
+  56.36% { left: 81.92%; top: 69.60%; }
+  64.55% { left: 81.92%; top: 50.00%; }
+  67.27% { left: 81.92%; top: 50.00%; }
+  72.73% { left: 63.83%; top: 76.00%; }
+  75.45% { left: 63.83%; top: 76.00%; }
+  84.55% { left: 50.00%; top: 76.00%; }
+  87.27% { left: 50.00%; top: 76.00%; }
+  94.55% { left: 72.00%; top: 78.00%; }
+  100.00% { left: 72.00%; top: 78.00%; }
+}
+.feature-demo-resize .fd-pointer { left: 72.00%; top: 78.00%; animation-name: fd-resize-pointer; animation-duration: 11s; }
+@keyframes fd-resize-arrow {
+  0.00% { opacity: 1; }
+  12.73% { opacity: 1; }
+  13.18% { opacity: 0; }
+  27.27% { opacity: 0; }
+  27.73% { opacity: 1; }
+  38.18% { opacity: 1; }
+  38.64% { opacity: 0; }
+  50.91% { opacity: 0; }
+  51.36% { opacity: 1; }
+  54.55% { opacity: 1; }
+  55.00% { opacity: 0; }
+  65.45% { opacity: 0; }
+  65.91% { opacity: 1; }
+  73.64% { opacity: 1; }
+  74.09% { opacity: 0; }
+  85.45% { opacity: 0; }
+  85.91% { opacity: 1; }
+  100.00% { opacity: 1; }
+}
+.feature-demo-resize .fd-arrow { opacity: 1; animation-name: fd-resize-arrow; animation-duration: 11s; }
+@keyframes fd-resize-ew {
+  0.00% { opacity: 0; }
+  12.73% { opacity: 0; }
+  13.18% { opacity: 1; }
+  27.27% { opacity: 1; }
+  27.73% { opacity: 0; }
+  73.64% { opacity: 0; }
+  74.09% { opacity: 1; }
+  85.45% { opacity: 1; }
+  85.91% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-resize .fd-ew { opacity: 0; animation-name: fd-resize-ew; animation-duration: 11s; }
+@keyframes fd-resize-ns {
+  0.00% { opacity: 0; }
+  38.18% { opacity: 0; }
+  38.64% { opacity: 1; }
+  50.91% { opacity: 1; }
+  51.36% { opacity: 0; }
+  54.55% { opacity: 0; }
+  55.00% { opacity: 1; }
+  65.45% { opacity: 1; }
+  65.91% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-resize .fd-ns { opacity: 0; animation-name: fd-resize-ns; animation-duration: 11s; }
+@keyframes fd-resize-caption-0 {
+  0.00% { opacity: 0; }
+  2.27% { opacity: 0; }
+  4.55% { opacity: 1; }
+  28.18% { opacity: 1; }
+  30.45% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-resize .fd-caption-0 { animation-name: fd-resize-caption-0; animation-duration: 11s; }
+@keyframes fd-resize-caption-1 {
+  0.00% { opacity: 0; }
+  27.73% { opacity: 0; }
+  30.00% { opacity: 1; }
+  51.82% { opacity: 1; }
+  54.09% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-resize .fd-caption-1 { animation-name: fd-resize-caption-1; animation-duration: 11s; }
+@keyframes fd-resize-caption-2 {
+  0.00% { opacity: 0; }
+  52.27% { opacity: 0; }
+  54.55% { opacity: 1; }
+  87.27% { opacity: 1; }
+  89.55% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-resize .fd-caption-2 { animation-name: fd-resize-caption-2; animation-duration: 11s; }

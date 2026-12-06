@@ -23,6 +23,8 @@ The terms (display, workspace, tiling list, slot) are explained in the
 
 ## Swiping between workspaces
 
+{{< feature-demo swipe >}}
+
 Swipe sideways with three fingers on the trackpad to move between workspaces. The windows follow your fingers. Swipe left to bring in the next workspace from the right, and swipe right to bring in the previous one; from the first workspace, a swipe right wraps around to the last. When you lift your fingers, the next workspace comes into view if you swiped more than halfway, or with a quick flick even before that; otherwise the windows slide back. Changing your mind halfway works too: swipe back past where you started and the other neighbour comes in instead. The workspace that comes into view gets the focus, as with `erwin workspace focus`. With several displays, the swipe moves the workspaces of the display under the pointer.
 
 On a workspace in the experimental `strip` layout, the swipe scrolls the strip instead and never switches workspaces (see [Layouts](layouts.md#strip--experimental)). If the focused window scrolled out of view, the nearest window in view gets the focus. Use `erwin workspace focus` to leave a strip workspace.
@@ -38,6 +40,8 @@ macOS has its own sideways swipes, and erwin doesn't stop them: in System Settin
 macOS's Mission Control takes the same swipe up, and App Exposé a swipe down: in System Settings > Trackpad > More Gestures, set *Mission Control* and *App Exposé* to four fingers (or off), or the swipe up opens both. Then set `gestures.overview = true`; the swipe uses the same number of fingers as the sideways swipe (`gestures.fingers`). See [`erwin overview`](commands.md#overview) for the details and the settings.
 
 ## Resizing with the mouse
+
+{{< feature-demo resize >}}
 
 In `tall`, drag the edge between two tiled windows and the layout follows while you drag (in steps at most `mouse.follow-interval` apart):
 

@@ -1,0 +1,459 @@
+#!/usr/bin/env python3
+"""Writes the small animations of the Features page, a scene per feature.
+
+Each scene is a list of timed moves of its elements (windows, the fingers of a swipe, the
+pointer of a drag) and the captions that name them. From it this script writes the CSS keyframes
+and the scene's markup, so the two can't drift apart:
+
+    devtools/feature-demos          # rewrite site/assets/feature-demos.css and
+                                    #   site/layouts/_partials/feature-demos/<scene>.html
+    devtools/feature-demos --check  # exit 1 if the files aren't what this script gives
+
+The page shows a scene with the feature-demo shortcode (`{{< feature-demo swipe >}}`). The frames
+follow what the Features page says each feature does; keep them simple enough to check by eye.
+"""
+
+import html
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent / "site"
+CSS = ROOT / "assets" / "feature-demos.css"
+PARTIALS = ROOT / "layouts" / "_partials" / "feature-demos"
+
+# As in devtools/layout-demos: the desk is 16 by 9.6, and a gap is the same on both axes.
+GAP_X = 1.2
+GAP_Y = GAP_X * 16 / 9.6
+
+
+def box(x, y, w, h):
+    """A tiled frame (fractions of the desk) as CSS, a gap between windows and at the edges."""
+    left = GAP_X / 2 + x * (100 - GAP_X) + GAP_X / 2
+    top = GAP_Y / 2 + y * (100 - GAP_Y) + GAP_Y / 2
+    width = w * (100 - GAP_X) - GAP_X
+    height = h * (100 - GAP_Y) - GAP_Y
+    return f"left: {left:.2f}%; top: {top:.2f}%; width: {width:.2f}%; height: {height:.2f}%;"
+
+
+def edge_x(x):
+    """Where the edge between two columns split at `x` is on the desk, in %."""
+    return GAP_X / 2 + x * (100 - GAP_X)
+
+
+def edge_y(y):
+    return GAP_Y / 2 + y * (100 - GAP_Y)
+
+
+class Scene:
+    """Elements with timed states. A state holds from its time until the next one's, then moves
+    there over `MOVE` seconds unless the next one says otherwise."""
+
+    def __init__(self, name, loop):
+        self.name, self.loop = name, loop
+        self.tracks = {}  # element -> [(time, css)]
+        self.captions = []  # (start, end, text)
+
+    def at(self, element, time, css, move=0.0):
+        """`element` is `css` from `time`; with `move`, it gets there from its previous state
+        over `move` seconds that end at `time + move`."""
+        track = self.tracks.setdefault(element, [])
+        if move and track:
+            track.append((time, track[-1][1]))
+            track.append((time + move, css))
+        else:
+            track.append((time, css))
+
+    def caption(self, start, end, text):
+        self.captions.append((start, end, text))
+
+    def keyframes(self):
+        out = []
+        for element, track in self.tracks.items():
+            points = sorted(track, key=lambda p: p[0])
+            if points[0][0] > 0:
+                points.insert(0, (0, points[0][1]))
+            points.append((self.loop, points[0][1]))
+            body = "\n".join(f"  {t / self.loop * 100:.2f}% {{ {css} }}" for t, css in points)
+            out.append(f"@keyframes fd-{self.name}-{element} {{\n{body}\n}}\n")
+            out.append(
+                f".feature-demo-{self.name} .fd-{element} {{ {points[0][1]} "
+                f"animation-name: fd-{self.name}-{element}; animation-duration: {self.loop:g}s; }}\n"
+            )
+        fade = 0.25
+        for i, (start, end, _) in enumerate(self.captions):
+            name = f"fd-{self.name}-caption-{i}"
+            stops = [(0, 0), (start - fade, 0), (start, 1), (end, 1), (end + fade, 0), (self.loop, 0)]
+            body = "\n".join(f"  {t / self.loop * 100:.2f}% {{ opacity: {o}; }}" for t, o in stops)
+            out.append(f"@keyframes {name} {{\n{body}\n}}\n")
+            out.append(
+                f".feature-demo-{self.name} .fd-caption-{i} {{ animation-name: {name}; "
+                f"animation-duration: {self.loop:g}s; }}\n"
+            )
+        return "".join(out)
+
+    def caption_markup(self):
+        spans = "".join(
+            f'\n    <span class="fd-caption-{i}">{html.escape(text)}</span>' for i, (_, _, text) in enumerate(self.captions)
+        )
+        return f'  <figcaption class="fd-captions">{spans}\n  </figcaption>'
+
+
+POINTER = """<span class="fd-pointer">
+          <svg class="fd-arrow" viewBox="0 0 12 18"><path d="M1 1v14l4-4 3 6 2-1-3-6h5z"/></svg>
+          <svg class="fd-ew" viewBox="0 0 20 12"><path d="M1 6l5-5v3h8V1l5 5-5 5V8H6v3z"/></svg>
+          <svg class="fd-ns" viewBox="0 0 12 20"><path d="M6 1l5 5H8v8h3l-5 5-5-5h3V6H1z"/></svg>
+        </span>"""
+
+
+def swipe():
+    """Workspaces in a row that follow three fingers: past halfway the next comes in, short of
+    it they slide back."""
+    s = Scene("swipe", 10.0)
+    row = lambda offset: f"left: {-100 * offset:.2f}%;"  # noqa: E731
+    pill = lambda ws: f"left: {74 + 6 * (ws - 1):.2f}%;"  # noqa: E731
+    fingers = lambda x, shown: f"left: {x:.2f}%; opacity: {1 if shown else 0};"  # noqa: E731
+    s.at("row", 0, row(0))
+    s.at("pill", 0, pill(1))
+    s.at("fingers", 0, fingers(62, False))
+
+    # Left, past halfway: workspace 2 comes in.
+    s.at("fingers", 0.6, fingers(62, True), move=0.25)
+    s.at("fingers", 1.0, fingers(32, True), move=1.2)
+    s.at("row", 1.0, row(0.6), move=1.2)
+    s.at("fingers", 2.2, fingers(32, False), move=0.25)
+    s.at("row", 2.2, row(1), move=0.45)
+    s.at("pill", 2.2, pill(2), move=0.45)
+    s.caption(0.6, 2.9, "swipe left past halfway: the next workspace comes in")
+
+    # Right, not far enough: it slides back.
+    s.at("fingers", 3.3, fingers(40, True), move=0.25)
+    s.at("fingers", 3.7, fingers(52, True), move=0.8)
+    s.at("row", 3.7, row(0.76), move=0.8)
+    s.at("fingers", 4.5, fingers(52, False), move=0.25)
+    s.at("row", 4.5, row(1), move=0.4)
+    s.caption(3.3, 5.1, "not far enough: it slides back")
+
+    # Right, past halfway: back to workspace 1.
+    s.at("fingers", 5.6, fingers(32, True), move=0.25)
+    s.at("fingers", 6.0, fingers(62, True), move=1.2)
+    s.at("row", 6.0, row(0.4), move=1.2)
+    s.at("fingers", 7.2, fingers(62, False), move=0.25)
+    s.at("row", 7.2, row(0), move=0.45)
+    s.at("pill", 7.2, pill(1), move=0.45)
+    s.caption(5.6, 8.0, "swipe right: the previous one")
+
+    workspaces = [
+        [(0, 0, 0.5, 1), (0.5, 0, 0.5, 1)],
+        [(0, 0, 0.5, 1), (0.5, 0, 0.5, 0.5), (0.5, 0.5, 0.5, 0.5)],
+        [(0, 0, 1, 1)],
+    ]
+    pages = []
+    for number, frames in enumerate(workspaces):
+        wins = "".join(f'\n          <div class="fd-win" style="{box(*f)}"></div>' for f in frames)
+        pages.append(f'\n        <div class="fd-page" style="left: {100 * number}%;">{wins}\n        </div>')
+    markup = f"""<figure class="feature-demo feature-demo-swipe" aria-hidden="true">
+  <div class="fd-screen">
+    <div class="fd-bar"><span class="fd-pill"></span><span style="left: 74%;">1</span><span style="left: 80%;">2</span><span style="left: 86%;">3</span></div>
+    <div class="fd-desk">
+      <div class="fd-row">{"".join(pages)}
+      </div>
+      <span class="fd-fingers"><i></i><i></i><i></i></span>
+    </div>
+  </div>
+{s.caption_markup()}
+</figure>
+"""
+    return s, markup
+
+
+def resize():
+    """Dragging the edges of `tall`: between master and stack it sets the master ratio, between
+    two stacked windows their heights; every window follows."""
+    s = Scene("resize", 11.0)
+    windows = lambda ratio, split: [  # noqa: E731
+        box(0, 0, ratio, 1),
+        box(ratio, 0, 1 - ratio, split),
+        box(ratio, split, 1 - ratio, 1 - split),
+    ]
+    pointer = lambda x, y: f"left: {x:.2f}%; top: {y:.2f}%;"  # noqa: E731
+    MASTER_EDGE_Y = 76  # below where the stacked windows meet, so the grab is plainly that edge
+    cursor = {"arrow": "opacity: 1;", "resize": "opacity: 0;"}
+
+    def frame(time, ratio, split, move):
+        for i, css in enumerate(windows(ratio, split)):
+            s.at(f"w{i + 1}", time, css, move=move)
+
+    def grab(time, kind):
+        s.at("arrow", time, "opacity: 0;", move=0.05)
+        s.at(kind, time, "opacity: 1;", move=0.05)
+
+    def release(time, kind):
+        s.at("arrow", time, "opacity: 1;", move=0.05)
+        s.at(kind, time, "opacity: 0;", move=0.05)
+
+    frame(0, 0.5, 0.5, 0)
+    s.at("pointer", 0, pointer(72, 78))
+    s.at("arrow", 0, cursor["arrow"])
+    s.at("ew", 0, cursor["resize"])
+    s.at("ns", 0, cursor["resize"])
+
+    # The edge between master and stack.
+    s.at("pointer", 0.5, pointer(edge_x(0.5), MASTER_EDGE_Y), move=0.8)
+    grab(1.4, "ew")
+    s.at("pointer", 1.6, pointer(edge_x(0.64), MASTER_EDGE_Y), move=1.2)
+    frame(1.6, 0.64, 0.5, 1.2)
+    release(3.0, "ew")
+    s.caption(0.5, 3.1, "drag the edge between master and stack")
+
+    # The edge between the two stacked windows.
+    stack_x = edge_x(0.64) + (100 - edge_x(0.64)) / 2
+    s.at("pointer", 3.3, pointer(stack_x, edge_y(0.5)), move=0.8)
+    grab(4.2, "ns")
+    s.at("pointer", 4.4, pointer(stack_x, edge_y(0.7)), move=1.0)
+    frame(4.4, 0.64, 0.7, 1.0)
+    release(5.6, "ns")
+    s.caption(3.3, 5.7, "or between two stacked windows")
+
+    # And back.
+    grab(6.0, "ns")
+    s.at("pointer", 6.2, pointer(stack_x, edge_y(0.5)), move=0.9)
+    frame(6.2, 0.64, 0.5, 0.9)
+    release(7.2, "ns")
+    s.at("pointer", 7.4, pointer(edge_x(0.64), MASTER_EDGE_Y), move=0.6)
+    grab(8.1, "ew")
+    s.at("pointer", 8.3, pointer(edge_x(0.5), MASTER_EDGE_Y), move=1.0)
+    frame(8.3, 0.5, 0.5, 1.0)
+    release(9.4, "ew")
+    s.at("pointer", 9.6, pointer(72, 78), move=0.8)
+    s.caption(6.0, 9.6, "the windows follow while you drag")
+
+    wins = "".join(f'\n      <div class="fd-win fd-w{i}"></div>' for i in range(1, 4))
+    markup = f"""<figure class="feature-demo feature-demo-resize" aria-hidden="true">
+  <div class="fd-screen">
+    <div class="fd-bar"></div>
+    <div class="fd-desk">{wins}
+      {POINTER}
+    </div>
+  </div>
+{s.caption_markup()}
+</figure>
+"""
+    return s, markup
+
+
+SCENES = [swipe, resize]
+
+HEAD = """/* The animations of the Features page, written by devtools/feature-demos: change the script,
+   not this file. The page shows one with {{< feature-demo <scene> >}}. */
+
+.feature-demo {
+  width: min(100%, 24rem);
+  margin: 1rem 0 1.5rem;
+}
+
+.fd-screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  background: linear-gradient(135deg, #2b3a67 0%, #4f5d95 45%, #b07aa1 100%);
+  container-type: size;
+}
+
+.fd-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6cqh;
+  background: rgba(20, 22, 30, 0.55);
+  color: #d7dae0;
+  font: 600 3.6cqh ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.fd-bar > span {
+  position: absolute;
+  top: 0;
+  width: 5%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fd-bar > .fd-pill {
+  top: 18%;
+  height: 64%;
+  border-radius: 1cqh;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.fd-desk {
+  position: absolute;
+  inset: 6cqh 0 0;
+  overflow: hidden;
+}
+
+/* The row of workspaces slides by its left, so it keeps the display's width. */
+.fd-row {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+}
+
+/* A workspace of the row; its left is set in the markup, a display's width apart. */
+.fd-page {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+}
+
+.fd-win {
+  position: absolute;
+  box-sizing: border-box;
+  background: #1a1c22;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.4cqw;
+  box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, 0.45);
+}
+
+/* The three buttons of the title bar. */
+.fd-win::before {
+  content: "";
+  position: absolute;
+  top: 1.6cqw;
+  left: 1.8cqw;
+  width: 1.4cqw;
+  height: 1.4cqw;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: 2.2cqw 0 #febc2e, 4.4cqw 0 #28c840;
+}
+
+/* Three fingertips on the trackpad, drawn over the screen. */
+.fd-fingers {
+  position: absolute;
+  top: 62%;
+  display: flex;
+  gap: 2.4cqw;
+  transform: translateX(-50%);
+}
+
+.fd-fingers i {
+  width: 5cqw;
+  height: 5cqw;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 0.5cqw rgba(255, 255, 255, 0.2);
+}
+
+.fd-fingers i:nth-child(2) {
+  transform: translateY(-1.6cqw);
+}
+
+.fd-pointer {
+  position: absolute;
+  z-index: 10;
+  width: 0;
+  height: 0;
+}
+
+.fd-pointer svg {
+  position: absolute;
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.fd-arrow {
+  width: 3.2cqw;
+  left: -0.2cqw;
+  top: -0.2cqw;
+}
+
+.fd-ew {
+  width: 5cqw;
+  left: -2.5cqw;
+  top: -1.5cqw;
+}
+
+.fd-ns {
+  width: 3cqw;
+  left: -1.5cqw;
+  top: -2.5cqw;
+}
+
+.fd-row,
+.fd-pill,
+.fd-fingers,
+.fd-pointer,
+.fd-pointer svg,
+.fd-win,
+.fd-captions > span {
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+  animation-iteration-count: infinite;
+}
+
+.fd-captions {
+  display: grid;
+  margin-top: 0.6rem;
+  color: var(--gray-500, #9aa0ad);
+  font-size: var(--font-size-smaller, 0.875rem);
+}
+
+.fd-captions > span {
+  grid-area: 1 / 1;
+  opacity: 0;
+}
+
+/* Without animation (reduced motion), a scene rests at its start, with its first caption. */
+@media (prefers-reduced-motion: reduce) {
+  .feature-demo * {
+    animation: none !important;
+  }
+
+  .fd-captions > span:first-child {
+    opacity: 1;
+  }
+
+  .fd-fingers {
+    opacity: 0;
+  }
+}
+"""
+
+
+def outputs():
+    files = {CSS: HEAD}
+    for make in SCENES:
+        scene, markup = make()
+        files[CSS] += f"\n/* {scene.name} */\n" + scene.keyframes()
+        files[PARTIALS / f"{scene.name}.html"] = (
+            "{{- /* Written by devtools/feature-demos: change the script, not this file. */ -}}\n" + markup
+        )
+    return files
+
+
+def main():
+    check = sys.argv[1:] == ["--check"]
+    if sys.argv[1:] and not check:
+        print("usage: feature-demos [--check]", file=sys.stderr)
+        return 2
+    stale = []
+    for path, text in outputs().items():
+        if not path.exists() or path.read_text() != text:
+            stale.append(path)
+            if not check:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+    if check and stale:
+        names = ", ".join(str(p.relative_to(ROOT.parent)) for p in stale)
+        print(f"feature-demos: {names} out of date; run devtools/feature-demos", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

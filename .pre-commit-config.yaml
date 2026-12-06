@@ -65,3 +65,10 @@ repos:
         language: system
         files: ^(site/assets/layout-demos\.css|devtools/layout-demos)$
         pass_filenames: false
+
+      - id: feature-demos
+        name: feature demos match their script
+        entry: devtools/feature-demos --check
+        language: system
+        files: ^(site/assets/feature-demos\.css|site/layouts/_partials/feature-demos/|devtools/feature-demos)
+        pass_filenames: false

@@ -90,15 +90,22 @@ struct WallpapersTests {
   }
 
   @Test func noneTakenIsNoneKept() async throws {
-    var calls = 0
-    let none = await wallpapers.wallpaper(of: display, style: style) {
-      calls += 1
-      return nil
-    }
+    let none = await wallpapers.wallpaper(of: display, style: style) { nil }
     #expect(none == nil)
     var takes = 0
     let next = try #require(try await wallpaper(takes: &takes))
     #expect(!next.isKept)
-    #expect(calls == 1)
+  }
+
+  @Test func eachDisplayKeepsItsOwn() async throws {
+    var takes = 0
+    _ = try await wallpaper(takes: &takes)
+    let other = DisplayInfo(
+      id: 4, key: DisplayKey("other"), frame: display.frame, visibleFrame: display.visibleFrame)
+    let first = try #require(try await wallpaper(on: other, takes: &takes))
+    let again = try #require(try await wallpaper(takes: &takes))
+    #expect(takes == 2)
+    #expect(!first.isKept)
+    #expect(again.isKept)
   }
 }

@@ -2,8 +2,7 @@ import CoreImage
 import ErwinCore
 
 /// Each display's wallpaper, blurred for the overview's background and kept from one opening to
-/// the next: blurring it is the slow part. How the picture is taken is the caller's: a
-/// screenshot of the desktop with the Screen Recording permission.
+/// the next: blurring it is the slow part. How the picture is taken is the caller's.
 @MainActor
 final class Wallpapers {
   /// A wallpaper and what it was made for.

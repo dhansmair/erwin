@@ -79,8 +79,11 @@ struct StillPictureModeTests {
   }
 
   @Test func withEveryCurrentPictureTheOverviewDoesntFade() async throws {
+    let taken = try image()
     let opening = try await take(
-      finishing: CapturedPictures(windows: [WindowID(1): WindowPicture(filling: try image())]))
+      finishing: CapturedPictures(
+        windows: [WindowID(1): WindowPicture(filling: taken)],
+        wallpapers: [1: Wallpaper(sharpPicture: taken, blurredPicture: taken)]))
 
     guard case .picture = opening.windows[WindowID(1)] else {
       Issue.record("window 1 isn't its picture")
@@ -104,9 +107,11 @@ struct StillPictureModeTests {
     let file = try image()
     desktop.wallpaperFiles = [1: file]
 
-    let opening = try await take(finishing: CapturedPictures())
+    let opening = try await take(
+      finishing: CapturedPictures(windows: [WindowID(1): WindowPicture(filling: try image())]))
 
     #expect(opening.wallpapers[1]?.sharpPicture === file)
+    #expect(opening.fadesIn, "the file isn't the desktop as it is")
   }
 
   @Test func aWallpaperTakenIsKept() async throws {

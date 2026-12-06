@@ -65,10 +65,15 @@ final class WindowCapture: WindowCapturing {
         + "\(ContinuousClock.now - started) (windows \(listed))")
     let others = windowTasks.filter { !$0.isCurrent }
     Task {
-      for capture in others { late(capture.id, await capture.task.value) }
+      var taken = 0
+      for capture in others {
+        let picture = await capture.task.value
+        if picture != nil { taken += 1 }
+        late(capture.id, picture)
+      }
       Self.log.debug(
-        "overview pictures taken - \(others.count) more windows, in \(ContinuousClock.now - started)"
-      )
+        "overview pictures taken - \(taken) of \(others.count) more windows, in "
+          + "\(ContinuousClock.now - started)")
     }
     return pictures
   }

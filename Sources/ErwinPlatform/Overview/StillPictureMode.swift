@@ -4,8 +4,8 @@ import ErwinRuntime
 /// Each window as it was when the overview opened (`overview.pictures = "still"`). A window or
 /// wallpaper whose picture can't be taken is shown as the outlines show it: the permission taken
 /// away under a running erwind leaves every picture empty (`devdocs/macos-behaviour.md`). With a
-/// current workspace's window an outline, the first frame isn't the display as it is, so the
-/// overview fades in.
+/// current workspace's window an outline, or a wallpaper from its file, the first frame isn't the
+/// display as it is, so the overview fades in.
 @MainActor
 final class StillPictureMode: OverviewPictureMode {
   private static let log = ErwinLog(category: "indicator")
@@ -31,6 +31,8 @@ final class StillPictureMode: OverviewPictureMode {
         late(windowID, .picture(picture))
       } else if let window = windows[windowID] {
         late(windowID, outlines.outline(of: window))
+      } else {
+        Self.log.debug("overview outline skipped - #\(windowID.rawValue) - not in the scene")
       }
     }
     let current = scene.rows.flatMap(\.cards).filter(\.isCurrent).flatMap(\.windows)
@@ -48,7 +50,7 @@ final class StillPictureMode: OverviewPictureMode {
     opening.wallpapers.merge(await outlines.wallpapers(of: displays, style: scene.style)) {
       taken, _ in taken
     }
-    opening.fadesIn = !missing.isEmpty
+    opening.fadesIn = !missing.isEmpty || !displays.isEmpty
     return opening
   }
 

@@ -64,4 +64,16 @@ struct MoveFloatedToDisplayScenarios {
     #expect(scenario.frame(of: 2) == carried(floated))
     #expect(isFloated(2, in: scenario))
   }
+
+  @Test func withFollowToAParkedWorkspaceThereItIsShownAtTheSamePlace() async {
+    let scenario = await scenario()
+    let floated = scenario.frame(of: 2)
+    await scenario.command("window move-to-workspace 6 --follow")
+    #expect(scenario.shown == [1, 6])
+    #expect(scenario.workspaces[2] == 6)
+    #expect(scenario.frame(of: 2) == carried(floated))
+    #expect(scenario.isParked(3))
+    #expect(scenario.focusedDisplay == 2)
+    #expect(scenario.windowSystem.focusCalls.last == WindowID(2))
+  }
 }

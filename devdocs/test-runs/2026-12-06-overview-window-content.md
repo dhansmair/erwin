@@ -4,7 +4,7 @@ A run between releases, for the refactoring of `OverviewWindowLayer`'s content i
 `OverviewWindowContent` (#212); only the overview's rows it touches were run.
 
 - Date: 2026-12-06
-- macOS: 27.2
+- macOS: 27.2.1
 - Build: 31276c6, the signed debug `Erwin.app` from the branch's worktree, restarted from the
   build of the live-pictures prototype
 - Displays: one display

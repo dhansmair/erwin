@@ -236,22 +236,21 @@ package struct DisplayRows: Equatable, Sendable {
   }
 
   /// Moves a window from its workspace to the one numbered `number`, on any display, where it
-  /// goes in after the focused window and becomes focused, keeping its strip size (a `quarter`
-  /// arrives as `half`). Returns false if the window is on no workspace, already on that one, or
-  /// there is no such workspace.
+  /// becomes focused (see `Workspace.receive`): a tiled one goes in after the focused window,
+  /// keeping its strip size (a `quarter` arrives as `half`), a floating one last, still floating.
+  /// Returns false if the window is on no workspace, already on that one, or there is no such
+  /// workspace.
   @discardableResult
   package mutating func moveWindow(_ windowID: WindowID, toNumber number: Int) -> Bool {
-    guard let source = location(of: windowID), let target = location(ofNumber: number),
+    guard let source = location(showing: windowID), let target = location(ofNumber: number),
       source.position != target.position || source.index != target.index
     else { return false }
     if source.position == target.position {
       return entries[source.position].row.move(windowID, to: target.index)
     }
-    let states = entries[source.position].row[source.index].layoutStates
+    let workspace = entries[source.position].row[source.index]
+    entries[target.position].row[target.index].receive(windowID, from: workspace)
     entries[source.position].row[source.index].remove(windowID)
-    entries[target.position].row[target.index].insert(windowID)
-    entries[target.position].row[target.index].adopt(windowID, from: states)
-    entries[target.position].row[target.index].setFocus(windowID)
     return true
   }
 

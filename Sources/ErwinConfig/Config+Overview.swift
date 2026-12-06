@@ -13,15 +13,17 @@ extension Config {
     package var spread: Double
     /// The blur on the wallpaper behind the cards, in points; 0 leaves it sharp.
     package var blur: Double
+    package var pictures: OverviewPictures
 
     /// The defaults are the style's, so the two can't drift apart.
     package init(
       shrink: Double = OverviewStyle().shrink, spread: Double = OverviewStyle().spread,
-      blur: Double = OverviewStyle().blur
+      blur: Double = OverviewStyle().blur, pictures: OverviewPictures = OverviewStyle().pictures
     ) {
       self.shrink = shrink
       self.spread = spread
       self.blur = blur
+      self.pictures = pictures
     }
   }
 }
@@ -48,6 +50,11 @@ extension Config.Overview {
       read: { overview, value, name throws(ConfigError) in
         overview.blur = try Section.number(value, name, in: blurRange, unit: "points")
       }, write: { .float($0.blur) }),
+    Setting(
+      "pictures",
+      read: { overview, value, name throws(ConfigError) in
+        overview.pictures = try Section.choice(value, name)
+      }, write: { .string($0.pictures.rawValue) }),
   ]
 }
 
@@ -55,6 +62,6 @@ extension OverviewStyle {
   package init(_ config: Config) {
     self.init(
       shrink: config.overview.shrink, spread: config.overview.spread, blur: config.overview.blur,
-      duration: .milliseconds(config.animations.overview))
+      pictures: config.overview.pictures, duration: .milliseconds(config.animations.overview))
   }
 }

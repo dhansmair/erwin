@@ -11,10 +11,9 @@ import Testing
 @Suite("OverviewPictureSource")
 struct OverviewPictureSourceTests {
   private let capture = FakeWindowCapturing()
+  private let streams = FakeWindowStreaming()
   private let source: OverviewPictureSource
-  private let scene = OverviewScene(
-    rows: DisplayRows(keys: [], configured: []), displays: [], gaps: LayoutGaps(),
-    style: OverviewStyle(), current: { _ in nil })
+  private let scene = Self.scene(.still)
   private let recorder = Recorder()
 
   /// What the source handed over.
@@ -25,12 +24,18 @@ struct OverviewPictureSourceTests {
   }
 
   init() {
-    source = OverviewPictureSource(capture: capture)
+    source = OverviewPictureSource(capture: capture, streams: streams)
   }
 
-  private func open() {
+  private static func scene(_ pictures: OverviewPictures) -> OverviewScene {
+    OverviewScene(
+      rows: DisplayRows(keys: [], configured: []), displays: [], gaps: LayoutGaps(),
+      style: OverviewStyle(pictures: pictures), current: { _ in nil })
+  }
+
+  private func open(_ pictures: OverviewPictures = .still) {
     source.open(
-      scene, opened: { [recorder] in recorder.openings.append($0) },
+      Self.scene(pictures), opened: { [recorder] in recorder.openings.append($0) },
       changed: { [recorder] in recorder.changes.append(($0, $1)) })
   }
 
@@ -50,19 +55,20 @@ struct OverviewPictureSourceTests {
 
   @Test func opensOnceTheCurrentWorkspacesPicturesAreIn() async throws {
     let current = try picture()
-    let wallpaper = try picture().image
-    let background = try picture().image
+    let sharp = try picture().image
+    let blurred = try picture().image
     open()
     await settle()
     #expect(recorder.openings.isEmpty)
     capture.finish(
       CapturedPictures(
-        windows: [WindowID(1): current], wallpapers: [3: wallpaper], backgrounds: [3: background]))
+        windows: [WindowID(1): current],
+        wallpapers: [3: Wallpaper(sharpPicture: sharp, blurredPicture: blurred)]))
     await settle()
     let opening = try #require(recorder.openings.first)
     #expect(image(opening.windows[WindowID(1)]) === current.image)
-    #expect(opening.wallpapers[3] === wallpaper)
-    #expect(opening.backgrounds[3] === background)
+    #expect(opening.wallpapers[3]?.sharpPicture === sharp)
+    #expect(opening.wallpapers[3]?.blurredPicture === blurred)
     #expect(recorder.openings.count == 1)
   }
 
@@ -134,5 +140,53 @@ struct OverviewPictureSourceTests {
     #expect(!source.canTakePictures)
     source.askForPermission()
     #expect(capture.asks == 1)
+  }
+
+  @Test(arguments: [(OverviewPictures.live, true), (.still, false)])
+  func onlyLivePicturesKeepTheWindowsBehindDrawing(
+    pictures: OverviewPictures, keepsDrawing: Bool
+  ) async throws {
+    open(pictures)
+    await settle()
+    capture.finish([:])
+    await settle()
+    #expect(try #require(recorder.openings.first).keepsWindowsBehindDrawing == keepsDrawing)
+  }
+
+  @Test func stillPicturesStartNoStreams() async throws {
+    open(.still)
+    await settle()
+    capture.finish([:])
+    await settle()
+    #expect(streams.starts == 0)
+  }
+
+  @Test func livePicturesStreamOnceTheOverviewOpened() async throws {
+    let sent = try streamFrame()
+    open(.live)
+    await settle()
+    #expect(streams.starts == 0)
+    capture.finish([:])
+    await settle()
+    #expect(streams.starts == 1)
+    streams.send(sent, of: WindowID(1))
+    #expect(recorder.changes.map(\.0) == [WindowID(1)])
+    guard case .frame(let shown) = recorder.changes.first?.1 else {
+      Issue.record("the frame isn't a change")
+      return
+    }
+    #expect(shown === sent)
+  }
+
+  @Test func closingStopsTheStreamsAndDropsAFrameOnItsWay() async throws {
+    open(.live)
+    await settle()
+    capture.finish([:])
+    await settle()
+    let delivery = streams.delivery
+    source.stop()
+    #expect(!streams.isStreaming)
+    streams.send(try streamFrame(), of: WindowID(1), through: delivery)
+    #expect(recorder.changes.isEmpty)
   }
 }

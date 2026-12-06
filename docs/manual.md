@@ -75,7 +75,7 @@ You can also run `erwind` yourself in a terminal, which keeps its output there; 
 
 Run `erwin stop` before you switch off or remove that permission: taking it away while `erwind` runs can stop all keyboard and mouse input until a forced restart (see [Troubleshooting](troubleshooting.md#nothing-is-tiled-or-commands-say-there-is-no-permission)). If the permission is switched off anyway, `erwind` stops watching the mouse at once, leaves every window where it is and waits for the permission; once it is back, `erwind` carries on with its workspaces.
 
-[`erwin overview`](#overview) also needs the Screen Recording permission, for the same app, in System Settings > Privacy & Security > Screen & System Audio Recording; nothing else does. `erwind` asks for it the first time you show the overview.
+[`erwin overview`](#overview) also needs the Screen Recording permission, for the same app, in System Settings > Privacy & Security > Screen & System Audio Recording; nothing else does. `erwind` asks for it the first time you show the overview. macOS then asks once more whether erwind may "bypass the system private window picker and directly access your screen and audio": allow it. It asks again for an `Erwin.app` at another place, such as a build of your own.
 
 As soon as it has the Accessibility permission, `erwind` tiles the windows on the main display, ordered left to right as they were on screen.
 
@@ -165,6 +165,7 @@ icon = "terminal"                # or an SF Symbol
 | `overview.shrink` | The share of its size each window keeps in the overview, shrunk around its own middle so the windows of a workspace stand apart (0.5 to 1.0) | `0.85` |
 | `overview.spread` | How far each window moves away from the middle of its workspace in the overview: 1.0 leaves it in place, up to 1.5. A window never leaves its workspace's miniature | `1.1` |
 | `overview.blur` | How much the wallpaper behind the overview is blurred, in points (0 to 30); 0 leaves it sharp | `2.0` |
+| `overview.pictures` | What the overview shows of each window: `"still"`, the picture taken as it opens, or `"live"`, the window as it is, moving while the overview is shown (a video plays, a terminal's output scrolls). Live pictures stream every window shown, which costs a share of a core and shows macOS's screen sharing item in the menu bar while the overview is open. An app that stops drawing while its window is covered (Ghostty does, browsers don't) can stand still in the card of a workspace that isn't in view: its parked window may lie under another's at the edge of the display | `"still"` |
 | `indicators.text.enabled` | Whether the menu bar shows the workspace numbers (`1 [2] 3 4  ▥`) | `true` |
 | `indicators.map.enabled` | Whether the menu bar shows the map of the workspaces | `true` |
 | `indicators.map.show-icons` | Whether the map shows each window's app icon | `true` |
@@ -330,7 +331,7 @@ With `gestures.overview = true`, a swipe up with three fingers on the trackpad s
 
 Click a workspace, or type its number (1 to 9), to switch to it and close the overview; Esc or a click beside the workspaces closes it into the current workspaces. While it is shown, a sideways swipe moves between the workspaces of the display under the pointer, as it does outside the overview: the border follows your fingers, and the workspace it settles on comes into view behind the overview. [`workspace focus`](#workspace-focus) does the same, so a key bound to it moves the border too. Any other `erwin` command that changes windows closes the overview (`window list`, `status`, `config` and `debug` don't), and while it is shown, focus doesn't follow the mouse and drags do nothing. `overview hide` closes it without switching, and `toggle` shows it or hides it, which suits a key binding.
 
-The miniatures are pictures of the windows, taken when the overview opens: they don't change while it is shown. Taking them needs the Screen Recording permission, for the same app that has the Accessibility permission (see [Running erwind](#running-erwind)). Without it, `overview show` fails and macOS asks for it; allow it and try again. A tab group shows its tab in front; minimized windows and windows in native fullscreen aren't on a workspace, so they don't show.
+The miniatures are pictures of the windows, taken when the overview opens: they don't change while it is shown. With `overview.pictures = "live"` they do: each window is streamed from the moment the overview is open, so a video keeps playing in its card, and the screen sharing item shows in the menu bar until it closes. Taking them needs the Screen Recording permission, for the same app that has the Accessibility permission (see [Running erwind](#running-erwind)). Without it, `overview show` fails and macOS asks for it; allow it and try again. A tab group shows its tab in front; minimized windows and windows in native fullscreen aren't on a workspace, so they don't show.
 
 ### window list
 

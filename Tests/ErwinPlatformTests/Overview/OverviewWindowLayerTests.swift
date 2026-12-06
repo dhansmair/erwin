@@ -99,4 +99,41 @@ struct OverviewWindowLayerTests {
     #expect(drawn.layer.animation(forKey: "fade") == nil)
     #expect(try pictureLayer(of: drawn).contents == nil)
   }
+
+  @Test func aStreamGetsCornersAndAShadowDrawnLikeMacOSs() throws {
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .frame(try streamFrame()))
+    let picture = try pictureLayer(of: drawn)
+    #expect(drawn.layer.opacity == 1)
+    #expect(picture.frame == drawn.layer.bounds)
+    #expect(picture.cornerRadius == 2)
+    #expect(picture.masksToBounds)
+    #expect(drawn.layer.shadowOpacity == 0.4)
+    #expect(drawn.layer.shadowRadius == 4, "macOS's 20 points, in a card a fifth the size")
+    #expect(drawn.layer.shadowOffset == CGSize(width: 0, height: 1.6))
+  }
+
+  @Test func theFirstFrameReplacesTheStillPicture() throws {
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .picture(try shadowed()))
+    let live = try streamFrame()
+    drawn.show(.frame(live))
+    let picture = try pictureLayer(of: drawn)
+    #expect(picture.contents as AnyObject? === live)
+    #expect(picture.frame == drawn.layer.bounds)
+    #expect(drawn.layer.animation(forKey: "fade") == nil)
+  }
+
+  @Test func aLiveWindowKeepsItsFramesOverALateStillPicture() throws {
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .waiting)
+    let live = try streamFrame()
+    drawn.show(.frame(live))
+    drawn.show(.picture(try shadowed()))
+    #expect(try pictureLayer(of: drawn).contents as AnyObject? === live)
+  }
+
+  @Test func eachNewFrameIsShown() throws {
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .frame(try streamFrame()))
+    let next = try streamFrame()
+    drawn.show(.frame(next))
+    #expect(try pictureLayer(of: drawn).contents as AnyObject? === next)
+  }
 }

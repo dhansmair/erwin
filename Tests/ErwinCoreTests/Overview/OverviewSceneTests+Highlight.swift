@@ -103,6 +103,17 @@ struct OverviewSceneHighlightTests {
           arriving: OverviewHighlight(frame: frame(3), opacity: 0)))
   }
 
+  /// A selected card is a target as the current one is: from the current card (1) to card 3,
+  /// on the other line, it fades out and in; to card 0, beside it, it glides.
+  @Test func toASelectedCardItMovesAsToTheCurrentOne() {
+    #expect(
+      row().highlightMove(from: 1, to: 3)
+        == .hop(
+          leaving: OverviewHighlight(frame: frame(1), opacity: 0),
+          arriving: OverviewHighlight(frame: frame(3), opacity: 0)))
+    #expect(row().highlightMove(from: 1, to: 0) == .glide)
+  }
+
   /// A swipe left it part of the way out of the last card: it goes on round to the first, or
   /// back.
   @Test func fromWhereASwipeLeftItItGoesOnOrBack() {

@@ -21,7 +21,6 @@ final class OverviewPanel: NSPanel {
     // background so; a hair short of opaque, the windows behind it keep drawing
     // (`devdocs/macos-behaviour.md`, Streaming windows).
     alphaValue = keepsWindowsBehindDrawing ? 0.99 : 1
-    acceptsMouseMovedEvents = true
     level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
     collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
   }

@@ -32,4 +32,7 @@ package protocol OverviewPresenter: AnyObject {
   /// between the second and the third), following a swipe; `refresh` puts it back on the
   /// current workspace.
   func highlight(_ position: Double, on display: DisplayKey)
+  /// The card of workspace `number` is selected, the one the overview closes into: its border
+  /// goes there and it is lifted, the other displays' borders on their current workspaces.
+  func select(_ number: Int)
 }

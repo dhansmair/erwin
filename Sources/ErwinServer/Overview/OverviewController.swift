@@ -87,26 +87,46 @@ struct OverviewController {
       "overview swipe abandoned", effects: [.stepOverview(.settle(closing))] + focus)
   }
 
+  /// The overview shows: nothing is selected until the pointer moves clearly from `anchor`, where
+  /// it is now.
+  func selection(model: Model, anchor: CGPoint) -> OverviewSelection {
+    OverviewSelection(scene: scene(model), anchor: anchor)
+  }
+
+  /// The pointer moved while the overview is shown: the border and the lift go to the card it
+  /// selects, if that changed.
+  func movePointer(to location: CGPoint, selection: inout OverviewSelection) -> Effect? {
+    guard selection.move(to: location), let number = selection.selected else { return nil }
+    context.log.info("overview card selected - workspace \(number)")
+    return .stepOverview(.select(number))
+  }
+
   /// `workspace focus` while the overview is shown: the workspace comes into view behind it at
-  /// once, and the overview shows it as the current one. The keys stay with the overview, for
-  /// Esc and the numbers, until it closes and hands them to the current workspace.
-  func switchWorkspace(_ target: WorkspaceTarget, model: inout Model) throws(Refusal) -> Decision {
+  /// once, and the overview shows it as the current one, the selection dropped. The keys stay
+  /// with the overview, for Esc and the numbers, until it closes and hands them to the current
+  /// workspace.
+  func switchWorkspace(
+    _ target: WorkspaceTarget, selection: inout OverviewSelection, model: inout Model
+  ) throws(Refusal) -> Decision {
     let switching = try switchBehind(target, handingKeysBack: false, model: &model)
     return Decision(
-      switching.summary, effects: switching.effects + [.stepOverview(.refresh(scene(model)))])
+      switching.summary, effects: switching.effects + [showCurrent(&selection, model: model)])
   }
 
   /// A sideways swipe while the overview is shown moves the current workspace of the display
-  /// under the pointer (`location`), as it does outside the overview: no session if sideways
-  /// swipes are off or the row has one workspace.
-  func beginRowSwipe(at location: CGPoint, model: inout Model) -> OverviewRowSwipe? {
+  /// under the pointer (`location`), as it does outside the overview, from the selected card if
+  /// it is on that display: no session if sideways swipes are off or the row has one workspace.
+  func beginRowSwipe(
+    at location: CGPoint, selection: OverviewSelection, model: inout Model
+  ) -> OverviewRowSwipe? {
     guard context.config.gestures.swipe else { return nil }
     let position = model.displayPosition(under: location, in: context)
     let row = position.map { model.rows[$0] } ?? model.rows.focused
     guard row.count > 1 else { return nil }
     if let position { model.focusDisplay(at: position) }
+    let selected = selection.selected.flatMap { row.numbers.firstIndex(of: $0) }
     return OverviewRowSwipe(
-      display: model.rows.focusedKey, current: row.currentIndex, count: row.count)
+      display: model.rows.focusedKey, start: selected ?? row.currentIndex, count: row.count)
   }
 
   func moveRowSwipe(_ swipe: inout OverviewRowSwipe, offset: Double) -> Effect {
@@ -115,30 +135,41 @@ struct OverviewController {
   }
 
   /// The fingers lifted: the workspace the highlight settles on comes into view, as with
-  /// `workspace focus`; on the one it began on, the highlight goes back to it.
+  /// `workspace focus`; on the current one, the highlight goes back to it.
   func endRowSwipe(
-    _ swipe: OverviewRowSwipe, velocity: Double, model: inout Model
+    _ swipe: OverviewRowSwipe, velocity: Double, selection: inout OverviewSelection,
+    model: inout Model
   ) -> Decision {
     let settled = swipe.end(velocity: velocity, distance: context.config.gestures.swipeDistance)
     guard let position = model.rows.position(of: swipe.display) else {
-      return abandonRowSwipe(model: model)
+      return abandonRowSwipe(selection: &selection, model: model)
     }
     // A display change during the swipe can have taken workspaces off the row.
     let row = model.rows[position]
     let index = min(settled, row.count - 1)
-    guard index >= 0, index != swipe.start else { return abandonRowSwipe(model: model) }
+    guard index >= 0, index != row.currentIndex else {
+      return abandonRowSwipe(selection: &selection, model: model)
+    }
     let number = row.number(at: index)
     do {
-      return try switchWorkspace(.number(number), model: &model)
+      return try switchWorkspace(.number(number), selection: &selection, model: &model)
     } catch {
       context.log.warning("overview swipe failed - workspace \(number) - \(error)")
-      return abandonRowSwipe(model: model)
+      return abandonRowSwipe(selection: &selection, model: model)
     }
   }
 
-  /// The highlight goes back to the current workspace.
-  func abandonRowSwipe(model: Model) -> Decision {
-    Decision(effects: [.stepOverview(.refresh(scene(model)))])
+  /// The highlight goes back to the current workspace, the selection dropped.
+  func abandonRowSwipe(selection: inout OverviewSelection, model: Model) -> Decision {
+    Decision(effects: [showCurrent(&selection, model: model)])
+  }
+
+  /// The overview shows the current workspaces as they are now; the selection goes, and the
+  /// pointer must move clearly again to select.
+  private func showCurrent(_ selection: inout OverviewSelection, model: Model) -> Effect {
+    let scene = scene(model)
+    selection.rearm(showing: scene)
+    return .stepOverview(.refresh(scene))
   }
 
   /// Without the Screen Recording permission the overview shows outlines, and macOS is asked for

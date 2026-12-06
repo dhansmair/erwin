@@ -448,8 +448,7 @@ server (a process without one stops in `CGS_REQUIRE_INIT`; one that has touched 
   25 ms a window at full resolution on the Mac, 130 to 250 ms for six windows in the VM.
 - **A parked window's picture stays current.** On the Mac, two captures 65 s apart differed in a
   parked window showing a VM (its clock) and in a hidden app's window; minimized windows didn't change, as their picture
-  is taken when they are minimized. Browsers and Electron apps, which slow their drawing when
-  hidden, weren't checked parked.
+  is taken when they are minimized. Browsers keep drawing parked too (below).
 - **`SCWindow.frame` can be out of date**: it gave a window 1,000 points wider than the frame
   Accessibility and erwind reported, and the picture at that size was 56% transparent. Capturing
   `sourceRect` at erwind's own size gave a full picture.
@@ -469,6 +468,47 @@ server (a process without one stops in `CGS_REQUIRE_INIT`; one that has touched 
   transparent strips of a hidden tab bar captured with alpha 0), so the opaque background is
   what the window gives the capture, not the capture flattening it. Whether a translucent
   window without the background blur keeps its alpha wasn't measured.
+
+### Streaming windows, and what stops an app drawing
+
+Measured 2026-12-06 on macOS 27.2 with a built-in Retina display alone, for #201 (live pictures in
+the overview), with a one-off probe: an `SCStream` per window
+(`SCContentFilter(desktopIndependentWindow:)`, 400 pixels wide, at most 15 frames a second),
+counting the frames whose pixels changed, and a test page in Safari and Microsoft Edge that draws
+on every `requestAnimationFrame` and writes its frame and timer counts into the window's title.
+
+- **A stream of a parked window keeps coming, and the browsers keep drawing.** Safari and Edge
+  parked on one workspace, lying on each other at the parking edge, both drew at full rate
+  (about 120 frames a second for Edge, 60 for Safari) whether their one-point sliver was visible
+  or covered by the other, for 20 s; nearly every streamed frame was new. A parked terminal's
+  stream changed with its output.
+- **A window under erwind's overview stops drawing.** With the overview shown over them, both
+  browsers drew no animation frames and their timers fell to about one a second; the stream
+  repeated the same picture. macOS counts a window as covered by what a window above it draws
+  opaquely, not by `isOpaque`, which the overview's panel sets to false. A full-screen panel at
+  the overview's level, tested in variants:
+
+  | The panel over the browsers | They keep drawing |
+  |---|---|
+  | Clear, nothing drawn | yes |
+  | An opaque layer filling it, as the overview's background | no |
+  | The same with `ignoresMouseEvents` | no |
+  | The same with the window's `alphaValue` at 0.99 | yes |
+  | The same with the layer's `opacity`, or its background colour's alpha, at 0.99 | yes |
+
+  So a background a hair short of opaque keeps the windows behind it drawing. Likely also why a
+  window that came into view behind the overview could come out grey (Ghostty, `WindowCapture`):
+  it was covered before it first drew. Not checked.
+- **The screen recording indicator** (a purple dot right of the clock) shows while a stream runs,
+  and is gone a second after it stops. erwind's overview, taking single pictures, already shows
+  it while it is open.
+- **Cost.** Streaming every window the window server listed (36, minimized and other apps'
+  included) for 10 s took, over the same 10 s without streams, about 9% of a core in WindowServer, 23% in
+  `replayd` and 6% in the receiving process at 400 pixels and 15 frames a second; 27%, 23% and
+  12% at 800 pixels and 30. Starting the 36 streams one after another took 2.2 s; each stream's
+  first frame came 50 to 110 ms after it started.
+- Not measured: Firefox, an Electron app, a playing `<video>`, a display beside another, and a
+  window streamed while a slide moves it.
 
 ## Raising without focusing
 

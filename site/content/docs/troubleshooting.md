@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-weight: 80
+weight: 90
 ---
 
 # Troubleshooting

@@ -1,6 +1,6 @@
 ---
 title: Layouts
-weight: 40
+weight: 50
 ---
 
 # Layouts

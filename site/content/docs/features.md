@@ -1,6 +1,6 @@
 ---
 title: Features
-weight: 50
+weight: 10
 ---
 
 # Features

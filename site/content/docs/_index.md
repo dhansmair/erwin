@@ -11,14 +11,14 @@ erwin is a tiling window manager for macOS. It has two parts:
 
 erwin has no hotkeys of its own. To drive it from the keyboard, bind keys to `erwin` commands with a tool such as skhd, Karabiner-Elements or Raycast: see [Keybindings](keybindings.md).
 
+- [Features](features.md): swiping, the mouse, the overview, the menu bar, several displays, app assignments
 - [Installation](installation.md): with Homebrew or from source
-- [Concepts](concepts.md): displays, workspaces, windows, the tiling list and layouts
 - [Running erwind](running-erwind.md): starting, stopping and restarting it, and its permissions
 - [Keybindings](keybindings.md): binding keys to `erwin` commands
 - [Layouts](layouts.md): `tall`, `grid`, `full`, `hstack`, `vstack`, `float` and the experimental `strip`
-- [Features](features.md): swiping, the mouse, the overview, the menu bar, several displays, app assignments
 - [Configuration](configuration.md): the config file and every setting
 - [Command reference](commands.md): every `erwin` command
+- [Concepts](concepts.md): displays, workspaces, windows, the tiling list and layouts
 - [Troubleshooting](troubleshooting.md): when windows go missing or nothing happens
 - [Limits](limits.md): what erwin can't do by its design
 

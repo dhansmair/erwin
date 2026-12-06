@@ -35,6 +35,8 @@ macOS has its own sideways swipes, and erwin doesn't stop them: in System Settin
 
 ## Overview of the workspaces
 
+{{< feature-demo overview >}}
+
 `erwin overview toggle`, bound to a key, shows every display's workspaces side by side, each with its windows in miniature, the way Mission Control shows windows but in erwin's workspaces. The miniatures are pictures of the windows, so they keep their shape and their contents shrink with them; windows of workspaces that aren't on screen show where they are when they are. Windows on top of each other, as in the `full` layout, fan out from the bottom left to the top right, so each one shows. Click a workspace or type its number (1 to 9) to go there, or point at one and swipe down; Esc closes the overview back where you were. A sideways swipe, or `erwin workspace focus`, moves between workspaces while it is shown, the border marking the current one. With `gestures.overview = true`, a swipe up with three fingers zooms out to it as far as your fingers go, and a swipe down zooms back in. The pictures need the Screen Recording permission; without it, each window is an outline with its app's icon. With `overview.pictures = "live"`, the miniatures move while it is shown. More than four workspaces on a display lie on several lines (`overview.wrap-at`), so each is larger.
 
 macOS's Mission Control takes the same swipe up, and App Exposé a swipe down: in System Settings > Trackpad > More Gestures, set *Mission Control* and *App Exposé* to four fingers (or off), or the swipe up opens both. Then set `gestures.overview = true`; the swipe uses the same number of fingers as the sideways swipe (`gestures.fingers`). See [`erwin overview`](commands.md#overview) for the details and the settings.

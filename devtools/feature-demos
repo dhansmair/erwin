@@ -241,7 +241,123 @@ def resize():
     return s, markup
 
 
-SCENES = [swipe, resize]
+def overview():
+    """The overview: a camera zooms out of the current workspace to every workspace as a card,
+    the border on the current one; pointing at a card selects it, and a click zooms into it.
+    Opened once by key and once by a swipe up."""
+    s = Scene("overview", 14.0)
+    card_w, gap, top = 21.0, 3.0, 34.0  # % of the desk; a card has the desk's shape
+    lefts = [(100 - 4 * card_w - 3 * gap) / 2 + k * (card_w + gap) for k in range(4)]
+    zoom = 100 / card_w
+
+    # The world is laid out at full size, each card as large as the desk, and shrunk for the
+    # overview: shrinking stays sharp, where a browser draws a small card blurred when enlarged.
+    def camera(card):
+        """The world's transform: filling the desk with card `card`, or (None) the overview."""
+        if card is None:
+            return f"transform: scale({1 / zoom:.4f}) translate(0%, 0%);"
+        return f"transform: scale(1) translate({-lefts[card] * zoom:.2f}%, {-top * zoom:.2f}%);"
+
+    centre = lambda card: (lefts[card] + card_w / 2, top + card_w / 2)  # noqa: E731
+    pointer = lambda x, y, shown=True, press=False: (  # noqa: E731
+        f"left: {x:.2f}%; top: {y:.2f}%; opacity: {1 if shown else 0}; transform: scale({0.8 if press else 1});"
+    )
+    highlight = lambda card, shown, grown=False: (  # noqa: E731
+        f"left: {(lefts[card] - 0.8) * zoom:.2f}%; opacity: {1 if shown else 0}; transform: scale({1.06 if grown else 1});"
+    )
+    grown = lambda on: f"transform: scale({1.06 if on else 1});"  # noqa: E731
+    pill = lambda ws: f"left: {74 + 6 * (ws - 1):.2f}%;"  # noqa: E731
+    fingers = lambda y, shown: f"left: 50%; top: {y:.2f}%; opacity: {1 if shown else 0};"  # noqa: E731
+    shown = lambda on: f"opacity: {1 if on else 0};"  # noqa: E731
+
+    s.at("world", 0, camera(0))
+    for element in ("blur", "labels", "key"):
+        s.at(element, 0, shown(False))
+    s.at("highlight", 0, highlight(0, False))
+    for k in range(4):
+        s.at(f"card{k + 1}", 0, grown(False))
+    s.at("pointer", 0, pointer(70, 88, shown=False))
+    s.at("pill", 0, pill(1))
+    s.at("fingers", 0, fingers(80, False))
+
+    def zoom_out(time, card, length):
+        s.at("world", time, camera(None), move=length)
+        for element in ("blur", "labels"):
+            s.at(element, time, shown(True), move=length)
+        s.at("highlight", time, highlight(card, True), move=length)
+
+    def pick(time, old, new):
+        """The pointer comes in, selects card `new` and clicks it; the camera zooms into it."""
+        x, y = centre(new)
+        s.at("pointer", time, pointer(x + 14, y + 26, shown=True), move=0.2)
+        s.at("pointer", time + 0.3, pointer(x, y), move=0.8)
+        s.at("highlight", time + 1.1, highlight(new, True, grown=True), move=0.35)
+        s.at(f"card{new + 1}", time + 1.1, grown(True), move=0.35)
+        s.at("pointer", time + 1.7, pointer(x, y, press=True), move=0.1)
+        s.at("pointer", time + 1.8, pointer(x, y), move=0.1)
+        out = time + 2.0
+        s.at("world", out, camera(new), move=0.8)
+        for element in ("blur", "labels"):
+            s.at(element, out, shown(False), move=0.6)
+        s.at("highlight", out, highlight(new, False), move=0.4)
+        s.at(f"card{new + 1}", out, grown(False), move=0.6)
+        s.at("pointer", out, pointer(x, y, shown=False), move=0.3)
+        s.at("pill", out, pill(new + 1), move=0.5)
+        return out + 0.8
+
+    # By key.
+    s.at("key", 0.8, shown(True), move=0.2)
+    zoom_out(1.2, 0, 0.9)
+    s.at("key", 2.2, shown(False), move=0.3)
+    s.caption(0.8, 2.9, "a key zooms out to every workspace")
+    done = pick(2.6, 0, 2)
+    s.caption(3.1, done + 0.3, "point at one and click: erwin zooms into it")
+
+    # By a swipe up, the overview following the fingers.
+    up = done + 1.3
+    s.at("fingers", up, fingers(82, True), move=0.2)
+    s.at("fingers", up + 0.3, fingers(48, True), move=1.1)
+    zoom_out(up + 0.3, 2, 1.1)
+    s.at("fingers", up + 1.4, fingers(48, False), move=0.25)
+    s.caption(up, up + 1.8, "or swipe up with three fingers")
+    back = pick(up + 1.6, 2, 0)
+    s.caption(up + 2.1, back + 0.3, "and pick the next")
+
+    workspaces = [
+        [(0, 0, 0.5, 1), (0.5, 0, 0.5, 1)],
+        [(0, 0, 0.5, 0.5), (0, 0.5, 0.5, 0.5), (0.5, 0, 0.5, 0.5), (0.5, 0.5, 0.5, 0.5)],
+        [(0, 0, 0.5, 1), (0.5, 0, 0.5, 0.5), (0.5, 0.5, 0.5, 0.5)],
+        [(0, 0, 1, 1)],
+    ]
+    cards, labels = [], []
+    for k, frames in enumerate(workspaces):
+        wins = "".join(f'\n            <div class="fd-win" style="{box(*f)}"></div>' for f in frames)
+        place = f"left: {lefts[k] * zoom:.2f}%; top: {top * zoom:.2f}%; width: 100%; height: 100%;"
+        cards.append(f'\n        <div class="fd-card fd-card{k + 1}" style="{place}">{wins}\n        </div>')
+        labels.append(
+            f'<span style="left: {lefts[k] * zoom:.2f}%; top: {(top + card_w + 3) * zoom:.2f}%; width: 100%;">{k + 1}</span>'
+        )
+    markup = f"""<figure class="feature-demo feature-demo-overview" aria-hidden="true">
+  <div class="fd-screen">
+    <div class="fd-bar"><span class="fd-pill"></span><span style="left: 74%;">1</span><span style="left: 80%;">2</span><span style="left: 86%;">3</span><span style="left: 92%;">4</span></div>
+    <div class="fd-desk">
+      <div class="fd-blur"></div>
+      <div class="fd-world">
+        <div class="fd-highlight" style="top: {(top - 0.8 * 16 / 9.6) * zoom:.2f}%; width: {(card_w + 1.6) * zoom:.2f}%; height: {(card_w + 1.6 * 16 / 9.6) * zoom:.2f}%;"></div>{"".join(cards)}
+        <div class="fd-labels">{"".join(labels)}</div>
+      </div>
+      <span class="fd-key">⌘⌥O</span>
+      <span class="fd-fingers"><i></i><i></i><i></i></span>
+      {POINTER}
+    </div>
+  </div>
+{s.caption_markup()}
+</figure>
+"""
+    return s, markup
+
+
+SCENES = [swipe, resize, overview]
 
 HEAD = """/* The animations of the Features page, written by devtools/feature-demos: change the script,
    not this file. The page shows one with {{< feature-demo <scene> >}}. */
@@ -291,6 +407,63 @@ HEAD = """/* The animations of the Features page, written by devtools/feature-de
   position: absolute;
   inset: 6cqh 0 0;
   overflow: hidden;
+}
+
+/* The overview. The world holds every workspace as a card, laid out at full size (a card as
+   large as the desk) and shrunk by the camera, the world's transform, for the overview; the sizes
+   in it are drawn that large too (a 2.4cqw border is about half a point in the overview). */
+.fd-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.fd-card {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 4cqw;
+  background: linear-gradient(135deg, #2b3a67 0%, #4f5d95 45%, #b07aa1 100%);
+  container-type: size;
+}
+
+.fd-highlight {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2.4cqw solid rgba(255, 255, 255, 0.85);
+  border-radius: 7cqw;
+}
+
+.fd-labels > span {
+  position: absolute;
+  text-align: center;
+  color: #e8e9ec;
+  font: 600 12cqw ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+/* The wallpaper behind the overview, blurred and darkened. */
+.fd-blur {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(1.5cqw) brightness(0.75);
+  -webkit-backdrop-filter: blur(1.5cqw) brightness(0.75);
+}
+
+.fd-key {
+  position: absolute;
+  right: 3cqw;
+  bottom: 4cqw;
+  z-index: 10;
+  padding: 0.6cqw 1.4cqw;
+  border-radius: 1cqw;
+  background: rgba(20, 22, 30, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #e8e9ec;
+  font: 600 3cqw -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.fd-ew,
+.fd-ns {
+  opacity: 0;
 }
 
 /* The row of workspaces slides by its left, so it keeps the display's width. */
@@ -386,6 +559,12 @@ HEAD = """/* The animations of the Features page, written by devtools/feature-de
 }
 
 .fd-row,
+.fd-world,
+.fd-card,
+.fd-highlight,
+.fd-labels,
+.fd-blur,
+.fd-key,
 .fd-pill,
 .fd-fingers,
 .fd-pointer,

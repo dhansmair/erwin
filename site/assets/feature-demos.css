@@ -48,6 +48,63 @@
   overflow: hidden;
 }
 
+/* The overview. The world holds every workspace as a card, laid out at full size (a card as
+   large as the desk) and shrunk by the camera, the world's transform, for the overview; the sizes
+   in it are drawn that large too (a 2.4cqw border is about half a point in the overview). */
+.fd-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.fd-card {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 4cqw;
+  background: linear-gradient(135deg, #2b3a67 0%, #4f5d95 45%, #b07aa1 100%);
+  container-type: size;
+}
+
+.fd-highlight {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2.4cqw solid rgba(255, 255, 255, 0.85);
+  border-radius: 7cqw;
+}
+
+.fd-labels > span {
+  position: absolute;
+  text-align: center;
+  color: #e8e9ec;
+  font: 600 12cqw ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+/* The wallpaper behind the overview, blurred and darkened. */
+.fd-blur {
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(1.5cqw) brightness(0.75);
+  -webkit-backdrop-filter: blur(1.5cqw) brightness(0.75);
+}
+
+.fd-key {
+  position: absolute;
+  right: 3cqw;
+  bottom: 4cqw;
+  z-index: 10;
+  padding: 0.6cqw 1.4cqw;
+  border-radius: 1cqw;
+  background: rgba(20, 22, 30, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #e8e9ec;
+  font: 600 3cqw -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.fd-ew,
+.fd-ns {
+  opacity: 0;
+}
+
 /* The row of workspaces slides by its left, so it keeps the display's width. */
 .fd-row {
   position: absolute;
@@ -141,6 +198,12 @@
 }
 
 .fd-row,
+.fd-world,
+.fd-card,
+.fd-highlight,
+.fd-labels,
+.fd-blur,
+.fd-key,
 .fd-pill,
 .fd-fingers,
 .fd-pointer,
@@ -391,3 +454,179 @@
   100.00% { opacity: 0; }
 }
 .feature-demo-resize .fd-caption-2 { animation-name: fd-resize-caption-2; animation-duration: 11s; }
+
+/* overview */
+@keyframes fd-overview-world {
+  0.00% { transform: scale(1) translate(-16.67%, -161.90%); }
+  8.57% { transform: scale(1) translate(-16.67%, -161.90%); }
+  15.00% { transform: scale(0.2100) translate(0%, 0%); }
+  32.86% { transform: scale(0.2100) translate(0%, 0%); }
+  38.57% { transform: scale(1) translate(-245.24%, -161.90%); }
+  50.00% { transform: scale(1) translate(-245.24%, -161.90%); }
+  57.86% { transform: scale(0.2100) translate(0%, 0%); }
+  73.57% { transform: scale(0.2100) translate(0%, 0%); }
+  79.29% { transform: scale(1) translate(-16.67%, -161.90%); }
+  100.00% { transform: scale(1) translate(-16.67%, -161.90%); }
+}
+.feature-demo-overview .fd-world { transform: scale(1) translate(-16.67%, -161.90%); animation-name: fd-overview-world; animation-duration: 14s; }
+@keyframes fd-overview-blur {
+  0.00% { opacity: 0; }
+  8.57% { opacity: 0; }
+  15.00% { opacity: 1; }
+  32.86% { opacity: 1; }
+  37.14% { opacity: 0; }
+  50.00% { opacity: 0; }
+  57.86% { opacity: 1; }
+  73.57% { opacity: 1; }
+  77.86% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-overview .fd-blur { opacity: 0; animation-name: fd-overview-blur; animation-duration: 14s; }
+@keyframes fd-overview-labels {
+  0.00% { opacity: 0; }
+  8.57% { opacity: 0; }
+  15.00% { opacity: 1; }
+  32.86% { opacity: 1; }
+  37.14% { opacity: 0; }
+  50.00% { opacity: 0; }
+  57.86% { opacity: 1; }
+  73.57% { opacity: 1; }
+  77.86% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-overview .fd-labels { opacity: 0; animation-name: fd-overview-labels; animation-duration: 14s; }
+@keyframes fd-overview-key {
+  0.00% { opacity: 0; }
+  5.71% { opacity: 0; }
+  7.14% { opacity: 1; }
+  15.71% { opacity: 1; }
+  17.86% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-overview .fd-key { opacity: 0; animation-name: fd-overview-key; animation-duration: 14s; }
+@keyframes fd-overview-highlight {
+  0.00% { left: 12.86%; opacity: 0; transform: scale(1); }
+  8.57% { left: 12.86%; opacity: 0; transform: scale(1); }
+  15.00% { left: 12.86%; opacity: 1; transform: scale(1); }
+  26.43% { left: 12.86%; opacity: 1; transform: scale(1); }
+  28.93% { left: 241.43%; opacity: 1; transform: scale(1.06); }
+  32.86% { left: 241.43%; opacity: 1; transform: scale(1.06); }
+  35.71% { left: 241.43%; opacity: 0; transform: scale(1); }
+  50.00% { left: 241.43%; opacity: 0; transform: scale(1); }
+  57.86% { left: 241.43%; opacity: 1; transform: scale(1); }
+  67.14% { left: 241.43%; opacity: 1; transform: scale(1); }
+  69.64% { left: 12.86%; opacity: 1; transform: scale(1.06); }
+  73.57% { left: 12.86%; opacity: 1; transform: scale(1.06); }
+  76.43% { left: 12.86%; opacity: 0; transform: scale(1); }
+  100.00% { left: 12.86%; opacity: 0; transform: scale(1); }
+}
+.feature-demo-overview .fd-highlight { left: 12.86%; opacity: 0; transform: scale(1); animation-name: fd-overview-highlight; animation-duration: 14s; }
+@keyframes fd-overview-card1 {
+  0.00% { transform: scale(1); }
+  67.14% { transform: scale(1); }
+  69.64% { transform: scale(1.06); }
+  73.57% { transform: scale(1.06); }
+  77.86% { transform: scale(1); }
+  100.00% { transform: scale(1); }
+}
+.feature-demo-overview .fd-card1 { transform: scale(1); animation-name: fd-overview-card1; animation-duration: 14s; }
+@keyframes fd-overview-card2 {
+  0.00% { transform: scale(1); }
+  100.00% { transform: scale(1); }
+}
+.feature-demo-overview .fd-card2 { transform: scale(1); animation-name: fd-overview-card2; animation-duration: 14s; }
+@keyframes fd-overview-card3 {
+  0.00% { transform: scale(1); }
+  26.43% { transform: scale(1); }
+  28.93% { transform: scale(1.06); }
+  32.86% { transform: scale(1.06); }
+  37.14% { transform: scale(1); }
+  100.00% { transform: scale(1); }
+}
+.feature-demo-overview .fd-card3 { transform: scale(1); animation-name: fd-overview-card3; animation-duration: 14s; }
+@keyframes fd-overview-card4 {
+  0.00% { transform: scale(1); }
+  100.00% { transform: scale(1); }
+}
+.feature-demo-overview .fd-card4 { transform: scale(1); animation-name: fd-overview-card4; animation-duration: 14s; }
+@keyframes fd-overview-pointer {
+  0.00% { left: 70.00%; top: 88.00%; opacity: 0; transform: scale(1); }
+  18.57% { left: 70.00%; top: 88.00%; opacity: 0; transform: scale(1); }
+  20.00% { left: 76.00%; top: 70.50%; opacity: 1; transform: scale(1); }
+  20.71% { left: 76.00%; top: 70.50%; opacity: 1; transform: scale(1); }
+  26.43% { left: 62.00%; top: 44.50%; opacity: 1; transform: scale(1); }
+  30.71% { left: 62.00%; top: 44.50%; opacity: 1; transform: scale(1); }
+  31.43% { left: 62.00%; top: 44.50%; opacity: 1; transform: scale(0.8); }
+  31.43% { left: 62.00%; top: 44.50%; opacity: 1; transform: scale(0.8); }
+  32.14% { left: 62.00%; top: 44.50%; opacity: 1; transform: scale(1); }
+  32.86% { left: 62.00%; top: 44.50%; opacity: 1; transform: scale(1); }
+  35.00% { left: 62.00%; top: 44.50%; opacity: 0; transform: scale(1); }
+  59.29% { left: 62.00%; top: 44.50%; opacity: 0; transform: scale(1); }
+  60.71% { left: 28.00%; top: 70.50%; opacity: 1; transform: scale(1); }
+  61.43% { left: 28.00%; top: 70.50%; opacity: 1; transform: scale(1); }
+  67.14% { left: 14.00%; top: 44.50%; opacity: 1; transform: scale(1); }
+  71.43% { left: 14.00%; top: 44.50%; opacity: 1; transform: scale(1); }
+  72.14% { left: 14.00%; top: 44.50%; opacity: 1; transform: scale(0.8); }
+  72.14% { left: 14.00%; top: 44.50%; opacity: 1; transform: scale(0.8); }
+  72.86% { left: 14.00%; top: 44.50%; opacity: 1; transform: scale(1); }
+  73.57% { left: 14.00%; top: 44.50%; opacity: 1; transform: scale(1); }
+  75.71% { left: 14.00%; top: 44.50%; opacity: 0; transform: scale(1); }
+  100.00% { left: 70.00%; top: 88.00%; opacity: 0; transform: scale(1); }
+}
+.feature-demo-overview .fd-pointer { left: 70.00%; top: 88.00%; opacity: 0; transform: scale(1); animation-name: fd-overview-pointer; animation-duration: 14s; }
+@keyframes fd-overview-pill {
+  0.00% { left: 74.00%; }
+  32.86% { left: 74.00%; }
+  36.43% { left: 86.00%; }
+  73.57% { left: 86.00%; }
+  77.14% { left: 74.00%; }
+  100.00% { left: 74.00%; }
+}
+.feature-demo-overview .fd-pill { left: 74.00%; animation-name: fd-overview-pill; animation-duration: 14s; }
+@keyframes fd-overview-fingers {
+  0.00% { left: 50%; top: 80.00%; opacity: 0; }
+  47.86% { left: 50%; top: 80.00%; opacity: 0; }
+  49.29% { left: 50%; top: 82.00%; opacity: 1; }
+  50.00% { left: 50%; top: 82.00%; opacity: 1; }
+  57.86% { left: 50%; top: 48.00%; opacity: 1; }
+  57.86% { left: 50%; top: 48.00%; opacity: 1; }
+  59.64% { left: 50%; top: 48.00%; opacity: 0; }
+  100.00% { left: 50%; top: 80.00%; opacity: 0; }
+}
+.feature-demo-overview .fd-fingers { left: 50%; top: 80.00%; opacity: 0; animation-name: fd-overview-fingers; animation-duration: 14s; }
+@keyframes fd-overview-caption-0 {
+  0.00% { opacity: 0; }
+  3.93% { opacity: 0; }
+  5.71% { opacity: 1; }
+  20.71% { opacity: 1; }
+  22.50% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-overview .fd-caption-0 { animation-name: fd-overview-caption-0; animation-duration: 14s; }
+@keyframes fd-overview-caption-1 {
+  0.00% { opacity: 0; }
+  20.36% { opacity: 0; }
+  22.14% { opacity: 1; }
+  40.71% { opacity: 1; }
+  42.50% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-overview .fd-caption-1 { animation-name: fd-overview-caption-1; animation-duration: 14s; }
+@keyframes fd-overview-caption-2 {
+  0.00% { opacity: 0; }
+  46.07% { opacity: 0; }
+  47.86% { opacity: 1; }
+  60.71% { opacity: 1; }
+  62.50% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-overview .fd-caption-2 { animation-name: fd-overview-caption-2; animation-duration: 14s; }
+@keyframes fd-overview-caption-3 {
+  0.00% { opacity: 0; }
+  61.07% { opacity: 0; }
+  62.86% { opacity: 1; }
+  81.43% { opacity: 1; }
+  83.21% { opacity: 0; }
+  100.00% { opacity: 0; }
+}
+.feature-demo-overview .fd-caption-3 { animation-name: fd-overview-caption-3; animation-duration: 14s; }

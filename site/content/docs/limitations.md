@@ -1,9 +1,9 @@
 ---
-title: Limits
+title: Limitations
 weight: 100
 ---
 
-# Limits
+# Limitations
 
 These come from how erwin works and from what macOS allows, and are not expected to change. Bugs, and what isn't built yet, are the [open issues](https://github.com/dhansmair/erwin/issues).
 

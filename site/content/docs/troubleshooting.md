@@ -156,5 +156,5 @@ lines when you report it.
 ## Reporting a bug
 
 See [CONTRIBUTING.md](https://github.com/dhansmair/erwin/blob/main/CONTRIBUTING.md#reporting-a-bug) for what to include. The
-[open issues](https://github.com/dhansmair/erwin/issues) and erwin's [limits](limits.md)
+[open issues](https://github.com/dhansmair/erwin/issues) and erwin's [limitations](limitations.md)
 may already describe it.

@@ -124,7 +124,7 @@ workspace = 2
 ## Documentation
 
 - [The documentation](https://dhansmair.github.io/erwin/docs/): installation, concepts, keybindings, layouts, features, the config
-  file, every command, troubleshooting and limits
+  file, every command, troubleshooting and limitations
 - The [open issues](https://github.com/dhansmair/erwin/issues) and the [changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md), and how erwin is built: [`CLAUDE.md`](CLAUDE.md),
   [`devdocs/design.md`](devdocs/design.md)

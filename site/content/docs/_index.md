@@ -20,6 +20,6 @@ erwin has no hotkeys of its own. To drive it from the keyboard, bind keys to `er
 - [Command reference](commands.md): every `erwin` command
 - [Concepts](concepts.md): displays, workspaces, windows, the tiling list and layouts
 - [Troubleshooting](troubleshooting.md): when windows go missing or nothing happens
-- [Limits](limits.md): what erwin can't do by its design
+- [Limitations](limitations.md): what erwin can't do by its design
 
 Bugs and what isn't built yet are the [open issues](https://github.com/dhansmair/erwin/issues).

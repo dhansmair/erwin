@@ -3,9 +3,10 @@ import CoreGraphics
 /// Where each window of a card rests once the overview is shown. Windows on top of each other (a
 /// workspace in the full layout, a pile of floating windows) fan out up and to the right across
 /// the space they share, out to the card's edges where they nearly reach them and a little past
-/// them, steeper than the card's diagonal, the front one at the bottom left, so as much as can be of each one behind
-/// shows (its title bar, tabs, toolbar first); every other window is loosened (`OverviewLayout`).
-package struct OverviewCascade: Equatable, Sendable {
+/// them, steeper than the card's diagonal, the front one at the bottom left, so as much as can be
+/// of each one behind shows (its title bar, tabs, toolbar first); every other window is loosened
+/// (`OverviewLayout`).
+package struct OverviewCascade {
   /// How far apart two windows' edges may be, as a share of the card's width and height, and
   /// still count as on top of each other.
   static let matching = 0.03
@@ -81,25 +82,33 @@ package struct OverviewCascade: Equatable, Sendable {
   }
 
   /// The windows by pile, each the indices of windows on top of each other from the back to the
-  /// front; a window on its own is a pile of one.
+  /// front; a window on its own is a pile of one. A window joins a pile when it is on top of any
+  /// window in it, so a chain of small offsets is one pile whatever the windows' order.
   private func piles(of miniatures: [CGRect], in card: CGRect) -> [[Int]] {
-    let toleranceX = card.width * Self.matching
-    let toleranceY = card.height * Self.matching
+    let tolerance = CGSize(width: card.width * Self.matching, height: card.height * Self.matching)
+    var piled = Set<Int>()
     var piles: [[Int]] = []
-    for (index, miniature) in miniatures.enumerated() {
-      let pile = piles.firstIndex { pile in
-        let first = miniatures[pile[0]]
-        return abs(first.minX - miniature.minX) <= toleranceX
-          && abs(first.maxX - miniature.maxX) <= toleranceX
-          && abs(first.minY - miniature.minY) <= toleranceY
-          && abs(first.maxY - miniature.maxY) <= toleranceY
+    for start in miniatures.indices where !piled.contains(start) {
+      var pile = [start]
+      piled.insert(start)
+      var next = 0
+      while next < pile.count {
+        let member = miniatures[pile[next]]
+        next += 1
+        for other in miniatures.indices where !piled.contains(other) {
+          guard Self.areOnTop(member, miniatures[other], within: tolerance) else { continue }
+          pile.append(other)
+          piled.insert(other)
+        }
       }
-      if let pile {
-        piles[pile].append(index)
-      } else {
-        piles.append([index])
-      }
+      piles.append(pile.sorted())
     }
     return piles
+  }
+
+  private static func areOnTop(_ one: CGRect, _ other: CGRect, within tolerance: CGSize) -> Bool {
+    abs(one.minX - other.minX) <= tolerance.width && abs(one.maxX - other.maxX) <= tolerance.width
+      && abs(one.minY - other.minY) <= tolerance.height
+      && abs(one.maxY - other.maxY) <= tolerance.height
   }
 }

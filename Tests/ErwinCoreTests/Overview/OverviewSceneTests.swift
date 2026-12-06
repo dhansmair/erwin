@@ -91,7 +91,7 @@ struct OverviewSceneTests {
     let card = try card(1)
     for window in card.windows {
       #expect(card.frame.insetBy(dx: -0.001, dy: -0.001).contains(window.miniature))
-      #expect(window.loosened.width < window.miniature.width)
+      #expect(window.resting.width < window.miniature.width)
     }
   }
 

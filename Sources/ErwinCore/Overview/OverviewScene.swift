@@ -12,9 +12,8 @@ package struct OverviewScene: Equatable, Sendable {
     package let frame: CGRect
     /// The window in its card, as it is on the display.
     package let miniature: CGRect
-    /// The window in its card, a little apart from the others, or fanned out from those it is
-    /// on top of (`OverviewCascade`).
-    package let loosened: CGRect
+    /// Where the window rests in its card once the overview is shown (`OverviewCascade`).
+    package let resting: CGRect
   }
 
   package struct Card: Equatable, Sendable {
@@ -93,18 +92,19 @@ package struct OverviewScene: Equatable, Sendable {
       _ row: WorkspaceRow, on display: DisplayInfo, windows info: (WindowID) -> WindowInfo?
     ) -> Row {
       let layout = OverviewLayout(display: display, count: row.count, style: style)
+      let cascade = OverviewCascade(layout: layout)
       let cards = zip(row.indices, layout.cards).map { index, frame in
         let isCurrent = index == row.currentIndex
         let placements = stacked(
           placements(
             of: row[index], isCurrent: isCurrent, on: display, current: { info($0)?.frame }))
         let miniatures = placements.map { layout.miniature(of: $0.frame, in: frame) }
-        let resting = OverviewCascade(layout: layout).restingFrames(of: miniatures, in: frame)
+        let resting = cascade.restingFrames(of: miniatures, in: frame)
         let windows = placements.indices.map { place in
           Window(
             id: placements[place].id, processID: info(placements[place].id)?.processID,
             frame: placements[place].frame, miniature: miniatures[place],
-            loosened: resting[place])
+            resting: resting[place])
         }
         return Card(
           number: row.number(at: index), isCurrent: isCurrent, frame: frame, windows: windows)

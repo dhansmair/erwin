@@ -93,6 +93,18 @@ struct OverviewCascadeTests {
     #expect(frames[0].minX > frames[1].minX)
   }
 
+  /// Three floating windows, each 2% of the card from the one before, so the first and the last
+  /// are 4% apart: one pile, whatever their order from the back to the front.
+  @Test(arguments: [[0, 1, 2], [1, 0, 2], [2, 0, 1], [0, 2, 1]])
+  func aChainOfSmallOffsetsIsOnePileInAnyOrder(order: [Int]) {
+    let first = miniature(CGRect(x: 400, y: 300, width: 600, height: 400))
+    let chain = (0..<3).map { first.offsetBy(dx: card.width * 0.02 * CGFloat($0), dy: 0) }
+    let frames = cascade.restingFrames(of: order.map { chain[$0] }, in: card)
+    for frame in frames {
+      #expect(Self.same(frame.size, frames[0].size), "all fanned, none loosened on its own")
+    }
+  }
+
   @Test func windowsSideBySideAreLoosenedEachOnItsOwn() {
     let half = visible.width / 2
     let main = miniature(CGRect(x: 0, y: 38, width: half, height: visible.height))

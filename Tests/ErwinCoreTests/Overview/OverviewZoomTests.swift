@@ -23,7 +23,7 @@ struct OverviewZoomTests {
         return OverviewScene.Window(
           id: WindowID(UInt32(windowIndex + 1)), processID: nil, frame: frames[windowIndex],
           miniature: miniature,
-          loosened: layout.loosened(miniature, in: card))
+          resting: layout.loosened(miniature, in: card))
       }
       return OverviewScene.Card(
         number: index + 1, isCurrent: index == 0, frame: card, windows: windows)
@@ -122,8 +122,8 @@ struct OverviewZoomTests {
     let zoom = OverviewZoom(row: row, target: 1)
     let window = try #require(try card(1).windows.first)
     #expect(zoom.camera(at: 0).apply(zoom.frame(of: window, at: 0)).isClose(to: window.frame))
-    #expect(zoom.frame(of: window, at: 1) == window.loosened)
-    #expect(zoom.frame(of: window, at: 2) == window.loosened, "past the end, it stays apart")
+    #expect(zoom.frame(of: window, at: 1) == window.resting)
+    #expect(zoom.frame(of: window, at: 2) == window.resting, "past the end, it stays apart")
   }
 
   /// A window of the zoomed workspace that is on the display stays on it the whole way, before

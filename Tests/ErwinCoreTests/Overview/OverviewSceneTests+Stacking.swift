@@ -68,10 +68,10 @@ struct OverviewSceneStackingTests {
       stackingOrder: frontToBack.map(WindowID.init), windows: { _ in nil })
     let windows = try #require(scene.rows.first?.cards.first?.windows)
     #expect(windows.map(\.id) == bottomUp)
-    let front = try #require(windows.last?.loosened)
+    let front = try #require(windows.last?.resting)
     for (behind, ahead) in zip(windows, windows.dropFirst()) {
-      #expect(behind.loosened.minX > ahead.loosened.minX)
-      #expect(behind.loosened.minY < ahead.loosened.minY)
+      #expect(behind.resting.minX > ahead.resting.minX)
+      #expect(behind.resting.minY < ahead.resting.minY)
     }
     #expect(windows.allSatisfy { $0.miniature == windows[0].miniature })
     #expect(front.minX < windows[0].miniature.minX, "past the card, overshooting")

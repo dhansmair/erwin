@@ -85,7 +85,18 @@ struct OverviewWindowLayerTests {
     let late = try shadowed()
     drawn.show(.picture(late))
     #expect(drawn.layer.opacity == 1)
-    #expect(drawn.layer.animation(forKey: "fade") != nil)
+    let fade = try #require(drawn.layer.animation(forKey: "fade") as? CABasicAnimation)
+    #expect(fade.fromValue as? Float == 0)
+    #expect(fade.toValue as? Float == 1)
     #expect(try pictureLayer(of: drawn).contents as AnyObject? === late.image)
+  }
+
+  @Test func goingBackToWaitingDropsThePictureAndItsFade() throws {
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .waiting)
+    drawn.show(.picture(try shadowed()))
+    drawn.show(.waiting)
+    #expect(drawn.layer.opacity == 0)
+    #expect(drawn.layer.animation(forKey: "fade") == nil)
+    #expect(try pictureLayer(of: drawn).contents == nil)
   }
 }

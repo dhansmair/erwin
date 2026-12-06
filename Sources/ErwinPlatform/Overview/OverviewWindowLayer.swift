@@ -34,6 +34,7 @@ final class OverviewWindowLayer {
   /// Shows `content` in place of what it showed; coming after nothing, it fades in.
   func show(_ content: OverviewWindowContent) {
     let wasWaiting = if case .waiting = self.content { true } else { false }
+    let shownOpacity = layer.presentation()?.opacity ?? 0
     self.content = content
     CATransaction.begin()
     CATransaction.setDisableActions(true)
@@ -41,7 +42,7 @@ final class OverviewWindowLayer {
     CATransaction.commit()
     guard wasWaiting else { return }
     let fade = CABasicAnimation(keyPath: "opacity")
-    fade.fromValue = layer.presentation()?.opacity ?? 0
+    fade.fromValue = shownOpacity
     fade.toValue = layer.opacity
     fade.duration = Self.lateFade
     layer.add(fade, forKey: "fade")
@@ -50,7 +51,9 @@ final class OverviewWindowLayer {
   private func draw(_ content: OverviewWindowContent) {
     switch content {
     case .waiting:
+      layer.removeAnimation(forKey: "fade")
       layer.opacity = 0
+      picture.contents = nil
     case .picture(let shown):
       layer.opacity = 1
       place(shown)

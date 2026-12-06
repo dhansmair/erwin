@@ -64,6 +64,7 @@ overview = 300       # milliseconds `erwin overview` takes to open and close; 0 
 shrink = 0.85   # the share of its size each window keeps in the overview, 0.5 to 1.0
 spread = 1.1    # how far windows move apart in the overview, 1.0 (not at all) to 1.5
 blur = 2.0      # points of blur on the wallpaper behind the overview, 0 to 30
+pictures = "still"   # "still": each window as it was when the overview opened; "live": moving, at some cost
 
 [indicators.text]
 enabled = true   # the workspace numbers in the menu bar, like 1 [2] 3 4

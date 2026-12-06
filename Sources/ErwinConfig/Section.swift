@@ -71,6 +71,17 @@ enum Section {
     return number
   }
 
+  /// One of `Choice`'s cases, by its name.
+  static func choice<Choice: RawRepresentable & CaseIterable>(
+    _ value: TOMLValue, _ name: String
+  ) throws(ConfigError) -> Choice where Choice.RawValue == String {
+    guard case .string(let text) = value, let choice = Choice(rawValue: text) else {
+      let names = Choice.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ")
+      throw .invalid("\(name) must be one of \(names)")
+    }
+    return choice
+  }
+
   /// "a", "a and b", "a, b and c".
   private static func list(_ items: [String], _ conjunction: String) -> String {
     guard let last = items.last, items.count > 1 else { return items.first ?? "" }

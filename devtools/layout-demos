@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Writes the small animations of the Layouts page: in each, windows 1 to 5 open one after the
+other on a workspace in one layout, and every window moves to where that layout puts it.
+
+The frames come from the layouts' rules, as the Layouts page states them (frames(), below), and
+each window's @keyframes follow one timeline, so a change of timing moves percentages
+everywhere. Change the rules or the timing here and run
+
+    devtools/layout-demos          # rewrite site/assets/layout-demos.css
+    devtools/layout-demos --check  # exit 1 if the file isn't what this script gives
+
+The page shows one with the layout-demo shortcode (`{{< layout-demo tall >}}`).
+"""
+
+import math
+import sys
+from pathlib import Path
+
+CSS = Path(__file__).resolve().parent.parent / "site" / "assets" / "layout-demos.css"
+
+LAYOUTS = ["tall", "grid", "full", "hstack", "vstack", "float", "strip"]
+WINDOWS = 5
+
+FIRST = 0.4  # seconds before the first window opens
+STEP = 1.4  # seconds between two windows opening
+MOVE = 0.5  # an open, and the windows making room for it
+HOLD = 2.2  # seconds all five stay before they go
+FADE = 0.5  # seconds they take to go
+LOOP = FIRST + (WINDOWS - 1) * STEP + MOVE + HOLD + FADE + 0.4
+
+# The desk is the screen below its menu bar: 16 wide and 9.6 high, so a gap of 1% of its width
+# is GAP_Y% of its height.
+GAP_X = 1.2
+GAP_Y = GAP_X * 16 / 9.6
+
+# Where a floating window stays, whatever else opens: (left, top, width, height) of the desk.
+FLOATING = [
+    (0.06, 0.08, 0.50, 0.55),
+    (0.42, 0.16, 0.48, 0.50),
+    (0.20, 0.40, 0.42, 0.48),
+    (0.54, 0.46, 0.40, 0.46),
+    (0.03, 0.54, 0.32, 0.40),
+]
+
+
+def columns(counts):
+    """Frames of windows in columns of equal width, `counts` windows high each, left to right."""
+    out = []
+    for col, count in enumerate(counts):
+        for row in range(count):
+            out.append((col / len(counts), row / count, 1 / len(counts), 1 / count))
+    return out
+
+
+def frames(layout, count):
+    """Each window's frame, as fractions of the desk, with `count` windows open."""
+    if layout == "tall":
+        return columns([1] if count == 1 else [1, count - 1])
+    if layout == "grid":
+        cols = 1 if count == 1 else min(max(math.ceil(count / 2), 2), 4)
+        base, extra = divmod(count, cols)
+        return columns([base + (1 if col >= cols - extra else 0) for col in range(cols)])
+    if layout == "full":
+        return [(0, 0, 1, 1)] * count
+    if layout == "hstack":
+        return columns([1] * count)
+    if layout == "vstack":
+        return columns([count])
+    if layout == "float":
+        return FLOATING[:count]
+    if layout == "strip":
+        # Half-width columns in a row that scrolls to keep the newest window in view.
+        scroll = max(0, count - 2)
+        return [((i - scroll) / 2, 0, 0.5, 1) for i in range(count)]
+    raise ValueError(layout)
+
+
+def box(frame, tiled):
+    """The CSS left, top, width and height of a frame, in % of the desk, gaps applied."""
+    x, y, w, h = (v * 100 for v in frame)
+    if tiled:
+        # The tiles share the desk less half a gap at each edge, and each gives up half a gap
+        # on every side: a gap between two windows, and a gap at the edge.
+        x, w = GAP_X / 2 + x * (100 - GAP_X) / 100 + GAP_X / 2, w * (100 - GAP_X) / 100 - GAP_X
+        y, h = GAP_Y / 2 + y * (100 - GAP_Y) / 100 + GAP_Y / 2, h * (100 - GAP_Y) / 100 - GAP_Y
+    return f"left: {x:.2f}%; top: {y:.2f}%; width: {w:.2f}%; height: {h:.2f}%;"
+
+
+def pct(seconds):
+    return f"{seconds / LOOP * 100:.2f}%"
+
+
+def keyframes(layout, index):
+    tiled = layout != "float"
+    at = lambda count: box(frames(layout, count)[index], tiled)  # noqa: E731
+    hidden = "opacity: 0; transform: scale(0.9);"
+    shown = "opacity: 1; transform: none;"
+    opens = FIRST + index * STEP
+    rules = [(0, f"{at(index + 1)} {hidden}"), (opens, f"{at(index + 1)} {hidden}")]
+    rules.append((opens + MOVE, f"{at(index + 1)} {shown}"))
+    for count in range(index + 2, WINDOWS + 1):
+        start = FIRST + (count - 1) * STEP
+        rules += [(start, f"{at(count - 1)} {shown}"), (start + MOVE, f"{at(count)} {shown}")]
+    gone = FIRST + (WINDOWS - 1) * STEP + MOVE + HOLD
+    rules += [(gone, f"{at(WINDOWS)} {shown}"), (gone + FADE, f"{at(WINDOWS)} opacity: 0; transform: none;")]
+    rules.append((LOOP, f"{at(index + 1)} {hidden}"))
+    body = "\n".join(f"  {pct(t)} {{ {decl} }}" for t, decl in rules)
+    return f"@keyframes ld-{layout}-{index + 1} {{\n{body}\n}}\n"
+
+
+HEAD = """/* The animations of the Layouts page, written by devtools/layout-demos: change the script, not
+   this file. The page shows one with {{< layout-demo <layout> >}}. */
+
+.layout-demo {
+  width: min(100%, 22rem);
+  margin: 1rem 0 1.5rem;
+}
+
+.ld-screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  background: linear-gradient(135deg, #2b3a67 0%, #4f5d95 45%, #b07aa1 100%);
+  container-type: size;
+}
+
+.ld-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4cqh;
+  background: rgba(20, 22, 30, 0.55);
+}
+
+.ld-desk {
+  position: absolute;
+  inset: 4cqh 0 0;
+  overflow: hidden;
+}
+
+.ld-win {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a1c22;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.4cqw;
+  box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, 0.45);
+  color: #7f8697;
+  font: 600 5cqw ui-monospace, "SF Mono", Menlo, monospace;
+  animation-duration: {loop}s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+  animation-iteration-count: infinite;
+}
+
+/* The three buttons of the title bar. */
+.ld-win::before {
+  content: "";
+  position: absolute;
+  top: 1.6cqw;
+  left: 1.8cqw;
+  width: 1.4cqw;
+  height: 1.4cqw;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: 2.2cqw 0 #febc2e, 4.4cqw 0 #28c840;
+}
+
+/* Without animation (reduced motion), every demo rests with its five windows open. */
+@media (prefers-reduced-motion: reduce) {
+  .ld-win {
+    animation: none;
+  }
+}
+"""
+
+
+def stylesheet():
+    out = [HEAD.replace("{loop}", f"{LOOP:g}")]
+    for layout in LAYOUTS:
+        out.append(f"\n/* {layout} */\n")
+        for index in range(WINDOWS):
+            rest = box(frames(layout, WINDOWS)[index], layout != "float")
+            out.append(
+                f".layout-demo-{layout} .ld-w{index + 1} {{ {rest} z-index: {index + 1};"
+                f" animation-name: ld-{layout}-{index + 1}; }}\n"
+            )
+        for index in range(WINDOWS):
+            out.append(keyframes(layout, index))
+    return "".join(out)
+
+
+def main():
+    check = sys.argv[1:] == ["--check"]
+    if sys.argv[1:] and not check:
+        print("usage: layout-demos [--check]", file=sys.stderr)
+        return 2
+    new = stylesheet()
+    current = CSS.read_text() if CSS.exists() else ""
+    if new == current:
+        return 0
+    if check:
+        print("layout-demos: site/assets/layout-demos.css is out of date; run devtools/layout-demos", file=sys.stderr)
+        return 1
+    CSS.write_text(new)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

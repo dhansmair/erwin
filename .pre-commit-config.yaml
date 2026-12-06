@@ -58,3 +58,10 @@ repos:
         language: system
         files: ^(site/|devtools/site-keyframes$)
         pass_filenames: false
+
+      - id: layout-demos
+        name: layout demos match their script
+        entry: devtools/layout-demos --check
+        language: system
+        files: ^(site/assets/layout-demos\.css|devtools/layout-demos)$
+        pass_filenames: false

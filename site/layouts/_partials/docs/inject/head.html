@@ -21,3 +21,8 @@
 }
 </script>
 {{- end }}
+{{- if .HasShortcode "layout-demo" }}
+{{- with resources.Get "layout-demos.css" | resources.Minify | resources.Fingerprint }}
+<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
+{{- end }}
+{{- end }}

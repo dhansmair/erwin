@@ -229,6 +229,9 @@ window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
   finger count and positions. A global `NSEvent` monitor for `.gesture` gets nothing. A 3-finger
   swipe gives 30–55 frames (about 100 per second) and about 0.2 trackpad widths of travel; fingers
   land and lift one at a time, so short blips with other finger counts happen.
+- **A posted Cmd-Option-Esc opens no Force Quit window** (2026-12-06, macOS 27.2.1): posted at
+  the HID tap (`live-check key cmd+option+escape`), with or without the overview shown, nothing
+  appeared; pressed on the keyboard, Force Quit opened. A check of it needs a person.
 - **Pointer moves**: a listen-only tap for `.mouseMoved` sees synthetic moves that a global
   `NSEvent` monitor doesn't. A move with a button held is `mouseDragged`.
 - **An active session tap** (`.defaultTap`) on mouse down, dragged and up can swallow events and

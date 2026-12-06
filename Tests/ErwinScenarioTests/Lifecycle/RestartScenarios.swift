@@ -35,10 +35,6 @@ struct RestartScenarios {
     return window
   }
 
-  private func isFloated(_ id: UInt32, in scenario: Scenario) -> Bool {
-    scenario.windowList.first { $0.id == WindowID(id) }?.isFloated == true
-  }
-
   @Test func handingOverMovesNoWindow() async {
     let scenario = await arranged()
     let frames = scenario.windowSystem.windows.map(\.frame)
@@ -104,7 +100,7 @@ struct RestartScenarios {
     let next = await scenario.restart()
     #expect(next.tiling == .off)
     await next.command("tiling on")
-    #expect(isFloated(2, in: next))
+    #expect(next.isFloated(2))
   }
 
   @Test func aSlideInProgressIsFinishedBeforeHandingOver() async {
@@ -158,6 +154,6 @@ struct RestartScenarios {
     let next = await scenario.restart(closing: [2])
     await next.open(window(2, of: scenario))
     #expect(next.workspaces == [1: 1, 2: 1])
-    #expect(isFloated(2, in: next))
+    #expect(next.isFloated(2))
   }
 }

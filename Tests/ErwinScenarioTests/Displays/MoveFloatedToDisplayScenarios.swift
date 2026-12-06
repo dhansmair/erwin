@@ -26,10 +26,6 @@ struct MoveFloatedToDisplayScenarios {
     }
   }
 
-  private func isFloated(_ id: UInt32, in scenario: Scenario) -> Bool {
-    scenario.windowList.first { $0.id == WindowID(id) }?.isFloated == true
-  }
-
   @Test func moveToDisplayTakesItToTheSamePlaceThereStillFloating() async {
     let scenario = await scenario()
     let floated = scenario.frame(of: 2)
@@ -37,7 +33,7 @@ struct MoveFloatedToDisplayScenarios {
       await scenario.command("window move-to-display 2") == .message("moved to display 2"))
     #expect(scenario.workspaces[2] == 5)
     #expect(scenario.frame(of: 2) == carried(floated))
-    #expect(isFloated(2, in: scenario))
+    #expect(scenario.isFloated(2))
     #expect(scenario.list(5) == [3], "it takes no slot there")
     #expect(scenario.frame(of: 3) == scenario.rect(.full, display: 2))
     #expect(scenario.focusedDisplay == 1)
@@ -62,7 +58,7 @@ struct MoveFloatedToDisplayScenarios {
       scenario.frame(of: 2)?.minY == carried(floated)?.minY, "it waits at its height there")
     await scenario.command("workspace focus 6")
     #expect(scenario.frame(of: 2) == carried(floated))
-    #expect(isFloated(2, in: scenario))
+    #expect(scenario.isFloated(2))
   }
 
   @Test func withFollowToAParkedWorkspaceThereItIsShownAtTheSamePlace() async {

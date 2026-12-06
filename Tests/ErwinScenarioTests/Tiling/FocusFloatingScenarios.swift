@@ -20,10 +20,6 @@ struct FocusFloatingScenarios {
     return scenario
   }
 
-  private func isFloated(_ id: UInt32, in scenario: Scenario) -> Bool {
-    scenario.windowList.first { $0.id == WindowID(id) }?.isFloated == true
-  }
-
   @Test func focusNextReachesTheFloatedWindowThenGoesOn() async {
     let scenario = await scenario()
     await scenario.command("window focus next")
@@ -55,7 +51,7 @@ struct FocusFloatingScenarios {
     #expect(scenario.harness.windowSystem.focusCalls == [WindowID(3), WindowID(2)])
     await scenario.command("layout set tall")
     #expect(scenario.list(1) == [1, 3])
-    #expect(isFloated(2, in: scenario))
-    #expect(!isFloated(1, in: scenario) && !isFloated(3, in: scenario))
+    #expect(scenario.isFloated(2))
+    #expect(!scenario.isFloated(1) && !scenario.isFloated(3))
   }
 }

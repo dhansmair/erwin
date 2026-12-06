@@ -3,6 +3,45 @@
 erwin follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
 change commands, the config file and the socket protocol; the entry says how.
 
+## 0.7.0 (2026-12-06)
+
+An overview of the workspaces, `window focus next`/`prev` through floated windows, floating
+windows on the menu bar map, and a config file and editor ready on the first start. Commands,
+the config file and the socket protocol stay compatible: `erwin overview`, `focus.floating`,
+`gestures.overview`, `gestures.overview-distance`, `animations.overview` and the `[overview]`
+section are new. `window focus next`/`prev` now stop at floated windows; set `focus.floating =
+"skip"` for the old walk.
+
+- `erwin overview show|hide|toggle` shows every display's workspaces side by side as cards, each
+  with pictures of its windows in their slots, parked and floating ones included, over the
+  wallpaper blurred a little. It opens by zooming out of the current workspace and closes by
+  zooming into the one you pick: click a card, type its number, or press Esc or click beside
+  the cards to go back. A sideways swipe or `workspace focus` moves between workspaces while it
+  is shown. The pictures need the Screen Recording permission, for the same app as the
+  Accessibility permission; `overview show` asks for it the first time. `[overview]` (`shrink`,
+  `spread`, `blur`) and `animations.overview` set how it looks.
+- With `gestures.overview = true`, a swipe up with `gestures.fingers` fingers shows the overview,
+  following the fingers, and a swipe down hides it. It is off by default because Mission
+  Control takes the same swipe up: give Mission Control four fingers or turn it off first. A
+  swipe never asks for the Screen Recording permission.
+- `erwin window focus next` and `prev` go to the floated windows of the workspace too, each in
+  its place in the list, and bring a floated one to the front (#129). `focus.floating = "skip"`
+  keeps the walk over tiled windows only. `master` focuses the first window when none is tiled
+  instead of refusing. `window swap` still skips floated windows.
+- The menu bar map shows floating windows, over the tiled ones and in their stacking order, so a
+  `float` workspace's thumbnail is no longer empty (#197, a known issue of 0.6.0).
+- erwind writes the sample config (`docs/erwin.toml`, every setting at its default with a
+  comment) to `~/.config/erwin/erwin.toml` when it starts and finds no file there (#163), and
+  `config edit` and Open config write it instead of an empty file. An existing file is never
+  replaced, so after an update the sample is where to look for new settings.
+- Open config, and `erwin config edit` without a terminal, with no `editor.command` set, run
+  `$VISUAL` or `$EDITOR` in the terminal you seem to use (Ghostty, iTerm2, kitty, WezTerm or
+  Alacritty) instead of always in Terminal, and an editor with windows of its own (`code`,
+  `zed`, `subl`, …) as it is. Without either variable, the first installed of `nvim`, `hx`,
+  `micro` and `kak` is used before the default text editor.
+- Known issue: the overview's pictures are taken when it opens and don't change while it is
+  shown (#201).
+
 ## 0.6.0 (2026-12-05)
 
 Three new layouts: `float`, where erwin tiles no window, and `hstack` and `vstack`, every window

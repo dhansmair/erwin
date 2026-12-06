@@ -14,7 +14,7 @@ struct OverviewWindowLayerTests {
   private static let window = OverviewScene.Window(
     id: WindowID(7), processID: 70, frame: CGRect(x: 0, y: 0, width: 1000, height: 600),
     miniature: CGRect(x: 110, y: 20, width: 200, height: 120),
-    loosened: CGRect(x: 110, y: 20, width: 200, height: 120))
+    resting: CGRect(x: 110, y: 20, width: 200, height: 120))
 
   /// An image `width` × `height` pixels, a shadow half as opaque around the window when `window`
   /// is given, all window otherwise.

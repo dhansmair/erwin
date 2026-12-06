@@ -5,7 +5,7 @@ import ErwinCore
 /// placed so the window covers it. A picture taken with its shadow shows the window as macOS
 /// draws it, corners and shadow included; one without gets a soft shadow and rounded corners
 /// of its own, so windows read as separate. A stream, taken without its shadow, gets one drawn
-/// like macOS's, so the zoom's ends still look like the display. An outline is a translucent
+/// like macOS's, so the zoom's ends still look like the display. An outline is a frosted
 /// rounded box at the window's miniature with its app's icon in the middle.
 @MainActor
 final class OverviewWindowLayer {
@@ -25,6 +25,11 @@ final class OverviewWindowLayer {
     let isScaled: Bool
   }
 
+  /// How much an outline's box and its edge cover what is behind them: enough that of outlines on
+  /// top of each other (a fan, `OverviewCascade`) the front one hides the edges and icons of those
+  /// behind it, so which one is in front shows; chosen by eye.
+  private static let outlineFill: CGFloat = 0.55
+  private static let outlineBorder: CGFloat = 0.7
   /// A window's corners on the display, in points, for a picture without them.
   private static let cornerRadius: CGFloat = 10
   /// How long a picture that comes in late takes to fade in, in seconds.
@@ -119,8 +124,8 @@ final class OverviewWindowLayer {
   }
 
   private func drawOutline(icon image: CGImage?) {
-    picture.backgroundColor = NSColor(white: 1, alpha: 0.14).cgColor
-    picture.borderColor = NSColor(white: 1, alpha: 0.45).cgColor
+    picture.backgroundColor = NSColor(white: 1, alpha: Self.outlineFill).cgColor
+    picture.borderColor = NSColor(white: 1, alpha: Self.outlineBorder).cgColor
     picture.borderWidth = 1
     guard let image else { return }
     let bounds = picture.bounds

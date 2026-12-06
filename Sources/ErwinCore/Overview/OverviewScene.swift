@@ -12,8 +12,8 @@ package struct OverviewScene: Equatable, Sendable {
     package let frame: CGRect
     /// The window in its card, as it is on the display.
     package let miniature: CGRect
-    /// The window in its card, a little apart from the others.
-    package let loosened: CGRect
+    /// Where the window rests in its card once the overview is shown (`OverviewCascade`).
+    package let resting: CGRect
   }
 
   package struct Card: Equatable, Sendable {
@@ -72,9 +72,13 @@ package struct OverviewScene: Equatable, Sendable {
     rows.flatMap { $0.cards.flatMap(\.windows) }
   }
 
-  /// The card under `point`, in Accessibility coordinates.
+  /// The card under `point`, in Accessibility coordinates, or under the windows that overshoot
+  /// it.
   package func card(at point: CGPoint) -> Card? {
-    rows.lazy.flatMap(\.cards).first { $0.frame.contains(point) }
+    let overshoot = OverviewStyle.overshoot
+    return rows.lazy.flatMap(\.cards).first {
+      $0.frame.insetBy(dx: -overshoot.width, dy: -overshoot.height).contains(point)
+    }
   }
 
   private struct Builder {
@@ -88,27 +92,28 @@ package struct OverviewScene: Equatable, Sendable {
       _ row: WorkspaceRow, on display: DisplayInfo, windows info: (WindowID) -> WindowInfo?
     ) -> Row {
       let layout = OverviewLayout(display: display, count: row.count, style: style)
+      let cascade = OverviewCascade(layout: layout)
       let cards = zip(row.indices, layout.cards).map { index, frame in
         let isCurrent = index == row.currentIndex
-        let windows = placements(
-          of: row[index], isCurrent: isCurrent, on: display, current: { info($0)?.frame }
-        )
-        .map { placement in
-          let miniature = layout.miniature(of: placement.frame, in: frame)
-          return Window(
-            id: placement.id, processID: info(placement.id)?.processID,
-            frame: placement.frame, miniature: miniature,
-            loosened: layout.loosened(miniature, in: frame))
+        let placements = stacked(
+          placements(
+            of: row[index], isCurrent: isCurrent, on: display, current: { info($0)?.frame }))
+        let miniatures = placements.map { layout.miniature(of: $0.frame, in: frame) }
+        let resting = cascade.restingFrames(of: miniatures, in: frame)
+        let windows = placements.indices.map { place in
+          Window(
+            id: placements[place].id, processID: info(placements[place].id)?.processID,
+            frame: placements[place].frame, miniature: miniatures[place],
+            resting: resting[place])
         }
         return Card(
-          number: row.number(at: index), isCurrent: isCurrent, frame: frame,
-          windows: stacked(windows))
+          number: row.number(at: index), isCurrent: isCurrent, frame: frame, windows: windows)
       }
       return Row(display: display, cards: cards, lines: layout.lines)
     }
 
     /// Back to front; the unlisted beneath, in the order they came.
-    private func stacked(_ windows: [Window]) -> [Window] {
+    private func stacked(_ windows: [Placement]) -> [Placement] {
       windows.enumerated().sorted { lower, upper in
         let lowerDepth = depths[lower.element.id] ?? Int.max
         let upperDepth = depths[upper.element.id] ?? Int.max

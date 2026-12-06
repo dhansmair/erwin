@@ -87,9 +87,9 @@ package struct OverviewZoom: Equatable, Sendable {
   }
 
   /// Where `window` is in its card at `progress`, before the camera: where it is on the display at
-  /// 0, a little apart from the others at 1.
+  /// 0, where it rests at 1.
   package func frame(of window: OverviewScene.Window, at progress: Double) -> CGRect {
-    window.miniature.interpolated(to: window.loosened, by: CGFloat(Self.clamped(progress)))
+    window.miniature.interpolated(to: window.resting, by: CGFloat(Self.clamped(progress)))
   }
 
   private static func clamped(_ progress: Double) -> Double {

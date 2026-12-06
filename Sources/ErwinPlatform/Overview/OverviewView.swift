@@ -248,7 +248,7 @@ final class OverviewView: NSView {
   }
 
   /// Draws the row at `progress`: the wallpaper blurring, each card where the camera puts it, its
-  /// windows between where they are on the display and a little apart, the current one's
+  /// windows between where they are on the display and where they rest, the current one's
   /// border, and its number.
   private func apply(progress: Double, moving move: OverviewHighlightMove? = nil) {
     Self.log.debug(

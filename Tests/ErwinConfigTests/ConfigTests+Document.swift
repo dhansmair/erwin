@@ -60,6 +60,7 @@ struct ConfigDocumentTests {
     shrink = 0.7
     spread = 1.3
     blur = 12
+    pictures = "live"
 
     [workspaces]
     count = 6

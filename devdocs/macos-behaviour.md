@@ -509,6 +509,26 @@ on every `requestAnimationFrame` and writes its frame and timer counts into the 
   first frame came 50 to 110 ms after it started.
 - Not measured: Firefox, an Electron app, a playing `<video>`, a display beside another, and a
   window streamed while a slide moves it.
+- **A parked window covered by an opaque one stops drawing, if its app asks.** Measured on macOS
+  27.2.1 with the overview's live pictures, one display: three Ghostty windows of a float
+  workspace parked at the right edge (their one-point strips at the same x as every other parked
+  window's), two of them with moving output. Their streams repeated the same picture whenever an
+  opaque window (Firefox, parked) lay above them in the stacking order, and moved when the only
+  window above was a translucent one (Ghostty at `background-opacity = 0.95`) or Firefox was in
+  view. So an app that pauses when its window is covered (Ghostty does; Safari and Edge, above,
+  don't) counts a one-point strip under another window's strip as covered, and a translucent
+  window doesn't cover. Which parked window lies above which follows the stacking order, so it
+  changes as windows are focused.
+- **A second consent, for screenshots too.** Besides the Screen Recording permission, macOS asks
+  once whether the app may "bypass the system private window picker and directly access your
+  screen and audio" (Allow, or Open System Settings). Measured on macOS 27.2.1 with erwind's
+  debug `Erwin.app`, which takes only screenshots (`SCScreenshotManager`), no streams: it came
+  up at the first overview of each build at a new path (three worktrees, one after another), and
+  not for a build rebuilt with new code at a path already allowed (the main checkout). So it
+  follows the app's path, or its signature there, as Screen Recording does, and doesn't come
+  back with a rebuild. While it is open, the overview shows behind it. Not measured: whether it
+  comes back after a time (macOS has asked monthly for screen recording before), what declining
+  it does to screenshots and streams, and a release build installed fresh.
 
 ## Raising without focusing
 

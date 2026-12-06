@@ -4,9 +4,26 @@ import ErwinCore
 /// One window in the overview: a layer at its miniature in its card, with the window's picture
 /// placed so the window covers it. A picture taken with its shadow shows the window as macOS
 /// draws it, corners and shadow included; one without gets a soft shadow and rounded corners
-/// of its own, so windows read as separate.
+/// of its own, so windows read as separate. A stream, taken without its shadow, gets one drawn
+/// like macOS's, so the zoom's ends still look like the display.
 @MainActor
 final class OverviewWindowLayer {
+  /// A shadow around the window, in points on the display.
+  private struct Shadow {
+    /// Beside the windows of a picture without theirs.
+    static let soft = Shadow(radius: 5, offset: 0, opacity: 0.35, isScaled: false)
+    /// Like macOS's around a window, chosen by eye against a picture taken with it.
+    static let drawn = Shadow(radius: 20, offset: 8, opacity: 0.4, isScaled: true)
+    static let none = Shadow(radius: 0, offset: 0, opacity: 0, isScaled: false)
+
+    let radius: CGFloat
+    /// Downward.
+    let offset: CGFloat
+    let opacity: Float
+    /// Shrinks with the window into its card, as macOS's would.
+    let isScaled: Bool
+  }
+
   /// A window's corners on the display, in points, for a picture without them.
   private static let cornerRadius: CGFloat = 10
   /// How long a picture that comes in late takes to fade in, in seconds.
@@ -25,14 +42,29 @@ final class OverviewWindowLayer {
     self.content = content
     scale = window.miniature.width / max(window.frame.width, 1)
     layer.frame = window.miniature.offsetBy(dx: -card.minX, dy: -card.minY)
+    layer.shadowColor = NSColor.black.cgColor
     picture.contentsGravity = .resize
     picture.minificationFilter = .trilinear
     layer.addSublayer(picture)
     draw(content)
   }
 
-  /// Shows `content` in place of what it showed; coming after nothing, it fades in.
+  /// Shows `content` in place of what it showed; coming after nothing, it fades in. A picture
+  /// that comes after a stream's frame is older than it, and is dropped.
   func show(_ content: OverviewWindowContent) {
+    switch (self.content, content) {
+    case (.frame, .picture):
+      return
+    case (.frame, .frame(let frame)):
+      self.content = content
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      picture.contents = frame
+      CATransaction.commit()
+      return
+    default:
+      break
+    }
     let wasWaiting = if case .waiting = self.content { true } else { false }
     let shownOpacity = layer.presentation()?.opacity ?? 0
     self.content = content
@@ -57,27 +89,38 @@ final class OverviewWindowLayer {
     case .picture(let shown):
       layer.opacity = 1
       place(shown)
+    case .frame(let frame):
+      layer.opacity = 1
+      picture.contents = frame
+      picture.frame = layer.bounds
+      outline(cornerRadius: Self.cornerRadius * scale, shadow: .drawn)
     }
   }
 
   private func place(_ shown: WindowPicture) {
     picture.contents = shown.image
-    let radius = shown.hasShadow ? 0 : Self.cornerRadius * scale
-    picture.cornerRadius = radius
-    picture.masksToBounds = radius > 0
-    layer.shadowOpacity = radius > 0 ? 0.35 : 0
-    layer.shadowColor = NSColor.black.cgColor
-    layer.shadowRadius = 5
-    layer.shadowOffset = .zero
-    layer.shadowPath = CGPath(
-      roundedRect: layer.bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
     guard shown.hasShadow, shown.window.width > 0 else {
       picture.frame = layer.bounds
+      outline(cornerRadius: Self.cornerRadius * scale, shadow: .soft)
       return
     }
+    outline(cornerRadius: 0, shadow: .none)
     let fit = layer.bounds.width / shown.window.width
     picture.frame = CGRect(
       x: -shown.window.minX * fit, y: -shown.window.minY * fit,
       width: CGFloat(shown.image.width) * fit, height: CGFloat(shown.image.height) * fit)
+  }
+
+  /// The corners and the shadow for a picture without macOS's.
+  private func outline(cornerRadius: CGFloat, shadow: Shadow) {
+    picture.cornerRadius = cornerRadius
+    picture.masksToBounds = cornerRadius > 0
+    let size = shadow.isScaled ? scale : 1
+    layer.shadowOpacity = shadow.opacity
+    layer.shadowRadius = shadow.radius * size
+    layer.shadowOffset = CGSize(width: 0, height: shadow.offset * size)
+    layer.shadowPath = CGPath(
+      roundedRect: layer.bounds, cornerWidth: cornerRadius, cornerHeight: cornerRadius,
+      transform: nil)
   }
 }

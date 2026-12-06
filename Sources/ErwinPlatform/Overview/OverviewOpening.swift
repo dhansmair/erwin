@@ -6,6 +6,8 @@ struct OverviewOpening {
   var windows: [WindowID: OverviewWindowContent] = [:]
   /// By display id.
   var wallpapers: [UInt32: Wallpaper] = [:]
+  /// For the pictures' mode: the panels are then a hair short of opaque.
+  var keepsWindowsBehindDrawing = false
 
   func content(of windowID: WindowID) -> OverviewWindowContent {
     windows[windowID] ?? .waiting

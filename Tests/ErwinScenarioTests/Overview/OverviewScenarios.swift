@@ -29,6 +29,25 @@ struct OverviewScenarios {
     #expect(FakeDisplays.main.visibleFrame.contains(parked.frame), "shown in its slot")
   }
 
+  @Test(arguments: [("live", OverviewPictures.live), ("still", .still)])
+  func itShowsThePicturesTheConfigAsksFor(setting: String, pictures: OverviewPictures) async throws
+  {
+    let scenario = await makeScenario()
+
+    #expect(await scenario.command("config set overview.pictures \(setting)") != nil)
+    await scenario.command("overview show")
+
+    #expect(try #require(scenario.overview.shown.last).style.pictures == pictures)
+  }
+
+  @Test func itShowsStillPicturesUnlessAskedForLiveOnes() async throws {
+    let scenario = await makeScenario()
+
+    await scenario.command("overview show")
+
+    #expect(try #require(scenario.overview.shown.last).style.pictures == .still)
+  }
+
   @Test func toggleShowsItThenHidesIt() async {
     let scenario = await makeScenario()
 

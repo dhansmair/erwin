@@ -15,38 +15,54 @@ final class OverviewWindowLayer {
   let window: OverviewScene.Window
   /// At the window's miniature, in its card's coordinates; the zoom transforms it.
   let layer = CALayer()
+  private var content: OverviewWindowContent
   private let picture = CALayer()
   /// The card's, from the display to it.
   private let scale: CGFloat
 
-  init(_ window: OverviewScene.Window, in card: CGRect, picture: WindowPicture?) {
+  init(_ window: OverviewScene.Window, in card: CGRect, content: OverviewWindowContent) {
     self.window = window
+    self.content = content
     scale = window.miniature.width / max(window.frame.width, 1)
     layer.frame = window.miniature.offsetBy(dx: -card.minX, dy: -card.minY)
-    self.picture.contentsGravity = .resize
-    self.picture.minificationFilter = .trilinear
-    layer.addSublayer(self.picture)
-    place(picture)
-    layer.opacity = picture == nil ? 0 : 1
+    picture.contentsGravity = .resize
+    picture.minificationFilter = .trilinear
+    layer.addSublayer(picture)
+    draw(content)
   }
 
-  /// A picture that came in after the overview opened: it fades in.
-  func show(_ picture: WindowPicture) {
+  /// Shows `content` in place of what it showed; coming after nothing, it fades in.
+  func show(_ content: OverviewWindowContent) {
+    let wasWaiting = if case .waiting = self.content { true } else { false }
+    let shownOpacity = layer.presentation()?.opacity ?? 0
+    self.content = content
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    place(picture)
+    draw(content)
     CATransaction.commit()
+    guard wasWaiting else { return }
     let fade = CABasicAnimation(keyPath: "opacity")
-    fade.fromValue = layer.presentation()?.opacity ?? 0
-    fade.toValue = 1
+    fade.fromValue = shownOpacity
+    fade.toValue = layer.opacity
     fade.duration = Self.lateFade
-    layer.opacity = 1
     layer.add(fade, forKey: "fade")
   }
 
-  private func place(_ shown: WindowPicture?) {
-    picture.contents = shown?.image
-    let radius = shown?.hasShadow == true ? 0 : Self.cornerRadius * scale
+  private func draw(_ content: OverviewWindowContent) {
+    switch content {
+    case .waiting:
+      layer.removeAnimation(forKey: "fade")
+      layer.opacity = 0
+      picture.contents = nil
+    case .picture(let shown):
+      layer.opacity = 1
+      place(shown)
+    }
+  }
+
+  private func place(_ shown: WindowPicture) {
+    picture.contents = shown.image
+    let radius = shown.hasShadow ? 0 : Self.cornerRadius * scale
     picture.cornerRadius = radius
     picture.masksToBounds = radius > 0
     layer.shadowOpacity = radius > 0 ? 0.35 : 0
@@ -55,7 +71,7 @@ final class OverviewWindowLayer {
     layer.shadowOffset = .zero
     layer.shadowPath = CGPath(
       roundedRect: layer.bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
-    guard let shown, shown.hasShadow, shown.window.width > 0 else {
+    guard shown.hasShadow, shown.window.width > 0 else {
       picture.frame = layer.bounds
       return
     }

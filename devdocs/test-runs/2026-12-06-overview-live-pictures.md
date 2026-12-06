@@ -6,7 +6,8 @@ overview's rows it touches were run, OVERVIEW-LIVE in part.
 - Date: 2026-12-06
 - macOS: 27.2.1
 - Build: the signed debug `Erwin.app` from the branch's worktree (da3ebdd, 677129b after the
-  review's fixes, 209b5a0 after the modes), restarted from the previous build each time
+  review's fixes, 209b5a0 after the modes, 09cbb7b after the second review's: 9 of 9 streams
+  started in 0.41 s), restarted from the previous build each time
 - Displays: one display
 - Skipped contexts: two displays, displays side by side
 - How: `config set overview.pictures live` and `still`, `overview show` and `hide`, `workspace

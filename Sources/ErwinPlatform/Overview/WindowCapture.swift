@@ -1,4 +1,3 @@
-import CoreImage
 import ErwinCore
 import ErwinRuntime
 import ScreenCaptureKit
@@ -11,24 +10,12 @@ import ScreenCaptureKit
 /// into view behind it may not have drawn yet (Ghostty's came out grey). The wallpapers are kept.
 @MainActor
 final class WindowCapture: WindowCapturing {
-  /// A display's wallpaper and its background, and what they were made for.
-  private struct Wallpaper {
-    let frame: CGRect
-    let blur: Double
-    let taken: ContinuousClock.Instant
-    let picture: CGImage
-    let background: CGImage?
-  }
-
-  /// A wallpaper is taken again after this, so a new one (or a dynamic one moving on) shows.
-  private static let wallpaperLife = Duration.seconds(600)
   /// Room for a window's shadow on each side of it, in points: measured at up to 111 on the
   /// right and 74 below for the focused window (`devdocs/macos-behaviour.md`).
   private static let shadowRoom: CGFloat = 140
   private static let log = ErwinLog(category: "indicator")
 
-  private var wallpapers: [UInt32: Wallpaper] = [:]
-  private let context = CIContext()
+  private let wallpapers = Wallpapers()
   /// ScreenCaptureKit's list of windows and displays, kept from one open to the next: fetching
   /// it took about 50 ms of each open.
   private var list: SCShareableContent?
@@ -60,16 +47,15 @@ final class WindowCapture: WindowCapturing {
       pictures.windows[capture.id] = await capture.task.value
     }
     if keptList != nil { renewList() }
-    var taken = 0
+    var kept = 0
     for (display, task) in wallpaperTasks {
-      guard let wallpaper = await task.value else { continue }
-      if wallpaper.taken >= started { taken += 1 }
-      pictures.wallpapers[display] = wallpaper.picture
-      pictures.backgrounds[display] = wallpaper.background
+      guard let (wallpaper, isKept) = await task.value else { continue }
+      if isKept { kept += 1 }
+      pictures.wallpapers[display] = wallpaper
     }
     log.debug(
       "overview pictures taken - \(pictures.windows.count) current windows and "
-        + "\(wallpaperTasks.count - taken) of \(wallpaperTasks.count) wallpapers kept, in "
+        + "\(kept) of \(wallpaperTasks.count) wallpapers kept, in "
         + "\(ContinuousClock.now - started) (windows \(listed))")
     let others = windowTasks.filter { !$0.isCurrent }
     Task {
@@ -149,30 +135,24 @@ final class WindowCapture: WindowCapturing {
     }
   }
 
-  /// Starts taking the wallpaper of each display whose kept one is missing or out of date, and
-  /// hands back the kept ones at once.
+  /// Starts taking the wallpaper of each display, or finding the kept one.
   private func startWallpapers(
     of scene: OverviewScene, in content: SCShareableContent
-  ) -> [(UInt32, Task<Wallpaper?, Never>)] {
+  ) -> [(UInt32, Task<(wallpaper: Wallpaper, isKept: Bool)?, Never>)] {
     scene.rows.map(\.display).map { display in
-      if let kept = wallpapers[display.id], isCurrent(kept, for: display, style: scene.style) {
-        return (display.id, Task { kept })
+      let task = Task {
+        await wallpapers.wallpaper(of: display, style: scene.style) {
+          await Self.desktop(of: display, in: content)
+        }
       }
-      return (display.id, Task { await self.takeWallpaper(of: display, in: content, scene.style) })
+      return (display.id, task)
     }
   }
 
-  private func isCurrent(_ kept: Wallpaper, for display: DisplayInfo, style: OverviewStyle) -> Bool
+  /// The desktop of `display`: the windows below layer 0, its picture and icons.
+  private static func desktop(of display: DisplayInfo, in content: SCShareableContent) async
+    -> CGImage?
   {
-    kept.frame == display.frame && kept.blur == style.blur
-      && ContinuousClock.now - kept.taken < Self.wallpaperLife
-  }
-
-  /// The desktop of `display` (the windows below layer 0: its picture and icons), and its
-  /// background; kept for the next time.
-  private func takeWallpaper(
-    of display: DisplayInfo, in content: SCShareableContent, _ style: OverviewStyle
-  ) async -> Wallpaper? {
     guard let shareable = content.displays.first(where: { $0.displayID == display.id }) else {
       log.debug("overview wallpaper skipped - display \(display.id) - not shareable")
       return nil
@@ -180,15 +160,8 @@ final class WindowCapture: WindowCapturing {
     let desktop = content.windows.filter {
       $0.windowLayer < 0 && $0.frame.intersects(display.frame)
     }
-    guard
-      let picture = await Self.capture(
-        SCContentFilter(display: shareable, including: desktop), size: display.frame.size)
-    else { return nil }
-    let wallpaper = Wallpaper(
-      frame: display.frame, blur: style.blur, taken: .now, picture: picture,
-      background: background(from: picture, style))
-    wallpapers[display.id] = wallpaper
-    return wallpaper
+    return await capture(
+      SCContentFilter(display: shareable, including: desktop), size: display.frame.size)
   }
 
   /// A window `size` points large. With `shadow`, for a window on screen, so the overview's first
@@ -233,13 +206,5 @@ final class WindowCapture: WindowCapturing {
         continuation.resume(returning: image)
       }
     }
-  }
-
-  /// The wallpaper at half size, blurred as the style says.
-  private func background(from wallpaper: CGImage, _ style: OverviewStyle) -> CGImage? {
-    let half = CIImage(cgImage: wallpaper).transformed(by: CGAffineTransform(scaleX: 0.5, y: 0.5))
-    let output = half.clampedToExtent().applyingGaussianBlur(sigma: style.blur)
-      .cropped(to: half.extent)
-    return context.createCGImage(output, from: half.extent)
   }
 }

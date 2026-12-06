@@ -10,8 +10,8 @@ import ErwinRuntime
 /// first and last frames are the display as it is. With outlines they can't be, so the whole row
 /// fades in with the progress as well. A display link moves the progress over time.
 final class OverviewView: NSView {
-  /// One workspace's layers: `holder` carries the zoom, `lift` grows under the pointer and holds
-  /// the windows.
+  /// One workspace's layers: `holder` carries the zoom, `lift` grows while the card is selected
+  /// and holds the windows.
   private struct Card {
     let card: OverviewScene.Card
     /// The card in `root`'s coordinates.
@@ -148,12 +148,27 @@ final class OverviewView: NSView {
         "overview update skipped - display \(row.display.id) - its cards moved while shown")
       return
     }
-    let from = highlightPosition ?? Double(self.row.cards.firstIndex(where: \.isCurrent) ?? 0)
+    let from = highlightPosition ?? Double(self.row.currentIndex)
     self.row = row
     highlightPosition = nil
+    cardLift.select(nil, isShown: isShown)
     aim(at: nil)
     apply(progress: progress, moving: row.highlightMove(from: from))
   }
+
+  /// The card of `number` is selected: the highlight glides or hops there and the card lifts. A
+  /// card on another display puts the highlight back on the current workspace. During the zoom
+  /// each step draws the highlight anew, so it goes there at once.
+  func select(_ number: Int) {
+    let index = row.cards.firstIndex { $0.number == number }
+    let from = highlightPosition ?? Double(row.currentIndex)
+    highlightPosition = index.map(Double.init)
+    cardLift.select(index.map { row.cards[$0].number }, isShown: isShown)
+    apply(progress: progress, moving: isShown ? row.highlightMove(from: from, to: index) : nil)
+  }
+
+  /// Settled shown: a card may lift.
+  private var isShown: Bool { run == nil && !isFollowing && progress >= 1 }
 
   /// Follows a sideways swipe: the highlight at `position` along the row, in cards.
   func highlight(at position: Double) {
@@ -234,6 +249,7 @@ final class OverviewView: NSView {
     }
     self.run = nil
     stopLink()
+    if isShown { cardLift.liftSelected() }
     run.completion()
   }
 
@@ -298,21 +314,6 @@ final class OverviewView: NSView {
   // MARK: - The pointer
 
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-  override func updateTrackingAreas() {
-    super.updateTrackingAreas()
-    trackingAreas.forEach(removeTrackingArea)
-    addTrackingArea(
-      NSTrackingArea(
-        rect: bounds, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self))
-  }
-
-  /// Only the overview fully shown lifts a card: during the zoom the current card fills the
-  /// display, so the pointer is always over it.
-  override func mouseMoved(with event: NSEvent) {
-    guard run == nil, !isFollowing, progress >= 1 else { return }
-    cardLift.lift(row.cards.first { $0.frame.contains(location(of: event)) }?.number)
-  }
 
   override func mouseDown(with event: NSEvent) {
     onClick(location(of: event))

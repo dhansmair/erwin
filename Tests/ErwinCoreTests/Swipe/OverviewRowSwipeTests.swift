@@ -8,7 +8,7 @@ struct OverviewRowSwipeTests {
   private let distance = 0.3
 
   private func swipe(offset: Double) -> OverviewRowSwipe {
-    var swipe = OverviewRowSwipe(display: DisplayKey("laptop"), current: 1, count: 4)
+    var swipe = OverviewRowSwipe(display: DisplayKey("laptop"), start: 1, count: 4)
     swipe.move(offset: offset, distance: distance)
     return swipe
   }

@@ -1,8 +1,8 @@
 import QuartzCore
 
-/// The card under the pointer grows a little, in the overview fully shown. A lifted card is
-/// larger than its place, which during the zoom is larger than the display, so it drops at once
-/// when the zoom starts.
+/// The selected card grows a little, in the overview fully shown. A lifted card is larger than
+/// its place, which during the zoom is larger than the display, so it drops at once when the zoom
+/// starts, and lifts again once the overview is shown.
 @MainActor
 final class OverviewCardLift {
   private static let scale: CGFloat = 1.035
@@ -11,13 +11,25 @@ final class OverviewCardLift {
   /// Each card's layer that grows, by workspace number.
   private let layers: [Int: CALayer]
   private var lifted: Int?
+  private var selected: Int?
 
   init(layers: [Int: CALayer]) {
     self.layers = layers
   }
 
-  /// Grows the card of `number`, and shrinks the one lifted before; nil lifts none.
-  func lift(_ number: Int?) {
+  /// The card of `number` is selected, nil none: it lifts now if the overview `isShown`, else
+  /// once it is (`liftSelected`).
+  func select(_ number: Int?, isShown: Bool) {
+    selected = number
+    if isShown { liftSelected() }
+  }
+
+  /// Grows the selected card, and shrinks the one lifted before.
+  func liftSelected() {
+    lift(selected)
+  }
+
+  private func lift(_ number: Int?) {
     guard number != lifted else { return }
     lifted = number
     CATransaction.begin()
@@ -26,7 +38,7 @@ final class OverviewCardLift {
     CATransaction.commit()
   }
 
-  /// Shrinks the lifted card back to its place at once.
+  /// Shrinks the lifted card back to its place at once; the selection stays.
   func drop() {
     guard lifted != nil else { return }
     lifted = nil

@@ -21,6 +21,8 @@ package final class FakeOverviewPresenter: OverviewPresenter {
   package private(set) var refreshed: [OverviewScene] = []
   /// Each position a sideways swipe moved the highlight to.
   package private(set) var highlighted: [Double] = []
+  /// Each card selected.
+  package private(set) var selected: [Int] = []
   package private(set) var permissionPrompts = 0
   /// On screen, or settling there.
   package private(set) var isShown = false
@@ -62,6 +64,10 @@ package final class FakeOverviewPresenter: OverviewPresenter {
 
   package func highlight(_ position: Double, on display: DisplayKey) {
     highlighted.append(position)
+  }
+
+  package func select(_ number: Int) {
+    selected.append(number)
   }
 
   package func send(_ event: OverviewEvent) {

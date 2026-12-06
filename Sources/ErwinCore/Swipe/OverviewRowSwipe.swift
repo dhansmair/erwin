@@ -1,24 +1,24 @@
 import CoreGraphics
 
-/// A sideways swipe in the overview: the current workspace's highlight follows the fingers along
-/// a display's row of cards, and on release settles on one, which becomes the current workspace
-/// (see `Snap`). Fingers moving left move it towards the next workspace, as they bring the next
+/// A sideways swipe in the overview: the highlight follows the fingers along a display's row of
+/// cards, from the current or the selected one, and on release settles on one, which becomes the
+/// current workspace (see `Snap`). Fingers moving left move it towards the next workspace, as they bring the next
 /// one in outside the overview; `distance` of their travel moves it one card. Unlike outside the
 /// overview, it goes round: past the last card comes the first.
 package struct OverviewRowSwipe: Equatable, Sendable {
   package let display: DisplayKey
-  /// The card that was current when the swipe began.
+  /// The card the highlight was on when the swipe began.
   package let start: Int
   package let count: Int
   /// Where the highlight is along the row, in cards: 0 is the first, 1.5 halfway between the
   /// second and the third; `count` is the first again, -1 the last.
   package private(set) var position: Double
 
-  package init(display: DisplayKey, current: Int, count: Int) {
+  package init(display: DisplayKey, start: Int, count: Int) {
     self.display = display
-    start = current
+    self.start = start
     self.count = count
-    position = Double(current)
+    position = Double(start)
   }
 
   /// The fingers have gone `offset` trackpad widths to the right (negative is left) since the

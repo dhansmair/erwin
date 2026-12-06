@@ -46,6 +46,9 @@ final class OverviewView: NSView {
   private let style: OverviewStyle
   /// Its first frame isn't the display as it is: everything fades in as it opens.
   private let fadesIn: Bool
+  /// The share of the opening the fade takes, so the outlines and the real windows show through
+  /// each other only briefly: they don't look alike, so the two read as a mismatch.
+  private static let fadeShare = 0.1
   /// Holds the cards with its origin at the top left, as Accessibility's coordinates have it.
   private let root = CALayer()
   /// The wallpaper as it is on the display, and over it its blurred copy, which fades in as the
@@ -259,7 +262,7 @@ final class OverviewView: NSView {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     blurredWallpaper.opacity = Float(progress.clamped(to: 0...1))
-    if fadesIn { alphaValue = progress.clamped(to: 0...1) }
+    if fadesIn { alphaValue = (progress / Self.fadeShare).clamped(to: 0...1) }
     for card in cards {
       let drawn = camera.apply(card.card.frame).offsetBy(dx: -origin.x, dy: -origin.y)
       card.holder.transform = CATransform3D(moving: card.frame, to: drawn)

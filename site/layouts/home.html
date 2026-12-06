@@ -1,3 +1,7 @@
+{{- /* Without the theme's submodule, Hugo builds a site without its documentation, silently. */ -}}
+{{- if not (templates.Exists "_partials/docs/menu.html") }}
+  {{- errorf "the hugo-book theme is missing: run `git submodule update --init`" -}}
+{{- end }}
 {{/* The homepage: the theme's page with the documentation's menu, the landing page as its content. */}}
 {{ define "main" }}
   {{ partial "landing.html" . }}

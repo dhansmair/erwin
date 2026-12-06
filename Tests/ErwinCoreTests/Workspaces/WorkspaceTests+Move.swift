@@ -28,4 +28,14 @@ struct WorkspaceMoveTests {
     #expect(target.focused == WindowID(3), "the tiled focus stays")
     #expect(target.lastFocused == WindowID(2))
   }
+
+  @Test func aFloatingWindowKeepsItsStripSizeForWhenItIsTiledAgain() {
+    var source = makeWorkspace(1, 2)
+    source.layoutStates.strip.setSize(.full, of: WindowID(2))
+    source.float(WindowID(2))
+    var target = makeWorkspace(3)
+    target.receive(WindowID(2), from: source)
+    target.tile(WindowID(2))
+    #expect(target.layoutStates.strip.size(of: WindowID(2)) == .full)
+  }
 }

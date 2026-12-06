@@ -3,7 +3,8 @@ import ErwinCore
 
 /// Each window as an outline with its app's icon (`overview.pictures = "outlines"`, or no Screen
 /// Recording permission): nothing is taken, so the wallpaper comes from its file. Its first frame
-/// can't be the display as it is, so the overview fades in.
+/// can't be the display as it is, so the overview fades in. The still pictures fall back on it
+/// for what they couldn't take.
 @MainActor
 final class OutlinePictureMode: OverviewPictureMode {
   private let desktop: any DesktopReading
@@ -16,31 +17,48 @@ final class OutlinePictureMode: OverviewPictureMode {
   }
 
   var keepsWindowsBehindDrawing: Bool { false }
-  var fadesIn: Bool { true }
 
   func take(
     for scene: OverviewScene,
     late: @escaping @MainActor (WindowID, OverviewWindowContent) -> Void
   ) async -> OverviewOpening {
-    var opening = OverviewOpening()
+    var opening = OverviewOpening(
+      windows: outlines(of: scene.windows),
+      wallpapers: await wallpapers(of: scene.rows.map(\.display), style: scene.style))
+    opening.fadesIn = true
+    return opening
+  }
+
+  func outline(of window: OverviewScene.Window) -> OverviewWindowContent {
+    .outline(icon: window.processID.flatMap(desktop.icon(ofProcess:)))
+  }
+
+  /// Each window's outline, its app's icon asked for once.
+  func outlines(of windows: [OverviewScene.Window]) -> [WindowID: OverviewWindowContent] {
     var icons: [Int32: CGImage?] = [:]
-    for window in scene.windows {
+    var outlines: [WindowID: OverviewWindowContent] = [:]
+    for window in windows {
       let icon = window.processID.flatMap { processID in
         if let known = icons[processID] { return known }
         let icon = desktop.icon(ofProcess: processID)
         icons[processID] = icon
         return icon
       }
-      opening.windows[window.id] = .outline(icon: icon)
+      outlines[window.id] = .outline(icon: icon)
     }
-    for row in scene.rows {
-      let display = row.display
-      let taken = await wallpapers.wallpaper(of: display, style: scene.style) {
+    return outlines
+  }
+
+  /// Each display's wallpaper from its file, by display id; one without a file is left out.
+  func wallpapers(of displays: [DisplayInfo], style: OverviewStyle) async -> [UInt32: Wallpaper] {
+    var taken: [UInt32: Wallpaper] = [:]
+    for display in displays {
+      let wallpaper = await wallpapers.wallpaper(of: display, style: style) {
         await desktop.wallpaperFile(of: display)
       }
-      opening.wallpapers[display.id] = taken?.wallpaper
+      taken[display.id] = wallpaper?.wallpaper
     }
-    return opening
+    return taken
   }
 
   func opened(

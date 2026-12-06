@@ -7,9 +7,10 @@ protocol WindowCapturing: AnyObject {
   /// Whether erwind has the Screen Recording permission.
   var isPermitted: Bool { get }
   func askForPermission()
-  /// The current workspaces' windows and the wallpapers; the other windows go to `late` as each
-  /// comes in, before or after this returns.
+  /// The current workspaces' windows and the wallpapers, leaving out those it couldn't take; the
+  /// other windows go to `late` as each comes in, before or after this returns, nil for one it
+  /// couldn't take.
   func pictures(
-    for scene: OverviewScene, late: @escaping @MainActor (WindowID, WindowPicture) -> Void
+    for scene: OverviewScene, late: @escaping @MainActor (WindowID, WindowPicture?) -> Void
   ) async -> CapturedPictures
 }

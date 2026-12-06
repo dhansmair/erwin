@@ -10,7 +10,7 @@ be your shell's, so if a key does nothing, call `erwin` by its full path instead
 `make install`, `~/.local/bin/erwin` (`$HOME/.local/bin/erwin` where `~` isn't expanded); installed
 with Homebrew, `/opt/homebrew/bin/erwin`.
 
-Every command is described in the [command reference](manual.md#command-reference).
+Every command is described in the [command reference](https://dhansmair.github.io/erwin/docs/commands/).
 
 ## A suggested set
 

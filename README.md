@@ -63,7 +63,7 @@ brew install --HEAD dhansmair/tap/erwin # builds from main
 
 To build erwin yourself, see [Installing from source](docs/install-from-source.md).
 
-Installing adds `Erwin.app`, which runs `erwind` in the background (see the [manual](docs/manual.md#running-erwind)).
+Installing adds `Erwin.app`, which runs `erwind` in the background (see [Running erwind](https://dhansmair.github.io/erwin/docs/running-erwind/)).
 
 Then start it:
 
@@ -136,7 +136,7 @@ cmd + shift - 1 : erwin window move-to-workspace 1 --follow
 erwin reads `~/.config/erwin/erwin.toml`. After editing it, run `erwin config reload`. When there is no such file, `erwind` writes
 [`docs/erwin.toml`](docs/erwin.toml) there: every setting at its default with a comment each, to
 edit; the
-[manual](docs/manual.md#configuration) explains every setting.
+[Configuration](https://dhansmair.github.io/erwin/docs/configuration/) page explains every setting.
 
 ```toml
 [gaps]
@@ -152,10 +152,10 @@ workspace = 2
 
 ## Documentation
 
-- [Manual](docs/manual.md): concepts, running erwind, the config file, every command
+- [The documentation](https://dhansmair.github.io/erwin/docs/): concepts, running erwind, the config file, every command
 - [Layouts](docs/layouts.md) and [Features](docs/features.md)
 - [Keybindings](docs/keybindings.md) and [Troubleshooting](docs/troubleshooting.md)
-- [Limits](docs/manual.md#limits), the [open issues](https://github.com/dhansmair/erwin/issues)
+- [Limits](https://dhansmair.github.io/erwin/docs/limits/), the [open issues](https://github.com/dhansmair/erwin/issues)
   and the [changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md), and how erwin is built: [`CLAUDE.md`](CLAUDE.md),
   [`devdocs/design.md`](devdocs/design.md)

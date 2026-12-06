@@ -2,7 +2,7 @@
 #
 # erwind writes it to ~/.config/erwin/erwin.toml (or ERWIN_CONFIG) when it starts and finds no
 # file there. Change what you like; you can also delete every line you don't change. Apply changes with `erwin config reload`.
-# The manual's Configuration section (docs/manual.md) explains each setting in full.
+# The documentation explains each setting in full: https://dhansmair.github.io/erwin/docs/configuration/
 
 [gaps]
 inner = 0   # points between neighbouring tiled windows

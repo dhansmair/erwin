@@ -2,8 +2,8 @@
 
 What erwin does beyond the commands: the trackpad, the mouse, the menu bar and several displays.
 The terms (display, workspace, tiling list, slot) are explained in the
-[manual's Concepts](manual.md#concepts), the settings in its
-[Configuration](manual.md#configuration) section.
+[Concepts](https://dhansmair.github.io/erwin/docs/concepts/), the settings in
+[Configuration](https://dhansmair.github.io/erwin/docs/configuration/).
 
 - [Swiping between workspaces](#swiping-between-workspaces)
 - [Overview of the workspaces](#overview-of-the-workspaces)
@@ -30,7 +30,7 @@ macOS has its own sideways swipes, and erwind doesn't stop them: in System Setti
 
 `erwin overview toggle`, bound to a key, shows every display's workspaces side by side, each with its windows in miniature, the way Mission Control shows windows but in erwin's workspaces. The miniatures are pictures of the windows, so they keep their shape and their contents shrink with them; windows of workspaces that aren't on screen show where they are when they are. Windows on top of each other, as in the `full` layout, fan out from the bottom left to the top right, so each one shows. Click a workspace or type its number (1 to 9) to go there; Esc closes the overview. A sideways swipe, or `erwin workspace focus`, moves between workspaces while it is shown, the border marking the current one. With `gestures.overview = true`, a swipe up with three fingers zooms out to it as far as your fingers go, and a swipe down zooms back in. The pictures need the Screen Recording permission; without it, each window is an outline with its app's icon. With `overview.pictures = "live"`, the miniatures move while it is shown. More than four workspaces on a display lie on several lines (`overview.wrap-at`), so each is larger.
 
-macOS's Mission Control takes the same swipe up, and App Exposé a swipe down: in System Settings > Trackpad > More Gestures, set *Mission Control* and *App Exposé* to four fingers (or off), or the swipe up opens both. Then set `gestures.overview = true`; the swipe uses the same number of fingers as the sideways swipe (`gestures.fingers`). See [`erwin overview`](manual.md#overview) for the details and the settings.
+macOS's Mission Control takes the same swipe up, and App Exposé a swipe down: in System Settings > Trackpad > More Gestures, set *Mission Control* and *App Exposé* to four fingers (or off), or the swipe up opens both. Then set `gestures.overview = true`; the swipe uses the same number of fingers as the sideways swipe (`gestures.fingers`). See [`erwin overview`](https://dhansmair.github.io/erwin/docs/commands/#overview) for the details and the settings.
 
 ## Resizing with the mouse
 
@@ -94,7 +94,7 @@ The text item reads, for example, `1 [2] 3 4  ▥`:
 - the number of each workspace, from left to right: the one on screen is in brackets (`[2]`), and empty ones are faint
 - the symbol of the current workspace's [layout](layouts.md): `▥` for tall, `▦` for grid, `▢` for full, `⫼` for hstack, `☰` for vstack, `◇` for float, `↔` for strip
 
-Without tiling it says `erwin: tiling off`, and before Accessibility permission is granted `erwin: no access`. Clicking it opens a menu to switch workspaces, cycle the layout and turn tiling on or off; these do the same as the `erwin` commands, so cycling the layout here also shows the [layout's name](layouts.md) in the middle of the display. At its bottom, Reload config does what `erwin config reload` does, Open config opens the config file (writing the sample config there if there is none) with `editor.command` if you set it, else in `$VISUAL` or `$EDITOR` (a terminal editor in [the terminal you use](manual.md#config-edit)), else in an editor you installed such as `nvim`, else in your default text editor (as `erwin config edit` does outside a terminal), and Quit erwin stops `erwind` like `erwin stop`, putting the windows back where they were.
+Without tiling it says `erwin: tiling off`, and before Accessibility permission is granted `erwin: no access`. Clicking it opens a menu to switch workspaces, cycle the layout and turn tiling on or off; these do the same as the `erwin` commands, so cycling the layout here also shows the [layout's name](layouts.md) in the middle of the display. At its bottom, Reload config does what `erwin config reload` does, Open config opens the config file (writing the sample config there if there is none) with `editor.command` if you set it, else in `$VISUAL` or `$EDITOR` (a terminal editor in [the terminal you use](https://dhansmair.github.io/erwin/docs/commands/#config-edit)), else in an editor you installed such as `nvim`, else in your default text editor (as `erwin config edit` does outside a terminal), and Quit erwin stops `erwind` like `erwin stop`, putting the windows back where they were.
 
 The map, left of the text, has a small thumbnail for each workspace, from left to right, with a rectangle for each tiled window where its layout puts it (in full, the windows share one rectangle; in strip, only the windows in view show, cut at the thumbnail's edge), and one for each floating window, floated or in the float layout, where it is on the display (on a workspace not on screen, where it comes back to). Windows overlap on the map as they do on screen: a floating window behind a tiled one is hidden by it. The workspace on screen is the bright one (the windows of the others are dimmed), each window shows its app's icon when there is room for it (`indicators.map.show-icons = false` turns them off), and the focused window is filled light blue (your accent colour, lightened, if you changed it in System Settings). Click a thumbnail to switch to that workspace; right-click or ctrl-click the map to open the same menu as the text item. The map is hidden while tiling is off.
 
@@ -120,7 +120,7 @@ Every display is tiled, with its own row of workspaces. Workspace numbers are sh
 
 ## App assignments
 
-`workspace` in an app's table of the config file sends its new windows to a workspace, for example `workspace = 3` under `[apps.Firefox]`. An assignment applies once, when a window is tiled for the first time: when it opens, or when `erwind` starts and finds it open. If the workspace isn't on screen, the window is parked there. Apps usually focus a window they open, and focusing a parked window switches to its workspace, so you follow the window there; a window that opens in the background just waits on its workspace. After that, the window behaves like any other: `window move-to-workspace` moves it, and it stays where you put it. See [Configuration](manual.md#configuration) for how to name apps.
+`workspace` in an app's table of the config file sends its new windows to a workspace, for example `workspace = 3` under `[apps.Firefox]`. An assignment applies once, when a window is tiled for the first time: when it opens, or when `erwind` starts and finds it open. If the workspace isn't on screen, the window is parked there. Apps usually focus a window they open, and focusing a parked window switches to its workspace, so you follow the window there; a window that opens in the background just waits on its workspace. After that, the window behaves like any other: `window move-to-workspace` moves it, and it stays where you put it. See [Configuration](https://dhansmair.github.io/erwin/docs/configuration/) for how to name apps.
 
 ## Performance
 

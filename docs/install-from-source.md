@@ -36,7 +36,7 @@ erwin restart         # windows stay where they are
 `make build` builds into `.build/debug`. With `SIGN_ID` set it builds `Erwin.app` there too, and
 `.build/debug/erwin start` runs it where it is. Without `SIGN_ID` it builds no app, and the bare
 `erwind` runs under the permission of the terminal that starts it: start it from a terminal app
-that has the Accessibility permission. The [manual](manual.md#running-erwind) has the details.
+that has the Accessibility permission. [Running erwind](https://dhansmair.github.io/erwin/docs/running-erwind/) has the details.
 
 ## Switching between installs
 

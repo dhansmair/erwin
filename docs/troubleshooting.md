@@ -12,7 +12,7 @@ When something goes wrong, two commands put things right:
 - `erwin window list` shows every window `erwind` knows, with its workspace, slot and frame.
 - `erwin debug at` shows what `erwind` sees and decides at the pointer, and `erwin debug windows`
   where its picture of the windows differs from macOS's (see the
-  [manual](manual.md#debug-at)).
+  [command reference](https://dhansmair.github.io/erwin/docs/commands/#debug-at)).
 - `~/.erwin/erwin.log` holds what `erwind` printed since `erwin start`, and its log at
   `log.level`: warnings and errors unless you change it. The run before, up to the last `erwin
   start` or `restart`, is in `~/.erwin/erwin.log.1`. For more while you look into
@@ -131,7 +131,7 @@ drag erwin's item further right.
 
 ## `erwin overview` shows outlines, or asks for the Screen Recording permission
 
-The overview shows pictures of your windows, which macOS allows only with the Screen Recording permission; without it, it shows each window as an outline with its app's icon, and asks for the permission. For pictures, turn it on in System Settings > Privacy & Security > Screen & System Audio Recording for the app that has erwin's Accessibility permission: `Erwin.app`, or the terminal that runs `erwind` (see [Running erwind](manual.md#running-erwind)), then run the command again. macOS may ask to quit and reopen that app first; for `Erwin.app`, `erwin restart` does it. Nothing else in erwin needs the permission. To keep the outlines and stop being asked, set `overview.pictures = "outlines"`.
+The overview shows pictures of your windows, which macOS allows only with the Screen Recording permission; without it, it shows each window as an outline with its app's icon, and asks for the permission. For pictures, turn it on in System Settings > Privacy & Security > Screen & System Audio Recording for the app that has erwin's Accessibility permission: `Erwin.app`, or the terminal that runs `erwind` (see [Running erwind](https://dhansmair.github.io/erwin/docs/running-erwind/)), then run the command again. macOS may ask to quit and reopen that app first; for `Erwin.app`, `erwin restart` does it. Nothing else in erwin needs the permission. To keep the outlines and stop being asked, set `overview.pictures = "outlines"`.
 
 If the overview shows outlines without asking, and the permission was turned off or reset while `erwind` ran, run `erwin restart`: macOS keeps telling a running `erwind` it has the permission, but gives it no pictures.
 
@@ -151,5 +151,5 @@ lines when you report it.
 ## Reporting a bug
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md#reporting-a-bug) for what to include. The
-[open issues](https://github.com/dhansmair/erwin/issues) and the manual's [limits](manual.md#limits)
+[open issues](https://github.com/dhansmair/erwin/issues) and erwin's [limits](https://dhansmair.github.io/erwin/docs/limits/)
 may already describe it.

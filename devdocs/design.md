@@ -77,7 +77,7 @@ it is made, and change it here when it changes.
   `~/.erwin/erwin.sock` (`ERWIN_SOCKET` overrides it). A server that can't decode a request answers
   that it is probably older than the client.
 - **Commands are defined once**, in the command table in `ErwinClient/CommandLineParser.swift`, which
-  builds the usage text and the parsing; a test checks that `docs/manual.md` has a heading for each.
+  builds the usage text and the parsing; a test checks that the command reference (`site/content/docs/commands.md`) has a heading for each.
   Commands are grouped by what they act on, `erwin <noun> <verb>` (`window focus next`,
   `workspace move-to-display 2`): the first word is the thing that changes, so where a new command
   goes isn't a judgement call, and `erwin window` alone can list what a window can do. Commands
@@ -118,7 +118,7 @@ it is made, and change it here when it changes.
 *Display* is a physical screen. *Workspace* is one page of a display's row (`WorkspaceRow`), with
 its own list, layout and ratio. *Stack* means only the windows beside the main window in `tall`.
 *Monitor* isn't used (except for AppKit's event monitor API), and *space* is avoided (macOS
-Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
+Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
 
 ## Tiling
 
@@ -762,7 +762,7 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   the issues are the only list of them: no page in the repository lists them again. Two such
   pages, one for developers and one for users, drifted from the issues in both directions (closed
   issues still listed, open ones missing), so they were dropped. Limits that come from the design
-  and will stay are facts users need, so they are in the manual (Limits), without issue numbers.
+  and will stay are facts users need, so they are in the documentation (Limits), without issue numbers.
 - **Before every release**, the whole of `testing-catalogue.md` runs on real windows, and the run is
   written to `test-runs/<version>.md`: every row passes, is skipped for want of its setup, or links
   the known issue it fails with. A tick that something once worked says nothing about the build

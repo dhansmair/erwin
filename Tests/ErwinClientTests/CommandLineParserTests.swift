@@ -254,19 +254,18 @@ struct CommandLineParserTests {
     #expect(throws: CommandLineError.usage(message)) { try CommandLineParser.parse(command) }
   }
 
-  /// Every command has a section in the manual's command reference, and every section there is
-  /// a command. A heading names one or several commands (`### start, stop, restart`), each by its
-  /// full name (`### window focus`).
-  @Test func theManualDescribesEveryCommand() throws {
-    let manual = URL(fileURLWithPath: #filePath)
+  /// Every command has a section in the command reference, and every section there before
+  /// "Exit status and errors" is a command. A heading names one or several commands
+  /// (`## start, stop, restart`), each by its full name (`## window focus`).
+  @Test func theCommandReferenceDescribesEveryCommand() throws {
+    let reference = URL(fileURLWithPath: #filePath)
       .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-      .appendingPathComponent("docs/manual.md")
-    let text = try String(contentsOf: manual, encoding: .utf8)
-    let reference = try #require(text.components(separatedBy: "\n## Command reference\n").last)
-    let section = reference.components(separatedBy: "\n## ").first ?? ""
+      .appendingPathComponent("site/content/docs/commands.md")
+    let text = try String(contentsOf: reference, encoding: .utf8)
+    let commands = try #require(text.components(separatedBy: "\n## Exit status and errors\n").first)
     var documented: [String] = []
-    for line in section.split(separator: "\n") where line.hasPrefix("### ") {
-      documented += line.dropFirst(4).split(separator: ",").map {
+    for line in commands.split(separator: "\n") where line.hasPrefix("## ") {
+      documented += line.dropFirst(3).split(separator: ",").map {
         $0.trimmingCharacters(in: .whitespaces)
       }
     }

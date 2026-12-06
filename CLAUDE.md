@@ -27,7 +27,7 @@ Where things are written down:
 - `devdocs/focus.md`: what focus should do and which real situations each rule exists for, each with its test. Read it before changing how erwin reacts to a focus.
 - `devdocs/delays-and-heuristics.md`: every timer and rule of thumb, why it is there and what it is based on. Update it when one changes.
 - `devdocs/REFACTORING.md`: the ranked refactoring and performance backlog.
-- `site/content/docs/` and `docs/`: for users, moving from `docs/` to the site page by page. On the site: `concepts.md`, `running-erwind.md`, `configuration.md`, `commands.md` (the command reference) and `limits.md`; still in `docs/`: `install-from-source.md`, `layouts.md`, `features.md`, `keybindings.md`, `troubleshooting.md` and `erwin.toml` (the sample config, built into erwind). Keep them in step when behaviour, settings or commands change. Links from `docs/` and the README to a page on the site use its full URL (`https://dhansmair.github.io/erwin/docs/<page>/`); links between site pages are relative (`commands.md#status`).
+- `site/content/docs/`: the user documentation, published on the site: `installation.md`, `concepts.md`, `running-erwind.md`, `keybindings.md`, `layouts.md`, `features.md`, `configuration.md`, `commands.md` (the command reference), `troubleshooting.md` and `limits.md`, in that order in the menu (`weight` in each page's front matter). `docs/erwin.toml` is the sample config, built into erwind. Keep them in step when behaviour, settings or commands change. Links between the pages are relative (`commands.md#status`), and the build fails on one to a page that doesn't exist (not on a missing anchor); links from the README and elsewhere use the page's full URL (`https://dhansmair.github.io/erwin/docs/<page>/`).
 - `plans/`: the plan for each piece of work still to do, git-ignored (local working notes, not published); delete a plan once its work is done and its lasting decisions are in `devdocs/design.md`. Keep plans there, not in `~/.claude`.
 
 ## Layout
@@ -70,7 +70,7 @@ Sources/
   erwind/        server executable (thin)
   erwin/         CLI executable (thin)
 devtools/      live-check: checks against real windows (see .claude/skills/live-check); erwin-use: switch between installs; worktree: start a branch in a worktree, signed and built; install-swiftlint: the SwiftLint CI pins; vm-setup: a tart VM set up for erwin (devdocs/macos-vm.md); demo-video: the scripted part of the README's video; site-keyframes: writes the homepage's animation from its step table
-site/          the Hugo site, built and published to GitHub Pages by .github/workflows/pages.yml (`hugo server --source site` to preview): the homepage in layouts/_partials/landing.html and static/style.css, shown in the theme's page beside the documentation's menu (the animation in pure CSS, its keyframes written by devtools/site-keyframes: change its step table, not the keyframes; one script for the menu bar clock), and the documentation in content/docs/ with the hugo-book theme (copied into themes/, see its README), moving there from docs/ page by page
+site/          the Hugo site, built and published to GitHub Pages by .github/workflows/pages.yml (`hugo server --source site` to preview): the homepage in layouts/_partials/landing.html and static/style.css, shown in the theme's page beside the documentation's menu (the animation in pure CSS, its keyframes written by devtools/site-keyframes: change its step table, not the keyframes; one script for the menu bar clock), and the documentation in content/docs/ with the hugo-book theme (copied into themes/, see its README)
 Tests/         one test target per library (ErwinRuntimeTests, ErwinCoreTests, ErwinConfigTests, ErwinProtocolTests, …) that mirrors its sources: `<Type>Tests.swift` or `<Type>Tests+<Aspect>.swift` beside where `<Type>.swift` is (ErwinCoreTests/Layouts/Tall/TallLayoutTests+Resize.swift); ErwinScenarioTests holds the scenario tests, a folder per feature of ErwinServer (`Drag/SwapScenarios.swift`); ErwinTestSupport holds what the server test targets share (the fakes, `ManagerHarness`)
 ```
 
@@ -83,7 +83,7 @@ make build     # swift build
 make test      # swift test with the flags below; use this, not plain `swift test`
 make test-unit / make test-scenario   # one layer of tests (devdocs/testing-strategy.md)
 make test-scenario FILTER=WorkspaceSwitch   # only the tests whose name matches; works with all three
-make install   # release build, copied to ~/.local/bin (docs/install-from-source.md)
+make install   # release build, copied to ~/.local/bin (site/content/docs/installation.md)
 make format    # swift format over the whole tree, in place
 make lint      # swift format lint and swiftlint (with TOOLCHAIN_DIR set) over the whole tree
 make check     # lint and test: what the pre-commit hook checks
@@ -92,7 +92,7 @@ devtools/erwin-use [brew|local|main|<folder>]   # which install `erwin` is, and 
 
 - **Use `make test`.** The Makefile adds the flags the Command Line Tools need for Swift Testing and its macro plugin; `plugin for module 'TestingMacros' not found` means they were missing. A Claude Code hook (`.claude/hooks/guard-swift-test.sh`) refuses a bare `swift test`; for a few tests, pass `FILTER`.
 - **Run the pieces by hand:** `.build/debug/erwin start` (log in `~/.erwin/erwin.log`), then `.build/debug/erwin window list`. After `make build`, run `erwin restart`: a running `erwind` keeps the old code. Restart keeps every window where it is; `stop` puts windows back. `ERWIN_SOCKET=/tmp/x.sock` uses another socket.
-- **Accessibility permission** goes to `Erwin.app`, or to the terminal that runs a bare `erwind`; which build runs which is in `docs/install-from-source.md` and `site/content/docs/running-erwind.md`. **Never suggest switching off or removing that grant while `erwind` runs**: macOS can then stop all input until a forced restart (`devdocs/macos-behaviour.md`, "Events and taps"). Say `erwin stop` first.
+- **Accessibility permission** goes to `Erwin.app`, or to the terminal that runs a bare `erwind`; which build runs which is in `site/content/docs/installation.md` and `running-erwind.md`. **Never suggest switching off or removing that grant while `erwind` runs**: macOS can then stop all input until a forced restart (`devdocs/macos-behaviour.md`, "Events and taps"). Say `erwin stop` first.
 - **`erwind` tiles your windows as soon as it has permission.** Stopping it puts every window back; a crash or `kill -9` leaves other workspaces' windows parked until the next `erwin start`. `erwin tiling off` leaves windows alone.
 - **Use `main`, not `master`, in Swift identifiers.** SwiftLint's `inclusive_language` rule rejects `master`. The CLI and wire format still say `master` (`ListTarget.main = "master"`).
 - macOS has no `timeout`. To bound a command that might hang, use `perl -e 'alarm N; exec @ARGV' <command>`.

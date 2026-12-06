@@ -30,5 +30,5 @@ params:
   BookSection: docs
   BookSearch: true
   BookComments: false
-  BookPortableLinks: warning
+  BookPortableLinks: error
   BookEditLink: "https://github.com/dhansmair/erwin/edit/main/site/content/{{ .Path }}"

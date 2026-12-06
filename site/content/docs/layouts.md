@@ -1,9 +1,14 @@
+---
+title: Layouts
+weight: 40
+---
+
 # Layouts
 
-A layout turns a workspace's [tiling list](https://dhansmair.github.io/erwin/docs/concepts/#tiling-list) into window frames, within the
+A layout turns a workspace's [tiling list](concepts.md#tiling-list) into window frames, within the
 display's visible area (the screen without the menu bar and the Dock). Each workspace has its own
 layout: `erwin layout set` sets it by name, and `erwin layout next` goes to the next layout of
-`layouts.cycle` in the [config file](https://dhansmair.github.io/erwin/docs/configuration/) (by default `tall`, `grid`, then `full`: `hstack`, `vstack`,
+`layouts.cycle` in the [config file](configuration.md) (by default `tall`, `grid`, then `full`: `hstack`, `vstack`,
 `float` and the experimental `strip` are left out unless you add them). From a layout the cycle doesn't list,
 `layout next` goes to the cycle's first. The menu bar shows the current layout's symbol, and its
 menu follows the cycle too. Choosing a layout also shows its name briefly in the middle of the display
@@ -18,7 +23,7 @@ and two on the right.
 
 The left column can hold more than one window: `erwin window promote` moves the focused window
 from the stack into the *master section*, below the windows already there, and `erwin window
-demote` moves it back to the top of the stack (see [window promote](https://dhansmair.github.io/erwin/docs/commands/#window-promote-window-demote)). With
+demote` moves it back to the top of the stack (see [window promote](commands.md#window-promote-window-demote)). With
 every window promoted, there is one column. New windows always open in the stack.
 
 The *master ratio* is the master column's share of the width, 0.5 to start with and between 0.1 and
@@ -114,4 +119,4 @@ What the strip doesn't handle yet is in the
 
 *Gaps* are the space between neighbouring windows (`gaps.inner`) and between the windows and the
 edge of the area (`gaps.outer`), in points. They are the same in every layout and on every
-workspace, and come from the [config file](https://dhansmair.github.io/erwin/docs/configuration/).
+workspace, and come from the [config file](configuration.md).

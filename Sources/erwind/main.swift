@@ -188,7 +188,8 @@ if manager.startIfPermitted() {
   case .refused:
     warn(
       "permission refused - Accessibility calls fail although the permission is on; its entry "
-        + "in System Settings > Privacy & Security may be stale (see docs/troubleshooting.md)")
+        + "in System Settings > Privacy & Security may be stale "
+        + "(see Troubleshooting in erwin's documentation)")
   case .notTrusted, .ok, .checking, .blind:
     gate.prompt()
     announce("permission waiting - Accessibility, in System Settings > Privacy & Security")

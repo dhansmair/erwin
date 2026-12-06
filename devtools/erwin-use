@@ -1,7 +1,7 @@
 #!/bin/bash
 # Switches which erwin install is in use, and restarts erwind from it. ~/.erwin/current links to
 # the install's folder; with that link first on the PATH, `erwin` is always the install chosen
-# here, and a restart can't swap versions by accident. See docs/install-from-source.md.
+# here, and a restart can't swap versions by accident. See site/content/docs/installation.md.
 set -euo pipefail
 
 link="$HOME/.erwin/current"

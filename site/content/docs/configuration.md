@@ -1,6 +1,6 @@
 ---
 title: Configuration
-weight: 30
+weight: 60
 ---
 
 # Configuration
@@ -57,10 +57,10 @@ icon = "terminal"                # or an SF Symbol
 | `gaps.inner` | Space between neighbouring tiled windows | `0` |
 | `gaps.outer` | Space between the tiled windows and the edge of the display's visible area | `0` |
 | `mouse.follow-interval` | Least time between two steps of following the mouse (a window resized by its edge, a gap dragged, a window moved or resized with the modifier), in milliseconds (0 to 1000) | `16` |
-| `mouse.focus-follows` | Whether the window or empty workspace the pointer rests on gets the focus (`true` or `false`, see [Focus follows mouse](https://github.com/dhansmair/erwin/blob/main/docs/features.md#focus-follows-mouse)) | `false` |
+| `mouse.focus-follows` | Whether the window or empty workspace the pointer rests on gets the focus (`true` or `false`, see [Focus follows mouse](features.md#focus-follows-mouse)) | `false` |
 | `mouse.focus-delay` | How long the pointer rests on a window or empty workspace before it gets the focus, in milliseconds (0 to 1000) | `100` |
-| `mouse.modifier` | The keys that, held while dragging anywhere in a window, move it (left button) or resize it (right): `"none"`, or names from `ctrl`, `option`, `cmd` and `shift` joined by `+` (see [Moving and resizing with the modifier](https://github.com/dhansmair/erwin/blob/main/docs/features.md#moving-and-resizing-with-the-modifier)) | `"option"` |
-| `mouse.gap-resize` | Whether dragging the gap between two tiled windows moves the divider between them (`true` or `false`, see [Resizing with the mouse](https://github.com/dhansmair/erwin/blob/main/docs/features.md#resizing-with-the-mouse)); needs `gaps.inner` | `true` |
+| `mouse.modifier` | The keys that, held while dragging anywhere in a window, move it (left button) or resize it (right): `"none"`, or names from `ctrl`, `option`, `cmd` and `shift` joined by `+` (see [Moving and resizing with the modifier](features.md#moving-and-resizing-with-the-modifier)) | `"option"` |
+| `mouse.gap-resize` | Whether dragging the gap between two tiled windows moves the divider between them (`true` or `false`, see [Resizing with the mouse](features.md#resizing-with-the-mouse)); needs `gaps.inner` | `true` |
 | `focus.tabs` | Whether `erwin window focus next` and `prev` walk the tabs of a native tab group (`"within"`, as `next-tab` and `prev-tab` do) or go from window to window (`"skip"`) | `"skip"` |
 | `focus.floating` | Whether `erwin window focus next` and `prev` also go to the floated windows of the workspace, each in its place in the list (`"within"`), or only from tiled window to tiled window (`"skip"`). The windows of a hidden app are always skipped. In the `float` layout every window counts alike, whatever this says | `"within"` |
 | `layouts.cycle` | The layouts `erwin layout next` and the menu go through, in order: a list of `"tall"`, `"grid"`, `"full"`, `"hstack"`, `"vstack"`, `"float"` and `"strip"`, each at most once. Any layout can still be set by name | `["tall", "grid", "full"]` |
@@ -71,12 +71,12 @@ icon = "terminal"                # or an SF Symbol
 | `gestures.swipe` | Whether a sideways trackpad swipe moves between workspaces (`true` or `false`) | `true` |
 | `gestures.fingers` | How many fingers that swipe takes (3 or 4) | `3` |
 | `gestures.swipe-distance` | How far your fingers travel to swipe a whole workspace across, in trackpad widths (0.1 to 1.0): lower is more sensitive | `0.3` |
-| `gestures.overview` | Whether a swipe up with `gestures.fingers` fingers shows the [overview](commands.md#overview) and a swipe down hides it (`true` or `false`). Without the Screen Recording permission, the swipe shows outlines and asks for it, as `overview show` does. macOS's Mission Control takes the same swipe up: give it four fingers or turn it off first (see [Overview of the workspaces](https://github.com/dhansmair/erwin/blob/main/docs/features.md#overview-of-the-workspaces)) | `false` |
+| `gestures.overview` | Whether a swipe up with `gestures.fingers` fingers shows the [overview](commands.md#overview) and a swipe down hides it (`true` or `false`). Without the Screen Recording permission, the swipe shows outlines and asks for it, as `overview show` does. macOS's Mission Control takes the same swipe up: give it four fingers or turn it off first (see [Overview of the workspaces](features.md#overview-of-the-workspaces)) | `false` |
 | `gestures.overview-distance` | How far your fingers travel up or down to open or close the overview the whole way, in trackpad heights (0.1 to 1.0); past half of it, it opens or closes when they lift, and a quick flick does it from anywhere | `0.25` |
 | `animations.swap` | How long [`erwin window swap`](commands.md#window-swap) takes to move the windows to their new places, in milliseconds (0 to 1000); 0 moves them at once | `250` |
-| `animations.drag-preview` | How long the preview of a [drag](https://github.com/dhansmair/erwin/blob/main/docs/features.md#moving-windows-by-dragging) takes to move a window to where a drop would put it, on the dragged window's own display or on another one, in milliseconds (0 to 1000); 0 moves it at once | `200` |
+| `animations.drag-preview` | How long the preview of a [drag](features.md#moving-windows-by-dragging) takes to move a window to where a drop would put it, on the dragged window's own display or on another one, in milliseconds (0 to 1000); 0 moves it at once | `200` |
 | `animations.retile` | How long the windows that stay on a workspace take to slide into their new slots when one leaves it (sent to another workspace, closed, minimized, floated, its app quit), and how long a window takes to move out of its slot when floated and back into it when tiled again, in milliseconds (0 to 1000); 0 moves them at once. In the `strip` layout they always move at once | `250` |
-| `animations.drop` | How long the windows take to move into their slots when you drop a [dragged](https://github.com/dhansmair/erwin/blob/main/docs/features.md#moving-windows-by-dragging) window, the dropped window included, changing size on the way, in milliseconds (0 to 1000); 0 moves them at once. A drop that ends a resize, and one in the `strip` layout, always moves them at once. Until they are there, a new drag or a press with the modifier isn't taken up | `0` |
+| `animations.drop` | How long the windows take to move into their slots when you drop a [dragged](features.md#moving-windows-by-dragging) window, the dropped window included, changing size on the way, in milliseconds (0 to 1000); 0 moves them at once. A drop that ends a resize, and one in the `strip` layout, always moves them at once. Until they are there, a new drag or a press with the modifier isn't taken up | `0` |
 | `animations.overview` | How long the overview of the workspaces takes to open out of the current workspace and to close into the one you choose, in milliseconds (0 to 1000); 0 shows and hides it at once | `300` |
 | `overview.shrink` | The share of its size each window keeps in the overview, shrunk around its own middle so the windows of a workspace stand apart (0.5 to 1.0); windows on top of each other fan out instead | `0.85` |
 | `overview.spread` | How far each window moves away from the middle of its workspace in the overview: 1.0 leaves it in place, up to 1.5. A window never leaves its workspace's miniature | `1.1` |
@@ -88,7 +88,7 @@ icon = "terminal"                # or an SF Symbol
 | `indicators.map.show-icons` | Whether the map shows each window's app icon | `true` |
 | `indicators.map.icon-font` | The font of glyph icons set by `apps.<app>.icon` (family or PostScript name) | `"Symbols Nerd Font"` |
 | `editor.command` | What the menu's Open config and [`erwin config edit`](commands.md#config-edit) outside a terminal run, with the config file's path appended: a shell command such as `"open -na Ghostty --args -e nvim"` (run by `/bin/sh`, so give a full path if a program isn't found). Empty runs `$VISUAL` or `$EDITOR`, read from your login shell if `erwind` doesn't have them: an editor with its own windows (`code`, `zed`, `subl`, …) as it is, a terminal editor in [your terminal](commands.md#config-edit). Without either, the first of `nvim`, `hx`, `micro` and `kak` that is installed, and else the default text editor | `""` |
-| `log.level` | What `erwind` writes to `~/.erwin/erwin.log`: `"error"`, `"warning"` (what you should know, such as an app it gave up on), `"info"` (each decision: a focus, a press with the modifier passed on to the app, a dropped notification) or `"debug"` (every step, such as each rest of the pointer). See [Troubleshooting](https://github.com/dhansmair/erwin/blob/main/docs/troubleshooting.md#where-to-look) | `"warning"` |
+| `log.level` | What `erwind` writes to `~/.erwin/erwin.log`: `"error"`, `"warning"` (what you should know, such as an app it gave up on), `"info"` (each decision: a focus, a press with the modifier passed on to the app, a dropped notification) or `"debug"` (every step, such as each rest of the pointer). See [Troubleshooting](troubleshooting.md#where-to-look) | `"warning"` |
 | `apps.<app>.workspace` | The number of the workspace that new windows of `<app>` open on | none |
 | `apps.<app>.icon` | An SF Symbol's name, or one glyph, that the map shows on `<app>`'s windows instead of its icon | none |
 
@@ -100,10 +100,10 @@ Changing `workspaces.count` or a display's `workspaces` and running `erwin confi
 
 Each `[apps.<app>]` table holds the settings of one app; it lists only what it sets. Name the app as the `APP` column of `erwin window list` shows it, or by its bundle ID (`osascript -e 'id of app "Firefox"'` prints it); both ignore case. Quote names with spaces or dots: `[apps."Google Chrome"]`, `[apps."org.mozilla.firefox"]`. Where an app has a table by bundle ID and one by name, a setting in the bundle ID's table wins.
 
-`workspace` sends the app's new windows to a workspace: one of the shared numbers above (1 to 99); if any display lists its `workspaces`, it must be one of those. An assignment applies once, when a window is tiled for the first time; see [App assignments](https://github.com/dhansmair/erwin/blob/main/docs/features.md#app-assignments). Changing it and running `erwin config reload` affects windows opened afterwards, not the ones already open.
+`workspace` sends the app's new windows to a workspace: one of the shared numbers above (1 to 99); if any display lists its `workspaces`, it must be one of those. An assignment applies once, when a window is tiled for the first time; see [App assignments](features.md#app-assignments). Changing it and running `erwin config reload` affects windows opened afterwards, not the ones already open.
 
-`icon` gives the app an SF Symbol or a Nerd Font glyph on the map instead of its icon; see [Menu bar items](https://github.com/dhansmair/erwin/blob/main/docs/features.md#menu-bar-items) for how to write them.
+`icon` gives the app an SF Symbol or a Nerd Font glyph on the map instead of its icon; see [Menu bar items](features.md#menu-bar-items) for how to write them.
 
-`mouse.follow-interval` trades smoothness for keeping up with slow apps; see [Resizing with the mouse](https://github.com/dhansmair/erwin/blob/main/docs/features.md#resizing-with-the-mouse).
+`mouse.follow-interval` trades smoothness for keeping up with slow apps; see [Resizing with the mouse](features.md#resizing-with-the-mouse).
 
 The file is [TOML](https://toml.io). erwin reads the parts of TOML its settings need: tables, keys, numbers, strings, booleans and comments. Unknown settings are errors, so a typo doesn't go unnoticed. If the file has an error when `erwind` starts, it prints the error and starts with the defaults; fix the file and run `erwin config reload`.

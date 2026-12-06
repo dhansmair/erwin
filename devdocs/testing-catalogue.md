@@ -118,7 +118,7 @@ One display unless the action says otherwise.
 
 | Manual | Id | Action | Expected | Why | Logic in |
 |---|---|---|---|---|---|
-| | GRID-FRAMES | `layout set grid` with 4, 5 and 9 windows | The frames of `docs/layouts.md`, gaps included, every window on screen (`live-check stacking`) | clamp | GridScenarios |
+| | GRID-FRAMES | `layout set grid` with 4, 5 and 9 windows | The frames of `site/content/docs/layouts.md`, gaps included, every window on screen (`live-check stacking`) | clamp | GridScenarios |
 | | GRID-MOUSE | On the built-in and an external display: resize a column edge with the mouse and with the modifier; move a window by drag; focus follows mouse | The grid follows the edge; the windows in between shift on a move; the focus follows | tap | MouseResizeScenarios, MoveByDragScenarios |
 
 ## `float`

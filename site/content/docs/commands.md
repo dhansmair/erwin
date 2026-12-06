@@ -1,6 +1,6 @@
 ---
 title: Command reference
-weight: 40
+weight: 70
 ---
 
 # Command reference
@@ -284,7 +284,7 @@ The workspace belongs to its new display from then on: if that display is unplug
 erwin workspace retile
 ```
 
-Puts every tiled window on the current workspace back into its slot, for example after an app moved or resized one of its windows itself. Windows you drag with the mouse snap back on their own (see [Resizing with the mouse](https://github.com/dhansmair/erwin/blob/main/docs/features.md#resizing-with-the-mouse)).
+Puts every tiled window on the current workspace back into its slot, for example after an app moved or resized one of its windows itself. Windows you drag with the mouse snap back on their own (see [Resizing with the mouse](features.md#resizing-with-the-mouse)).
 
 ## layout set, layout next
 
@@ -299,7 +299,7 @@ erwin layout set float
 erwin layout next       # the next layout of layouts.cycle: tall, grid, full, tall, ...
 ```
 
-Sets the layout of the current workspace and prints its name, and briefly shows the name in the middle of the display (`layouts.notice` in the [configuration](configuration.md) turns that off). `strip` is experimental (see [Layouts](https://github.com/dhansmair/erwin/blob/main/docs/layouts.md#strip--experimental)), so `layout next` leaves it out unless `layouts.cycle` in the [configuration](configuration.md) lists it; it leaves out `hstack`, `vstack` and `float` too. From a layout the cycle doesn't list, `layout next` goes to the cycle's first.
+Sets the layout of the current workspace and prints its name, and briefly shows the name in the middle of the display (`layouts.notice` in the [configuration](configuration.md) turns that off). `strip` is experimental (see [Layouts](layouts.md#strip--experimental)), so `layout next` leaves it out unless `layouts.cycle` in the [configuration](configuration.md) lists it; it leaves out `hstack`, `vstack` and `float` too. From a layout the cycle doesn't list, `layout next` goes to the cycle's first.
 
 ## layout ratio
 
@@ -374,7 +374,7 @@ erwin debug at 300 400    # a point in screen coordinates: from the top left of 
 erwin debug at --json
 ```
 
-Shows what `erwind` sees at a point on screen and what it would do there, for finding out why [focus follows mouse](https://github.com/dhansmair/erwin/blob/main/docs/features.md#focus-follows-mouse) or [dragging with the modifier](https://github.com/dhansmair/erwin/blob/main/docs/features.md#moving-and-resizing-with-the-modifier) does nothing: the display the point is on and its visible frame, the window on top there with its workspace (as `erwind` sees it: windows that clicks go through, such as the Dock's, which covers its whole display, or the cursor while the screen is shared, are left out; a window `erwind` doesn't track is named by the app or process that owns it), whether a menu is open, whether a slide, swipe or drag is under way, and whether tiling is on. The last two lines say whether a press with the modifier would grab the window and whether focus would follow the mouse to it, each with the reason when not:
+Shows what `erwind` sees at a point on screen and what it would do there, for finding out why [focus follows mouse](features.md#focus-follows-mouse) or [dragging with the modifier](features.md#moving-and-resizing-with-the-modifier) does nothing: the display the point is on and its visible frame, the window on top there with its workspace (as `erwind` sees it: windows that clicks go through, such as the Dock's, which covers its whole display, or the cursor while the screen is shared, are left out; a window `erwind` doesn't track is named by the app or process that owns it), whether a menu is open, whether a slide, swipe or drag is under way, and whether tiling is on. The last two lines say whether a press with the modifier would grab the window and whether focus would follow the mouse to it, each with the reason when not:
 
 ```
 point        300,300, on display 1, visible frame 55,39 1745x1130

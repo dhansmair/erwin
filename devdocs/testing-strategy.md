@@ -72,7 +72,7 @@ that behaves differently adds a recording, not a hand-written sequence.
 
 Write the expected result independently of the code under test. A frame is a literal rect, or
 worked out in the test from the display (a `Region`, such as `.leftHalf`), never by calling the
-layout being tested. The frames a layout should produce are listed in `docs/layouts.md`, so a test can follow them.
+layout being tested. The frames a layout should produce are listed in `site/content/docs/layouts.md`, so a test can follow them.
 
 ## The end-to-end suite
 

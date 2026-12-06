@@ -20,7 +20,8 @@ package struct OverviewScene: Equatable, Sendable {
     package let number: Int
     package let isCurrent: Bool
     package let frame: CGRect
-    /// From the bottom up: the tiled windows in list order, then the floating ones.
+    /// From the bottom up, as the window server stacks them; the windows it doesn't list lie
+    /// beneath, the tiled ones in list order, then the floating ones.
     package let windows: [Window]
   }
 
@@ -52,13 +53,15 @@ package struct OverviewScene: Equatable, Sendable {
 
   /// `displays` are the connected ones; a row whose display isn't among them is left out.
   /// `windows` gives each window as it is now: its frame, for the floating windows of workspaces
-  /// in view, and its app's process.
+  /// in view, and its app's process. `stackingOrder` is the window server's, front to back.
   package init(
     rows: DisplayRows, displays: [DisplayInfo], gaps: LayoutGaps, style: OverviewStyle,
-    windows: (WindowID) -> WindowInfo?
+    stackingOrder: [WindowID] = [], windows: (WindowID) -> WindowInfo?
   ) {
     self.style = style
-    let builder = Builder(displays: displays, gaps: gaps, style: style)
+    let depths = Dictionary(
+      stackingOrder.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+    let builder = Builder(displays: displays, gaps: gaps, style: style, depths: depths)
     self.rows = rows.entries.compactMap { entry in
       displays.first { $0.key == entry.key }.map { display in
         builder.row(entry.row, on: display, windows: windows)
@@ -80,6 +83,8 @@ package struct OverviewScene: Equatable, Sendable {
     let displays: [DisplayInfo]
     let gaps: LayoutGaps
     let style: OverviewStyle
+    /// How far from the front each window the window server lists is.
+    let depths: [WindowID: Int]
 
     func row(
       _ row: WorkspaceRow, on display: DisplayInfo, windows info: (WindowID) -> WindowInfo?
@@ -98,9 +103,19 @@ package struct OverviewScene: Equatable, Sendable {
             loosened: layout.loosened(miniature, in: frame))
         }
         return Card(
-          number: row.number(at: index), isCurrent: isCurrent, frame: frame, windows: windows)
+          number: row.number(at: index), isCurrent: isCurrent, frame: frame,
+          windows: stacked(windows))
       }
       return Row(display: display, cards: cards)
+    }
+
+    /// Back to front; the unlisted beneath, in the order they came.
+    private func stacked(_ windows: [Window]) -> [Window] {
+      windows.enumerated().sorted { lower, upper in
+        let lowerDepth = depths[lower.element.id] ?? Int.max
+        let upperDepth = depths[upper.element.id] ?? Int.max
+        return lowerDepth == upperDepth ? lower.offset < upper.offset : lowerDepth > upperDepth
+      }.map(\.element)
     }
 
     /// The tiled windows in their slots, then the floating ones.

@@ -12,6 +12,9 @@ struct OverviewController {
   }
 
   let context: ControllerContext
+  /// The window server's stacking, front to back: read only for a scene, not on each step of a
+  /// swipe.
+  var stackingOrder: () -> [WindowID] = { [] }
 
   /// `isShown` counts a swipe of it under way (`swipe`): `hide` and `toggle` close it then.
   func action(
@@ -175,7 +178,7 @@ struct OverviewController {
     style.pictures = pictures
     return OverviewScene(
       rows: model.rows, displays: context.displays, gaps: context.gaps, style: style,
-      windows: context.registry.window(withID:))
+      stackingOrder: stackingOrder(), windows: context.registry.window(withID:))
   }
 
   /// erwind took the keyboard focus for the overview's keys, so the current workspace gets it

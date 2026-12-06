@@ -189,5 +189,7 @@ extension WindowManager {
     return nil
   }
 
-  private var overviewController: OverviewController { OverviewController(context: context) }
+  private var overviewController: OverviewController {
+    OverviewController(context: context) { [stacking] in stacking?.appWindowsFrontToBack ?? [] }
+  }
 }

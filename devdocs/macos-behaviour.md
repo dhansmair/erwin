@@ -229,6 +229,12 @@ window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
   finger count and positions. A global `NSEvent` monitor for `.gesture` gets nothing. A 3-finger
   swipe gives 30–55 frames (about 100 per second) and about 0.2 trackpad widths of travel; fingers
   land and lift one at a time, so short blips with other finger counts happen.
+- **Three fingers lifting after a swipe don't move the pointer** (measured 2026-12-06, macOS
+  27.2.1, the built-in trackpad, three-finger drag off): the pointer's position sampled every
+  10 ms while the overview was swiped open eleven times; in the six openings followed by Esc or a
+  sideways swipe, without a deliberate move, it didn't move at all between the swipe's end and
+  the next input. The overview's selection threshold (24 points) leaves the deliberate moves
+  alone and has the whole of it as margin. Not measured with three-finger drag on.
 - **A posted Cmd-Option-Esc opens no Force Quit window** (2026-12-06, macOS 27.2.1): posted at
   the HID tap (`live-check key cmd+option+escape`), with or without the overview shown, nothing
   appeared; pressed on the keyboard, Force Quit opened. A check of it needs a person.

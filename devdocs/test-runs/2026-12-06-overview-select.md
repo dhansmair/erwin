@@ -14,4 +14,10 @@ other rows weren't run.
 
 | Id | Result | Notes |
 |---|---|---|
-| OVERVIEW-SELECT | partly run, pass | Tried by hand: moving the pointer onto a card moved the border and lifted the card, and closing went where the border was; it looked and felt right. Not checked one by one against the row's steps, and nothing with a second display. The pointer's drift as three fingers lift after a swipe up wasn't measured (`log.level` was `warning`, so the log didn't show when the overview opened); the 24-point threshold stays unmeasured, and caused no surprise in use. |
+| OVERVIEW-SELECT | partly run, pass | Tried by hand, twice: moving the pointer onto a card moved the border and lifted the card, and a click closed into it; Esc went back; sideways swipes and a swipe down closed the overview as before. It looked and felt right. Not checked one by one against the row's steps, and the log shows none of these after a selection: a swipe down into the selected card, `hide` and `toggle` from a hotkey, the gap, `workspace focus`, a short swipe down, and nothing with a second display. |
+
+The pointer's drift for the threshold: the pointer sampled every 10 ms while `log.level` was
+`info`, matched against the log's openings. In the six openings followed by Esc or a sideways
+swipe, the pointer didn't move at all after the fingers lifted; the openings followed by a
+selection showed only the deliberate move. Recorded in `devdocs/macos-behaviour.md` (Events and
+taps); the 24-point threshold stays.

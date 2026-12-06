@@ -5,11 +5,11 @@ The loop in site/ is pure CSS: each window has its own @keyframes, and the capti
 slide and each window's focus (its cursor and coloured buttons) have theirs. They all follow one
 timeline, so a change to one step moves percentages everywhere. Change the table here and run
 
-    devtools/site-keyframes          # rewrite site/style.css and the captions in site/index.html
+    devtools/site-keyframes          # rewrite site/static/style.css and the captions in site/layouts/home.html
     devtools/site-keyframes --check  # exit 1 if the files aren't what the table gives
 
-The script replaces site/style.css from `@keyframes pill {` to the end, the `--duration` in it,
-and the spans in index.html's `.rail`.
+The script replaces site/static/style.css from `@keyframes pill {` to the end, the `--duration` in it,
+and the spans in home.html's `.rail`.
 """
 
 import html
@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
+STYLESHEET = SITE / "static" / "style.css"
+HOMEPAGE = SITE / "layouts" / "home.html"
 
 LOOP = 36.0  # seconds
 MOVE = 0.6  # a retile, an open or a close
@@ -236,7 +238,7 @@ def page(current):
         flags=re.S,
     )
     if count != 1:
-        raise StepTableError('index.html needs a <span class="rail">')
+        raise StepTableError('home.html needs a <span class="rail">')
     return new
 
 
@@ -248,7 +250,7 @@ def main():
     try:
         validate()
         outdated, pending = [], []
-        for path, write in ((SITE / "style.css", stylesheet), (SITE / "index.html", page)):
+        for path, write in ((STYLESHEET, stylesheet), (HOMEPAGE, page)):
             current = path.read_text()
             new = write(current)
             if new != current:

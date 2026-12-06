@@ -9,7 +9,7 @@ struct ConfigOverviewTests {
     let config = try Config.parse("")
     #expect(
       config.overview
-        == Config.Overview(shrink: 0.85, spread: 1.1, blur: 2, pictures: .still, wrapAt: 0))
+        == Config.Overview(shrink: 0.85, spread: 1.1, blur: 2, pictures: .still, wrapAt: 4))
     #expect(config.animations.overview == 300)
   }
 
@@ -21,14 +21,14 @@ struct ConfigOverviewTests {
       spread = 1
       blur = 0
       pictures = "live"
-      wrap-at = 4
+      wrap-at = 0
 
       [animations]
       overview = 0
       """)
     #expect(
       config.overview
-        == Config.Overview(shrink: 0.9, spread: 1, blur: 0, pictures: .live, wrapAt: 4))
+        == Config.Overview(shrink: 0.9, spread: 1, blur: 0, pictures: .live, wrapAt: 0))
     #expect(config.animations.overview == 0)
   }
 

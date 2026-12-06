@@ -75,7 +75,7 @@ struct OverviewLayoutLinesTests {
   func eightWrappedCardsAreLargerThanEightOnOneLine(display: DisplayInfo) throws {
     let wrapped = try #require(OverviewLayout(display: display, count: 8, style: style).cards.first)
     let oneLine = try #require(
-      OverviewLayout(display: display, count: 8, style: OverviewStyle()).cards.first)
+      OverviewLayout(display: display, count: 8, style: OverviewStyle(wrapAt: 0)).cards.first)
     #expect(wrapped.width > oneLine.width * 2)
   }
 
@@ -83,6 +83,6 @@ struct OverviewLayoutLinesTests {
   func upToFourCardsLieAsWithoutWrapping(display: DisplayInfo, count: Int) {
     #expect(
       OverviewLayout(display: display, count: count, style: style).cards
-        == OverviewLayout(display: display, count: count, style: OverviewStyle()).cards)
+        == OverviewLayout(display: display, count: count, style: OverviewStyle(wrapAt: 0)).cards)
   }
 }

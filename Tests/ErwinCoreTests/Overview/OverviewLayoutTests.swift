@@ -16,6 +16,7 @@ struct OverviewLayoutTests {
 
   @Test(arguments: [laptop, wide], 1...10)
   func cardsSitInOneRowBelowTheMenuBarShapedLikeTheDisplay(display: DisplayInfo, count: Int) {
+    let style = OverviewStyle(wrapAt: 0)
     let cards = OverviewLayout(display: display, count: count, style: style).cards
     #expect(cards.count == count)
     let below = CGRect(

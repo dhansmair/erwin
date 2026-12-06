@@ -1,0 +1,74 @@
+import CoreGraphics
+
+extension OverviewScene.Row {
+  /// What the current workspace's highlight goes around: the card at `position` along the row, in
+  /// cards, or between the two it is between (1.5 is halfway between the second and the third);
+  /// without a position, the current card. The row goes round: past the last card comes the
+  /// first. Between two cards on a line it glides; from the end of a line, or the last card, it
+  /// slides on past it, fading out, and fades in sliding in at the next card. Nil for no cards.
+  package func highlight(at position: Double?) -> OverviewHighlight? {
+    guard !cards.isEmpty else { return nil }
+    let position = position ?? Double(currentIndex)
+    let (first, share) = place(of: position)
+    let second = (first + 1) % cards.count
+    guard share > 0, second != first else { return OverviewHighlight(frame: cards[first].frame) }
+    guard isBreak(after: first) else {
+      return OverviewHighlight(
+        frame: cards[first].frame.interpolated(to: cards[second].frame, by: CGFloat(share)))
+    }
+    return share < 0.5
+      ? Self.slid(cards[first].frame, by: share) : Self.slid(cards[second].frame, by: share - 1)
+  }
+
+  /// How the highlight goes from `position` (where a swipe left it, or a card) to the current
+  /// card.
+  package func highlightMove(from position: Double) -> OverviewHighlightMove {
+    guard cards.count > 1 else { return .glide }
+    let (first, share) = place(of: position)
+    let from = share < 0.5 ? first : (first + 1) % cards.count
+    let current = currentIndex
+    if from == current { return .glide }
+    if current == (from + 1) % cards.count, isBreak(after: from) {
+      return .hop(
+        leaving: Self.slid(cards[from].frame, by: 0.5),
+        arriving: Self.slid(cards[current].frame, by: -0.5))
+    }
+    if from == (current + 1) % cards.count, isBreak(after: current) {
+      return .hop(
+        leaving: Self.slid(cards[from].frame, by: -0.5),
+        arriving: Self.slid(cards[current].frame, by: 0.5))
+    }
+    if line(of: from) == line(of: current) { return .glide }
+    return .hop(
+      leaving: OverviewHighlight(frame: cards[from].frame, opacity: 0),
+      arriving: OverviewHighlight(frame: cards[current].frame, opacity: 0))
+  }
+
+  private var currentIndex: Int {
+    cards.firstIndex(where: \.isCurrent) ?? 0
+  }
+
+  /// The card at or before `position`, taken round the row, and the share of the way to the next.
+  private func place(of position: Double) -> (card: Int, share: Double) {
+    let count = Double(cards.count)
+    let wrapped = position - (position / count).rounded(.down) * count
+    let card = Int(wrapped.rounded(.down))
+    return (card % cards.count, wrapped - Double(card))
+  }
+
+  /// Whether the card after `index` is on another line, or the first after the last.
+  private func isBreak(after index: Int) -> Bool {
+    index == cards.count - 1 || line(of: index) != line(of: index + 1)
+  }
+
+  private func line(of index: Int) -> Int? {
+    lines.firstIndex { $0.contains(index) }
+  }
+
+  /// `frame` slid along its line by `share` of its width, fading out as it goes: gone halfway.
+  private static func slid(_ frame: CGRect, by share: Double) -> OverviewHighlight {
+    OverviewHighlight(
+      frame: frame.offsetBy(dx: frame.width * CGFloat(share), dy: 0),
+      opacity: max(0, 1 - 2 * abs(share)))
+  }
+}

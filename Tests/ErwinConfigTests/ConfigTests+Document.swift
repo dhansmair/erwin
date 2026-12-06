@@ -61,7 +61,7 @@ struct ConfigDocumentTests {
     spread = 1.3
     blur = 12
     pictures = "live"
-    wrap-at = 4
+    wrap-at = 6
 
     [workspaces]
     count = 6

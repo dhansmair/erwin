@@ -3,41 +3,69 @@ import Testing
 
 @testable import ErwinCore
 
-/// Three cards 100 wide, 50 apart, the second current.
+/// Five cards 100 wide, 50 apart, on two lines: 1 and 2 above, 3 to 5 below; the second current.
 @Suite("OverviewScene: the highlight")
 struct OverviewSceneHighlightTests {
   private let display = DisplayInfo(
     id: 1, frame: CGRect(x: 0, y: 0, width: 1000, height: 600),
     visibleFrame: CGRect(x: 0, y: 25, width: 1000, height: 575))
 
-  private func row(count: Int = 3) -> OverviewScene.Row {
+  private static let frames = [
+    CGRect(x: 175, y: 100, width: 100, height: 60), CGRect(x: 325, y: 100, width: 100, height: 60),
+    CGRect(x: 100, y: 300, width: 100, height: 60), CGRect(x: 250, y: 300, width: 100, height: 60),
+    CGRect(x: 400, y: 300, width: 100, height: 60),
+  ]
+
+  /// The first `count` cards, on one line or on the two above.
+  private func row(count: Int = 5, current: Int = 1, isWrapped: Bool = true)
+    -> OverviewScene.Row
+  {
     let cards = (0..<count).map { index in
       OverviewScene.Card(
-        number: index + 1, isCurrent: index == 1,
-        frame: CGRect(x: 100 + 150 * index, y: 200, width: 100, height: 60), windows: [])
+        number: index + 1, isCurrent: index == current, frame: Self.frames[index], windows: [])
     }
-    return OverviewScene.Row(display: display, cards: cards)
+    let lines = isWrapped && count > 2 ? [0..<2, 2..<count] : [0..<count]
+    return OverviewScene.Row(display: display, cards: cards, lines: lines)
+  }
+
+  private func frame(_ index: Int, slidBy share: CGFloat = 0) -> CGRect {
+    Self.frames[index].offsetBy(dx: 100 * share, dy: 0)
   }
 
   @Test func withoutAPositionItIsAroundTheCurrentCard() {
-    #expect(row().highlightFrame(at: nil) == CGRect(x: 250, y: 200, width: 100, height: 60))
+    #expect(row().highlight(at: nil) == OverviewHighlight(frame: frame(1)))
   }
 
-  @Test(arguments: [(0.0, 100.0), (2.0, 400.0), (1.5, 325.0), (0.25, 137.5)])
-  func aPositionIsACardOrBetweenTwo(_ position: Double, _ left: Double) {
+  @Test(arguments: [(2.0, 100.0), (3.5, 325.0), (2.25, 137.5)])
+  func onALineItIsACardOrBetweenTwo(_ position: Double, _ left: Double) {
     #expect(
-      row().highlightFrame(at: position) == CGRect(x: left, y: 200, width: 100, height: 60))
+      row().highlight(at: position)
+        == OverviewHighlight(frame: CGRect(x: left, y: 300, width: 100, height: 60)))
   }
 
-  /// A swipe gives a little past either end.
-  @Test(arguments: [(-0.2, 70.0), (2.2, 430.0)])
-  func pastTheEndsItGoesOnTheSameWay(_ position: Double, _ left: Double) {
-    let frame = row().highlightFrame(at: position)
-    #expect(abs((frame?.minX ?? 0) - left) < 0.001)
+  /// From the end of a line it slides on past it, gone halfway, and comes in to the next card;
+  /// past the last card comes the first, either way round.
+  @Test(arguments: [
+    (1.25, 1, 0.25, 0.5), (1.5, 2, -0.5, 0.0), (1.75, 2, -0.25, 0.5),
+    (4.25, 4, 0.25, 0.5), (4.75, 0, -0.25, 0.5), (-0.25, 0, -0.25, 0.5), (5.0, 0, 0, 1),
+    (-0.75, 4, 0.25, 0.5),
+  ])
+  func betweenLinesItSlidesOutAndIn(
+    _ position: Double, _ card: Int, _ share: Double, _ opacity: Double
+  ) throws {
+    let highlight = try #require(row().highlight(at: position))
+    #expect(highlight.frame.isClose(to: frame(card, slidBy: share)))
+    #expect(abs(highlight.opacity - opacity) < 1e-9)
+  }
+
+  @Test func onOneLineItGoesRoundTheSameWay() throws {
+    let highlight = try #require(row(isWrapped: false).highlight(at: 4.25))
+    #expect(highlight.frame.isClose(to: frame(4, slidBy: 0.25)))
+    #expect(row(isWrapped: false).highlight(at: 3.5)?.opacity == 1)
   }
 
   @Test func aRowOfOneCardHasItsCard() {
-    #expect(row(count: 1).highlightFrame(at: 0.4)?.minX == 100)
+    #expect(row(count: 1, current: 0).highlight(at: 0.4) == OverviewHighlight(frame: frame(0)))
   }
 
   @Test func aCardsPositionIsItsPlaceInTheRow() {
@@ -46,6 +74,45 @@ struct OverviewSceneHighlightTests {
   }
 
   @Test func aRowOfNoCardsHasNone() {
-    #expect(row(count: 0).highlightFrame(at: nil) == nil)
+    #expect(row(count: 0).highlight(at: nil) == nil)
+  }
+
+  // MARK: - Moving to the current card
+
+  @Test(arguments: [(2, 4), (4, 2), (0, 1), (1, 0)])
+  func alongALineItGlides(from: Int, current: Int) {
+    #expect(row(current: current).highlightMove(from: Double(from)) == .glide)
+  }
+
+  /// To the next card across a break, or round from the last to the first, it hops the way a
+  /// swipe goes; back, the other way.
+  @Test(arguments: [(1, 2, 0.5), (4, 0, 0.5), (2, 1, -0.5), (0, 4, -0.5)])
+  func toTheNeighbourOnAnotherLineItHopsAsASwipeDoes(from: Int, current: Int, way: CGFloat) {
+    #expect(
+      row(current: current).highlightMove(from: Double(from))
+        == .hop(
+          leaving: OverviewHighlight(frame: frame(from, slidBy: way), opacity: 0),
+          arriving: OverviewHighlight(frame: frame(current, slidBy: -way), opacity: 0)))
+  }
+
+  @Test func furtherToAnotherLineItFadesOutAndInWhereItIs() {
+    #expect(
+      row(current: 3).highlightMove(from: 0)
+        == .hop(
+          leaving: OverviewHighlight(frame: frame(0), opacity: 0),
+          arriving: OverviewHighlight(frame: frame(3), opacity: 0)))
+  }
+
+  /// A swipe left it part of the way out of the last card: it goes on round to the first, or
+  /// back.
+  @Test func fromWhereASwipeLeftItItGoesOnOrBack() {
+    #expect(row(current: 0).highlightMove(from: 4.3) != .glide)
+    #expect(row(current: 4).highlightMove(from: 4.3) == .glide)
+    #expect(row(current: 4).highlightMove(from: 4.7) != .glide)
+  }
+
+  @Test func onOneLineRoundFromTheLastToTheFirstItHops() {
+    #expect(row(current: 0, isWrapped: false).highlightMove(from: 4) != .glide)
+    #expect(row(current: 3, isWrapped: false).highlightMove(from: 0) == .glide)
   }
 }

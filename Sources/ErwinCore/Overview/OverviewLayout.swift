@@ -8,11 +8,14 @@ package struct OverviewLayout: Equatable, Sendable {
   package let style: OverviewStyle
   /// The cards in the row's order, line by line, in Accessibility coordinates.
   package let cards: [CGRect]
+  /// The cards of each line, top to bottom.
+  package let lines: [Range<Int>]
 
   package init(display: DisplayInfo, count: Int, style: OverviewStyle) {
     self.display = display
     self.style = style
-    cards = Self.cards(count: count, on: display, style: style)
+    lines = Self.lines(count: count, wrapAt: style.wrapAt)
+    cards = Self.cards(lines: lines, on: display, style: style)
   }
 
   /// `frame`, a window's frame on the display, at the same place in `card`, scaled evenly.
@@ -55,12 +58,13 @@ package struct OverviewLayout: Equatable, Sendable {
 
   /// The display below the menu bar holds the lines, each centred, and the lines together are
   /// centred too; the Dock is covered.
-  private static func cards(count: Int, on display: DisplayInfo, style: OverviewStyle) -> [CGRect] {
-    guard count > 0, display.frame.width > 0, display.frame.height > 0 else { return [] }
+  private static func cards(
+    lines: [Range<Int>], on display: DisplayInfo, style: OverviewStyle
+  ) -> [CGRect] {
+    guard !lines.isEmpty, display.frame.width > 0, display.frame.height > 0 else { return [] }
     let area = CGRect(
       x: display.frame.minX, y: display.visibleFrame.minY, width: display.frame.width,
       height: display.frame.maxY - display.visibleFrame.minY)
-    let lines = lines(count: count, wrapAt: style.wrapAt)
     let size = cardSize(
       lines: lines, in: area, aspect: display.frame.width / display.frame.height, style: style)
     let lineSpacing = style.spacing + OverviewStyle.labelRoom

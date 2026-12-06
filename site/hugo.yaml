@@ -1,10 +1,9 @@
 # The homepage and the documentation, built by Hugo (`hugo server --source site` to preview).
 # The homepage is layouts/home.html with static/style.css; the documentation is content/docs/,
-# shown by the hugo-book theme (a git submodule in themes/hugo-book).
+# shown by the hugo-book theme (a copy in themes/hugo-book, see themes/README.md).
 baseURL: https://dhansmair.github.io/erwin/
 title: erwin
 theme: hugo-book
-languageCode: en
 
 disableKinds: [taxonomy, term, rss]
 disableHugoGeneratorInject: true

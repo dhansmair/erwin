@@ -56,11 +56,12 @@ final class OverviewWindowLayer {
     draw(content)
   }
 
-  /// Shows `content` in place of what it showed; coming after nothing, it fades in. A picture
-  /// that comes after a stream's frame is older than it, and is dropped.
+  /// Shows `content` in place of what it showed; coming after nothing, it fades in. A picture,
+  /// or the outline of one not taken, that comes after a stream's frame is older than it, and is
+  /// dropped.
   func show(_ content: OverviewWindowContent) {
     switch (self.content, content) {
-    case (.frame, .picture):
+    case (.frame, .picture), (.frame, .outline):
       return
     case (.frame, .frame(let frame)):
       self.content = content

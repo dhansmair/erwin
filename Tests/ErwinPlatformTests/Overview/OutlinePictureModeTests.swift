@@ -84,8 +84,10 @@ struct OutlinePictureModeTests {
     #expect(opening.wallpapers[2] == nil, "no file")
   }
 
-  @Test func itFadesInAndLetsTheWindowsBehindRest() {
-    #expect(mode.fadesIn)
+  @Test func itFadesInAndLetsTheWindowsBehindRest() async {
+    let opening = await mode.take(for: scene) { _, _ in }
+
+    #expect(opening.fadesIn)
     #expect(!mode.keepsWindowsBehindDrawing)
   }
 }

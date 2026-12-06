@@ -7,7 +7,7 @@ import ErwinCore
 @MainActor
 final class FakeWindowCapturing: WindowCapturing {
   private struct Call {
-    let late: @MainActor (WindowID, WindowPicture) -> Void
+    let late: @MainActor (WindowID, WindowPicture?) -> Void
     let continuation: CheckedContinuation<CapturedPictures, Never>
   }
 
@@ -22,13 +22,13 @@ final class FakeWindowCapturing: WindowCapturing {
   }
 
   func pictures(
-    for scene: OverviewScene, late: @escaping @MainActor (WindowID, WindowPicture) -> Void
+    for scene: OverviewScene, late: @escaping @MainActor (WindowID, WindowPicture?) -> Void
   ) async -> CapturedPictures {
     await withCheckedContinuation { calls.append(Call(late: late, continuation: $0)) }
   }
 
-  /// A late picture for call `index` (the last by default).
-  func late(_ windowID: WindowID, _ picture: WindowPicture, call index: Int? = nil) {
+  /// A late picture for call `index` (the last by default), nil for one not taken.
+  func late(_ windowID: WindowID, _ picture: WindowPicture?, call index: Int? = nil) {
     calls[index ?? calls.count - 1].late(windowID, picture)
   }
 

@@ -27,9 +27,9 @@ final class OverviewPictureSource {
     capture: any WindowCapturing, streams: any WindowStreaming, desktop: any DesktopReading
   ) {
     self.capture = capture
-    still = StillPictureMode(capture: capture)
-    live = LivePictureMode(still: still, streams: streams)
     outlines = OutlinePictureMode(desktop: desktop)
+    still = StillPictureMode(capture: capture, outlines: outlines)
+    live = LivePictureMode(still: still, streams: streams)
   }
 
   var canTakePictures: Bool { capture.isPermitted }
@@ -85,7 +85,6 @@ final class OverviewPictureSource {
     var opening = taken
     opening.windows.merge(early) { taken, _ in taken }
     opening.keepsWindowsBehindDrawing = mode.keepsWindowsBehindDrawing
-    opening.fadesIn = mode.fadesIn
     early = [:]
     return opening
   }

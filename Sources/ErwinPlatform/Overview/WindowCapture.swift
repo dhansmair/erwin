@@ -31,14 +31,20 @@ final class WindowCapture: WindowCapturing {
   }
 
   /// What the overview needs to open: the current workspaces' windows, which the zoom starts
-  /// from, and the wallpapers. The other cards' windows are handed to `late` as each comes in.
+  /// from, and the wallpapers. The other cards' windows are handed to `late` as each comes in,
+  /// nil for one not taken.
   func pictures(
-    for scene: OverviewScene, late: @escaping @MainActor (WindowID, WindowPicture) -> Void
+    for scene: OverviewScene, late: @escaping @MainActor (WindowID, WindowPicture?) -> Void
   ) async -> CapturedPictures {
     let started = ContinuousClock.now
     let keptList = list.flatMap { covers($0, scene) ? $0 : nil }
     let fetchedList = keptList == nil ? await fetchList() : nil
-    guard let content = keptList ?? fetchedList else { return CapturedPictures() }
+    guard let content = keptList ?? fetchedList else {
+      for card in scene.rows.flatMap(\.cards) where !card.isCurrent {
+        for window in card.windows { late(window.id, nil) }
+      }
+      return CapturedPictures()
+    }
     let listed = keptList == nil ? "listed in \(ContinuousClock.now - started)" : "list kept"
     let windowTasks = startWindows(of: scene, in: content)
     let wallpaperTasks = startWallpapers(of: scene, in: content)
@@ -59,9 +65,7 @@ final class WindowCapture: WindowCapturing {
         + "\(ContinuousClock.now - started) (windows \(listed))")
     let others = windowTasks.filter { !$0.isCurrent }
     Task {
-      for capture in others {
-        if let picture = await capture.task.value { late(capture.id, picture) }
-      }
+      for capture in others { late(capture.id, await capture.task.value) }
       Self.log.debug(
         "overview pictures taken - \(others.count) more windows, in \(ContinuousClock.now - started)"
       )
@@ -118,10 +122,10 @@ final class WindowCapture: WindowCapturing {
       content.windows.map { ($0.windowID, $0) }, uniquingKeysWith: { first, _ in first })
     return scene.rows.flatMap { row in
       row.cards.flatMap { card in
-        card.windows.compactMap { window -> WindowTask? in
+        card.windows.map { window -> WindowTask in
           guard let found = shareable[window.id.rawValue] else {
             log.debug("overview picture skipped - #\(window.id.rawValue) - not shareable")
-            return nil
+            return WindowTask(id: window.id, isCurrent: card.isCurrent, task: Task { nil })
           }
           // erwind's size, not ScreenCaptureKit's: its frame can be out of date.
           let size = window.frame.size

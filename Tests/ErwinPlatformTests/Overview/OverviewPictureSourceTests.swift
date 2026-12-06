@@ -142,6 +142,17 @@ struct OverviewPictureSourceTests {
     #expect(capture.asks == 1)
   }
 
+  @Test(arguments: [(OverviewPictures.live, true), (.still, false)])
+  func onlyLivePicturesKeepTheWindowsBehindDrawing(
+    pictures: OverviewPictures, keepsDrawing: Bool
+  ) async throws {
+    open(pictures)
+    await settle()
+    capture.finish([:])
+    await settle()
+    #expect(try #require(recorder.openings.first).keepsWindowsBehindDrawing == keepsDrawing)
+  }
+
   @Test func stillPicturesStartNoStreams() async throws {
     open(.still)
     await settle()
@@ -160,7 +171,7 @@ struct OverviewPictureSourceTests {
     #expect(streams.starts == 1)
     streams.send(sent, of: WindowID(1))
     #expect(recorder.changes.map(\.0) == [WindowID(1)])
-    guard case .live(let shown) = recorder.changes.first?.1 else {
+    guard case .frame(let shown) = recorder.changes.first?.1 else {
       Issue.record("the frame isn't a change")
       return
     }

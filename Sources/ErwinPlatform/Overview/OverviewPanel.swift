@@ -7,7 +7,6 @@ import AppKit
 /// goes without AppKit's animation, which would grow it in from a little smaller: the wallpaper
 /// behind the overview must not move at all as it opens, only blur.
 final class OverviewPanel: NSPanel {
-  /// `keepsWindowsBehindDrawing` for live pictures.
   init(frame: CGRect, keepsWindowsBehindDrawing: Bool) {
     super.init(
       contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,

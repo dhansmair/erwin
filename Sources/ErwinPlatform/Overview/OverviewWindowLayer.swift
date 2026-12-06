@@ -49,13 +49,13 @@ final class OverviewWindowLayer {
     draw(content)
   }
 
-  /// Shows `content` in place of what it showed; coming after nothing, it fades in. Once the
-  /// window is live, a still picture that comes late is older than its frames, and is dropped.
+  /// Shows `content` in place of what it showed; coming after nothing, it fades in. A picture
+  /// that comes after a stream's frame is older than it, and is dropped.
   func show(_ content: OverviewWindowContent) {
     switch (self.content, content) {
-    case (.live, .picture):
+    case (.frame, .picture):
       return
-    case (.live, .live(let frame)):
+    case (.frame, .frame(let frame)):
       self.content = content
       CATransaction.begin()
       CATransaction.setDisableActions(true)
@@ -89,7 +89,7 @@ final class OverviewWindowLayer {
     case .picture(let shown):
       layer.opacity = 1
       place(shown)
-    case .live(let frame):
+    case .frame(let frame):
       layer.opacity = 1
       picture.contents = frame
       picture.frame = layer.bounds

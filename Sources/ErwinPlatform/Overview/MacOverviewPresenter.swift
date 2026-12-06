@@ -23,7 +23,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
   private let pictures = OverviewPictureSource(capture: WindowCapture(), streams: WindowStreams())
   private var scene: OverviewScene?
   private var panels: [OverviewPanel] = []
-  /// The panels' views, kept: a live frame goes to them, 15 times a second for each window.
+  /// The panels' views, kept: a stream's frame goes to them, 15 times a second for each window.
   private var views: [OverviewView] = []
   /// Zooming into a card, until they go.
   private var closingPanels: [OverviewPanel] = []
@@ -127,7 +127,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
         continue
       }
       let panel = OverviewPanel(
-        frame: frame, keepsWindowsBehindDrawing: scene.style.pictures == .live)
+        frame: frame, keepsWindowsBehindDrawing: opening.keepsWindowsBehindDrawing)
       let view = OverviewView(row: row, style: scene.style, opening: opening)
       view.onClick = { [weak self] in self?.clicked(at: $0) }
       panel.contentView = view

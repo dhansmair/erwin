@@ -8,10 +8,12 @@ extension WindowAccess {
   private static func staleFix(app: String?) -> String {
     guard let app else {
       return "Run `erwin stop`, remove the terminal app you ran erwin in with − under "
-        + "\(settings), add it again with +, and run `erwin start` (see docs/troubleshooting.md)."
+        + "\(settings), add it again with +, and run `erwin start` "
+        + "(see Troubleshooting in erwin's documentation)."
     }
     return "Run `erwin stop`, remove \(app) with − under \(settings), and run `erwin start`, "
-      + "which asks for the permission again (see docs/troubleshooting.md)."
+      + "which asks for the permission again "
+      + "(see Troubleshooting in erwin's documentation)."
   }
 
   /// For the `access` line of `erwin status`.

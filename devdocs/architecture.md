@@ -24,7 +24,7 @@ So the patterns that fit are those of a controller loop, not of a UI that owns i
 - **Desired state, reconciled** (as in React or a Kubernetes controller). The model is projected
   to the frame each window should have; a reconciler compares that with what macOS reports and
   moves only what differs. A missed event or a window an app moved heals on the next pass.
-- **Domain-driven design, the strategic half.** One vocabulary (the words of `docs/manual.md`),
+- **Domain-driven design, the strategic half.** One vocabulary (the words of the user documentation, `site/content/docs/`),
   bounded contexts with one-way dependencies, aggregates that keep invariants (a window is on at
   most one workspace), and ErwinPlatform as the anti-corruption layer that turns AX's world into
   ours. Not the tactical half (repositories, factories, services): erwin is one process with one
@@ -223,7 +223,7 @@ takes milliseconds.
   (`CLAUDE.md`, Design principles): SwiftLint and `devtools/check-test-paths` check it.
 - Each part is tested at the lowest layer that can catch its bugs: decisions as unit tests, the
   server as a whole on fakes, macOS itself on real windows (`testing-strategy.md`).
-- Words come from `docs/manual.md`. Internal terms: a *listener* watches a stream of macOS input
+- Words come from the user documentation (`site/content/docs/`). Internal terms: a *listener* watches a stream of macOS input
   events and an *interceptor* can also hold events back or swallow them (both are built on what
   Apple calls an event tap, listen-only or active); an *intent* is what an input means, an
   *effect* is what a controller wants done, a *projection* is the frames the model asks for, a

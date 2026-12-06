@@ -1,9 +1,14 @@
+---
+title: Layouts
+weight: 40
+---
+
 # Layouts
 
-A layout turns a workspace's [tiling list](manual.md#tiling-list) into window frames, within the
+A layout turns a workspace's [tiling list](concepts.md#tiling-list) into window frames, within the
 display's visible area (the screen without the menu bar and the Dock). Each workspace has its own
 layout: `erwin layout set` sets it by name, and `erwin layout next` goes to the next layout of
-`layouts.cycle` in the [config file](manual.md#configuration) (by default `tall`, `grid`, then `full`: `hstack`, `vstack`,
+`layouts.cycle` in the [config file](configuration.md) (by default `tall`, `grid`, then `full`: `hstack`, `vstack`,
 `float` and the experimental `strip` are left out unless you add them). From a layout the cycle doesn't list,
 `layout next` goes to the cycle's first. The menu bar shows the current layout's symbol, and its
 menu follows the cycle too. Choosing a layout also shows its name briefly in the middle of the display
@@ -12,13 +17,15 @@ it); workspaces that already exist keep their layout across `erwin config reload
 
 ## tall (`▥`)
 
+{{< layout-demo tall >}}
+
 The master (the first window in the list) fills the left column, and the other windows are stacked
 in the right column. One window fills the area; two sit side by side; three give one on the left
 and two on the right.
 
 The left column can hold more than one window: `erwin window promote` moves the focused window
 from the stack into the *master section*, below the windows already there, and `erwin window
-demote` moves it back to the top of the stack (see [window promote](manual.md#window-promote-window-demote)). With
+demote` moves it back to the top of the stack (see [window promote](commands.md#window-promote-window-demote)). With
 every window promoted, there is one column. New windows always open in the stack.
 
 The *master ratio* is the master column's share of the width, 0.5 to start with and between 0.1 and
@@ -27,6 +34,8 @@ the edge between the columns with the mouse sets it too. Dragging the edge betwe
 windows, in either column, sets their heights; see [Resizing with the mouse](features.md#resizing-with-the-mouse).
 
 ## grid (`▦`)
+
+{{< layout-demo grid >}}
 
 Columns of windows, two high. Up to three windows the grid looks like `tall`; four take the
 corners, and more windows add columns, up to four. After that each column holds three windows, then
@@ -49,12 +58,16 @@ there. Leave it out of `layouts.cycle` if you don't want that step: `cycle = ["t
 
 ## full (`▢`)
 
+{{< layout-demo full >}}
+
 Every window fills the whole area, stacked one behind the other; the focused one is in front. `erwin
 window focus next` brings the next one forward. Dragging a window's edges doesn't change the layout
 (the window snaps back), and dragging one window onto another never moves it, since they all share one
 place.
 
 ## hstack (`⫼`)
+
+{{< layout-demo hstack >}}
 
 Every window side by side, in list order from left to right, each as high as the area. One window
 fills the area; two sit side by side as in `tall`, but a third adds a column instead of going under
@@ -68,11 +81,15 @@ and changes nothing, and `window promote` and `demote` have nothing to work on.
 
 ## vstack (`☰`)
 
+{{< layout-demo vstack >}}
+
 Every window above the next, in list order from top to bottom, each as wide as the area: an hstack
 turned on its side. Dragging the edge or the gap between two windows sets their heights; the left
 and right edges snap back. Its sizes are its own, apart from the hstack's.
 
 ## float (`◇`)
+
+{{< layout-demo float >}}
 
 No window is tiled: each one floats where you put it, as a window you float with
 `erwin window float` does, and erwin leaves it where you move or resize it. A new window stays
@@ -87,6 +104,8 @@ the modifier it resizes freely too. The [menu bar map](features.md#menu-bar-item
 so a float workspace shows empty there.
 
 ## strip (`↔`, experimental)
+
+{{< layout-demo strip >}}
 
 > **Experimental.** The strip works and is used daily, but its design isn't settled (the `quarter`
 > size in particular), some cases aren't handled, and it may change in any release.
@@ -114,4 +133,4 @@ What the strip doesn't handle yet is in the
 
 *Gaps* are the space between neighbouring windows (`gaps.inner`) and between the windows and the
 edge of the area (`gaps.outer`), in points. They are the same in every layout and on every
-workspace, and come from the [config file](manual.md#configuration).
+workspace, and come from the [config file](configuration.md).

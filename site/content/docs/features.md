@@ -1,9 +1,14 @@
+---
+title: Features
+weight: 10
+---
+
 # Features
 
 What erwin does beyond the commands: the trackpad, the mouse, the menu bar and several displays.
 The terms (display, workspace, tiling list, slot) are explained in the
-[manual's Concepts](manual.md#concepts), the settings in its
-[Configuration](manual.md#configuration) section.
+[Concepts](concepts.md), the settings in
+[Configuration](configuration.md).
 
 - [Swiping between workspaces](#swiping-between-workspaces)
 - [Overview of the workspaces](#overview-of-the-workspaces)
@@ -18,21 +23,27 @@ The terms (display, workspace, tiling list, slot) are explained in the
 
 ## Swiping between workspaces
 
+{{< feature-demo swipe >}}
+
 Swipe sideways with three fingers on the trackpad to move between workspaces. The windows follow your fingers. Swipe left to bring in the next workspace from the right, and swipe right to bring in the previous one; from the first workspace, a swipe right wraps around to the last. When you lift your fingers, the next workspace comes into view if you swiped more than halfway, or with a quick flick even before that; otherwise the windows slide back. Changing your mind halfway works too: swipe back past where you started and the other neighbour comes in instead. The workspace that comes into view gets the focus, as with `erwin workspace focus`. With several displays, the swipe moves the workspaces of the display under the pointer.
 
 On a workspace in the experimental `strip` layout, the swipe scrolls the strip instead and never switches workspaces (see [Layouts](layouts.md#strip--experimental)). If the focused window scrolled out of view, the nearest window in view gets the focus. Use `erwin workspace focus` to leave a strip workspace.
 
 A swipe does nothing while tiling is off, while you drag a window, or when there is only one workspace. Swipes with another number of fingers are left to macOS; a vertical one with these fingers shows or hides the [overview](#overview-of-the-workspaces). Any command in the middle of a swipe puts the windows back first.
 
-macOS has its own sideways swipes, and erwind doesn't stop them: in System Settings > Trackpad > More Gestures, set *Swipe between full-screen applications* to four fingers (or off), and make sure *Swipe between pages* doesn't use three fingers. Otherwise a swipe may switch Spaces or go back a page as well. To use four fingers for erwin instead, set `gestures.fingers = 4` and give macOS's swipe three fingers or turn it off. `gestures.swipe = false` turns swiping off, and `gestures.swipe-distance` sets how far your fingers travel for a whole workspace.
+macOS has its own sideways swipes, and erwin doesn't stop them: in System Settings > Trackpad > More Gestures, set *Swipe between full-screen applications* to four fingers (or off), and make sure *Swipe between pages* doesn't use three fingers. Otherwise a swipe may switch Spaces or go back a page as well. To use four fingers for erwin instead, set `gestures.fingers = 4` and give macOS's swipe three fingers or turn it off. `gestures.swipe = false` turns swiping off, and `gestures.swipe-distance` sets how far your fingers travel for a whole workspace.
 
 ## Overview of the workspaces
 
+{{< feature-demo overview >}}
+
 `erwin overview toggle`, bound to a key, shows every display's workspaces side by side, each with its windows in miniature, the way Mission Control shows windows but in erwin's workspaces. The miniatures are pictures of the windows, so they keep their shape and their contents shrink with them; windows of workspaces that aren't on screen show where they are when they are. Windows on top of each other, as in the `full` layout, fan out from the bottom left to the top right, so each one shows. Click a workspace or type its number (1 to 9) to go there, or point at one and swipe down; Esc closes the overview back where you were. A sideways swipe, or `erwin workspace focus`, moves between workspaces while it is shown, the border marking the current one. With `gestures.overview = true`, a swipe up with three fingers zooms out to it as far as your fingers go, and a swipe down zooms back in. The pictures need the Screen Recording permission; without it, each window is an outline with its app's icon. With `overview.pictures = "live"`, the miniatures move while it is shown. More than four workspaces on a display lie on several lines (`overview.wrap-at`), so each is larger.
 
-macOS's Mission Control takes the same swipe up, and App Exposé a swipe down: in System Settings > Trackpad > More Gestures, set *Mission Control* and *App Exposé* to four fingers (or off), or the swipe up opens both. Then set `gestures.overview = true`; the swipe uses the same number of fingers as the sideways swipe (`gestures.fingers`). See [`erwin overview`](manual.md#overview) for the details and the settings.
+macOS's Mission Control takes the same swipe up, and App Exposé a swipe down: in System Settings > Trackpad > More Gestures, set *Mission Control* and *App Exposé* to four fingers (or off), or the swipe up opens both. Then set `gestures.overview = true`; the swipe uses the same number of fingers as the sideways swipe (`gestures.fingers`). See [`erwin overview`](commands.md#overview) for the details and the settings.
 
 ## Resizing with the mouse
+
+{{< feature-demo resize >}}
 
 In `tall`, drag the edge between two tiled windows and the layout follows while you drag (in steps at most `mouse.follow-interval` apart):
 
@@ -68,7 +79,7 @@ Hold the modifier (Option unless `mouse.modifier` says otherwise) and drag anywh
 
 The window you grab gets the focus. A click with the modifier, without moving the mouse, still goes to the app: Option+click in an editor, Option+right-click for a menu with extra items. A drag with the modifier never does: while `mouse.modifier` is set, Option-drag in apps (copying a file in Finder, a block selection in a terminal) is erwin's. Set it to `"none"` to turn this off, or to another combination such as `"ctrl+option"`.
 
-Nothing is grabbed, and the press goes to the app, outside the area windows tile in (the menu bar, the Dock), over a menu, the desktop or a window erwin doesn't tile or float, during a slide, a swipe or another drag, and while tiling is off. If erwind is busy for about a second when you press (an app slow to answer), macOS gives that press to the app instead.
+Nothing is grabbed, and the press goes to the app, outside the area windows tile in (the menu bar, the Dock), over a menu, the desktop or a window erwin doesn't tile or float, during a slide, a swipe or another drag, and while tiling is off. If erwin is busy for about a second when you press (an app slow to answer), macOS gives that press to the app instead.
 
 ## Focus follows mouse
 
@@ -87,14 +98,14 @@ A floated window in front of a tiled one gets the focus while the pointer is on 
 
 ## Menu bar items
 
-While `erwind` runs, it shows the workspaces in the menu bar twice: as text and as a map. `indicators.text.enabled` and `indicators.map.enabled` turn either off. With several displays, they show the focused display's workspaces.
+While erwin runs, it shows the workspaces in the menu bar twice: as text and as a map. `indicators.text.enabled` and `indicators.map.enabled` turn either off. With several displays, they show the focused display's workspaces.
 
 The text item reads, for example, `1 [2] 3 4  ▥`:
 
 - the number of each workspace, from left to right: the one on screen is in brackets (`[2]`), and empty ones are faint
 - the symbol of the current workspace's [layout](layouts.md): `▥` for tall, `▦` for grid, `▢` for full, `⫼` for hstack, `☰` for vstack, `◇` for float, `↔` for strip
 
-Without tiling it says `erwin: tiling off`, and before Accessibility permission is granted `erwin: no access`. Clicking it opens a menu to switch workspaces, cycle the layout and turn tiling on or off; these do the same as the `erwin` commands, so cycling the layout here also shows the [layout's name](layouts.md) in the middle of the display. At its bottom, Reload config does what `erwin config reload` does, Open config opens the config file (writing the sample config there if there is none) with `editor.command` if you set it, else in `$VISUAL` or `$EDITOR` (a terminal editor in [the terminal you use](manual.md#config-edit)), else in an editor you installed such as `nvim`, else in your default text editor (as `erwin config edit` does outside a terminal), and Quit erwin stops `erwind` like `erwin stop`, putting the windows back where they were.
+Without tiling it says `erwin: tiling off`, and before Accessibility permission is granted `erwin: no access`. Clicking it opens a menu to switch workspaces, cycle the layout and turn tiling on or off; these do the same as the `erwin` commands, so cycling the layout here also shows the [layout's name](layouts.md) in the middle of the display. At its bottom, Reload config does what `erwin config reload` does, Open config opens the config file (writing the sample config there if there is none) with `editor.command` if you set it, else in `$VISUAL` or `$EDITOR` (a terminal editor in [the terminal you use](commands.md#config-edit)), else in an editor you installed such as `nvim`, else in your default text editor (as `erwin config edit` does outside a terminal), and Quit erwin stops it like `erwin stop`, putting the windows back where they were.
 
 The map, left of the text, has a small thumbnail for each workspace, from left to right, with a rectangle for each tiled window where its layout puts it (in full, the windows share one rectangle; in strip, only the windows in view show, cut at the thumbnail's edge), and one for each floating window, floated or in the float layout, where it is on the display (on a workspace not on screen, where it comes back to). Windows overlap on the map as they do on screen: a floating window behind a tiled one is hidden by it. The workspace on screen is the bright one (the windows of the others are dimmed), each window shows its app's icon when there is room for it (`indicators.map.show-icons = false` turns them off), and the focused window is filled light blue (your accent colour, lightened, if you changed it in System Settings). Click a thumbnail to switch to that workspace; right-click or ctrl-click the map to open the same menu as the text item. The map is hidden while tiling is off.
 
@@ -103,7 +114,7 @@ App icons are detailed for a box this small. `icon` in an app's table, `[apps.<a
 - the name of an [SF Symbol](https://developer.apple.com/sf-symbols/), such as `globe`, `terminal` or `doc.text` (the free SF Symbols app lists them all), or
 - one glyph of a [Nerd Font](https://www.nerdfonts.com), which has simple logos of many apps, such as Firefox's. Write it by its code point from the [cheat sheet](https://www.nerdfonts.com/cheat-sheet): `""`, `"\U000F0239"`, or the surrogate pair the cheat sheet shows for code points past `FFFF`, `"󰈹"`. The glyph is drawn in `indicators.map.icon-font`, by default Symbols Nerd Font (`brew install --cask font-symbols-only-nerd-font`); any installed Nerd Font works.
 
-Name the app as in [App assignments](#app-assignments). The icon is cut out of the window's box, so it reads in light and dark menu bars. Apps without an icon, symbol names macOS doesn't know, a font that isn't installed and glyphs the font doesn't have all show the app's icon (erwind logs which, under `log stream --predicate 'subsystem == "erwin"'`).
+Name the app as in [App assignments](#app-assignments). The icon is cut out of the window's box, so it reads in light and dark menu bars. Apps without an icon, symbol names macOS doesn't know, a font that isn't installed and glyphs the font doesn't have all show the app's icon (erwin logs which, under `log stream --predicate 'subsystem == "erwin"'`).
 
 On a MacBook with a notch, macOS hides menu bar items that don't fit next to it.
 
@@ -114,20 +125,20 @@ Every display is tiled, with its own row of workspaces. Workspace numbers are sh
 - **The focused display.** Commands act on the focused display: the display of the focused window, or the one a command or a rest of the pointer last went to (so an empty workspace keeps its display). `erwin workspace focus 5` switches on whichever display holds workspace 5 and focuses that display; `prev` and `next` stay on the focused display. Focusing a window (a click, Cmd-Tab) focuses its display, and a parked window's workspace comes into view on its own display. When you close a window or quit an app and macOS picks a parked window to focus next, the workspace stays where it is and the focus goes to a window on it. The menu bar shows the focused display's workspaces. A swipe acts on the display under the pointer and focuses it.
 - **Moving between displays.** `erwin display focus` focuses another display, `erwin window move-to-display` sends a window to one, and `erwin workspace move-to-display` moves a whole workspace to one. `erwin window move-to-workspace 6` can send a window to another display's workspace: it parks there, or takes its slot if that workspace is on screen. A window you drag onto another display takes the slot under the pointer (see [Moving windows by dragging](#moving-windows-by-dragging)); a window you move to another display any other way (the Window menu, another tool) goes last in that display's workspace on screen.
 - **Displays side by side.** Parked windows wait at an edge of their display that touches no other display: the right edge, or the left one if another display lies to the right. On a display with another display beside it, switching workspaces is instant rather than a slide, so no window passes over the other display.
-- **Displays that come and go.** When a display is unplugged, its workspaces wait on the main display's row; when it comes back, they go back to it. erwind waits about a second after macOS reports a change, then places every window again.
+- **Displays that come and go.** When a display is unplugged, its workspaces wait on the main display's row; when it comes back, they go back to it. erwin waits about a second after macOS reports a change, then places every window again.
 
-**New windows.** A new window opens on the workspace you are on, even if macOS or the app first puts it on another display, where it may show for a moment. This includes windows an app restores when it launches. A window that opens under the pointer, such as a tab torn off a browser, stays where you dropped it, and so do windows opened while tiling is off and windows that were open when `erwind` started. An app's `workspace` setting wins.
+**New windows.** A new window opens on the workspace you are on, even if macOS or the app first puts it on another display, where it may show for a moment. This includes windows an app restores when it launches. A window that opens under the pointer, such as a tab torn off a browser, stays where you dropped it, and so do windows opened while tiling is off and windows that were open when erwin started. An app's `workspace` setting wins.
 
 ## App assignments
 
-`workspace` in an app's table of the config file sends its new windows to a workspace, for example `workspace = 3` under `[apps.Firefox]`. An assignment applies once, when a window is tiled for the first time: when it opens, or when `erwind` starts and finds it open. If the workspace isn't on screen, the window is parked there. Apps usually focus a window they open, and focusing a parked window switches to its workspace, so you follow the window there; a window that opens in the background just waits on its workspace. After that, the window behaves like any other: `window move-to-workspace` moves it, and it stays where you put it. See [Configuration](manual.md#configuration) for how to name apps.
+`workspace` in an app's table of the config file sends its new windows to a workspace, for example `workspace = 3` under `[apps.Firefox]`. An assignment applies once, when a window is tiled for the first time: when it opens, or when erwin starts and finds it open. If the workspace isn't on screen, the window is parked there. Apps usually focus a window they open, and focusing a parked window switches to its workspace, so you follow the window there; a window that opens in the background just waits on its workspace. After that, the window behaves like any other: `window move-to-workspace` moves it, and it stays where you put it. See [Configuration](configuration.md) for how to name apps.
 
 ## Performance
 
-erwind moves windows the only way macOS allows without SIP changes: by asking each app, through
+erwin moves windows the only way macOS allows without SIP changes: by asking each app, through
 the Accessibility API, to move its window. Every move is a round trip to the app, which takes
 1–3 ms, and longer while the app redraws (a terminal reflowing its text takes about 10 ms). What
-erwind itself computes (layouts, slides, swipes) takes microseconds, so all the work goes into
+erwin itself computes (layouts, slides, swipes) takes microseconds, so all the work goes into
 asking the apps as little and as cleverly as possible:
 
 - **Slides move windows, not sizes.** Each step of a slide or swipe is a single move per window;
@@ -142,10 +153,10 @@ asking the apps as little and as cleverly as possible:
   replies never pile up behind the mouse.
 - **Dragging with the modifier** follows the pointer at the same pace: the newest position wins.
 - **The apps move their windows side by side.** The steps of a slide, swipe or modifier drag go
-  to a queue per app and erwind doesn't wait for them: a slow app skips frames instead of holding
-  up the other windows, and erwind stays free to follow your input. A window's final placement
+  to a queue per app and erwin doesn't wait for them: a slow app skips frames instead of holding
+  up the other windows, and erwin stays free to follow your input. A window's final placement
   waits for its app's queue, so it always lands last.
-- **Echoes are cheap.** Every move comes back from the app as a notification. erwind reads only
+- **Echoes are cheap.** Every move comes back from the app as a notification. erwin reads only
   the frame for a move, and reads each window once per burst of notifications.
 
 Measured on real windows (terminals, an editor and browsers, on one display, macOS 26.7):
@@ -153,7 +164,7 @@ Measured on real windows (terminals, an editor and browsers, on one display, mac
 | | Before this work | Now |
 |---|---|---|
 | Frames per 250 ms slide | 19–29 of 31 | 30–31 of 31, about 10 ms apart |
-| erwind busy moving windows during a slide | 50–140 ms | about 1.5 ms |
+| erwin busy moving windows during a slide | 50–140 ms | about 1.5 ms |
 | A slide with a frozen app on screen | up to 1 s per frame | 31 smooth frames; that app's are skipped |
 | Time between swipe steps | the writes + 8 ms (17–35 ms) | 8 ms, or the writes when slower |
 | A neighbour's write during a resize | about 20 ms | about 8–10 ms |

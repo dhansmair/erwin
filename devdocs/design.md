@@ -77,7 +77,7 @@ it is made, and change it here when it changes.
   `~/.erwin/erwin.sock` (`ERWIN_SOCKET` overrides it). A server that can't decode a request answers
   that it is probably older than the client.
 - **Commands are defined once**, in the command table in `ErwinClient/CommandLineParser.swift`, which
-  builds the usage text and the parsing; a test checks that `docs/manual.md` has a heading for each.
+  builds the usage text and the parsing; a test checks that the command reference (`site/content/docs/commands.md`) has a heading for each.
   Commands are grouped by what they act on, `erwin <noun> <verb>` (`window focus next`,
   `workspace move-to-display 2`): the first word is the thing that changes, so where a new command
   goes isn't a judgement call, and `erwin window` alone can list what a window can do. Commands
@@ -118,7 +118,7 @@ it is made, and change it here when it changes.
 *Display* is a physical screen. *Workspace* is one page of a display's row (`WorkspaceRow`), with
 its own list, layout and ratio. *Stack* means only the windows beside the main window in `tall`.
 *Monitor* isn't used (except for AppKit's event monitor API), and *space* is avoided (macOS
-Spaces). `docs/manual.md` (Concepts) defines the user-facing terms.
+Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
 
 ## Tiling
 
@@ -704,7 +704,7 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   where its bug could show. Before the split, about 400 tests of the whole server sat among the
   unit tests, named after controllers, and nothing said which kind a test was.
 - **A scenario reads as context, input, what the user sees.** `Scenario` places windows on
-  workspaces directly instead of replaying commands, gives one input in the words of `docs/`, and
+  workspaces directly instead of replaying commands, gives one input in the words of the user documentation, and
   reads lists, frames and focus. It never calls into the manager or a controller, so the inside
   can be restructured without touching it. Scenario tests sit in `ErwinScenarioTests/<Feature>/`,
   named after the behaviour, since a behaviour crosses controllers.
@@ -762,7 +762,7 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   the issues are the only list of them: no page in the repository lists them again. Two such
   pages, one for developers and one for users, drifted from the issues in both directions (closed
   issues still listed, open ones missing), so they were dropped. Limits that come from the design
-  and will stay are facts users need, so they are in the manual (Limits), without issue numbers.
+  and will stay are facts users need, so they are in the documentation (Limitations), without issue numbers.
 - **Before every release**, the whole of `testing-catalogue.md` runs on real windows, and the run is
   written to `test-runs/<version>.md`: every row passes, is skipped for want of its setup, or links
   the known issue it fails with. A tick that something once worked says nothing about the build
@@ -790,9 +790,13 @@ Choosing a layout shows its name in the middle of the focused display for 0.75 s
   `config set log.level` and isn't undone on exit: that would take a client that stays alive to
   catch Ctrl-C, and a killed one would leave the level set anyway.
 
-## Homepage
+## Homepage and documentation site
 
-`site/` is one static page, published to GitHub Pages by `.github/workflows/pages.yml` (the repository's Pages source is set to "GitHub Actions" by hand, once). Its demo plays erwin's model on a drawn display, not a recording: terminals open, are resized, change focus, swap, go to grid and full, slide to another workspace and back, and close, with a caption naming the command behind each step. The animation is pure CSS, so the page has no build and nothing to load; the one script sets the menu bar clock to the visitor's time. Every step moves percentages in a dozen `@keyframes` blocks (one per window, the captions, the slide and each window's focus), so `devtools/site-keyframes` writes them from one step table and checks it: each frame names a slot, moves don't overlap, and the loop ends where it starts. Its `--check` runs in pre-commit on changes to `site/`. Windows move by `left`, `top`, `width` and `height`, which costs a layout per frame; a page with four small boxes doesn't need the transform-only version.
+`site/` is a Hugo site, built and published to GitHub Pages by `.github/workflows/pages.yml` (the repository's Pages source is set to "GitHub Actions" by hand, once). The homepage is the documentation's front page: the theme's page, with the documentation's menu and search on the left, and the landing page as its content (`layouts/_partials/landing.html` with `static/style.css`, whose rules are all under `.landing` so that neither stylesheet restyles the other's part). Its head (the full title, the Open Graph image's size, the JSON-LD) comes from `layouts/_partials/docs/inject/head.html` and `content/_index.md`. The documentation is `content/docs/`, shown by the hugo-book theme, a git submodule in `site/themes/hugo-book` pinned to a commit. A submodule rather than a copy or a Hugo module: a copy put about 8,000 lines and 5 MB of someone else's files into the repository and into the review, and Hugo modules would need Go. Only work on the site needs the theme (`git submodule update --init`, and `submodules: true` in the Pages workflow's checkout): the Swift build, the tests and the pre-commit hooks never read it. Without it Hugo builds a site without the documentation and says nothing, so the Pages workflow checks for the theme before it builds. A check in a template can't do it: Hugo renders a page through the theme's base template, and without the theme there is none to run it. To update it, check out a newer commit in the submodule and commit the new pointer, reading upstream's changes, which the diff doesn't show. Changes to the theme go in `site/layouts/`, which Hugo uses before the theme's files, so the submodule stays upstream's. Hugo, rather than a static page and the Markdown on GitHub, gives the documentation a menu, search and pages that link to each other, while the files stay Markdown. The user documentation lives only there; `docs/` keeps just the sample config, `docs/erwin.toml`, which erwind builds in. The workflow pins the Hugo version; the theme needs Hugo's standard edition, not the extended one.
+
+The Layouts page shows each layout as a small animation of windows 1 to 5 opening, numbered in list order (`{{< layout-demo tall >}}`): pure CSS, like the homepage's, with each window's keyframes written by `devtools/layout-demos` from the layouts' rules as that page states them, and checked in pre-commit. Its stylesheet loads only on a page that uses the shortcode. The Features page has scenes in the same style (`{{< feature-demo swipe >}}`, `resize` and `overview`), written by `devtools/feature-demos`: a feature isn't a rule a script can compute, so each scene is a list of timed moves, and the script writes both its keyframes and its markup, captions included, so they can't drift apart. Nothing checks a scene against what erwin does, so each stays simple enough to check against its section by eye. The overview's scene is a camera over a world of workspace cards, the world's transform zooming between one card filling the screen and the whole row; the world is laid out at full size and shrunk for the overview, since a browser draws a small layer blurred when it scales it up.
+
+The homepage's demo plays erwin's model on a drawn display, not a recording: terminals open, are resized, change focus, swap, go to grid and full, slide to another workspace and back, and close, with a caption naming the command behind each step. The animation is pure CSS, so the page has no build and nothing to load; the one script sets the menu bar clock to the visitor's time. Every step moves percentages in a dozen `@keyframes` blocks (one per window, the captions, the slide and each window's focus), so `devtools/site-keyframes` writes them from one step table and checks it: each frame names a slot, moves don't overlap, and the loop ends where it starts. Its `--check` runs in pre-commit on changes to `site/`. Windows move by `left`, `top`, `width` and `height`, which costs a layout per frame; a page with four small boxes doesn't need the transform-only version.
 
 ## Considered and dropped
 

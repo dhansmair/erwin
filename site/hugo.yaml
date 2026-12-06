@@ -1,0 +1,34 @@
+# The homepage and the documentation, built by Hugo (`hugo server --source site` to preview).
+# The homepage is layouts/home.html with static/style.css; the documentation is content/docs/,
+# shown by the hugo-book theme (a git submodule in themes/hugo-book: `git submodule update --init`).
+baseURL: https://dhansmair.github.io/erwin/
+title: erwin
+theme: hugo-book
+
+disableKinds: [taxonomy, term, rss]
+disableHugoGeneratorInject: true
+
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
+  tableOfContents:
+    startLevel: 2
+  highlight:
+    style: base16-snazzy
+
+menu:
+  after:
+    - name: "GitHub"
+      url: "https://github.com/dhansmair/erwin"
+      weight: 10
+
+params:
+  BookTheme: dark
+  BookToC: true
+  BookFavicon: favicon.svg
+  BookSection: docs
+  BookSearch: true
+  BookComments: false
+  BookPortableLinks: error
+  BookEditLink: "https://github.com/dhansmair/erwin/edit/main/site/{{ .Path }}"

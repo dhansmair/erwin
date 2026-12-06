@@ -3,7 +3,7 @@ import ErwinProtocol
 import ErwinRuntime
 
 /// Parses `erwin` argv (without the program name) into an `Invocation`. Every command is one
-/// entry in `commands`, which also builds the usage text; `docs/manual.md` has a section for each
+/// entry in `commands`, which also builds the usage text; `site/content/docs/commands.md` has a section for each
 /// (a test checks). Commands are grouped by what they act on, `erwin <noun> <verb>` (see
 /// `devdocs/design.md`).
 package enum CommandLineParser {

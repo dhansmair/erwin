@@ -1,3 +1,8 @@
+---
+title: Keybindings
+weight: 60
+---
+
 # Keybindings
 
 erwin has no hotkeys of its own: every action is an `erwin` command, and you bind keys to those
@@ -10,7 +15,7 @@ be your shell's, so if a key does nothing, call `erwin` by its full path instead
 `make install`, `~/.local/bin/erwin` (`$HOME/.local/bin/erwin` where `~` isn't expanded); installed
 with Homebrew, `/opt/homebrew/bin/erwin`.
 
-Every command is described in the [command reference](manual.md#command-reference).
+Every command is described in the [command reference](commands.md).
 
 ## A suggested set
 

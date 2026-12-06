@@ -1,19 +1,24 @@
+---
+title: Troubleshooting
+weight: 90
+---
+
 # Troubleshooting
 
 When something goes wrong, two commands put things right:
 
 - `erwin tiling off` stops erwin from moving windows and brings every parked window back.
-- `erwin stop` stops `erwind` and puts every window it moved back where it was.
+- `erwin stop` stops erwin and puts every window it moved back where it was.
 
 ## Where to look
 
-- `erwin status` says whether `erwind` runs, which binary and config it uses, and whether tiling is
+- `erwin status` says whether erwin runs, which binary and config it uses, and whether tiling is
   on or waiting for permission.
-- `erwin window list` shows every window `erwind` knows, with its workspace, slot and frame.
-- `erwin debug at` shows what `erwind` sees and decides at the pointer, and `erwin debug windows`
+- `erwin window list` shows every window erwin knows, with its workspace, slot and frame.
+- `erwin debug at` shows what erwin sees and decides at the pointer, and `erwin debug windows`
   where its picture of the windows differs from macOS's (see the
-  [manual](manual.md#debug-at)).
-- `~/.erwin/erwin.log` holds what `erwind` printed since `erwin start`, and its log at
+  [command reference](commands.md#debug-at)).
+- `~/.erwin/erwin.log` holds what erwin printed since `erwin start`, and its log at
   `log.level`: warnings and errors unless you change it. The run before, up to the last `erwin
   start` or `restart`, is in `~/.erwin/erwin.log.1`. For more while you look into
   something, run `erwin logs --level info` (or `debug`), reproduce the problem, and watch the
@@ -25,13 +30,13 @@ When something goes wrong, two commands put things right:
 
 ## Nothing is tiled, or commands say there is no permission
 
-`erwind` needs Accessibility permission, and macOS gives it to the app that started `erwind`: the
+erwin needs Accessibility permission, and macOS gives it to the app that started `erwind`: the
 terminal you ran `erwin start` in. Open System Settings > Privacy & Security > Accessibility and
-turn that terminal on (add it with `+` if it isn't listed). `erwind` notices within a second; no
+turn that terminal on (add it with `+` if it isn't listed). erwin notices within a second; no
 restart needed. If you start `erwind` from another terminal app later, that one needs the
 permission too. When `erwind` runs as an app (`erwin status` shows a `binary` inside
 `Erwin.app`), the permission belongs to `Erwin.app` instead, whichever terminal you use; `erwin
-start` makes macOS ask for it. If `erwind` doesn't notice within a few seconds, run `erwin
+start` makes macOS ask for it. If erwin doesn't notice within a few seconds, run `erwin
 restart`.
 
 If the terminal is listed and on but nothing happens, macOS may have kept a stale entry (after an
@@ -41,18 +46,18 @@ on screen`. Run `erwin stop` first, then remove the terminal with `−`, add it 
 `erwin start`. For `Erwin.app`, remove it with `−` and run `erwin start`, which asks again.
 
 If `erwin status` says `waiting for the screen to be unlocked`, nothing is wrong: macOS shows no
-windows while the screen is locked, and `erwind` starts once it is unlocked.
+windows while the screen is locked, and erwin starts once it is unlocked.
 
-**Always stop `erwind` before you switch off or remove its Accessibility permission** (its
+**Always stop erwin before you switch off or remove its Accessibility permission** (its
 terminal's, or `Erwin.app`'s).
 macOS can stop all keyboard and mouse input when that permission is taken away from a process
-watching the mouse buttons, as `erwind` does. The pointer still moves, but nothing can be clicked
+watching the mouse buttons, as erwin does. The pointer still moves, but nothing can be clicked
 or typed, and only a forced restart (holding the power button) gets out of it.
 
 ## `erwind is not running`
 
 Run `erwin start`. If it exits right away, it prints the end of `~/.erwin/erwin.log`, which says
-why. A broken config file doesn't stop it: `erwind` logs the error and starts with the defaults.
+why. A broken config file doesn't stop it: erwin logs the error and starts with the defaults.
 
 ## A window is gone
 
@@ -90,10 +95,10 @@ and [Overview of the workspaces](features.md#overview-of-the-workspaces).
 
 ## Swipes, focus follows mouse or Option-drag do nothing
 
-`erwin status` lists what `erwind` listens for on the `input` line. A feature missing from it is
-off in the config; `(refused by macOS)` after it means macOS wouldn't let `erwind` listen, usually
-for want of the Accessibility permission. macOS also turns a listener off when `erwind` is slow to
-answer it, for instance just after waking from sleep. `erwind` checks every 2 seconds and turns it
+`erwin status` lists what erwin listens for on the `input` line. A feature missing from it is
+off in the config; `(refused by macOS)` after it means macOS wouldn't let erwin listen, usually
+for want of the Accessibility permission. macOS also turns a listener off when erwin is slow to
+answer it, for instance just after waking from sleep. erwin checks every 2 seconds and turns it
 back on, and `erwin status` says how often that happened. If a feature still does nothing, run
 `erwin restart`.
 
@@ -114,7 +119,7 @@ they are.
 Focus moved to a window on that workspace: an app focused one of its windows (as some do when a
 window opens), or focus follows mouse moved the focus to an app. With `log.level` at
 `info`, the log says which window: `workspace switching - 2 on display 1 - focus moved to #7349
-(Firefox)`. At `debug` it also has a `window focused` line for each focus `erwind` reads.
+(Firefox)`. At `debug` it also has a `window focused` line for each focus erwin reads.
 
 ## Windows move on their own after plugging in a display
 
@@ -131,9 +136,9 @@ drag erwin's item further right.
 
 ## `erwin overview` shows outlines, or asks for the Screen Recording permission
 
-The overview shows pictures of your windows, which macOS allows only with the Screen Recording permission; without it, it shows each window as an outline with its app's icon, and asks for the permission. For pictures, turn it on in System Settings > Privacy & Security > Screen & System Audio Recording for the app that has erwin's Accessibility permission: `Erwin.app`, or the terminal that runs `erwind` (see [Running erwind](manual.md#running-erwind)), then run the command again. macOS may ask to quit and reopen that app first; for `Erwin.app`, `erwin restart` does it. Nothing else in erwin needs the permission. To keep the outlines and stop being asked, set `overview.pictures = "outlines"`.
+The overview shows pictures of your windows, which macOS allows only with the Screen Recording permission; without it, it shows each window as an outline with its app's icon, and asks for the permission. For pictures, turn it on in System Settings > Privacy & Security > Screen & System Audio Recording for the app that has erwin's Accessibility permission: `Erwin.app`, or the terminal that runs `erwind` (see [Permissions](getting-started.md#permissions)), then run the command again. macOS may ask to quit and reopen that app first; for `Erwin.app`, `erwin restart` does it. Nothing else in erwin needs the permission. To keep the outlines and stop being asked, set `overview.pictures = "outlines"`.
 
-If the overview shows outlines without asking, and the permission was turned off or reset while `erwind` ran, run `erwin restart`: macOS keeps telling a running `erwind` it has the permission, but gives it no pictures.
+If the overview shows outlines without asking, and the permission was turned off or reset while erwin ran, run `erwin restart`: macOS keeps telling a running erwin it has the permission, but gives it no pictures.
 
 ## Slides, swipes or resizes are jerky
 
@@ -150,6 +155,6 @@ lines when you report it.
 
 ## Reporting a bug
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md#reporting-a-bug) for what to include. The
-[open issues](https://github.com/dhansmair/erwin/issues) and the manual's [limits](manual.md#limits)
+See [CONTRIBUTING.md](https://github.com/dhansmair/erwin/blob/main/CONTRIBUTING.md#reporting-a-bug) for what to include. The
+[open issues](https://github.com/dhansmair/erwin/issues) and erwin's [limitations](limitations.md)
 may already describe it.

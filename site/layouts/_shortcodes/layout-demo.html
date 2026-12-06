@@ -1,0 +1,13 @@
+{{- /* A small animation of windows 1 to 5 opening in one layout: {{< layout-demo tall >}}.
+       Its styles are site/assets/layout-demos.css, written by devtools/layout-demos. */ -}}
+{{- $layout := .Get 0 -}}
+<figure class="layout-demo layout-demo-{{ $layout }}" aria-hidden="true">
+  <div class="ld-screen">
+    <div class="ld-bar"></div>
+    <div class="ld-desk">
+      {{- range seq 5 }}
+      <div class="ld-win ld-w{{ . }}">{{ . }}</div>
+      {{- end }}
+    </div>
+  </div>
+</figure>

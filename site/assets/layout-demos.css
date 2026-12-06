@@ -1,0 +1,536 @@
+/* The animations of the Layouts page, written by devtools/layout-demos: change the script, not
+   this file. The page shows one with {{< layout-demo <layout> >}}. */
+
+.layout-demo {
+  width: min(100%, 22rem);
+  margin: 1rem 0 1.5rem;
+}
+
+.ld-screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  background: linear-gradient(135deg, #2b3a67 0%, #4f5d95 45%, #b07aa1 100%);
+  container-type: size;
+}
+
+.ld-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4cqh;
+  background: rgba(20, 22, 30, 0.55);
+}
+
+.ld-desk {
+  position: absolute;
+  inset: 4cqh 0 0;
+  overflow: hidden;
+}
+
+.ld-win {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a1c22;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.4cqw;
+  box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, 0.45);
+  color: #7f8697;
+  font: 600 5cqw ui-monospace, "SF Mono", Menlo, monospace;
+  animation-duration: 9.6s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+  animation-iteration-count: infinite;
+}
+
+/* The three buttons of the title bar. */
+.ld-win::before {
+  content: "";
+  position: absolute;
+  top: 1.6cqw;
+  left: 1.8cqw;
+  width: 1.4cqw;
+  height: 1.4cqw;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: 2.2cqw 0 #febc2e, 4.4cqw 0 #28c840;
+}
+
+/* Without animation (reduced motion), every demo rests with its five windows open. */
+@media (prefers-reduced-motion: reduce) {
+  .ld-win {
+    animation: none;
+  }
+}
+
+/* tall */
+.layout-demo-tall .ld-w1 { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; z-index: 1; animation-name: ld-tall-1; }
+.layout-demo-tall .ld-w2 { left: 50.60%; top: 2.00%; width: 48.20%; height: 22.50%; z-index: 2; animation-name: ld-tall-2; }
+.layout-demo-tall .ld-w3 { left: 50.60%; top: 26.50%; width: 48.20%; height: 22.50%; z-index: 3; animation-name: ld-tall-3; }
+.layout-demo-tall .ld-w4 { left: 50.60%; top: 51.00%; width: 48.20%; height: 22.50%; z-index: 4; animation-name: ld-tall-4; }
+.layout-demo-tall .ld-w5 { left: 50.60%; top: 75.50%; width: 48.20%; height: 22.50%; z-index: 5; animation-name: ld-tall-5; }
+@keyframes ld-tall-1 {
+  0.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  4.17% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  9.38% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  18.75% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  23.96% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  33.33% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  38.54% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-tall-2 {
+  0.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  18.75% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  23.96% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  33.33% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  38.54% { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  47.92% { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  53.12% { left: 50.60%; top: 2.00%; width: 48.20%; height: 30.67%; opacity: 1; transform: none; }
+  62.50% { left: 50.60%; top: 2.00%; width: 48.20%; height: 30.67%; opacity: 1; transform: none; }
+  67.71% { left: 50.60%; top: 2.00%; width: 48.20%; height: 22.50%; opacity: 1; transform: none; }
+  90.62% { left: 50.60%; top: 2.00%; width: 48.20%; height: 22.50%; opacity: 1; transform: none; }
+  95.83% { left: 50.60%; top: 2.00%; width: 48.20%; height: 22.50%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-tall-3 {
+  0.00% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+  33.33% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+  38.54% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  47.92% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  53.12% { left: 50.60%; top: 34.67%; width: 48.20%; height: 30.67%; opacity: 1; transform: none; }
+  62.50% { left: 50.60%; top: 34.67%; width: 48.20%; height: 30.67%; opacity: 1; transform: none; }
+  67.71% { left: 50.60%; top: 26.50%; width: 48.20%; height: 22.50%; opacity: 1; transform: none; }
+  90.62% { left: 50.60%; top: 26.50%; width: 48.20%; height: 22.50%; opacity: 1; transform: none; }
+  95.83% { left: 50.60%; top: 26.50%; width: 48.20%; height: 22.50%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-tall-4 {
+  0.00% { left: 50.60%; top: 67.33%; width: 48.20%; height: 30.67%; opacity: 0; transform: scale(0.9); }
+  47.92% { left: 50.60%; top: 67.33%; width: 48.20%; height: 30.67%; opacity: 0; transform: scale(0.9); }
+  53.12% { left: 50.60%; top: 67.33%; width: 48.20%; height: 30.67%; opacity: 1; transform: none; }
+  62.50% { left: 50.60%; top: 67.33%; width: 48.20%; height: 30.67%; opacity: 1; transform: none; }
+  67.71% { left: 50.60%; top: 51.00%; width: 48.20%; height: 22.50%; opacity: 1; transform: none; }
+  90.62% { left: 50.60%; top: 51.00%; width: 48.20%; height: 22.50%; opacity: 1; transform: none; }
+  95.83% { left: 50.60%; top: 51.00%; width: 48.20%; height: 22.50%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 67.33%; width: 48.20%; height: 30.67%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-tall-5 {
+  0.00% { left: 50.60%; top: 75.50%; width: 48.20%; height: 22.50%; opacity: 0; transform: scale(0.9); }
+  62.50% { left: 50.60%; top: 75.50%; width: 48.20%; height: 22.50%; opacity: 0; transform: scale(0.9); }
+  67.71% { left: 50.60%; top: 75.50%; width: 48.20%; height: 22.50%; opacity: 1; transform: none; }
+  90.62% { left: 50.60%; top: 75.50%; width: 48.20%; height: 22.50%; opacity: 1; transform: none; }
+  95.83% { left: 50.60%; top: 75.50%; width: 48.20%; height: 22.50%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 75.50%; width: 48.20%; height: 22.50%; opacity: 0; transform: scale(0.9); }
+}
+
+/* grid */
+.layout-demo-grid .ld-w1 { left: 1.20%; top: 2.00%; width: 31.73%; height: 96.00%; z-index: 1; animation-name: ld-grid-1; }
+.layout-demo-grid .ld-w2 { left: 34.13%; top: 2.00%; width: 31.73%; height: 47.00%; z-index: 2; animation-name: ld-grid-2; }
+.layout-demo-grid .ld-w3 { left: 34.13%; top: 51.00%; width: 31.73%; height: 47.00%; z-index: 3; animation-name: ld-grid-3; }
+.layout-demo-grid .ld-w4 { left: 67.07%; top: 2.00%; width: 31.73%; height: 47.00%; z-index: 4; animation-name: ld-grid-4; }
+.layout-demo-grid .ld-w5 { left: 67.07%; top: 51.00%; width: 31.73%; height: 47.00%; z-index: 5; animation-name: ld-grid-5; }
+@keyframes ld-grid-1 {
+  0.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  4.17% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  9.38% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  18.75% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  23.96% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  33.33% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  38.54% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 2.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 2.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-grid-2 {
+  0.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  18.75% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  23.96% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  33.33% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  38.54% { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  47.92% { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  67.71% { left: 34.13%; top: 2.00%; width: 31.73%; height: 47.00%; opacity: 1; transform: none; }
+  90.62% { left: 34.13%; top: 2.00%; width: 31.73%; height: 47.00%; opacity: 1; transform: none; }
+  95.83% { left: 34.13%; top: 2.00%; width: 31.73%; height: 47.00%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-grid-3 {
+  0.00% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+  33.33% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+  38.54% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  47.92% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  53.12% { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  62.50% { left: 50.60%; top: 2.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  67.71% { left: 34.13%; top: 51.00%; width: 31.73%; height: 47.00%; opacity: 1; transform: none; }
+  90.62% { left: 34.13%; top: 51.00%; width: 31.73%; height: 47.00%; opacity: 1; transform: none; }
+  95.83% { left: 34.13%; top: 51.00%; width: 31.73%; height: 47.00%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-grid-4 {
+  0.00% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+  47.92% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+  53.12% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  62.50% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 1; transform: none; }
+  67.71% { left: 67.07%; top: 2.00%; width: 31.73%; height: 47.00%; opacity: 1; transform: none; }
+  90.62% { left: 67.07%; top: 2.00%; width: 31.73%; height: 47.00%; opacity: 1; transform: none; }
+  95.83% { left: 67.07%; top: 2.00%; width: 31.73%; height: 47.00%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 51.00%; width: 48.20%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-grid-5 {
+  0.00% { left: 67.07%; top: 51.00%; width: 31.73%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+  62.50% { left: 67.07%; top: 51.00%; width: 31.73%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+  67.71% { left: 67.07%; top: 51.00%; width: 31.73%; height: 47.00%; opacity: 1; transform: none; }
+  90.62% { left: 67.07%; top: 51.00%; width: 31.73%; height: 47.00%; opacity: 1; transform: none; }
+  95.83% { left: 67.07%; top: 51.00%; width: 31.73%; height: 47.00%; opacity: 0; transform: none; }
+  100.00% { left: 67.07%; top: 51.00%; width: 31.73%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+}
+
+/* full */
+.layout-demo-full .ld-w1 { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; z-index: 1; animation-name: ld-full-1; }
+.layout-demo-full .ld-w2 { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; z-index: 2; animation-name: ld-full-2; }
+.layout-demo-full .ld-w3 { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; z-index: 3; animation-name: ld-full-3; }
+.layout-demo-full .ld-w4 { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; z-index: 4; animation-name: ld-full-4; }
+.layout-demo-full .ld-w5 { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; z-index: 5; animation-name: ld-full-5; }
+@keyframes ld-full-1 {
+  0.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  4.17% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  9.38% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  18.75% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  23.96% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  33.33% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  38.54% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-full-2 {
+  0.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  18.75% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  23.96% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  33.33% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  38.54% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-full-3 {
+  0.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  33.33% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  38.54% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-full-4 {
+  0.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  47.92% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  53.12% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-full-5 {
+  0.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  62.50% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  67.71% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+
+/* hstack */
+.layout-demo-hstack .ld-w1 { left: 1.20%; top: 2.00%; width: 18.56%; height: 96.00%; z-index: 1; animation-name: ld-hstack-1; }
+.layout-demo-hstack .ld-w2 { left: 20.96%; top: 2.00%; width: 18.56%; height: 96.00%; z-index: 2; animation-name: ld-hstack-2; }
+.layout-demo-hstack .ld-w3 { left: 40.72%; top: 2.00%; width: 18.56%; height: 96.00%; z-index: 3; animation-name: ld-hstack-3; }
+.layout-demo-hstack .ld-w4 { left: 60.48%; top: 2.00%; width: 18.56%; height: 96.00%; z-index: 4; animation-name: ld-hstack-4; }
+.layout-demo-hstack .ld-w5 { left: 80.24%; top: 2.00%; width: 18.56%; height: 96.00%; z-index: 5; animation-name: ld-hstack-5; }
+@keyframes ld-hstack-1 {
+  0.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  4.17% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  9.38% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  18.75% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  23.96% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  33.33% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  38.54% { left: 1.20%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: 1.20%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-hstack-2 {
+  0.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  18.75% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  23.96% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  33.33% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  38.54% { left: 34.13%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: 34.13%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: 25.90%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 25.90%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: 20.96%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 20.96%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 20.96%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-hstack-3 {
+  0.00% { left: 67.07%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  33.33% { left: 67.07%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  38.54% { left: 67.07%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: 67.07%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: 50.60%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 50.60%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: 40.72%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 40.72%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 40.72%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 67.07%; top: 2.00%; width: 31.73%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-hstack-4 {
+  0.00% { left: 75.30%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  47.92% { left: 75.30%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  53.12% { left: 75.30%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 75.30%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: 60.48%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 60.48%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 60.48%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 75.30%; top: 2.00%; width: 23.50%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-hstack-5 {
+  0.00% { left: 80.24%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  62.50% { left: 80.24%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  67.71% { left: 80.24%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 80.24%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 80.24%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 80.24%; top: 2.00%; width: 18.56%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+
+/* vstack */
+.layout-demo-vstack .ld-w1 { left: 1.20%; top: 2.00%; width: 97.60%; height: 17.60%; z-index: 1; animation-name: ld-vstack-1; }
+.layout-demo-vstack .ld-w2 { left: 1.20%; top: 21.60%; width: 97.60%; height: 17.60%; z-index: 2; animation-name: ld-vstack-2; }
+.layout-demo-vstack .ld-w3 { left: 1.20%; top: 41.20%; width: 97.60%; height: 17.60%; z-index: 3; animation-name: ld-vstack-3; }
+.layout-demo-vstack .ld-w4 { left: 1.20%; top: 60.80%; width: 97.60%; height: 17.60%; z-index: 4; animation-name: ld-vstack-4; }
+.layout-demo-vstack .ld-w5 { left: 1.20%; top: 80.40%; width: 97.60%; height: 17.60%; z-index: 5; animation-name: ld-vstack-5; }
+@keyframes ld-vstack-1 {
+  0.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  4.17% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  9.38% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  18.75% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 1; transform: none; }
+  23.96% { left: 1.20%; top: 2.00%; width: 97.60%; height: 47.00%; opacity: 1; transform: none; }
+  33.33% { left: 1.20%; top: 2.00%; width: 97.60%; height: 47.00%; opacity: 1; transform: none; }
+  38.54% { left: 1.20%; top: 2.00%; width: 97.60%; height: 30.67%; opacity: 1; transform: none; }
+  47.92% { left: 1.20%; top: 2.00%; width: 97.60%; height: 30.67%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 2.00%; width: 97.60%; height: 22.50%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 2.00%; width: 97.60%; height: 22.50%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 2.00%; width: 97.60%; height: 17.60%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 2.00%; width: 97.60%; height: 17.60%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 2.00%; width: 97.60%; height: 17.60%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 2.00%; width: 97.60%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-vstack-2 {
+  0.00% { left: 1.20%; top: 51.00%; width: 97.60%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+  18.75% { left: 1.20%; top: 51.00%; width: 97.60%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+  23.96% { left: 1.20%; top: 51.00%; width: 97.60%; height: 47.00%; opacity: 1; transform: none; }
+  33.33% { left: 1.20%; top: 51.00%; width: 97.60%; height: 47.00%; opacity: 1; transform: none; }
+  38.54% { left: 1.20%; top: 34.67%; width: 97.60%; height: 30.67%; opacity: 1; transform: none; }
+  47.92% { left: 1.20%; top: 34.67%; width: 97.60%; height: 30.67%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 26.50%; width: 97.60%; height: 22.50%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 26.50%; width: 97.60%; height: 22.50%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 21.60%; width: 97.60%; height: 17.60%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 21.60%; width: 97.60%; height: 17.60%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 21.60%; width: 97.60%; height: 17.60%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 51.00%; width: 97.60%; height: 47.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-vstack-3 {
+  0.00% { left: 1.20%; top: 67.33%; width: 97.60%; height: 30.67%; opacity: 0; transform: scale(0.9); }
+  33.33% { left: 1.20%; top: 67.33%; width: 97.60%; height: 30.67%; opacity: 0; transform: scale(0.9); }
+  38.54% { left: 1.20%; top: 67.33%; width: 97.60%; height: 30.67%; opacity: 1; transform: none; }
+  47.92% { left: 1.20%; top: 67.33%; width: 97.60%; height: 30.67%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 51.00%; width: 97.60%; height: 22.50%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 51.00%; width: 97.60%; height: 22.50%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 41.20%; width: 97.60%; height: 17.60%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 41.20%; width: 97.60%; height: 17.60%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 41.20%; width: 97.60%; height: 17.60%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 67.33%; width: 97.60%; height: 30.67%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-vstack-4 {
+  0.00% { left: 1.20%; top: 75.50%; width: 97.60%; height: 22.50%; opacity: 0; transform: scale(0.9); }
+  47.92% { left: 1.20%; top: 75.50%; width: 97.60%; height: 22.50%; opacity: 0; transform: scale(0.9); }
+  53.12% { left: 1.20%; top: 75.50%; width: 97.60%; height: 22.50%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 75.50%; width: 97.60%; height: 22.50%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 60.80%; width: 97.60%; height: 17.60%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 60.80%; width: 97.60%; height: 17.60%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 60.80%; width: 97.60%; height: 17.60%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 75.50%; width: 97.60%; height: 22.50%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-vstack-5 {
+  0.00% { left: 1.20%; top: 80.40%; width: 97.60%; height: 17.60%; opacity: 0; transform: scale(0.9); }
+  62.50% { left: 1.20%; top: 80.40%; width: 97.60%; height: 17.60%; opacity: 0; transform: scale(0.9); }
+  67.71% { left: 1.20%; top: 80.40%; width: 97.60%; height: 17.60%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 80.40%; width: 97.60%; height: 17.60%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 80.40%; width: 97.60%; height: 17.60%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 80.40%; width: 97.60%; height: 17.60%; opacity: 0; transform: scale(0.9); }
+}
+
+/* float */
+.layout-demo-float .ld-w1 { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; z-index: 1; animation-name: ld-float-1; }
+.layout-demo-float .ld-w2 { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; z-index: 2; animation-name: ld-float-2; }
+.layout-demo-float .ld-w3 { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; z-index: 3; animation-name: ld-float-3; }
+.layout-demo-float .ld-w4 { left: 54.00%; top: 46.00%; width: 40.00%; height: 46.00%; z-index: 4; animation-name: ld-float-4; }
+.layout-demo-float .ld-w5 { left: 3.00%; top: 54.00%; width: 32.00%; height: 40.00%; z-index: 5; animation-name: ld-float-5; }
+@keyframes ld-float-1 {
+  0.00% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 0; transform: scale(0.9); }
+  4.17% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 0; transform: scale(0.9); }
+  9.38% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 1; transform: none; }
+  18.75% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 1; transform: none; }
+  23.96% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 1; transform: none; }
+  33.33% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 1; transform: none; }
+  38.54% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 1; transform: none; }
+  47.92% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 1; transform: none; }
+  53.12% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 1; transform: none; }
+  62.50% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 1; transform: none; }
+  67.71% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 1; transform: none; }
+  90.62% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 1; transform: none; }
+  95.83% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 0; transform: none; }
+  100.00% { left: 6.00%; top: 8.00%; width: 50.00%; height: 55.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-float-2 {
+  0.00% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 0; transform: scale(0.9); }
+  18.75% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 0; transform: scale(0.9); }
+  23.96% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 1; transform: none; }
+  33.33% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 1; transform: none; }
+  38.54% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 1; transform: none; }
+  47.92% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 1; transform: none; }
+  53.12% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 1; transform: none; }
+  62.50% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 1; transform: none; }
+  67.71% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 1; transform: none; }
+  90.62% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 1; transform: none; }
+  95.83% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 0; transform: none; }
+  100.00% { left: 42.00%; top: 16.00%; width: 48.00%; height: 50.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-float-3 {
+  0.00% { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; opacity: 0; transform: scale(0.9); }
+  33.33% { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; opacity: 0; transform: scale(0.9); }
+  38.54% { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; opacity: 1; transform: none; }
+  47.92% { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; opacity: 1; transform: none; }
+  53.12% { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; opacity: 1; transform: none; }
+  62.50% { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; opacity: 1; transform: none; }
+  67.71% { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; opacity: 1; transform: none; }
+  90.62% { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; opacity: 1; transform: none; }
+  95.83% { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; opacity: 0; transform: none; }
+  100.00% { left: 20.00%; top: 40.00%; width: 42.00%; height: 48.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-float-4 {
+  0.00% { left: 54.00%; top: 46.00%; width: 40.00%; height: 46.00%; opacity: 0; transform: scale(0.9); }
+  47.92% { left: 54.00%; top: 46.00%; width: 40.00%; height: 46.00%; opacity: 0; transform: scale(0.9); }
+  53.12% { left: 54.00%; top: 46.00%; width: 40.00%; height: 46.00%; opacity: 1; transform: none; }
+  62.50% { left: 54.00%; top: 46.00%; width: 40.00%; height: 46.00%; opacity: 1; transform: none; }
+  67.71% { left: 54.00%; top: 46.00%; width: 40.00%; height: 46.00%; opacity: 1; transform: none; }
+  90.62% { left: 54.00%; top: 46.00%; width: 40.00%; height: 46.00%; opacity: 1; transform: none; }
+  95.83% { left: 54.00%; top: 46.00%; width: 40.00%; height: 46.00%; opacity: 0; transform: none; }
+  100.00% { left: 54.00%; top: 46.00%; width: 40.00%; height: 46.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-float-5 {
+  0.00% { left: 3.00%; top: 54.00%; width: 32.00%; height: 40.00%; opacity: 0; transform: scale(0.9); }
+  62.50% { left: 3.00%; top: 54.00%; width: 32.00%; height: 40.00%; opacity: 0; transform: scale(0.9); }
+  67.71% { left: 3.00%; top: 54.00%; width: 32.00%; height: 40.00%; opacity: 1; transform: none; }
+  90.62% { left: 3.00%; top: 54.00%; width: 32.00%; height: 40.00%; opacity: 1; transform: none; }
+  95.83% { left: 3.00%; top: 54.00%; width: 32.00%; height: 40.00%; opacity: 0; transform: none; }
+  100.00% { left: 3.00%; top: 54.00%; width: 32.00%; height: 40.00%; opacity: 0; transform: scale(0.9); }
+}
+
+/* strip */
+.layout-demo-strip .ld-w1 { left: -147.00%; top: 2.00%; width: 48.20%; height: 96.00%; z-index: 1; animation-name: ld-strip-1; }
+.layout-demo-strip .ld-w2 { left: -97.60%; top: 2.00%; width: 48.20%; height: 96.00%; z-index: 2; animation-name: ld-strip-2; }
+.layout-demo-strip .ld-w3 { left: -48.20%; top: 2.00%; width: 48.20%; height: 96.00%; z-index: 3; animation-name: ld-strip-3; }
+.layout-demo-strip .ld-w4 { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; z-index: 4; animation-name: ld-strip-4; }
+.layout-demo-strip .ld-w5 { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; z-index: 5; animation-name: ld-strip-5; }
+@keyframes ld-strip-1 {
+  0.00% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  4.17% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  9.38% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  18.75% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  23.96% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  33.33% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  38.54% { left: -48.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: -48.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: -97.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: -97.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: -147.00%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: -147.00%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: -147.00%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-strip-2 {
+  0.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  18.75% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  23.96% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  33.33% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  38.54% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: -48.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: -48.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: -97.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: -97.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: -97.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-strip-3 {
+  0.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  33.33% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  38.54% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  47.92% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  53.12% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: -48.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: -48.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: -48.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-strip-4 {
+  0.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  47.92% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  53.12% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  62.50% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  67.71% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 1.20%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}
+@keyframes ld-strip-5 {
+  0.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  62.50% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+  67.71% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  90.62% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 1; transform: none; }
+  95.83% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: none; }
+  100.00% { left: 50.60%; top: 2.00%; width: 48.20%; height: 96.00%; opacity: 0; transform: scale(0.9); }
+}

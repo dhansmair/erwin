@@ -1,7 +1,6 @@
 import CoreGraphics
 import ErwinCore
 import ErwinTestSupport
-import IOSurface
 import Testing
 
 @testable import ErwinPlatform
@@ -143,13 +142,6 @@ struct OverviewPictureSourceTests {
     #expect(capture.asks == 1)
   }
 
-  private func frame() throws -> IOSurfaceRef {
-    let properties: [CFString: Any] = [
-      kIOSurfaceWidth: 4, kIOSurfaceHeight: 4, kIOSurfaceBytesPerElement: 4,
-    ]
-    return try #require(IOSurfaceCreate(properties as CFDictionary))
-  }
-
   @Test func stillPicturesStartNoStreams() async throws {
     open(.still)
     await settle()
@@ -159,7 +151,7 @@ struct OverviewPictureSourceTests {
   }
 
   @Test func livePicturesStreamOnceTheOverviewOpened() async throws {
-    let sent = try frame()
+    let sent = try streamFrame()
     open(.live)
     await settle()
     #expect(streams.starts == 0)
@@ -183,7 +175,7 @@ struct OverviewPictureSourceTests {
     let delivery = streams.delivery
     source.stop()
     #expect(!streams.isStreaming)
-    streams.send(try frame(), of: WindowID(1), through: delivery)
+    streams.send(try streamFrame(), of: WindowID(1), through: delivery)
     #expect(recorder.changes.isEmpty)
   }
 }

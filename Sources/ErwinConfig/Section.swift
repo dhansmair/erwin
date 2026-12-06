@@ -71,7 +71,6 @@ enum Section {
     return number
   }
 
-  /// One of `Choice`'s cases, by its name.
   static func choice<Choice: RawRepresentable & CaseIterable>(
     _ value: TOMLValue, _ name: String
   ) throws(ConfigError) -> Choice where Choice.RawValue == String {

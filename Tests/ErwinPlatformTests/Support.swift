@@ -2,6 +2,8 @@ import CoreGraphics
 import ErwinCore
 import ErwinServer
 import ErwinTestSupport
+import IOSurface
+import Testing
 
 @testable import ErwinPlatform
 
@@ -111,4 +113,12 @@ func trackedTabs(_ ids: UInt32..., frames: [UInt32: CGRect] = [:]) -> TabGroups.
 
 func tabReplaced(_ old: UInt32, with new: UInt32) -> TabGroups.Change {
   .replaced(WindowID(old), with: WindowID(new))
+}
+
+/// A small frame, as a window's stream sends it.
+func streamFrame() throws -> IOSurfaceRef {
+  let properties: [CFString: Any] = [
+    kIOSurfaceWidth: 4, kIOSurfaceHeight: 4, kIOSurfaceBytesPerElement: 4,
+  ]
+  return try #require(IOSurfaceCreate(properties as CFDictionary))
 }

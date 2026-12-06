@@ -14,6 +14,10 @@ final class WindowStreams: WindowStreaming {
   private final class Output: NSObject, SCStreamOutput, SCStreamDelegate, Sendable {
     let id: WindowID
     let deliver: @MainActor (WindowID, IOSurfaceRef) -> Void
+    /// The frame shown, kept until the next replaces it: released, its surface would go back to
+    /// the stream's pool and be drawn into while the card still shows it. Only touched on the
+    /// main queue, where the stream delivers.
+    nonisolated(unsafe) private var shown: CMSampleBuffer?
 
     init(id: WindowID, deliver: @escaping @MainActor (WindowID, IOSurfaceRef) -> Void) {
       self.id = id
@@ -29,6 +33,7 @@ final class WindowStreams: WindowStreaming {
       else { return }
       // Safe: the stream calls this on the main queue, so the surface stays on the main thread.
       nonisolated(unsafe) let surface = found
+      shown = buffer
       MainActor.assumeIsolated { deliver(id, surface) }
     }
 
@@ -56,6 +61,8 @@ final class WindowStreams: WindowStreaming {
 
   private var streams: [(SCStream, Output)] = []
   private var starting: Task<Void, Never>?
+  /// Stopping the streams of the last overview, which goes on after it closed.
+  private var stopping: Task<Void, Never>?
 
   func start(
     for scene: OverviewScene, deliver: @escaping @MainActor (WindowID, IOSurfaceRef) -> Void
@@ -86,14 +93,20 @@ final class WindowStreams: WindowStreaming {
   func stop() {
     starting?.cancel()
     starting = nil
-    for (stream, _) in streams {
-      stream.stopCapture { error in
-        if let error {
-          Self.log.debug("overview stream stopping failed - \(error.localizedDescription)")
-        }
-      }
-    }
+    let stopping = streams.map(\.0)
     streams = []
+    guard !stopping.isEmpty else { return }
+    self.stopping = Task {
+      for stream in stopping { await Self.stop(stream) }
+    }
+  }
+
+  private static func stop(_ stream: SCStream) async {
+    do {
+      try await stream.stopCapture()
+    } catch {
+      log.debug("overview stream stopping failed - \(error.localizedDescription)")
+    }
   }
 
   private func begin(
@@ -121,11 +134,7 @@ final class WindowStreams: WindowStreaming {
       return
     }
     guard !Task.isCancelled else {
-      do {
-        try await stream.stopCapture()
-      } catch {
-        Self.log.debug("overview stream stopping failed - \(error.localizedDescription)")
-      }
+      await Self.stop(stream)
       return
     }
     streams.append((stream, output))

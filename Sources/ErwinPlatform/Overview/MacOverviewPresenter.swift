@@ -23,6 +23,8 @@ package final class MacOverviewPresenter: OverviewPresenter {
   private let pictures = OverviewPictureSource(capture: WindowCapture(), streams: WindowStreams())
   private var scene: OverviewScene?
   private var panels: [OverviewPanel] = []
+  /// The panels' views, kept: a live frame goes to them, 15 times a second for each window.
+  private var views: [OverviewView] = []
   /// Zooming into a card, until they go.
   private var closingPanels: [OverviewPanel] = []
   private var goal = Goal.follow(0)
@@ -48,12 +50,14 @@ package final class MacOverviewPresenter: OverviewPresenter {
     removeClosingPanels()
     for panel in panels { panel.orderOut(nil) }
     panels = []
+    views = []
     self.scene = scene
     goal = .follow(0)
     pictures.open(
       scene, opened: { [weak self] in self?.present(scene, $0) },
       changed: { [weak self] windowID, content in
-        for view in self?.views ?? [] { view.show(content, of: windowID) }
+        guard let self else { return }
+        for view in views { view.show(content, of: windowID) }
       })
   }
 
@@ -113,10 +117,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
     }
     closingPanels += panels
     panels = []
-  }
-
-  private var views: [OverviewView] {
-    panels.compactMap { $0.contentView as? OverviewView }
+    views = []
   }
 
   private func present(_ scene: OverviewScene, _ opening: OverviewOpening) {
@@ -125,13 +126,15 @@ package final class MacOverviewPresenter: OverviewPresenter {
         Self.log.warning("overview skipped - display \(row.display.id) - no screen listed")
         continue
       }
-      let panel = OverviewPanel(frame: frame)
+      let panel = OverviewPanel(
+        frame: frame, keepsWindowsBehindDrawing: scene.style.pictures == .live)
       let view = OverviewView(row: row, style: scene.style, opening: opening)
       view.onClick = { [weak self] in self?.clicked(at: $0) }
       panel.contentView = view
       panel.setFrame(frame, display: false)
       panel.orderFrontRegardless()
       panels.append(panel)
+      views.append(view)
     }
     switch goal {
     case .follow(let progress):

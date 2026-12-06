@@ -63,7 +63,7 @@ struct OverviewControllerTests {
     config.animations.overview = 0
     let (controller, model) = setUp(config: config)
 
-    let effects = controller.show(model: model).effects
+    let effects = controller.show(model: model, canTakePictures: true).effects
 
     guard case .showOverview(let scene) = try #require(effects.first) else {
       Issue.record("not shown: \(effects)")

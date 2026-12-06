@@ -12,6 +12,7 @@ final class OverviewPictureSource {
   private let capture: any WindowCapturing
   private let still: StillPictureMode
   private let live: LivePictureMode
+  private let outlines: OutlinePictureMode
   /// The current opening's.
   private var mode: (any OverviewPictureMode)?
   /// Each opening's, so a picture taken for an earlier one is told apart.
@@ -22,10 +23,13 @@ final class OverviewPictureSource {
   private var early: [WindowID: OverviewWindowContent] = [:]
   private var changed: (WindowID, OverviewWindowContent) -> Void = { _, _ in }
 
-  init(capture: any WindowCapturing, streams: any WindowStreaming) {
+  init(
+    capture: any WindowCapturing, streams: any WindowStreaming, desktop: any DesktopReading
+  ) {
     self.capture = capture
     still = StillPictureMode(capture: capture)
     live = LivePictureMode(still: still, streams: streams)
+    outlines = OutlinePictureMode(desktop: desktop)
   }
 
   var canTakePictures: Bool { capture.isPermitted }
@@ -49,7 +53,7 @@ final class OverviewPictureSource {
       }
       guard !Task.isCancelled, let self, session == current else { return }
       isOpen = true
-      opened(opening(from: taken, keepsWindowsBehindDrawing: mode.keepsWindowsBehindDrawing))
+      opened(opening(from: taken, of: mode))
       mode.opened(scene) { [weak self] windowID, content in
         self?.arrived(content, of: windowID, for: current)
       }
@@ -71,15 +75,17 @@ final class OverviewPictureSource {
     switch pictures {
     case .still: still
     case .live: live
+    case .outlines: outlines
     }
   }
 
   private func opening(
-    from taken: OverviewOpening, keepsWindowsBehindDrawing: Bool
+    from taken: OverviewOpening, of mode: any OverviewPictureMode
   ) -> OverviewOpening {
     var opening = taken
     opening.windows.merge(early) { taken, _ in taken }
-    opening.keepsWindowsBehindDrawing = keepsWindowsBehindDrawing
+    opening.keepsWindowsBehindDrawing = mode.keepsWindowsBehindDrawing
+    opening.fadesIn = mode.fadesIn
     early = [:]
     return opening
   }

@@ -20,7 +20,8 @@ package final class MacOverviewPresenter: OverviewPresenter {
 
   package let events: AsyncStream<OverviewEvent>
   private let continuation: AsyncStream<OverviewEvent>.Continuation
-  private let pictures = OverviewPictureSource(capture: WindowCapture(), streams: WindowStreams())
+  private let pictures = OverviewPictureSource(
+    capture: WindowCapture(), streams: WindowStreams(), desktop: DesktopReader())
   private var scene: OverviewScene?
   private var panels: [OverviewPanel] = []
   /// The panels' views, kept: a stream's frame goes to them, 15 times a second for each window.
@@ -36,16 +37,16 @@ package final class MacOverviewPresenter: OverviewPresenter {
 
   package var canTakePictures: Bool { pictures.canTakePictures }
 
-  package func show(_ scene: OverviewScene) throws(OverviewFailure) {
-    try prepare(scene)
+  package func askForScreenRecording() {
+    pictures.askForPermission()
+  }
+
+  package func show(_ scene: OverviewScene) {
+    prepare(scene)
     settle(OverviewMotion(from: 0, to: 1, wholeDuration: scene.style.duration))
   }
 
-  package func prepare(_ scene: OverviewScene) throws(OverviewFailure) {
-    guard pictures.canTakePictures else {
-      pictures.askForPermission()
-      throw .noScreenRecording
-    }
+  package func prepare(_ scene: OverviewScene) {
     removeKeyMonitor()
     removeClosingPanels()
     for panel in panels { panel.orderOut(nil) }

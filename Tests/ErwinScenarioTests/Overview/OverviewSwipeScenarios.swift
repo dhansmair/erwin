@@ -216,34 +216,6 @@ struct OverviewSwipeScenarios {
     #expect(scenario.overview.prepared.isEmpty)
   }
 
-  /// The swipes are watched for the overview alone; sideways ones switch nothing.
-  /// A swipe meant for Mission Control mustn't bring up macOS's prompt.
-  @Test func withoutScreenRecordingASwipeAsksNothing() async {
-    let scenario = await makeScenario(config: Self.swiping)
-    scenario.overview.canTakePictures = false
-
-    await scenario.swipe(.upward)
-
-    #expect(scenario.overview.permissionPrompts == 0)
-    #expect(scenario.overview.prepared.isEmpty)
-    #expect(!scenario.overview.isShown)
-  }
-
-  /// The permission can go between the check and the pictures: the swipe ends there, and nothing
-  /// takes the overview for shown.
-  @Test func whenItCantGetReadyTheSwipeDoesNothing() async {
-    let scenario = await makeScenario(config: Self.swiping)
-    scenario.overview.failsToPrepare = true
-
-    await scenario.swipe(.upward)
-
-    #expect(scenario.overview.settled.isEmpty)
-    #expect(await scenario.command("overview hide") == .message("the overview isn't shown"))
-    await scenario.command("workspace focus 2")
-    #expect(scenario.shown == [2, 5])
-    #expect(scenario.focused == 3)
-  }
-
   @Test func withTilingOffASwipeUpDoesNothing() async {
     let scenario = await makeScenario(config: Self.swiping)
     await scenario.command("tiling off")
@@ -254,6 +226,7 @@ struct OverviewSwipeScenarios {
     #expect(scenario.overview.settled.isEmpty)
   }
 
+  /// The swipes are watched for the overview alone; sideways ones switch nothing.
   @Test func withSidewaysSwipesOffASwipeUpStillShowsIt() async {
     var config = Self.swiping
     config.gestures.swipe = false

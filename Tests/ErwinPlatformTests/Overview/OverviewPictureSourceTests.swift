@@ -12,6 +12,7 @@ import Testing
 struct OverviewPictureSourceTests {
   private let capture = FakeWindowCapturing()
   private let streams = FakeWindowStreaming()
+  private let desktop = FakeDesktopReading()
   private let source: OverviewPictureSource
   private let scene = Self.scene(.still)
   private let recorder = Recorder()
@@ -24,13 +25,13 @@ struct OverviewPictureSourceTests {
   }
 
   init() {
-    source = OverviewPictureSource(capture: capture, streams: streams)
+    source = OverviewPictureSource(capture: capture, streams: streams, desktop: desktop)
   }
 
   private static func scene(_ pictures: OverviewPictures) -> OverviewScene {
     OverviewScene(
       rows: DisplayRows(keys: [], configured: []), displays: [], gaps: LayoutGaps(),
-      style: OverviewStyle(pictures: pictures), current: { _ in nil })
+      style: OverviewStyle(pictures: pictures), windows: { _ in nil })
   }
 
   private func open(_ pictures: OverviewPictures = .still) {
@@ -151,6 +152,23 @@ struct OverviewPictureSourceTests {
     capture.finish([:])
     await settle()
     #expect(try #require(recorder.openings.first).keepsWindowsBehindDrawing == keepsDrawing)
+  }
+
+  @Test(arguments: [(OverviewPictures.live, false), (.still, false), (.outlines, true)])
+  func onlyOutlinesFadeIn(pictures: OverviewPictures, fadesIn: Bool) async throws {
+    open(pictures)
+    await settle()
+    if pictures != .outlines { capture.finish([:]) }
+    await settle()
+    #expect(try #require(recorder.openings.first).fadesIn == fadesIn)
+  }
+
+  @Test func outlinesTakeNoPictures() async throws {
+    open(.outlines)
+    await settle()
+    #expect(capture.callCount == 0)
+    #expect(streams.starts == 0)
+    #expect(recorder.openings.count == 1)
   }
 
   @Test func stillPicturesStartNoStreams() async throws {

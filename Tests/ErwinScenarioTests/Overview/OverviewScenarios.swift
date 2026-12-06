@@ -29,7 +29,7 @@ struct OverviewScenarios {
     #expect(FakeDisplays.main.visibleFrame.contains(parked.frame), "shown in its slot")
   }
 
-  @Test(arguments: [("live", OverviewPictures.live), ("still", .still)])
+  @Test(arguments: [("live", OverviewPictures.live), ("still", .still), ("outlines", .outlines)])
   func itShowsThePicturesTheConfigAsksFor(setting: String, pictures: OverviewPictures) async throws
   {
     let scenario = await makeScenario()
@@ -183,17 +183,6 @@ struct OverviewScenarios {
 
     #expect(scenario.overview.hidden == [nil])
     #expect(scenario.focused == 1)
-  }
-
-  @Test func withoutScreenRecordingItAsksAndShowsNothing() async {
-    let scenario = await makeScenario()
-    scenario.overview.canTakePictures = false
-
-    let response = await scenario.command("overview show")
-
-    #expect(response == .error(OverviewFailure.noScreenRecording.description))
-    #expect(scenario.overview.permissionPrompts == 1)
-    #expect(await scenario.command("overview hide") == .message("the overview isn't shown"))
   }
 
   @Test func withTilingOffItIsRefused() async {

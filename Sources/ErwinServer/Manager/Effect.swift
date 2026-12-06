@@ -67,8 +67,9 @@ enum Effect: Equatable {
   case findMissedWindows
   /// Names `layout` in the middle of `area`, in Accessibility coordinates.
   case showLayoutNotice(LayoutKind, over: CGRect)
-  /// A failure makes the command's reply an error.
   case showOverview(OverviewScene)
+  /// Brings up macOS's prompt for the Screen Recording permission, if it never was decided.
+  case askForScreenRecording
   /// Closes the overview into workspace `into`'s card, or back out to the current workspaces.
   case hideOverview(into: Int?)
   /// One of the overview's steps between shown and hidden: getting ready, following a swipe,

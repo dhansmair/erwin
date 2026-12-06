@@ -6,6 +6,8 @@ import CoreGraphics
 package struct OverviewScene: Equatable, Sendable {
   package struct Window: Equatable, Sendable {
     package let id: WindowID
+    /// Its app's, for the app's icon on its outline; nil if erwind doesn't know the window.
+    package let processID: Int32?
     /// Where the window is when its workspace is in view: the size its picture is taken at.
     package let frame: CGRect
     /// The window in its card, as it is on the display.
@@ -49,16 +51,17 @@ package struct OverviewScene: Equatable, Sendable {
   package let style: OverviewStyle
 
   /// `displays` are the connected ones; a row whose display isn't among them is left out.
-  /// `current` gives a window's frame now, for the floating windows of workspaces in view.
+  /// `windows` gives each window as it is now: its frame, for the floating windows of workspaces
+  /// in view, and its app's process.
   package init(
     rows: DisplayRows, displays: [DisplayInfo], gaps: LayoutGaps, style: OverviewStyle,
-    current: (WindowID) -> CGRect?
+    windows: (WindowID) -> WindowInfo?
   ) {
     self.style = style
     let builder = Builder(displays: displays, gaps: gaps, style: style)
     self.rows = rows.entries.compactMap { entry in
       displays.first { $0.key == entry.key }.map { display in
-        builder.row(entry.row, on: display, current: current)
+        builder.row(entry.row, on: display, windows: windows)
       }
     }
   }
@@ -79,18 +82,19 @@ package struct OverviewScene: Equatable, Sendable {
     let style: OverviewStyle
 
     func row(
-      _ row: WorkspaceRow, on display: DisplayInfo, current: (WindowID) -> CGRect?
+      _ row: WorkspaceRow, on display: DisplayInfo, windows info: (WindowID) -> WindowInfo?
     ) -> Row {
       let layout = OverviewLayout(display: display, count: row.count, style: style)
       let cards = zip(row.indices, layout.cards).map { index, frame in
         let isCurrent = index == row.currentIndex
         let windows = placements(
-          of: row[index], isCurrent: isCurrent, on: display, current: current
+          of: row[index], isCurrent: isCurrent, on: display, current: { info($0)?.frame }
         )
         .map { placement in
           let miniature = layout.miniature(of: placement.frame, in: frame)
           return Window(
-            id: placement.id, frame: placement.frame, miniature: miniature,
+            id: placement.id, processID: info(placement.id)?.processID,
+            frame: placement.frame, miniature: miniature,
             loosened: layout.loosened(miniature, in: frame))
         }
         return Card(

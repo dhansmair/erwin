@@ -9,6 +9,7 @@ final class StillPictureMode: OverviewPictureMode {
     self.capture = capture
   }
 
+  var fadesIn: Bool { false }
   var keepsWindowsBehindDrawing: Bool { false }
 
   func take(

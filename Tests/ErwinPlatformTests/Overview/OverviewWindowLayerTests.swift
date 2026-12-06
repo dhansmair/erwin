@@ -12,7 +12,7 @@ import Testing
 struct OverviewWindowLayerTests {
   private static let card = CGRect(x: 100, y: 10, width: 400, height: 240)
   private static let window = OverviewScene.Window(
-    id: WindowID(7), frame: CGRect(x: 0, y: 0, width: 1000, height: 600),
+    id: WindowID(7), processID: 70, frame: CGRect(x: 0, y: 0, width: 1000, height: 600),
     miniature: CGRect(x: 110, y: 20, width: 200, height: 120),
     loosened: CGRect(x: 110, y: 20, width: 200, height: 120))
 
@@ -69,6 +69,25 @@ struct OverviewWindowLayerTests {
     #expect(picture.cornerRadius == 2)
     #expect(picture.masksToBounds)
     #expect(drawn.layer.shadowOpacity > 0)
+  }
+
+  /// The miniature is 200 × 120, so the icon takes 40% of its height, 48 points.
+  @Test func anOutlineIsARoundedBoxWithItsAppsIconInTheMiddle() throws {
+    let icon = try image(width: 16, height: 16)
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .outline(icon: icon))
+    let box = try pictureLayer(of: drawn)
+    #expect(drawn.layer.opacity == 1)
+    #expect(box.frame == drawn.layer.bounds)
+    #expect(box.cornerRadius == 2)
+    #expect(box.borderWidth > 0)
+    let shown = try #require(box.sublayers?.first)
+    #expect((shown.contents as AnyObject?) === icon)
+    #expect(shown.frame == CGRect(x: 76, y: 36, width: 48, height: 48))
+  }
+
+  @Test func anOutlineWithoutAnIconIsTheBoxAlone() throws {
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .outline(icon: nil))
+    #expect(try pictureLayer(of: drawn).sublayers == nil)
   }
 
   @Test func aPictureWithItsShadowIsPlacedSoTheWindowCoversTheLayer() throws {

@@ -7,6 +7,8 @@ import ErwinCore
 protocol OverviewPictureMode: AnyObject, Sendable {
   /// Whether the windows behind the overview must keep drawing while it is shown.
   var keepsWindowsBehindDrawing: Bool { get }
+  /// Whether the overview fades in and out, its first frame not being the display as it is.
+  var fadesIn: Bool { get }
   /// What the overview opens with; what comes before or after goes to `late`.
   func take(
     for scene: OverviewScene,

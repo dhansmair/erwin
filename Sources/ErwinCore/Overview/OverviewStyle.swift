@@ -12,16 +12,21 @@ package struct OverviewStyle: Equatable, Sendable {
   package var duration: Duration
   /// The space beside the row of cards, in points.
   package var margin: Double
-  /// The space between two cards, in points.
+  /// The space between two cards on a line, in points; lines stand that and `labelRoom` apart.
   package var spacing: Double
   /// The largest share of the display's height a card may take.
   package var heightShare: Double
+  /// The most cards on one line before a display's row wraps onto another; 0 never wraps.
+  package var wrapAt: Int
+
+  /// The space below a card that its workspace's number takes, in points.
+  package static let labelRoom = 30.0
 
   package init(
     shrink: Double = 0.85, spread: Double = 1.1, blur: Double = 2,
     pictures: OverviewPictures = .still, duration: Duration = .milliseconds(300),
     margin: Double = 56, spacing: Double = 36,
-    heightShare: Double = 0.62
+    heightShare: Double = 0.62, wrapAt: Int = 0
   ) {
     self.shrink = shrink
     self.spread = spread
@@ -31,5 +36,6 @@ package struct OverviewStyle: Equatable, Sendable {
     self.margin = margin
     self.spacing = spacing
     self.heightShare = heightShare
+    self.wrapAt = wrapAt
   }
 }

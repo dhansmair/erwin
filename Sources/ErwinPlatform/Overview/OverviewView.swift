@@ -274,7 +274,8 @@ final class OverviewView: NSView {
           moving: window.miniature, to: zoom.frame(of: window, at: progress))
       }
       card.label.frame = CGRect(
-        x: drawn.minX, y: bounds.height - drawn.maxY - 30, width: drawn.width, height: 20)
+        x: drawn.minX, y: bounds.height - drawn.maxY - OverviewStyle.labelRoom,
+        width: drawn.width, height: 20)
       card.label.opacity = Float(progress.clamped(to: 0...1))
     }
     highlight.opacity = Float(progress.clamped(to: 0...1))

@@ -1,11 +1,12 @@
 import CoreGraphics
 
 /// Where the overview puts things on one display: a row of cards, one per workspace, each a
-/// miniature of the whole display, centred below the menu bar; and each window in its card.
+/// miniature of the whole display, centred below the menu bar, wrapped onto several lines past
+/// `wrapAt` cards; and each window in its card.
 package struct OverviewLayout: Equatable, Sendable {
   package let display: DisplayInfo
   package let style: OverviewStyle
-  /// The cards from left to right, in Accessibility coordinates.
+  /// The cards in the row's order, line by line, in Accessibility coordinates.
   package let cards: [CGRect]
 
   package init(display: DisplayInfo, count: Int, style: OverviewStyle) {
@@ -36,23 +37,59 @@ package struct OverviewLayout: Equatable, Sendable {
       y: min(max(midY - height / 2, card.minY), card.maxY - height), width: width, height: height)
   }
 
-  /// The display below the menu bar holds the row; the Dock is covered.
+  /// The cards of each line, top to bottom: `count` cards on as few lines of at most `wrapAt` as
+  /// they fit, shared out as evenly as they go, the shorter lines first. `wrapAt` 0 keeps them on
+  /// one line.
+  package static func lines(count: Int, wrapAt: Int) -> [Range<Int>] {
+    guard count > 0 else { return [] }
+    let lineCount = wrapAt > 0 ? (count + wrapAt - 1) / wrapAt : 1
+    let shorter = count / lineCount
+    let longerCount = count % lineCount
+    var start = 0
+    return (0..<lineCount).map { line in
+      let length = line < lineCount - longerCount ? shorter : shorter + 1
+      defer { start += length }
+      return start..<(start + length)
+    }
+  }
+
+  /// The display below the menu bar holds the lines, each centred, and the lines together are
+  /// centred too; the Dock is covered.
   private static func cards(count: Int, on display: DisplayInfo, style: OverviewStyle) -> [CGRect] {
     guard count > 0, display.frame.width > 0, display.frame.height > 0 else { return [] }
     let area = CGRect(
       x: display.frame.minX, y: display.visibleFrame.minY, width: display.frame.width,
       height: display.frame.maxY - display.visibleFrame.minY)
-    let aspect = display.frame.width / display.frame.height
-    let slots = CGFloat(count)
-    let fitting = (area.width - 2 * style.margin - style.spacing * (slots - 1)) / slots
-    let width = max(1, min(fitting, area.height * style.heightShare * aspect))
-    let height = width / aspect
-    let rowWidth = width * slots + style.spacing * (slots - 1)
-    let left = area.midX - rowWidth / 2
-    return (0..<count).map { index in
-      CGRect(
-        x: left + CGFloat(index) * (width + style.spacing), y: area.midY - height / 2,
-        width: width, height: height)
+    let lines = lines(count: count, wrapAt: style.wrapAt)
+    let size = cardSize(
+      lines: lines, in: area, aspect: display.frame.width / display.frame.height, style: style)
+    let lineSpacing = style.spacing + OverviewStyle.labelRoom
+    let linesHeight = size.height * CGFloat(lines.count) + lineSpacing * CGFloat(lines.count - 1)
+    let top = area.midY - linesHeight / 2
+    return lines.enumerated().flatMap { lineIndex, line in
+      let lineWidth = size.width * CGFloat(line.count) + style.spacing * CGFloat(line.count - 1)
+      let left = area.midX - lineWidth / 2
+      let minY = top + CGFloat(lineIndex) * (size.height + lineSpacing)
+      return (0..<line.count).map { place in
+        CGRect(
+          x: left + CGFloat(place) * (size.width + style.spacing), y: minY,
+          width: size.width, height: size.height)
+      }
     }
+  }
+
+  /// As large as the longest line fits across the area within the margins, as all the lines fit
+  /// down it with the last one's number, and as `heightShare` allows; shaped like the display.
+  private static func cardSize(
+    lines: [Range<Int>], in area: CGRect, aspect: CGFloat, style: OverviewStyle
+  ) -> CGSize {
+    let columns = CGFloat(lines.map(\.count).max() ?? 1)
+    let lineCount = CGFloat(lines.count)
+    let across = (area.width - 2 * style.margin - style.spacing * (columns - 1)) / columns
+    let down =
+      (area.height - 2 * style.margin - OverviewStyle.labelRoom
+        - (style.spacing + OverviewStyle.labelRoom) * (lineCount - 1)) / lineCount
+    let width = max(1, min(across, down * aspect, area.height * style.heightShare * aspect))
+    return CGSize(width: width, height: width / aspect)
   }
 }

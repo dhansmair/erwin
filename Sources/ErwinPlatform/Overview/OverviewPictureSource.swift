@@ -59,7 +59,7 @@ final class OverviewPictureSource {
     early = [:]
     windows.merge(pictures.windows.mapValues(OverviewWindowContent.picture)) { _, taken in taken }
     return OverviewOpening(
-      windows: windows, wallpapers: pictures.wallpapers, backgrounds: pictures.backgrounds)
+      windows: windows, wallpapers: pictures.wallpapers)
   }
 
   private func arrived(_ content: OverviewWindowContent, of windowID: WindowID, for from: Int) {

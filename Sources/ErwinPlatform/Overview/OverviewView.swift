@@ -75,8 +75,8 @@ final class OverviewView: NSView {
     wantsLayer = true
     layer?.backgroundColor = NSColor.black.cgColor
     for (layer, picture) in [
-      (wallpaper, opening.wallpapers[row.display.id]),
-      (background, opening.backgrounds[row.display.id]),
+      (wallpaper, opening.wallpapers[row.display.id]?.picture),
+      (background, opening.wallpapers[row.display.id]?.background),
     ] {
       layer.frame = bounds
       layer.contents = picture

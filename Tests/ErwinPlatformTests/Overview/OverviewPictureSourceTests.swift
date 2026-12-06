@@ -57,12 +57,13 @@ struct OverviewPictureSourceTests {
     #expect(recorder.openings.isEmpty)
     capture.finish(
       CapturedPictures(
-        windows: [WindowID(1): current], wallpapers: [3: wallpaper], backgrounds: [3: background]))
+        windows: [WindowID(1): current],
+        wallpapers: [3: Wallpaper(picture: wallpaper, background: background)]))
     await settle()
     let opening = try #require(recorder.openings.first)
     #expect(image(opening.windows[WindowID(1)]) === current.image)
-    #expect(opening.wallpapers[3] === wallpaper)
-    #expect(opening.backgrounds[3] === background)
+    #expect(opening.wallpapers[3]?.picture === wallpaper)
+    #expect(opening.wallpapers[3]?.background === background)
     #expect(recorder.openings.count == 1)
   }
 

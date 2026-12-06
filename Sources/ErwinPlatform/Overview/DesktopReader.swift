@@ -20,7 +20,7 @@ final class DesktopReader: DesktopReading {
   }
 
   func wallpaperFile(of display: DisplayInfo) async -> CGImage? {
-    guard let screen = NSScreen.screens.first(where: { Self.id(of: $0) == display.id }),
+    guard let screen = NSScreen.screens.first(where: { $0.displayID == display.id }),
       let url = NSWorkspace.shared.desktopImageURL(for: screen)
     else {
       Self.log.info("wallpaper skipped - display \(display.id) - no picture file")
@@ -31,10 +31,6 @@ final class DesktopReader: DesktopReading {
       Self.log.info("wallpaper skipped - display \(display.id) - not a picture file")
     }
     return loaded
-  }
-
-  private static func id(of screen: NSScreen) -> UInt32? {
-    (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
   }
 
   /// The first picture in the file, read off the main actor; a dynamic wallpaper holds several.

@@ -259,7 +259,7 @@ final class OverviewView: NSView {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     blurredWallpaper.opacity = Float(progress.clamped(to: 0...1))
-    if fadesIn { layer?.opacity = Float(progress.clamped(to: 0...1)) }
+    if fadesIn { alphaValue = progress.clamped(to: 0...1) }
     for card in cards {
       let drawn = camera.apply(card.card.frame).offsetBy(dx: -origin.x, dy: -origin.y)
       card.holder.transform = CATransform3D(moving: card.frame, to: drawn)

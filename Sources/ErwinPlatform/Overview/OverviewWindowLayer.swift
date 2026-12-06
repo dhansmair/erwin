@@ -88,6 +88,7 @@ final class OverviewWindowLayer {
   }
 
   private func draw(_ content: OverviewWindowContent) {
+    if case .outline = content {} else { clearOutline() }
     switch content {
     case .waiting:
       layer.removeAnimation(forKey: "fade")
@@ -108,6 +109,12 @@ final class OverviewWindowLayer {
       drawOutline(icon: image)
       outline(cornerRadius: Self.cornerRadius * scale, shadow: .soft)
     }
+  }
+
+  private func clearOutline() {
+    picture.backgroundColor = nil
+    picture.borderWidth = 0
+    icon.removeFromSuperlayer()
   }
 
   private func drawOutline(icon image: CGImage?) {

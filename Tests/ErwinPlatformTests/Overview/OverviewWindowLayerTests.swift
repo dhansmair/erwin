@@ -90,6 +90,16 @@ struct OverviewWindowLayerTests {
     #expect(try pictureLayer(of: drawn).sublayers == nil)
   }
 
+  @Test func aPictureAfterAnOutlineKeepsNothingOfIt() throws {
+    let icon = try image(width: 16, height: 16)
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .outline(icon: icon))
+    drawn.show(.picture(try filling()))
+    let picture = try pictureLayer(of: drawn)
+    #expect(picture.backgroundColor == nil)
+    #expect(picture.borderWidth == 0)
+    #expect(picture.sublayers == nil)
+  }
+
   @Test func aPictureWithItsShadowIsPlacedSoTheWindowCoversTheLayer() throws {
     let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .picture(try shadowed()))
     let picture = try pictureLayer(of: drawn)

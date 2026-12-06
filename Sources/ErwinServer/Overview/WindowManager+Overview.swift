@@ -23,8 +23,9 @@ extension WindowManager {
     }
     switch action {
     case .show:
+      guard let overviewPresenter else { return .error(Self.noOverview) }
       if let failure = beginCommand() { return failure }
-      let canTakePictures = overviewPresenter?.canTakePictures ?? false
+      let canTakePictures = overviewPresenter.canTakePictures
       return respond {
         overviewController.show(model: model, canTakePictures: canTakePictures)
       }
@@ -152,9 +153,11 @@ extension WindowManager {
     }
   }
 
+  static let noOverview = "erwind has no overview"
+
   /// Returns why it couldn't be shown.
   func showOverview(_ scene: OverviewScene) -> String? {
-    guard let overviewPresenter else { return "erwind has no overview" }
+    guard let overviewPresenter else { return Self.noOverview }
     overviewPresenter.show(scene)
     isShowingOverview = true
     return nil
@@ -170,7 +173,7 @@ extension WindowManager {
 
   /// Returns why it couldn't: erwind has no overview.
   func stepOverview(_ step: Effect.OverviewStep) -> String? {
-    guard let overviewPresenter else { return "erwind has no overview" }
+    guard let overviewPresenter else { return Self.noOverview }
     switch step {
     case .prepare(let scene):
       overviewPresenter.prepare(scene)

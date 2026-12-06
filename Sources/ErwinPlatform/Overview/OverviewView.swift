@@ -108,7 +108,7 @@ final class OverviewView: NSView {
     drawn.holder.addSublayer(drawn.lift)
     for window in card.windows {
       let drawnWindow = OverviewWindowLayer(
-        window, in: card.frame, picture: pictures.windows[window.id])
+        window, in: card.frame, content: OverviewWindowContent(pictures.windows[window.id]))
       drawn.lift.addSublayer(drawnWindow.layer)
       drawn.windows.append(drawnWindow)
       windowLayers[window.id] = drawnWindow
@@ -136,9 +136,9 @@ final class OverviewView: NSView {
     return CATransform3DScale(moved, target.width / frame.width, target.height / frame.height, 1)
   }
 
-  /// A window's picture that came in after the overview opened: it fades in.
-  func show(_ picture: WindowPicture, of windowID: WindowID) {
-    windowLayers[windowID]?.show(picture)
+  /// What a window shows changed after the overview opened: a picture that came in late.
+  func show(_ content: OverviewWindowContent, of windowID: WindowID) {
+    windowLayers[windowID]?.show(content)
   }
 
   /// The display's current workspace changed while shown, or a swipe ended: `row` has the same

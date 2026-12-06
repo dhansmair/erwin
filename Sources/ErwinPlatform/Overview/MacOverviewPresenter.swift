@@ -173,7 +173,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
       earlyPictures[windowID] = picture
       return
     }
-    for view in views { view.show(picture, of: windowID) }
+    for view in views { view.show(.picture(picture), of: windowID) }
   }
 
   private func clicked(at point: CGPoint) {

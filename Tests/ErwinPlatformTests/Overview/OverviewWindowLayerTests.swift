@@ -52,17 +52,17 @@ struct OverviewWindowLayerTests {
   }
 
   @Test func sitsAtItsMiniatureInTheCard() throws {
-    let drawn = OverviewWindowLayer(Self.window, in: Self.card, picture: try filling())
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .picture(try filling()))
     #expect(drawn.layer.frame == CGRect(x: 10, y: 10, width: 200, height: 120))
   }
 
   @Test func isHiddenUntilItsPictureComes() {
-    let drawn = OverviewWindowLayer(Self.window, in: Self.card, picture: nil)
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .waiting)
     #expect(drawn.layer.opacity == 0)
   }
 
   @Test func aPictureWithoutAShadowGetsCornersAndAShadowOfItsOwn() throws {
-    let drawn = OverviewWindowLayer(Self.window, in: Self.card, picture: try filling())
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .picture(try filling()))
     let picture = try pictureLayer(of: drawn)
     #expect(drawn.layer.opacity == 1)
     #expect(picture.frame == drawn.layer.bounds)
@@ -72,7 +72,7 @@ struct OverviewWindowLayerTests {
   }
 
   @Test func aPictureWithItsShadowIsPlacedSoTheWindowCoversTheLayer() throws {
-    let drawn = OverviewWindowLayer(Self.window, in: Self.card, picture: try shadowed())
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .picture(try shadowed()))
     let picture = try pictureLayer(of: drawn)
     #expect(picture.frame == CGRect(x: -30, y: -20, width: 400, height: 300))
     #expect(picture.cornerRadius == 0)
@@ -81,9 +81,9 @@ struct OverviewWindowLayerTests {
   }
 
   @Test func aLatePictureFadesIn() throws {
-    let drawn = OverviewWindowLayer(Self.window, in: Self.card, picture: nil)
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .waiting)
     let late = try shadowed()
-    drawn.show(late)
+    drawn.show(.picture(late))
     #expect(drawn.layer.opacity == 1)
     #expect(drawn.layer.animation(forKey: "fade") != nil)
     #expect(try pictureLayer(of: drawn).contents as AnyObject? === late.image)

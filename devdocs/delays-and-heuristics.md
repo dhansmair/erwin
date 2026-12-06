@@ -69,6 +69,7 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 | Flick speed that opens or closes the overview from anywhere | A whole `overview-distance` per second | The sideways swipe's flick |
 | Falling back after a short overview swipe takes at least | 0.6 of `animations.overview` | As the sideways swipe's return: settles visibly rather than snaps |
 | A sideways swipe in the overview moves the highlight one workspace per | `swipe-distance` | The sideways swipe's, so the same fingers go as far in the overview as outside it |
+| The pointer selects a card in the overview once it is this far from where it was when the overview opened (or at the last switch) | 24 points, straight from there, not added up along the way | A pointer at rest on a card isn't a choice, a move is; jitter and the nudge of fingers lifting off the trackpad stay well below it. Not yet measured on real windows (`OverviewSelection.threshold`) |
 | A swipe up shows the overview once the current workspaces' pictures are in | 60 to 100 ms after it locks, measured with two to four windows | Its first frame must be the display as it is. Where the fingers are then is its first frame and the rest of their way opens it the whole way (`OverviewLateStart`): catching up with them showed as a jump |
 | Going back takes at least | 60% of a slide | Settles visibly instead of snapping |
 | Smoothing filter | 2 Hz when slow, up to about 30 Hz at quick speed | Steady when slow, responsive when fast |

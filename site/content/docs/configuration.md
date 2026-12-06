@@ -7,7 +7,7 @@ weight: 50
 
 erwin reads its settings from `~/.config/erwin/erwin.toml` when it starts. Set `ERWIN_CONFIG` to use another file. When the file is missing, erwin writes the sample there as it starts (see below). The file is still optional: every setting has a default, so you can delete what you don't change. After editing it, run `erwin config reload` to apply it without restarting erwin. To try a setting without editing the file, `erwin config set gaps.inner 8` changes it until erwin stops or the file is reloaded, and `erwin config get gaps.inner` shows it; see [config set](commands.md#config-set).
 
-[`erwin.toml`](https://github.com/dhansmair/erwin/blob/main/docs/erwin.toml) next to this manual is that sample: every setting at its default and a comment each. erwin never replaces a file that is there, so after an update it is where to look for new settings. The example below changes a few settings; the table after it lists them all.
+That sample is [`erwin.toml`](https://github.com/dhansmair/erwin/blob/main/docs/erwin.toml): every setting at its default and a comment each. erwin never replaces a file that is there, so after an update it is where to look for new settings. The example below changes a few settings; the table after it lists them all.
 
 ```toml
 # ~/.config/erwin/erwin.toml

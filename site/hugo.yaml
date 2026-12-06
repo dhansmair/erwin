@@ -31,4 +31,4 @@ params:
   BookSearch: true
   BookComments: false
   BookPortableLinks: error
-  BookEditLink: "https://github.com/dhansmair/erwin/edit/main/site/content/{{ .Path }}"
+  BookEditLink: "https://github.com/dhansmair/erwin/edit/main/site/{{ .Path }}"

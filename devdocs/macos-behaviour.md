@@ -229,6 +229,9 @@ window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
   finger count and positions. A global `NSEvent` monitor for `.gesture` gets nothing. A 3-finger
   swipe gives 30–55 frames (about 100 per second) and about 0.2 trackpad widths of travel; fingers
   land and lift one at a time, so short blips with other finger counts happen.
+- **A posted Cmd-Option-Esc opens no Force Quit window** (2026-12-06, macOS 27.2.1): posted at
+  the HID tap (`live-check key cmd+option+escape`), with or without the overview shown, nothing
+  appeared; pressed on the keyboard, Force Quit opened. A check of it needs a person.
 - **Pointer moves**: a listen-only tap for `.mouseMoved` sees synthetic moves that a global
   `NSEvent` monitor doesn't. A move with a button held is `mouseDragged`.
 - **An active session tap** (`.defaultTap`) on mouse down, dragged and up can swallow events and
@@ -454,6 +457,18 @@ server (a process without one stops in `CGS_REQUIRE_INIT`; one that has touched 
   on a 1× display filled a quarter of it; `SCContentFilter.pointPixelScale` gives the right one.
 - **The wallpaper** is captured as the display filtered to the windows below layer 0 (the desktop
   and its icons).
+- **A borderless `NSPanel` grows in as it is ordered front** unless its `animationBehavior` is
+  `.none` (seen 2026-12-05 on macOS 27.2): the overview's first frames showed the whole panel,
+  wallpaper included, a few points smaller, then at full size, even on an empty workspace. With
+  `.none` it appears at its frame at once.
+- **A translucent window's picture comes out opaque.** Measured 2026-12-05 on macOS 27.2 with a
+  terminal set to 0.95 background opacity and a background blur: each of its windows captured
+  with alpha 1 everywhere, its background solid, nothing of what lies behind it. Setting
+  `SCStreamConfiguration.backgroundColor` to clear, `shouldBeOpaque` to false, or a BGRA sRGB
+  pixel format changed nothing. A window's picture keeps alpha where it has none at all (the
+  transparent strips of a hidden tab bar captured with alpha 0), so the opaque background is
+  what the window gives the capture, not the capture flattening it. Whether a translucent
+  window without the background blur keeps its alpha wasn't measured.
 
 ## Raising without focusing
 

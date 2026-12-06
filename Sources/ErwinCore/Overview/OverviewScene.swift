@@ -37,7 +37,7 @@ package struct OverviewScene: Equatable, Sendable {
     package init(display: DisplayInfo, cards: [Card], lines: [Range<Int>]? = nil) {
       self.display = display
       self.cards = cards
-      self.lines = lines ?? [0..<cards.count]
+      self.lines = lines ?? (cards.isEmpty ? [] : [0..<cards.count])
     }
 
     /// Where the card of workspace `number` is along the row, in cards; nil if it has none.

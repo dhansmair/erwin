@@ -135,11 +135,17 @@ final class OverviewView: NSView {
   }
 
   /// The display's current workspace changed while shown, or a swipe ended: `row` has the same
-  /// cards. The highlight glides or hops to the current one.
+  /// cards, where they are drawn. The highlight glides or hops to the current one.
   func update(_ row: OverviewScene.Row) {
     guard row.cards.map(\.number) == self.row.cards.map(\.number) else {
       Self.log.warning(
         "overview update skipped - display \(row.display.id) - its workspaces changed while shown")
+      return
+    }
+    // A config change while shown (`overview.wrap-at`) lays the cards out anew; the drawn ones stay.
+    guard row.cards.map(\.frame) == self.row.cards.map(\.frame) else {
+      Self.log.warning(
+        "overview update skipped - display \(row.display.id) - its cards moved while shown")
       return
     }
     let from = highlightPosition ?? Double(self.row.cards.firstIndex(where: \.isCurrent) ?? 0)

@@ -111,8 +111,23 @@ struct OverviewSceneHighlightTests {
     #expect(row(current: 4).highlightMove(from: 4.7) != .glide)
   }
 
-  @Test func onOneLineRoundFromTheLastToTheFirstItHops() {
-    #expect(row(current: 0, isWrapped: false).highlightMove(from: 4) != .glide)
+  /// A swipe past the last card goes round to the first; a command or a click from the last
+  /// card to the first, on one line, glides back along it.
+  @Test func onOneLineOnlyASwipeGoesRound() {
+    #expect(row(current: 0, isWrapped: false).highlightMove(from: 4.3) != .glide)
+    #expect(row(current: 4, isWrapped: false).highlightMove(from: -0.3) != .glide)
+    #expect(row(current: 0, isWrapped: false).highlightMove(from: 4) == .glide)
+    #expect(row(current: 4, isWrapped: false).highlightMove(from: 0) == .glide)
     #expect(row(current: 3, isWrapped: false).highlightMove(from: 0) == .glide)
+  }
+
+  /// Two cards are each other's neighbours both ways; between them it glides.
+  @Test(arguments: [(0, 1), (1, 0)])
+  func betweenTwoCardsItGlides(from: Int, current: Int) {
+    #expect(row(count: 2, current: current).highlightMove(from: Double(from)) == .glide)
+  }
+
+  @Test func aRowOfNoCardsHasNoLines() {
+    #expect(OverviewScene.Row(display: display, cards: []).lines.isEmpty)
   }
 }

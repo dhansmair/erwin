@@ -28,22 +28,22 @@ struct OverviewCascadeTests {
     #expect(cascade.restingFrames(of: [left], in: card) == [layout.loosened(left, in: card)])
   }
 
-  /// A workspace in the full layout: the front window, last, at the bottom left of the card; the
-  /// back one, first, past its top right by the overshoot; each window the same size, shaped as
-  /// it is, the others evenly between.
+  /// A workspace in the full layout: the front window, last, past the card's bottom left corner by
+  /// the overshoot; the back one, first, past its top right corner by as much; each window the
+  /// same size, shaped as it is, the others evenly between, steeper than the card's diagonal.
   @Test(arguments: [2, 3, 6, 12])
   func windowsOnTopOfEachOtherFanOutAcrossTheCard(count: Int) throws {
     let window = miniature(visible.insetBy(dx: 8, dy: 8))
     let frames = cascade.restingFrames(of: Array(repeating: window, count: count), in: card)
     let front = try #require(frames.last)
     let back = try #require(frames.first)
-    let beyondY = card.height * OverviewCascade.overshoot
-    let beyondX = beyondY * card.width / card.height
-    #expect(abs(front.minX - card.minX) < 0.001)
-    #expect(abs(front.maxY - card.maxY) < 0.001)
-    #expect(abs(back.maxX - (card.maxX + beyondX)) < 0.001)
-    #expect(abs(back.minY - (card.minY - beyondY)) < 0.001)
-    let space = CGSize(width: card.width + beyondX, height: card.height + beyondY)
+    let overshoot = OverviewStyle.overshoot
+    #expect(abs(front.minX - (card.minX - overshoot.width)) < 0.001)
+    #expect(abs(front.maxY - (card.maxY + overshoot.height)) < 0.001)
+    #expect(abs(back.maxX - (card.maxX + overshoot.width)) < 0.001)
+    #expect(abs(back.minY - (card.minY - overshoot.height)) < 0.001)
+    let space = CGSize(
+      width: card.width + 2 * overshoot.width, height: card.height + 2 * overshoot.height)
     let least = OverviewCascade.scales.lowerBound - 0.001
     let most = OverviewCascade.scales.upperBound + 0.001
     for frame in frames {
@@ -58,24 +58,20 @@ struct OverviewCascadeTests {
     for step in steps {
       #expect(Self.same(step, steps[0]))
       #expect(step.width > 0 && step.height > 0, "each one behind is up and to the right")
+      #expect(step.height / step.width > card.height / card.width, "steeper than the card")
     }
   }
 
-  @Test func aPilesSpaceReachesTheCardsEdgesItNearlyReachesAndPastTheTopAndRight() {
-    let beyondY = card.height * OverviewCascade.overshoot
-    let beyondX = beyondY * card.width / card.height
+  @Test func aPilesSpaceReachesTheCardsEdgesItNearlyReachesAndPastThemOnEverySide() {
+    let overshoot = OverviewStyle.overshoot
     let nearlyAll = card.insetBy(dx: card.width * 0.05, dy: card.height * 0.05)
     #expect(
       OverviewCascade.space(of: nearlyAll, in: card).isClose(
-        to: CGRect(
-          x: card.minX, y: card.minY - beyondY, width: card.width + beyondX,
-          height: card.height + beyondY)))
+        to: card.insetBy(dx: -overshoot.width, dy: -overshoot.height)))
     let middle = card.insetBy(dx: card.width * 0.3, dy: card.height * 0.3)
     #expect(
       OverviewCascade.space(of: middle, in: card).isClose(
-        to: CGRect(
-          x: middle.minX, y: middle.minY - beyondY, width: middle.width + beyondX,
-          height: middle.height + beyondY)))
+        to: middle.insetBy(dx: -overshoot.width, dy: -overshoot.height)))
   }
 
   /// Floating windows hanging off the display's right edge: their fan stays within the card and
@@ -83,9 +79,8 @@ struct OverviewCascadeTests {
   @Test func aPileHangingOffTheCardFansOutWithinIt() {
     let hanging = miniature(CGRect(x: 1500, y: 300, width: 600, height: 400))
     let frames = cascade.restingFrames(of: [hanging, hanging], in: card)
-    let beyondX = card.height * OverviewCascade.overshoot * card.width / card.height
     for frame in frames {
-      #expect(frame.maxX <= card.maxX + beyondX + 0.001)
+      #expect(frame.maxX <= card.maxX + OverviewStyle.overshoot.width + 0.001)
     }
   }
 
@@ -121,7 +116,7 @@ struct OverviewCascadeTests {
     let frames = cascade.restingFrames(of: [tiled, floating, floating], in: card)
     #expect(frames[0] == layout.loosened(tiled, in: card))
     let space = OverviewCascade.space(of: floating, in: card)
-    #expect(abs(frames[2].minX - floating.minX) < 0.001)
+    #expect(abs(frames[2].minX - space.minX) < 0.001)
     #expect(abs(frames[1].maxX - space.maxX) < 0.001)
     #expect(frames[1].width < floating.width)
   }

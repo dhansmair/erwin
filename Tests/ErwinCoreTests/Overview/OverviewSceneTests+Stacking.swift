@@ -74,6 +74,6 @@ struct OverviewSceneStackingTests {
       #expect(behind.loosened.minY < ahead.loosened.minY)
     }
     #expect(windows.allSatisfy { $0.miniature == windows[0].miniature })
-    #expect(abs(front.minX - windows[0].miniature.minX) < 0.001)
+    #expect(front.minX < windows[0].miniature.minX, "past the card, overshooting")
   }
 }

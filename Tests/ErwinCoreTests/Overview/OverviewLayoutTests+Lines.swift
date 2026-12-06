@@ -64,7 +64,8 @@ struct OverviewLayoutLinesTests {
     }
     for (upper, lower) in zip(lines, lines.dropFirst()) {
       let gap = lower[lower.startIndex].minY - upper[upper.startIndex].maxY
-      #expect(abs(gap - style.spacing - OverviewStyle.labelRoom) < 0.001)
+      #expect(
+        abs(gap - style.spacing - OverviewStyle.labelRoom - OverviewStyle.overshoot.height) < 0.001)
     }
     let all = cards.reduce(cards[0]) { $0.union($1) }
     #expect(abs(all.midY - below.midY) < 0.001)

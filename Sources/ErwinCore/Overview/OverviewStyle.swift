@@ -1,3 +1,5 @@
+import CoreGraphics
+
 /// How the overview lays out and draws its cards, as the domain takes it from `[overview]` and
 /// `animations.overview` (the config converts, as it does for `LayoutGaps`).
 package struct OverviewStyle: Equatable, Sendable {
@@ -12,15 +14,18 @@ package struct OverviewStyle: Equatable, Sendable {
   package var duration: Duration
   /// The space beside the row of cards, in points.
   package var margin: Double
-  /// The space between two cards on a line, in points; lines stand that and `labelRoom` apart.
+  /// The space between two cards on a line, in points; lines stand that, `labelRoom` and `overshoot` apart.
   package var spacing: Double
   /// The largest share of the display's height a card may take.
   package var heightShare: Double
   /// The most cards on one line before a display's row wraps onto another; 0 never wraps.
   package var wrapAt: Int
 
-  /// The space below a card that its workspace's number takes, in points.
-  package static let labelRoom = 30.0
+  /// How far a fan of windows on top of each other reaches past its card on every side, in
+  /// points: further up and down than across, so the fan runs steeper than the card's diagonal.
+  package static let overshoot = CGSize(width: 7, height: 14)
+  /// The space below a card that its workspace's number takes, in points, below the overshoot.
+  package static let labelRoom = 30.0 + overshoot.height
 
   package init(
     shrink: Double = 0.85, spread: Double = 1.1, blur: Double = 2,

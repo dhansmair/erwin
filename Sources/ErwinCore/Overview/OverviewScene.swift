@@ -73,9 +73,13 @@ package struct OverviewScene: Equatable, Sendable {
     rows.flatMap { $0.cards.flatMap(\.windows) }
   }
 
-  /// The card under `point`, in Accessibility coordinates.
+  /// The card under `point`, in Accessibility coordinates, or under the windows that overshoot
+  /// it.
   package func card(at point: CGPoint) -> Card? {
-    rows.lazy.flatMap(\.cards).first { $0.frame.contains(point) }
+    let overshoot = OverviewStyle.overshoot
+    return rows.lazy.flatMap(\.cards).first {
+      $0.frame.insetBy(dx: -overshoot.width, dy: -overshoot.height).contains(point)
+    }
   }
 
   private struct Builder {

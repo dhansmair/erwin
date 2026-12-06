@@ -67,7 +67,7 @@ package struct OverviewLayout: Equatable, Sendable {
       height: display.frame.maxY - display.visibleFrame.minY)
     let size = cardSize(
       lines: lines, in: area, aspect: display.frame.width / display.frame.height, style: style)
-    let lineSpacing = style.spacing + OverviewStyle.labelRoom
+    let lineSpacing = style.spacing + OverviewStyle.labelRoom + OverviewStyle.overshoot.height
     let linesHeight = size.height * CGFloat(lines.count) + lineSpacing * CGFloat(lines.count - 1)
     let top = area.midY - linesHeight / 2
     return lines.enumerated().flatMap { lineIndex, line in
@@ -92,7 +92,9 @@ package struct OverviewLayout: Equatable, Sendable {
     let across = (area.width - 2 * style.margin - style.spacing * (columns - 1)) / columns
     let down =
       (area.height - 2 * style.margin - OverviewStyle.labelRoom
-        - (style.spacing + OverviewStyle.labelRoom) * (lineCount - 1)) / lineCount
+        - (style.spacing + OverviewStyle.labelRoom + OverviewStyle.overshoot.height)
+          * (lineCount - 1))
+      / lineCount
     let width = max(1, min(across, down * aspect, area.height * style.heightShare * aspect))
     return CGSize(width: width, height: width / aspect)
   }

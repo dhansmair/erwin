@@ -3,7 +3,7 @@ import CoreGraphics
 /// Where each window of a card rests once the overview is shown. Windows on top of each other (a
 /// workspace in the full layout, a pile of floating windows) fan out up and to the right across
 /// the space they share, out to the card's edges where they nearly reach them and a little past
-/// its top and right, the front one at the bottom left, so as much as can be of each one behind
+/// them, steeper than the card's diagonal, the front one at the bottom left, so as much as can be of each one behind
 /// shows (its title bar, tabs, toolbar first); every other window is loosened (`OverviewLayout`).
 package struct OverviewCascade: Equatable, Sendable {
   /// How far apart two windows' edges may be, as a share of the card's width and height, and
@@ -20,10 +20,6 @@ package struct OverviewCascade: Equatable, Sendable {
   /// A pile's space reaches out to an edge of the card closer than this share of the card's width
   /// or height: the menu bar, the Dock and the gaps leave a margin the fan can take.
   static let reaching = 0.1
-  /// How far a pile's space reaches past the card's top and right, as a share of the card's
-  /// height: the back window overshoots a little, into the space between the cards, so each
-  /// window is larger.
-  static let overshoot = 0.05
 
   package let layout: OverviewLayout
 
@@ -49,8 +45,9 @@ package struct OverviewCascade: Equatable, Sendable {
     return frames
   }
 
-  /// `pile` within `card`, taken out to the card's edges it nearly reaches, then a little past
-  /// the card's top and right.
+  /// `pile` within `card`, taken out to the card's edges it nearly reaches, then past them on
+  /// every side by `OverviewStyle.overshoot`: the front window overshoots at the bottom left as
+  /// far as the back one at the top right.
   static func space(of pile: CGRect, in card: CGRect) -> CGRect {
     let reachX = card.width * reaching
     let reachY = card.height * reaching
@@ -58,10 +55,8 @@ package struct OverviewCascade: Equatable, Sendable {
     let maxX = card.maxX - pile.maxX < reachX ? card.maxX : max(pile.maxX, card.minX)
     let minY = pile.minY - card.minY < reachY ? card.minY : min(pile.minY, card.maxY)
     let maxY = card.maxY - pile.maxY < reachY ? card.maxY : max(pile.maxY, card.minY)
-    let beyondY = card.height * overshoot
-    let beyondX = card.height > 0 ? beyondY * card.width / card.height : 0
-    return CGRect(
-      x: minX, y: minY - beyondY, width: maxX - minX + beyondX, height: maxY - minY + beyondY)
+    return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY).insetBy(
+      dx: -OverviewStyle.overshoot.width, dy: -OverviewStyle.overshoot.height)
   }
 
   /// `windows`, from the back to the front, fanned across `space`: the front one at its bottom

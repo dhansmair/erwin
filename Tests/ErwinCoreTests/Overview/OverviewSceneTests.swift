@@ -105,5 +105,9 @@ struct OverviewSceneTests {
     let three = try card(3)
     #expect(scene.card(at: CGPoint(x: three.frame.midX, y: three.frame.midY))?.number == 3)
     #expect(scene.card(at: CGPoint(x: 1, y: 599)) == nil, "the background")
+    let overshoot = OverviewStyle.overshoot
+    #expect(
+      scene.card(at: CGPoint(x: three.frame.maxX + overshoot.width / 2, y: three.frame.minY))?
+        .number == 3, "a window overshooting the card")
   }
 }

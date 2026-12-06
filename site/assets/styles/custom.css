@@ -16,11 +16,11 @@
   --color-accent-warning: #e5c07b;
 }
 
-/* Below 56rem the theme spans the page across the window with `margin: 0`, but its
-   `.book-page:last-child { margin-inline-end: auto }` wins on a page without a table of contents
-   (the homepage), which then shrinks to its content at the left edge. */
-@media screen and (max-width: 56rem) {
-  .book-page:last-child {
-    margin-inline-end: 0;
-  }
+/* The homepage's page fills the space beside the menu at every width, and the landing centres
+   itself in it (`.landing` in static/style.css). The theme's margins can't do that on a page
+   without a table of contents: its last box gets `margin-inline-end: auto`, which leaves the
+   page at the left edge once the menu is folded away. */
+body.book-kind-home .book-page {
+  max-width: none;
+  margin: 0;
 }

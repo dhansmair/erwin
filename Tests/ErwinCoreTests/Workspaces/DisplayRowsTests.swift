@@ -254,6 +254,18 @@ struct DisplayRowsTests {
     #expect(rows[0][2].windows == [WindowID(13), WindowID(12)])
   }
 
+  @Test(arguments: [3, 6])
+  func aFloatingWindowMovesStillFloating(number: Int) throws {
+    var rows = rows()
+    rows[0][1].float(WindowID(12))
+    let moved = rows.moveWindow(WindowID(12), toNumber: number)
+    #expect(moved)
+    let target = try #require(rows.location(ofNumber: number))
+    #expect(rows[target.position][target.index].floating == [WindowID(12)])
+    #expect(rows.location(holding: WindowID(12))?.index == target.index)
+    #expect(rows.location(holding: WindowID(12))?.position == target.position)
+  }
+
   @Test(arguments: [(12, 2), (12, 9), (99, 6)])
   func movingAWindowIsRefusedWhenThereIsNothingToDo(window: UInt32, number: Int) {
     var rows = rows()

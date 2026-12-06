@@ -86,14 +86,14 @@ struct MoveToDisplayScenarios {
     #expect(scenario.windowSystem.moves.isEmpty)
   }
 
-  @Test func onlyATiledFocusedWindowCanMove() async {
+  @Test func aWindowOnNoWorkspaceCannotMove() async {
     let scenario = await Scenario(
       openAtStart: spread([1]) + [makeWindow(id: 7, kind: .dialog)],
       displays: [FakeDisplays.main, FakeDisplays.secondary])
     await scenario.focus(7)
     #expect(
       await scenario.command("window move-to-display next")
-        == .error("the focused window is not tiled"))
+        == .error("the focused window is not on a workspace"))
   }
 
   @Test func aNumberNoDisplayHasIsAnError() async {

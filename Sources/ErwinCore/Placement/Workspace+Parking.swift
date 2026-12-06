@@ -46,8 +46,19 @@ extension Workspace {
     _ windowID: WindowID, onto display: DisplayInfo, among displays: [DisplayInfo],
     current: (WindowID) -> CGRect?
   ) -> Placement? {
-    (floatingFrame(of: windowID) ?? current(windowID)).map { frame in
-      Placement(id: windowID, frame: Self.frameBrought(frame, onto: display, from: displays))
+    floatingFrameComingBack(windowID, onto: display, among: displays, current: current(windowID))
+      .map { Placement(id: windowID, frame: $0) }
+  }
+
+  /// Where a floating window floats when the workspace comes onto `display`: where it was when
+  /// the workspace left the screen, or `current`, pulled in if parked and carried over if on
+  /// another of `displays`.
+  package func floatingFrameComingBack(
+    _ windowID: WindowID, onto display: DisplayInfo, among displays: [DisplayInfo],
+    current: CGRect?
+  ) -> CGRect? {
+    (floatingFrame(of: windowID) ?? current).map {
+      Self.frameBrought($0, onto: display, from: displays)
     }
   }
 

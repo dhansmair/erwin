@@ -10,10 +10,6 @@ import Testing
 @Suite("Tiling: floated windows off their workspace")
 @MainActor
 struct FloatKeptScenarios {
-  private func isFloated(_ id: UInt32, in scenario: Scenario) -> Bool {
-    scenario.windowList.first { $0.id == WindowID(id) }?.isFloated == true
-  }
-
   private func scenario() async -> Scenario {
     let scenario = await Scenario(workspaces: [1: [1, 2], 2: [3]])
     await scenario.focus(2)
@@ -25,11 +21,11 @@ struct FloatKeptScenarios {
     let scenario = await scenario()
     await scenario.change(makeWindow(id: 2, isMinimized: true))
     #expect(scenario.workspaces[2] == nil)
-    #expect(isFloated(2, in: scenario))
+    #expect(scenario.isFloated(2))
     await scenario.command("workspace focus next")
     await scenario.change(makeWindow(id: 2))
     #expect(scenario.workspaces[2] == 2, "the current workspace")
-    #expect(isFloated(2, in: scenario))
+    #expect(scenario.isFloated(2))
     #expect(scenario.list(2) == [3])
   }
 
@@ -55,9 +51,9 @@ struct FloatKeptScenarios {
     let scenario = await scenario()
     await scenario.command("workspace focus next")
     await scenario.command("tiling off")
-    #expect(isFloated(2, in: scenario))
+    #expect(scenario.isFloated(2))
     await scenario.command("tiling on")
-    #expect(isFloated(2, in: scenario))
+    #expect(scenario.isFloated(2))
     #expect(scenario.workspaces[2] == 2, "on the current workspace, as every other window")
     #expect(!scenario.list(2).contains(2))
   }

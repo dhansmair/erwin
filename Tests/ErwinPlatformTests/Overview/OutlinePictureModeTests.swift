@@ -32,7 +32,7 @@ struct OutlinePictureModeTests {
     let processes: [UInt32: Int32] = [1: 10, 2: 10, 4: 20]
     return OverviewScene(
       rows: rows, displays: DisplayArrangement.sided([first, second]), gaps: LayoutGaps(),
-      style: OverviewStyle(pictures: .outlines),
+      style: OverviewStyle(pictures: .outlines), stackingOrder: [],
       windows: { windowID in
         processes[windowID.rawValue].map {
           WindowInfo(id: windowID, processID: $0, appName: "App", frame: .zero)

@@ -26,8 +26,10 @@ extension WindowManager {
       guard let overviewPresenter else { return .error(Self.noOverview) }
       if let failure = beginCommand() { return failure }
       let canTakePictures = overviewPresenter.canTakePictures
+      let stackingOrder = stackingOrder
       return respond {
-        overviewController.show(model: model, canTakePictures: canTakePictures)
+        overviewController.show(
+          model: model, canTakePictures: canTakePictures, stackingOrder: stackingOrder)
       }
     case .hide:
       return respond { overviewController.hide() }
@@ -43,7 +45,9 @@ extension WindowManager {
     guard let overviewPresenter,
       let (swipe, decision) = overviewController.beginSwipe(
         direction, isShown: isShowingOverview,
-        canTakePictures: overviewPresenter.canTakePictures, model: model)
+        canTakePictures: overviewPresenter.canTakePictures,
+        stackingOrder: direction == .upward && !isShowingOverview ? stackingOrder : [],
+        model: model)
     else {
       log.debug("overview swipe skipped - \(direction) - off, or the other way")
       return
@@ -190,4 +194,7 @@ extension WindowManager {
   }
 
   private var overviewController: OverviewController { OverviewController(context: context) }
+
+  /// Read only when the overview opens: the shown overview keeps its windows' order.
+  private var stackingOrder: [WindowID] { stacking?.appWindowsFrontToBack ?? [] }
 }

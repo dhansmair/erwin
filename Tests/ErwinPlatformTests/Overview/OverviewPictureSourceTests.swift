@@ -31,7 +31,7 @@ struct OverviewPictureSourceTests {
   private static func scene(_ pictures: OverviewPictures) -> OverviewScene {
     OverviewScene(
       rows: DisplayRows(keys: [], configured: []), displays: [], gaps: LayoutGaps(),
-      style: OverviewStyle(pictures: pictures), windows: { _ in nil })
+      style: OverviewStyle(pictures: pictures), stackingOrder: [], windows: { _ in nil })
   }
 
   private func open(_ pictures: OverviewPictures = .still) {

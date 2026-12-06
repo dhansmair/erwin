@@ -10,15 +10,7 @@ import ScreenCaptureKit
 /// others handed over late. None is taken again while it is shown: a window that has just come
 /// into view behind it may not have drawn yet (Ghostty's came out grey). The wallpapers are kept.
 @MainActor
-final class WindowCapture {
-  struct Pictures {
-    var windows: [WindowID: WindowPicture] = [:]
-    /// By display id.
-    var wallpapers: [UInt32: CGImage] = [:]
-    /// The wallpaper blurred and dimmed for behind the cards, by display id.
-    var backgrounds: [UInt32: CGImage] = [:]
-  }
-
+final class WindowCapture: WindowCapturing {
   /// A display's wallpaper and its background, and what they were made for.
   private struct Wallpaper {
     let frame: CGRect
@@ -43,7 +35,6 @@ final class WindowCapture {
   /// Fetching the next `list` after an open used the kept one.
   private var listing: Task<Void, Never>?
 
-  /// Whether erwind has the Screen Recording permission.
   var isPermitted: Bool { CGPreflightScreenCaptureAccess() }
 
   /// Opens macOS's prompt for the permission; it shows only while the permission was never
@@ -56,15 +47,15 @@ final class WindowCapture {
   /// from, and the wallpapers. The other cards' windows are handed to `late` as each comes in.
   func pictures(
     for scene: OverviewScene, late: @escaping @MainActor (WindowID, WindowPicture) -> Void
-  ) async -> Pictures {
+  ) async -> CapturedPictures {
     let started = ContinuousClock.now
     let keptList = list.flatMap { covers($0, scene) ? $0 : nil }
     let fetchedList = keptList == nil ? await fetchList() : nil
-    guard let content = keptList ?? fetchedList else { return Pictures() }
+    guard let content = keptList ?? fetchedList else { return CapturedPictures() }
     let listed = keptList == nil ? "listed in \(ContinuousClock.now - started)" : "list kept"
     let windowTasks = startWindows(of: scene, in: content)
     let wallpaperTasks = startWallpapers(of: scene, in: content)
-    var pictures = Pictures()
+    var pictures = CapturedPictures()
     for capture in windowTasks where capture.isCurrent {
       pictures.windows[capture.id] = await capture.task.value
     }

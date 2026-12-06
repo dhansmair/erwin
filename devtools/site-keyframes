@@ -5,11 +5,11 @@ The loop in site/ is pure CSS: each window has its own @keyframes, and the capti
 slide and each window's focus (its cursor and coloured buttons) have theirs. They all follow one
 timeline, so a change to one step moves percentages everywhere. Change the table here and run
 
-    devtools/site-keyframes          # rewrite site/static/style.css and the captions in site/layouts/home.html
+    devtools/site-keyframes          # rewrite site/static/style.css and the captions in site/layouts/_partials/landing.html
     devtools/site-keyframes --check  # exit 1 if the files aren't what the table gives
 
 The script replaces site/static/style.css from `@keyframes pill {` to the end, the `--duration` in it,
-and the spans in home.html's `.rail`.
+and the spans in landing.html's `.rail`.
 """
 
 import html
@@ -19,7 +19,7 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
 STYLESHEET = SITE / "static" / "style.css"
-HOMEPAGE = SITE / "layouts" / "home.html"
+HOMEPAGE = SITE / "layouts" / "_partials" / "landing.html"
 
 LOOP = 36.0  # seconds
 MOVE = 0.6  # a retile, an open or a close
@@ -213,9 +213,9 @@ def caption_spans():
     spans = []
     for _, caption in captions():
         if caption.startswith("$"):
-            spans.append(f"          <span><code>{html.escape(caption[1:])}</code></span>\n")
+            spans.append(f"        <span><code>{html.escape(caption[1:])}</code></span>\n")
         else:
-            spans.append(f"          <span>{html.escape(caption)}</span>\n")
+            spans.append(f"        <span>{html.escape(caption)}</span>\n")
     return "".join(spans)
 
 
@@ -238,7 +238,7 @@ def page(current):
         flags=re.S,
     )
     if count != 1:
-        raise StepTableError('home.html needs a <span class="rail">')
+        raise StepTableError('landing.html needs a <span class="rail">')
     return new
 
 

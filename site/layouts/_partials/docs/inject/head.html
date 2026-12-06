@@ -1,0 +1,23 @@
+{{- if .IsHome }}
+<link rel="stylesheet" href="{{ "style.css" | relURL }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Four terminal windows tiled on a macOS display: one on the left, three stacked on the right.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "erwin",
+  "description": "An xmonad-style tiling window manager for macOS.",
+  "url": "https://dhansmair.github.io/erwin/",
+  "image": "https://dhansmair.github.io/erwin/og.png",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "macOS 14 or later",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "sameAs": ["https://github.com/dhansmair/erwin"]
+}
+</script>
+{{- end }}

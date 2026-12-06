@@ -42,7 +42,7 @@ erwin sorts every window into one of three kinds:
 - **Floated** windows are ones you took out of tiling with `erwin window float`. They stay on their workspace, without a slot: erwin leaves them where you put them, after moving a floated window a little out of its slot so it is plain to see that it floats.
 - **Never-tiled** windows are dialogs, sheets, panels and other special windows, and windows that can't be resized and have no full screen button (a reminder popup, Calculator). erwin leaves them alone, and `window float off` can't tile them.
 
-A floated window keeps its place in its workspace's list, so tiling it again puts it back where it was. It is parked with its workspace and comes back with it, to where it was when the workspace left the screen; dragged onto another display, it joins that display's current workspace, still floating. Never-tiled windows belong to no workspace, so they stay visible whichever workspace is on screen. Minimized windows and windows in native fullscreen leave the tiling list. A floated one floats again when it comes back, on the current workspace. When they come back, they are tiled on the current workspace. The windows of a hidden app (Cmd-H) give up their slots but keep their place: when the app is shown again, each goes back to its workspace and its place in the list, and if one of them takes the focus, its workspace comes into view. So does a window its app no longer lists: a window on another Space, or the hidden tab of a tab group (below) that erwin took for a window of its own. When the app lists it again, it takes its slot again; no slot stays empty for a window that isn't shown.
+A floated window keeps its place in its workspace's list, so tiling it again puts it back where it was. It is parked with its workspace and comes back with it, to where it was when the workspace left the screen; dragged onto another display, it joins that display's current workspace, still floating, and sent with `window move-to-workspace` or `window move-to-display` it goes on floating there. Never-tiled windows belong to no workspace, so they stay visible whichever workspace is on screen. Minimized windows and windows in native fullscreen leave the tiling list. A floated one floats again when it comes back, on the current workspace. When they come back, they are tiled on the current workspace. The windows of a hidden app (Cmd-H) give up their slots but keep their place: when the app is shown again, each goes back to its workspace and its place in the list, and if one of them takes the focus, its workspace comes into view. So does a window its app no longer lists: a window on another Space, or the hidden tab of a tab group (below) that erwin took for a window of its own. When the app lists it again, it takes its slot again; no slot stays empty for a window that isn't shown.
 
 A native tab group (Ghostty, Finder, TextEdit, Terminal) is one window to erwin, the tab you see: it takes one slot, and selecting, opening or closing a tab keeps that slot. Commands act on the tab shown, so they move the whole group; `window close` closes that tab, as the close button does. A tab moved to a window of its own (Window › Move Tab to New Window) is tiled as a new window, and a window merged into a group (Window › Merge All Windows) gives up its slot.
 
@@ -428,7 +428,7 @@ erwin window move-to-workspace prev --follow
 
 Sends the focused window to another workspace, where it becomes the focused window. Without `--follow` the window slides away towards its new workspace (to the right for `next`, to the left for `prev`), while the remaining windows slide into their new slots (taking `animations.retile` milliseconds), and you stay on the current workspace. With `--follow` you switch to the target workspace along with the window. Sending away the last window of the current workspace leaves no window focused, as on any empty workspace.
 
-Only tiled windows can be moved.
+A floated window goes on floating: it goes last in the target workspace's list and comes back where it floated when that workspace is shown (on another display, to the same place there). A window on no workspace, such as a dialog, can't be moved.
 
 ### window move-to-display
 
@@ -439,7 +439,7 @@ erwin window move-to-display next --follow
 
 Sends the focused window to the workspace on screen on another display. It goes in after the window focused there, takes its slot at once and becomes that workspace's focused window; the windows it leaves re-tile. Without `--follow` the focus stays on the window's old display (on the window that last had focus there, or none if the workspace is now empty); with `--follow` the focus goes along with the window. `next` and `prev` count from the window's display and wrap. To send a window to a workspace that isn't on screen, use `window move-to-workspace` with its number.
 
-Only tiled windows can be moved.
+A floated window goes on floating, last in that workspace's list, and moves to the same place on the other display (as far as it fits there). A window on no workspace, such as a dialog, can't be moved.
 
 ### workspace focus
 

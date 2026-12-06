@@ -3,6 +3,40 @@
 erwin follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
 change commands, the config file and the socket protocol; the entry says how.
 
+## 0.8.0 (2026-12-07)
+
+The overview grows: live pictures, outlines that need no permission, workspaces on several
+lines, windows on top of each other fanned out, and a card selected by pointing at it. Floated
+windows can be sent to another workspace or display. Commands, the config file and the socket
+protocol stay compatible: `overview.pictures` and `overview.wrap-at` are new, and a swipe down,
+`overview hide` and `toggle` now close the overview into the card you pointed at.
+
+- `overview.pictures` says what the overview shows of each window: `"still"` (the default), a
+  picture taken as it opens; `"live"`, each window streamed while the overview is shown, so a
+  video or a terminal's output moves in its card (#201); `"outlines"`, a box with the app's icon
+  over the wallpaper, with no picture taken and no permission asked.
+- Without the Screen Recording permission, the overview opens with outlines instead of failing,
+  and asks for the permission once it has closed (#204). A window or wallpaper whose picture
+  can't be taken, for one when the permission is taken away under a running erwind, shows its
+  outline or the wallpaper's file instead of nothing (#219).
+- `overview.wrap-at` (4 by default) puts a display's workspaces on several lines, shared out
+  evenly, so each card stays large; 0 keeps them on one line. The border slides from one line to
+  the next, and a sideways swipe in the overview goes round from the last workspace to the
+  first.
+- Windows on top of each other, in the `full` layout or a pile of floating windows, fan out in
+  their card, the front one at the bottom left, instead of only the top one showing (#221). A
+  card's windows are stacked as the real ones are (#228).
+- A clear move of the pointer in the overview selects the card under it: the border and the lift
+  follow, and a swipe down, `overview hide` or `toggle` close into it, while Esc goes back. A
+  pointer merely resting where it was when the overview opened selects nothing.
+- A card under the pointer is lifted only once the overview is fully shown, so the zoom no longer
+  starts a little larger than the display.
+- `window move-to-workspace` and `window move-to-display` take a floated window along, still
+  floating, to where it floated (carried to the same place on another display), instead of
+  refusing it (#128).
+- Known issues: with live pictures, a parked window under an opaque parked one stands still
+  (#217); outlines show the default wallpaper for an aerial one (#225).
+
 ## 0.7.0 (2026-12-06)
 
 An overview of the workspaces, `window focus next`/`prev` through floated windows, floating

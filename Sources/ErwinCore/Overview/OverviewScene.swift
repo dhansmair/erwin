@@ -12,7 +12,8 @@ package struct OverviewScene: Equatable, Sendable {
     package let frame: CGRect
     /// The window in its card, as it is on the display.
     package let miniature: CGRect
-    /// The window in its card, a little apart from the others.
+    /// The window in its card, a little apart from the others, or fanned out from those it is
+    /// on top of (`OverviewCascade`).
     package let loosened: CGRect
   }
 
@@ -90,25 +91,25 @@ package struct OverviewScene: Equatable, Sendable {
       let layout = OverviewLayout(display: display, count: row.count, style: style)
       let cards = zip(row.indices, layout.cards).map { index, frame in
         let isCurrent = index == row.currentIndex
-        let windows = placements(
-          of: row[index], isCurrent: isCurrent, on: display, current: { info($0)?.frame }
-        )
-        .map { placement in
-          let miniature = layout.miniature(of: placement.frame, in: frame)
-          return Window(
-            id: placement.id, processID: info(placement.id)?.processID,
-            frame: placement.frame, miniature: miniature,
-            loosened: layout.loosened(miniature, in: frame))
+        let placements = stacked(
+          placements(
+            of: row[index], isCurrent: isCurrent, on: display, current: { info($0)?.frame }))
+        let miniatures = placements.map { layout.miniature(of: $0.frame, in: frame) }
+        let resting = OverviewCascade(layout: layout).restingFrames(of: miniatures, in: frame)
+        let windows = placements.indices.map { place in
+          Window(
+            id: placements[place].id, processID: info(placements[place].id)?.processID,
+            frame: placements[place].frame, miniature: miniatures[place],
+            loosened: resting[place])
         }
         return Card(
-          number: row.number(at: index), isCurrent: isCurrent, frame: frame,
-          windows: stacked(windows))
+          number: row.number(at: index), isCurrent: isCurrent, frame: frame, windows: windows)
       }
       return Row(display: display, cards: cards, lines: layout.lines)
     }
 
     /// Back to front; the unlisted beneath, in the order they came.
-    private func stacked(_ windows: [Window]) -> [Window] {
+    private func stacked(_ windows: [Placement]) -> [Placement] {
       windows.enumerated().sorted { lower, upper in
         let lowerDepth = depths[lower.element.id] ?? Int.max
         let upperDepth = depths[upper.element.id] ?? Int.max

@@ -73,6 +73,14 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 | Going back takes at least | 60% of a slide | Settles visibly instead of snapping |
 | Smoothing filter | 2 Hz when slow, up to about 30 Hz at quick speed | Steady when slow, responsive when fast |
 
+## The overview's layout
+
+| What | Value | Why |
+|---|---|---|
+| Windows count as on top of each other (and fan out) when each edge is within | 3% of the card's width or height | A workspace in the `full` layout gives its windows the same frame; the margin takes in rounding and floating windows piled nearly on top of each other, while a tall stack of six windows still lies 17% apart |
+| Each window of a fan takes | 1 − (n − 1) × the strip of the space they share, kept within 50% to 85% | Two windows stay large; many shrink no further than half, the strips getting thinner instead |
+| The strip of each window behind | 10% of the space's height, at least 8 points of the card (until a window would go below 50%) | Shows its title bar, tabs and toolbar, which say which window it is; 8 points is a title bar's height in a card of a wrapped row (`overview.wrap-at`). By eye, to be checked on real windows |
+
 ## The overview's pictures
 
 | What | Value | Why |

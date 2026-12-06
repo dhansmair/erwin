@@ -53,4 +53,27 @@ struct OverviewSceneStackingTests {
   @Test func withoutAStackingTheTiledWindowsComeInListOrderThenTheFloatingOnes() {
     #expect(cards(frontToBack: []) == [ids(1, 2, 3, 4), ids(5, 6)])
   }
+
+  /// A workspace in the full layout, windows 1 to 3: they fan out with the window the window
+  /// server has in front at the bottom left, and one it doesn't list at the back.
+  @Test(arguments: [([2, 3, 1], ids(1, 3, 2)), ([3], ids(1, 2, 3))])
+  func windowsOnTopOfEachOtherFanOutFromTheFrontOne(
+    frontToBack: [UInt32], bottomUp: [WindowID]
+  ) throws {
+    var rows = DisplayRows(keys: [display.key], configured: [[1]])
+    rows[0][0] = Workspace(layout: .full)
+    rows[0][0].sync(eligible: ids(1, 2, 3))
+    let scene = OverviewScene(
+      rows: rows, displays: [display], gaps: LayoutGaps(), style: OverviewStyle(),
+      stackingOrder: frontToBack.map(WindowID.init), windows: { _ in nil })
+    let windows = try #require(scene.rows.first?.cards.first?.windows)
+    #expect(windows.map(\.id) == bottomUp)
+    let front = try #require(windows.last?.loosened)
+    for (behind, ahead) in zip(windows, windows.dropFirst()) {
+      #expect(behind.loosened.minX > ahead.loosened.minX)
+      #expect(behind.loosened.minY < ahead.loosened.minY)
+    }
+    #expect(windows.allSatisfy { $0.miniature == windows[0].miniature })
+    #expect(abs(front.minX - windows[0].miniature.minX) < 0.001)
+  }
 }

@@ -12,9 +12,6 @@ struct OverviewController {
   }
 
   let context: ControllerContext
-  /// The window server's stacking, front to back: read only for a scene, not on each step of a
-  /// swipe.
-  var stackingOrder: () -> [WindowID] = { [] }
 
   /// `isShown` counts a swipe of it under way (`swipe`): `hide` and `toggle` close it then.
   func action(
@@ -32,15 +29,18 @@ struct OverviewController {
   /// While `gestures.overview` is on, a swipe up opens the overview and one down closes it, into
   /// the current workspaces, as Esc does; a swipe the other way is left to macOS (Mission
   /// Control, App Exposé). Without the Screen Recording permission it opens with outlines, and asks
-  /// for the permission as `overview show` does.
+  /// for the permission as `overview show` does. `stackingOrder` is the window server's, front to
+  /// back.
   func beginSwipe(
-    _ direction: VerticalSwipe, isShown: Bool, canTakePictures: Bool, model: Model
+    _ direction: VerticalSwipe, isShown: Bool, canTakePictures: Bool, stackingOrder: [WindowID],
+    model: Model
   ) -> (swipe: OverviewSwipe, decision: Decision)? {
     guard context.config.gestures.overview else { return nil }
     switch (direction, isShown) {
     case (.upward, false):
       let shown = whatToShow(canTakePictures: canTakePictures)
-      let prepare = Effect.stepOverview(.prepare(scene(model, pictures: shown.pictures)))
+      let prepare = Effect.stepOverview(
+        .prepare(scene(model, pictures: shown.pictures, stackingOrder: stackingOrder)))
       return (
         OverviewSwipe(isOpening: true),
         Decision("overview swipe began", effects: [prepare] + shown.asking)
@@ -143,10 +143,12 @@ struct OverviewController {
 
   /// Without the Screen Recording permission the overview shows outlines, and macOS is asked for
   /// it unless `overview.pictures` asks for outlines: the setting, not the input, decides whether
-  /// erwind asks. The reply says why there are no pictures.
-  func show(model: Model, canTakePictures: Bool) -> Decision {
+  /// erwind asks. The reply says why there are no pictures. `stackingOrder` is the window
+  /// server's, front to back.
+  func show(model: Model, canTakePictures: Bool, stackingOrder: [WindowID]) -> Decision {
     let shown = whatToShow(canTakePictures: canTakePictures)
-    let showing = Effect.showOverview(scene(model, pictures: shown.pictures))
+    let showing = Effect.showOverview(
+      scene(model, pictures: shown.pictures, stackingOrder: stackingOrder))
     guard shown.asking.isEmpty else {
       context.log.info("overview showing outlines - no Screen Recording permission")
       return Decision(Self.withoutPermission, effects: [showing] + shown.asking)
@@ -168,17 +170,19 @@ struct OverviewController {
   }
 
   /// For the overview already shown, whose current workspaces changed: the presenter keeps the
-  /// pictures it opened with.
+  /// pictures it opened with, and its windows in the order they opened in.
   private func scene(_ model: Model) -> OverviewScene {
-    scene(model, pictures: context.config.overview.pictures)
+    scene(model, pictures: context.config.overview.pictures, stackingOrder: [])
   }
 
-  private func scene(_ model: Model, pictures: OverviewPictures) -> OverviewScene {
+  private func scene(
+    _ model: Model, pictures: OverviewPictures, stackingOrder: [WindowID]
+  ) -> OverviewScene {
     var style = OverviewStyle(context.config)
     style.pictures = pictures
     return OverviewScene(
       rows: model.rows, displays: context.displays, gaps: context.gaps, style: style,
-      stackingOrder: stackingOrder(), windows: context.registry.window(withID:))
+      stackingOrder: stackingOrder, windows: context.registry.window(withID:))
   }
 
   /// erwind took the keyboard focus for the overview's keys, so the current workspace gets it

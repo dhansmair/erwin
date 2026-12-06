@@ -35,7 +35,7 @@ struct StillPictureModeTests {
     let processes: [UInt32: Int32] = [1: 10, 2: 20]
     return OverviewScene(
       rows: rows, displays: [display], gaps: LayoutGaps(),
-      style: OverviewStyle(pictures: .still),
+      style: OverviewStyle(pictures: .still), stackingOrder: [],
       windows: { windowID in
         processes[windowID.rawValue].map {
           WindowInfo(id: windowID, processID: $0, appName: "App", frame: .zero)

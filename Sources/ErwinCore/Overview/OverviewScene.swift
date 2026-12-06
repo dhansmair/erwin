@@ -20,8 +20,9 @@ package struct OverviewScene: Equatable, Sendable {
     package let number: Int
     package let isCurrent: Bool
     package let frame: CGRect
-    /// From the bottom up, as the window server stacks them; the windows it doesn't list lie
-    /// beneath, the tiled ones in list order, then the floating ones.
+    /// From the bottom up, as the window server stacks them. The windows it doesn't list lie
+    /// beneath all the others, among themselves the tiled ones in list order, then the floating
+    /// ones.
     package let windows: [Window]
   }
 
@@ -56,7 +57,7 @@ package struct OverviewScene: Equatable, Sendable {
   /// in view, and its app's process. `stackingOrder` is the window server's, front to back.
   package init(
     rows: DisplayRows, displays: [DisplayInfo], gaps: LayoutGaps, style: OverviewStyle,
-    stackingOrder: [WindowID] = [], windows: (WindowID) -> WindowInfo?
+    stackingOrder: [WindowID], windows: (WindowID) -> WindowInfo?
   ) {
     self.style = style
     let depths = Dictionary(

@@ -36,7 +36,7 @@ struct OverviewSceneTests {
   private func scene(connected: [DisplayInfo]? = nil) -> OverviewScene {
     OverviewScene(
       rows: rows, displays: DisplayArrangement.sided(connected ?? [laptop, external]), gaps: gaps,
-      style: OverviewStyle(), windows: window(withID:))
+      style: OverviewStyle(), stackingOrder: [], windows: window(withID:))
   }
 
   /// Window 8 is where `floatingNow` has it; each window's app's process is 100 more than its

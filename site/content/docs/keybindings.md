@@ -1,6 +1,6 @@
 ---
 title: Keybindings
-weight: 40
+weight: 60
 ---
 
 # Keybindings

@@ -14,9 +14,9 @@ erwin has no hotkeys of its own. To drive it from the keyboard, bind keys to `er
 - [Features](features.md): swiping, the mouse, the overview, the menu bar, several displays, app assignments
 - [Installation](installation.md): with Homebrew or from source
 - [Running erwind](running-erwind.md): starting, stopping and restarting it, and its permissions
-- [Keybindings](keybindings.md): binding keys to `erwin` commands
 - [Layouts](layouts.md): `tall`, `grid`, `full`, `hstack`, `vstack`, `float` and the experimental `strip`
 - [Configuration](configuration.md): the config file and every setting
+- [Keybindings](keybindings.md): binding keys to `erwin` commands
 - [Command reference](commands.md): every `erwin` command
 - [Concepts](concepts.md): displays, workspaces, windows, the tiling list and layouts
 - [Troubleshooting](troubleshooting.md): when windows go missing or nothing happens

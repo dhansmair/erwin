@@ -29,6 +29,12 @@ struct ConfigOverviewTests {
     #expect(config.animations.overview == 0)
   }
 
+  @Test(arguments: OverviewPictures.allCases)
+  func parsesEachKindOfPictures(pictures: OverviewPictures) throws {
+    let config = try Config.parse("[overview]\npictures = \"\(pictures.rawValue)\"")
+    #expect(config.overview.pictures == pictures)
+  }
+
   @Test func theStyleTakesTheOverviewAndItsAnimation() throws {
     let config = try Config.parse(
       """
@@ -60,10 +66,13 @@ struct ConfigOverviewTests {
       "animations.overview must be a whole number of milliseconds, 0 to 1000"
     ),
     (
-      "[overview]\npictures = \"outlines\"",
-      "overview.pictures must be one of \"live\", \"still\""
+      "[overview]\npictures = \"moving\"",
+      "overview.pictures must be one of \"live\", \"still\", \"outlines\""
     ),
-    ("[overview]\npictures = true", "overview.pictures must be one of \"live\", \"still\""),
+    (
+      "[overview]\npictures = true",
+      "overview.pictures must be one of \"live\", \"still\", \"outlines\""
+    ),
     (
       "[overview]\nzoom = 2",
       "unknown setting 'overview.zoom' (use shrink, spread, blur or pictures)"

@@ -36,7 +36,15 @@ struct OverviewSceneTests {
   private func scene(connected: [DisplayInfo]? = nil) -> OverviewScene {
     OverviewScene(
       rows: rows, displays: DisplayArrangement.sided(connected ?? [laptop, external]), gaps: gaps,
-      style: OverviewStyle(), current: { $0 == WindowID(8) ? floatingNow : nil })
+      style: OverviewStyle(), windows: window(withID:))
+  }
+
+  /// Window 8 is where `floatingNow` has it; each window's app's process is 100 more than its
+  /// number.
+  private func window(withID windowID: WindowID) -> WindowInfo? {
+    WindowInfo(
+      id: windowID, processID: Int32(windowID.rawValue) + 100, appName: "App",
+      frame: windowID == WindowID(8) ? floatingNow : .zero)
   }
 
   private func card(_ number: Int) throws -> OverviewScene.Card {
@@ -85,6 +93,11 @@ struct OverviewSceneTests {
       #expect(card.frame.insetBy(dx: -0.001, dy: -0.001).contains(window.miniature))
       #expect(window.loosened.width < window.miniature.width)
     }
+  }
+
+  @Test func eachWindowCarriesItsAppsProcess() {
+    let windows = scene().windows
+    #expect(windows.map(\.processID) == windows.map { Int32($0.id.rawValue) + 100 })
   }
 
   @Test func theCardUnderAPointIsFoundOnEitherDisplay() throws {

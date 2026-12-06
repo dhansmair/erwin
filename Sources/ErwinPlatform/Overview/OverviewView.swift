@@ -7,7 +7,8 @@ import ErwinRuntime
 /// A workspace has no background of its own: its card is where its windows are. Everything is drawn
 /// from a progress between the display as it is (0) and the overview (1), as `OverviewZoom` has
 /// it: it opens by zooming out of the current workspace and closes by zooming into a card, so its
-/// first and last frames are the display as it is. A display link moves the progress over time.
+/// first and last frames are the display as it is. With outlines they can't be, so the whole row
+/// fades in with the progress as well. A display link moves the progress over time.
 final class OverviewView: NSView {
   /// One workspace's layers: `holder` carries the zoom, `lift` grows under the pointer and holds
   /// the windows.
@@ -43,6 +44,11 @@ final class OverviewView: NSView {
   var onClick: (CGPoint) -> Void = { _ in }
   private(set) var row: OverviewScene.Row
   private let style: OverviewStyle
+  /// Its first frame isn't the display as it is: everything fades in as it opens.
+  private let fadesIn: Bool
+  /// The share of the opening the fade takes, so the outlines and the real windows show through
+  /// each other only briefly: they don't look alike, so the two read as a mismatch.
+  private static let fadeShare = 0.1
   /// Holds the cards with its origin at the top left, as Accessibility's coordinates have it.
   private let root = CALayer()
   /// The wallpaper as it is on the display, and over it its blurred copy, which fades in as the
@@ -71,6 +77,7 @@ final class OverviewView: NSView {
   init(row: OverviewScene.Row, style: OverviewStyle, opening: OverviewOpening) {
     self.row = row
     self.style = style
+    fadesIn = opening.fadesIn
     zoom = OverviewZoom(row: row, target: nil)
     super.init(frame: CGRect(origin: .zero, size: row.display.frame.size))
     wantsLayer = true
@@ -130,11 +137,6 @@ final class OverviewView: NSView {
     card.label.alignmentMode = .center
     card.label.contentsScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
     layer?.addSublayer(card.label)
-  }
-
-  private static func transform(from frame: CGRect, to target: CGRect) -> CATransform3D {
-    let moved = CATransform3DMakeTranslation(target.midX - frame.midX, target.midY - frame.midY, 0)
-    return CATransform3DScale(moved, target.width / frame.width, target.height / frame.height, 1)
   }
 
   /// What a window shows changed after the overview opened: a picture that came in late.
@@ -260,13 +262,14 @@ final class OverviewView: NSView {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     blurredWallpaper.opacity = Float(progress.clamped(to: 0...1))
+    if fadesIn { alphaValue = (progress / Self.fadeShare).clamped(to: 0...1) }
     for card in cards {
       let drawn = camera.apply(card.card.frame).offsetBy(dx: -origin.x, dy: -origin.y)
-      card.holder.transform = Self.transform(from: card.frame, to: drawn)
+      card.holder.transform = CATransform3D(moving: card.frame, to: drawn)
       for drawnWindow in card.windows {
         let window = drawnWindow.window
-        drawnWindow.layer.transform = Self.transform(
-          from: window.miniature, to: zoom.frame(of: window, at: progress))
+        drawnWindow.layer.transform = CATransform3D(
+          moving: window.miniature, to: zoom.frame(of: window, at: progress))
       }
       card.label.frame = CGRect(
         x: drawn.minX, y: bounds.height - drawn.maxY - 30, width: drawn.width, height: 20)

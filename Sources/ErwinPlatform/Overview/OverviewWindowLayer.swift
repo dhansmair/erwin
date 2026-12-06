@@ -5,7 +5,8 @@ import ErwinCore
 /// placed so the window covers it. A picture taken with its shadow shows the window as macOS
 /// draws it, corners and shadow included; one without gets a soft shadow and rounded corners
 /// of its own, so windows read as separate. A stream, taken without its shadow, gets one drawn
-/// like macOS's, so the zoom's ends still look like the display.
+/// like macOS's, so the zoom's ends still look like the display. An outline is a translucent
+/// rounded box at the window's miniature with its app's icon in the middle.
 @MainActor
 final class OverviewWindowLayer {
   /// A shadow around the window, in points on the display.
@@ -28,12 +29,18 @@ final class OverviewWindowLayer {
   private static let cornerRadius: CGFloat = 10
   /// How long a picture that comes in late takes to fade in, in seconds.
   private static let lateFade = 0.15
+  /// An outline's icon: its share of the miniature's shorter side, and its largest side in points
+  /// on the card.
+  private static let iconShare: CGFloat = 0.4
+  private static let iconLargest: CGFloat = 64
 
   let window: OverviewScene.Window
   /// At the window's miniature, in its card's coordinates; the zoom transforms it.
   let layer = CALayer()
   private var content: OverviewWindowContent
   private let picture = CALayer()
+  /// An outline's app icon, in the middle of `picture`.
+  private let icon = CALayer()
   /// The card's, from the display to it.
   private let scale: CGFloat
 
@@ -81,6 +88,7 @@ final class OverviewWindowLayer {
   }
 
   private func draw(_ content: OverviewWindowContent) {
+    if case .outline = content {} else { clearOutline() }
     switch content {
     case .waiting:
       layer.removeAnimation(forKey: "fade")
@@ -94,7 +102,34 @@ final class OverviewWindowLayer {
       picture.contents = frame
       picture.frame = layer.bounds
       outline(cornerRadius: Self.cornerRadius * scale, shadow: .drawn)
+    case .outline(let image):
+      layer.opacity = 1
+      picture.contents = nil
+      picture.frame = layer.bounds
+      drawOutline(icon: image)
+      outline(cornerRadius: Self.cornerRadius * scale, shadow: .soft)
     }
+  }
+
+  private func clearOutline() {
+    picture.backgroundColor = nil
+    picture.borderWidth = 0
+    icon.removeFromSuperlayer()
+  }
+
+  private func drawOutline(icon image: CGImage?) {
+    picture.backgroundColor = NSColor(white: 1, alpha: 0.14).cgColor
+    picture.borderColor = NSColor(white: 1, alpha: 0.45).cgColor
+    picture.borderWidth = 1
+    guard let image else { return }
+    let bounds = picture.bounds
+    let side = min(min(bounds.width, bounds.height) * Self.iconShare, Self.iconLargest)
+    icon.frame = CGRect(
+      x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
+    icon.contents = image
+    icon.contentsGravity = .resizeAspect
+    icon.minificationFilter = .trilinear
+    picture.addSublayer(icon)
   }
 
   private func place(_ shown: WindowPicture) {

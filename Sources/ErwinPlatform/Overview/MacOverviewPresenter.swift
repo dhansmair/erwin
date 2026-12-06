@@ -20,32 +20,35 @@ package final class MacOverviewPresenter: OverviewPresenter {
 
   package let events: AsyncStream<OverviewEvent>
   private let continuation: AsyncStream<OverviewEvent>.Continuation
-  private let pictures = OverviewPictureSource(capture: WindowCapture(), streams: WindowStreams())
+  private let pictures = OverviewPictureSource(
+    capture: WindowCapture(), streams: WindowStreams(), desktop: DesktopReader())
   private var scene: OverviewScene?
   private var panels: [OverviewPanel] = []
   /// The panels' views, kept: a stream's frame goes to them, 15 times a second for each window.
   private var views: [OverviewView] = []
   /// Zooming into a card, until they go.
   private var closingPanels: [OverviewPanel] = []
+  private let prompt: PermissionPrompt
   private var goal = Goal.follow(0)
   private var keyMonitor: Any?
 
   package init() {
     (events, continuation) = AsyncStream.makeStream()
+    prompt = PermissionPrompt(ask: pictures.askForPermission, raiser: PromptRaiser())
   }
 
   package var canTakePictures: Bool { pictures.canTakePictures }
 
-  package func show(_ scene: OverviewScene) throws(OverviewFailure) {
-    try prepare(scene)
+  package func askForScreenRecording() {
+    prompt.request()
+  }
+
+  package func show(_ scene: OverviewScene) {
+    prepare(scene)
     settle(OverviewMotion(from: 0, to: 1, wholeDuration: scene.style.duration))
   }
 
-  package func prepare(_ scene: OverviewScene) throws(OverviewFailure) {
-    guard pictures.canTakePictures else {
-      pictures.askForPermission()
-      throw .noScreenRecording
-    }
+  package func prepare(_ scene: OverviewScene) {
     removeKeyMonitor()
     removeClosingPanels()
     for panel in panels { panel.orderOut(nil) }
@@ -113,8 +116,10 @@ package final class MacOverviewPresenter: OverviewPresenter {
         guard let self, let panel else { return }
         panel.orderOut(nil)
         closingPanels.removeAll { $0 === panel }
+        if closingPanels.isEmpty { prompt.overviewClosed() }
       }
     }
+    if panels.isEmpty { prompt.overviewClosed() }
     closingPanels += panels
     panels = []
     views = []

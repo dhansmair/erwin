@@ -23,8 +23,12 @@ extension WindowManager {
     }
     switch action {
     case .show:
+      guard let overviewPresenter else { return .error(Self.noOverview) }
       if let failure = beginCommand() { return failure }
-      return respond { overviewController.show(model: model) }
+      let canTakePictures = overviewPresenter.canTakePictures
+      return respond {
+        overviewController.show(model: model, canTakePictures: canTakePictures)
+      }
     case .hide:
       return respond { overviewController.hide() }
     case .settleShown(let swipe):
@@ -41,7 +45,7 @@ extension WindowManager {
         direction, isShown: isShowingOverview,
         canTakePictures: overviewPresenter.canTakePictures, model: model)
     else {
-      log.debug("overview swipe skipped - \(direction) - off, no pictures, or the other way")
+      log.debug("overview swipe skipped - \(direction) - off, or the other way")
       return
     }
     if swipe.isOpening, let failure = beginCommand() {
@@ -149,15 +153,12 @@ extension WindowManager {
     }
   }
 
+  static let noOverview = "erwind has no overview"
+
   /// Returns why it couldn't be shown.
   func showOverview(_ scene: OverviewScene) -> String? {
-    guard let overviewPresenter else { return "erwind has no overview" }
-    do {
-      try overviewPresenter.show(scene)
-    } catch {
-      log.warning("overview showing failed - \(error.description)")
-      return error.description
-    }
+    guard let overviewPresenter else { return Self.noOverview }
+    overviewPresenter.show(scene)
     isShowingOverview = true
     return nil
   }
@@ -170,17 +171,12 @@ extension WindowManager {
     overviewSwipe = nil
   }
 
-  /// Returns why the overview couldn't get ready for a swipe.
+  /// Returns why it couldn't: erwind has no overview.
   func stepOverview(_ step: Effect.OverviewStep) -> String? {
-    guard let overviewPresenter else { return "erwind has no overview" }
+    guard let overviewPresenter else { return Self.noOverview }
     switch step {
     case .prepare(let scene):
-      do {
-        try overviewPresenter.prepare(scene)
-      } catch {
-        log.warning("overview preparing failed - \(error.description)")
-        return error.description
-      }
+      overviewPresenter.prepare(scene)
     case .track(let progress):
       overviewPresenter.track(progress)
     case .settle(let motion):

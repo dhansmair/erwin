@@ -21,7 +21,8 @@ struct OverviewZoomTests {
       let windows = frames.indices.filter { $0 == index }.map { windowIndex in
         let miniature = layout.miniature(of: frames[windowIndex], in: card)
         return OverviewScene.Window(
-          id: WindowID(UInt32(windowIndex + 1)), frame: frames[windowIndex], miniature: miniature,
+          id: WindowID(UInt32(windowIndex + 1)), processID: nil, frame: frames[windowIndex],
+          miniature: miniature,
           loosened: layout.loosened(miniature, in: card))
       }
       return OverviewScene.Card(

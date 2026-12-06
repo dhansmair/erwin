@@ -28,17 +28,19 @@ struct OverviewController {
 
   /// While `gestures.overview` is on, a swipe up opens the overview and one down closes it, into
   /// the current workspaces, as Esc does; a swipe the other way is left to macOS (Mission
-  /// Control, App Exposé). A swipe never asks for the Screen Recording permission: a swipe meant
-  /// for Mission Control mustn't bring up macOS's prompt, so without it a swipe does nothing.
+  /// Control, App Exposé). Without the Screen Recording permission it opens with outlines, and asks
+  /// for the permission as `overview show` does.
   func beginSwipe(
     _ direction: VerticalSwipe, isShown: Bool, canTakePictures: Bool, model: Model
   ) -> (swipe: OverviewSwipe, decision: Decision)? {
-    guard context.config.gestures.overview, canTakePictures else { return nil }
+    guard context.config.gestures.overview else { return nil }
     switch (direction, isShown) {
     case (.upward, false):
+      let shown = whatToShow(canTakePictures: canTakePictures)
+      let prepare = Effect.stepOverview(.prepare(scene(model, pictures: shown.pictures)))
       return (
         OverviewSwipe(isOpening: true),
-        Decision("overview swipe began", effects: [.stepOverview(.prepare(scene(model)))])
+        Decision("overview swipe began", effects: [prepare] + shown.asking)
       )
     case (.downward, true):
       return (OverviewSwipe(isOpening: false), Decision("overview swipe began"))
@@ -136,14 +138,44 @@ struct OverviewController {
     Decision(effects: [.stepOverview(.refresh(scene(model)))])
   }
 
-  func show(model: Model) -> Decision {
-    Decision("overview shown", effects: [.showOverview(scene(model))])
+  /// Without the Screen Recording permission the overview shows outlines, and macOS is asked for
+  /// it unless `overview.pictures` asks for outlines: the setting, not the input, decides whether
+  /// erwind asks. The reply says why there are no pictures.
+  func show(model: Model, canTakePictures: Bool) -> Decision {
+    let shown = whatToShow(canTakePictures: canTakePictures)
+    let showing = Effect.showOverview(scene(model, pictures: shown.pictures))
+    guard shown.asking.isEmpty else {
+      context.log.info("overview showing outlines - no Screen Recording permission")
+      return Decision(Self.withoutPermission, effects: [showing] + shown.asking)
+    }
+    return Decision("overview shown", effects: [showing])
   }
 
+  static let withoutPermission = """
+    overview shown with outlines: pictures of the windows need the Screen Recording permission: \
+    allow the app that runs erwind (Erwin.app, or your terminal) in System Settings > Privacy & \
+    Security > Screen & System Audio Recording, or set overview.pictures = "outlines"
+    """
+
+  /// What the overview opens with, and whether to ask for the permission first.
+  private func whatToShow(canTakePictures: Bool) -> (pictures: OverviewPictures, asking: [Effect]) {
+    let wanted = context.config.overview.pictures
+    let asks = wanted.wantsPermission && !canTakePictures
+    return (wanted.permitted(canTakePictures), asks ? [.askForScreenRecording] : [])
+  }
+
+  /// For the overview already shown, whose current workspaces changed: the presenter keeps the
+  /// pictures it opened with.
   private func scene(_ model: Model) -> OverviewScene {
-    OverviewScene(
-      rows: model.rows, displays: context.displays, gaps: context.gaps,
-      style: OverviewStyle(context.config), current: context.frame(of:))
+    scene(model, pictures: context.config.overview.pictures)
+  }
+
+  private func scene(_ model: Model, pictures: OverviewPictures) -> OverviewScene {
+    var style = OverviewStyle(context.config)
+    style.pictures = pictures
+    return OverviewScene(
+      rows: model.rows, displays: context.displays, gaps: context.gaps, style: style,
+      windows: context.registry.window(withID:))
   }
 
   /// erwind took the keyboard focus for the overview's keys, so the current workspace gets it

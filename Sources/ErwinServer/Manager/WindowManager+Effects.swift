@@ -38,7 +38,7 @@ extension WindowManager {
         setbacks.actionFailure = selectTab(index, of: group)
       case .findMissedWindows:
         windowSystem.trackUntrackedWindows()
-      case .showLayoutNotice, .showOverview, .hideOverview, .stepOverview:
+      case .showLayoutNotice, .showOverview, .hideOverview, .stepOverview, .askForScreenRecording:
         setbacks.actionFailure = present(effect) ?? setbacks.actionFailure
       }
     }
@@ -57,6 +57,8 @@ extension WindowManager {
       hideOverview(into: number)
     case .stepOverview(let step):
       return stepOverview(step)
+    case .askForScreenRecording:
+      overviewPresenter?.askForScreenRecording()
     case .endSlideOrSwipe, .forgetDrag, .reconcile, .place, .placeInPassing, .nudge, .carry,
       .carryFrame, .animate, .preview, .focus, .focusCurrentWorkspace, .close, .selectTab,
       .restoreOriginalFrames, .rememberOriginalFrames, .applyPointerSettings, .releaseCrossings,
@@ -81,7 +83,8 @@ extension WindowManager {
     case .restoreOriginalFrames(let windowIDs): restoreOriginalFrames(of: windowIDs)
     case .focus, .focusCurrentWorkspace, .endSlideOrSwipe, .forgetDrag, .releaseCrossings,
       .applyPointerSettings, .rememberOriginalFrames, .close, .findMissedWindows,
-      .showLayoutNotice, .showOverview, .hideOverview, .stepOverview, .selectTab:
+      .showLayoutNotice, .showOverview, .askForScreenRecording, .hideOverview, .stepOverview,
+      .selectTab:
       0
     }
   }
@@ -100,6 +103,7 @@ extension WindowManager {
       .restoreOriginalFrames,
       .endSlideOrSwipe, .forgetDrag, .releaseCrossings, .applyPointerSettings,
       .rememberOriginalFrames, .close, .findMissedWindows, .showLayoutNotice, .showOverview,
+      .askForScreenRecording,
       .hideOverview, .stepOverview, .selectTab:
       break
     }
@@ -115,6 +119,7 @@ extension WindowManager {
     case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate, .preview,
       .restoreOriginalFrames,
       .focus, .focusCurrentWorkspace, .close, .findMissedWindows, .showLayoutNotice, .showOverview,
+      .askForScreenRecording,
       .hideOverview, .stepOverview, .selectTab:
       break
     }

@@ -73,13 +73,14 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 | Going back takes at least | 60% of a slide | Settles visibly instead of snapping |
 | Smoothing filter | 2 Hz when slow, up to about 30 Hz at quick speed | Steady when slow, responsive when fast |
 
-## The overview's live pictures
+## The overview's pictures
 
 | What | Value | Why |
 |---|---|---|
 | A window's stream sends at most | 15 frames a second | Enough for a video or scrolling output in a card; streaming 36 windows cost about 9% of a core in WindowServer and 23% in `replayd` at this rate (`macos-behaviour.md`, Streaming windows) |
 | A window's stream is taken at | One pixel per point (half a Retina display's) | Sharp at a card's size, soft only near the zoom's ends, where the window is nearly its own size; a quarter of the pixels |
 | The shadow drawn around a live window | 20 points of blur, 8 down, at 0.4 opacity, in points on the display, shrinking with the window | Streams come without macOS's shadow; chosen by eye against a still picture taken with it |
+| With outlines, the overview fades in over the first, and out over the last | 10% of its opening or closing (of a swipe's way too) | The outlines don't look like the windows under them, so while both show through each other they read as a mismatch; a fade over the whole opening showed it, one over a tenth didn't (by eye, on real windows) |
 
 ## Slides and animation
 

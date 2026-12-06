@@ -27,13 +27,10 @@ package final class MacDisplayProvider: DisplayProvider {
     // origin for converting every display's bottom-left coordinates to top-left.
     guard let primaryHeight = screens.first?.frame.height else { return [] }
     return screens.compactMap { screen in
-      guard
-        let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")]
-          as? NSNumber
-      else { return nil }
+      guard let id = screen.displayID else { return nil }
       return DisplayInfo(
-        id: number.uint32Value,
-        key: Self.key(of: number.uint32Value),
+        id: id,
+        key: Self.key(of: id),
         frame: DisplayGeometry.axRect(fromAppKit: screen.frame, primaryScreenHeight: primaryHeight),
         visibleFrame: DisplayGeometry.axRect(
           fromAppKit: screen.visibleFrame,

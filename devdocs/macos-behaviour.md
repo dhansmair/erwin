@@ -533,7 +533,10 @@ on every `requestAnimationFrame` and writes its frame and timer counts into the 
   erwind's debug `Erwin.app`, its Screen Recording reset with `tccutil reset ScreenCapture`:
   - `CGPreflightScreenCaptureAccess` keeps its answer for the life of the process: after the
     reset, the running erwind still said yes, and its captures came out empty (the overview showed
-    the black background alone). A restart saw the reset.
+    the black background alone). A restart saw the reset. Measured again for #219: the window
+    listing (`SCShareableContent`) then fails at every call with "The user declined TCCs for
+    application, window, display capture", and macOS brings up its own permission prompt, which
+    erwind didn't ask for (#226).
   - `CGRequestScreenCaptureAccess` lists the app under Screen & System Audio Recording (off) and
     opens macOS's prompt ("'Erwin' would like to record this computer's screen and audio"). The
     prompt is a window of `universalAccessAuthWarn` (`com.apple.accessibility.universalAccessAuthWarn`),
@@ -544,6 +547,14 @@ on every `requestAnimationFrame` and writes its frame and timer counts into the 
   - Making the agent frontmost (`AXFrontmost`) and raising its one window (`AXRaise`, a
     standard window) brought the prompt in front of the focused window. erwind's window tracking
     doesn't see it: it watches regular apps only.
+
+- **An aerial wallpaper has no file.** Measured 2026-12-06 on macOS 27.2, two displays, an aerial
+  set for all of them: `NSWorkspace.desktopImageURL(for:)` gives
+  `/System/Library/CoreServices/DefaultDesktop.heic`, macOS's default wallpaper, for every
+  display, not nil, and `desktopImageOptions(for:)` is empty. What is set is only in the
+  wallpaper store (`~/Library/Application Support/com.apple.wallpaper/Store/Index.plist`,
+  provider `com.apple.wallpaper.choice.aerials`), a private file. So the outlines' background is
+  the default wallpaper (#225).
 
 ## Raising without focusing
 

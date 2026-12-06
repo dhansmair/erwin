@@ -22,15 +22,6 @@ final class OverviewView: NSView {
     var windows: [OverviewWindowLayer] = []
   }
 
-  /// The highlight around the current workspace, in points, whatever the zoom.
-  private enum Border {
-    /// How long it takes to glide to the current workspace, in seconds.
-    static let glide = 0.18
-    static let width: CGFloat = 3
-    static let gap: CGFloat = 6
-    static let cornerRadius: CGFloat = 12
-  }
-
   /// The progress moving over time, from the display link's first frame.
   private struct Run {
     let motion: OverviewMotion
@@ -56,7 +47,7 @@ final class OverviewView: NSView {
   private let sharpWallpaper = CALayer()
   private let blurredWallpaper = CALayer()
   /// Around the current workspace's card, or between two cards while a swipe moves it.
-  private let highlight = CALayer()
+  private let highlight = OverviewHighlightLayer()
   /// Where `highlight` is along the row, in cards, while a swipe moves it; else on the current
   /// workspace.
   private var highlightPosition: Double?
@@ -97,10 +88,7 @@ final class OverviewView: NSView {
     cards = row.cards.map { makeCard($0, opening: opening) }
     cardLift = OverviewCardLift(
       layers: Dictionary(uniqueKeysWithValues: cards.map { ($0.card.number, $0.lift) }))
-    highlight.borderColor = NSColor.controlAccentColor.cgColor
-    highlight.borderWidth = Border.width
-    highlight.cornerRadius = Border.cornerRadius
-    root.addSublayer(highlight)
+    root.addSublayer(highlight.layer)
     apply(progress: 0)
   }
 
@@ -147,17 +135,24 @@ final class OverviewView: NSView {
   }
 
   /// The display's current workspace changed while shown, or a swipe ended: `row` has the same
-  /// cards. The highlight glides to the current one.
+  /// cards, where they are drawn. The highlight glides or hops to the current one.
   func update(_ row: OverviewScene.Row) {
     guard row.cards.map(\.number) == self.row.cards.map(\.number) else {
       Self.log.warning(
         "overview update skipped - display \(row.display.id) - its workspaces changed while shown")
       return
     }
+    // A config change while shown (`overview.wrap-at`) lays the cards out anew; the drawn ones stay.
+    guard row.cards.map(\.frame) == self.row.cards.map(\.frame) else {
+      Self.log.warning(
+        "overview update skipped - display \(row.display.id) - its cards moved while shown")
+      return
+    }
+    let from = highlightPosition ?? Double(self.row.cards.firstIndex(where: \.isCurrent) ?? 0)
     self.row = row
     highlightPosition = nil
     aim(at: nil)
-    apply(progress: progress, gliding: true)
+    apply(progress: progress, moving: row.highlightMove(from: from))
   }
 
   /// Follows a sideways swipe: the highlight at `position` along the row, in cards.
@@ -255,7 +250,7 @@ final class OverviewView: NSView {
   /// Draws the row at `progress`: the wallpaper blurring, each card where the camera puts it, its
   /// windows between where they are on the display and a little apart, the current one's
   /// border, and its number.
-  private func apply(progress: Double, gliding: Bool = false) {
+  private func apply(progress: Double, moving move: OverviewHighlightMove? = nil) {
     Self.log.debug(
       "overview drawn - display \(row.display.id) - progress \(String(format: "%.4f", progress))")
     self.progress = progress
@@ -274,25 +269,30 @@ final class OverviewView: NSView {
           moving: window.miniature, to: zoom.frame(of: window, at: progress))
       }
       card.label.frame = CGRect(
-        x: drawn.minX, y: bounds.height - drawn.maxY - 30, width: drawn.width, height: 20)
+        x: drawn.minX, y: bounds.height - drawn.maxY - OverviewStyle.labelRoom,
+        width: drawn.width, height: 20)
       card.label.opacity = Float(progress.clamped(to: 0...1))
     }
-    highlight.opacity = Float(progress.clamped(to: 0...1))
-    placeHighlight(camera: camera, gliding: gliding)
+    placeHighlight(camera: camera, moving: move)
     CATransaction.commit()
   }
 
   /// The highlight around the card at its position, or between the two it is between, as the
-  /// camera draws them.
-  private func placeHighlight(camera: OverviewZoom.Camera, gliding: Bool) {
-    guard let around = row.highlightFrame(at: highlightPosition) else { return }
+  /// camera draws them; with a `move`, getting there over time.
+  private func placeHighlight(camera: OverviewZoom.Camera, moving move: OverviewHighlightMove?) {
+    guard let target = row.highlight(at: highlightPosition) else { return }
     let origin = row.display.frame.origin
-    CATransaction.begin()
-    CATransaction.setDisableActions(!gliding)
-    CATransaction.setAnimationDuration(Border.glide)
-    highlight.frame = camera.apply(around).offsetBy(dx: -origin.x, dy: -origin.y)
-      .insetBy(dx: -Border.gap, dy: -Border.gap)
-    CATransaction.commit()
+    func drawn(_ around: OverviewHighlight) -> OverviewHighlight {
+      OverviewHighlight(
+        frame: camera.apply(around.frame).offsetBy(dx: -origin.x, dy: -origin.y),
+        opacity: around.opacity)
+    }
+    let drawnMove: OverviewHighlightMove? =
+      switch move {
+      case .hop(let leaving, let arriving): .hop(leaving: drawn(leaving), arriving: drawn(arriving))
+      case .glide, nil: move
+      }
+    highlight.place(drawn(target), moving: drawnMove, shown: progress)
   }
 
   // MARK: - The pointer

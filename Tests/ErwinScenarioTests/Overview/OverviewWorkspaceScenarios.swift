@@ -102,6 +102,20 @@ struct OverviewWorkspaceScenarios {
     #expect(scenario.overview.refreshed.count == 1, "the highlight goes back")
   }
 
+  /// Unlike outside the overview, the swipe goes round: before the first workspace comes the
+  /// last.
+  @Test func aSidewaysSwipeBeforeTheFirstWorkspaceGoesRoundToTheLast() async {
+    let scenario = await Scenario.overview()
+    await scenario.command("overview show")
+    let row = scenario.harness.manager.rows.focused
+    #expect(row.currentIndex == 0)
+
+    await scenario.swipe(.right)
+
+    #expect(scenario.overview.isShown)
+    #expect(scenario.shown == [row.number(at: row.count - 1), 5])
+  }
+
   /// Like outside the overview, the swipe moves the row of the display under the pointer.
   @Test func aSidewaysSwipeOnTheOtherDisplayMovesItsRow() async {
     let scenario = await Scenario.overview()
@@ -167,9 +181,10 @@ struct OverviewWorkspaceScenarios {
     let scenario = await Scenario.overview()
     await scenario.changeDisplays(to: [FakeDisplays.main])
     await scenario.command("overview show")
-    let count = scenario.harness.manager.rows.focused.count
+    let row = scenario.harness.manager.rows.focused
+    let count = row.count
     scenario.pointer.swipe(.began)
-    scenario.pointer.swipe(.moved(offset: -0.3 * Double(count)))
+    scenario.pointer.swipe(.moved(offset: -0.3 * Double(count - 1 - row.currentIndex)))
     await scenario.runUntilQuiet()
 
     await scenario.changeDisplays(to: [FakeDisplays.main, FakeDisplays.secondary])

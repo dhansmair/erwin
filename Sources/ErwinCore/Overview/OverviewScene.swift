@@ -30,17 +30,14 @@ package struct OverviewScene: Equatable, Sendable {
   package struct Row: Equatable, Sendable {
     package let display: DisplayInfo
     package let cards: [Card]
+    /// The cards of each line, top to bottom (`OverviewLayout.lines`).
+    package let lines: [Range<Int>]
 
-    /// What the current workspace's highlight goes around: the card at `position` along the
-    /// row, in cards, or a frame between the two it is between (1.5 is halfway between the
-    /// second and the third); without a position, the current card. Nil for a row of no cards.
-    package func highlightFrame(at position: Double?) -> CGRect? {
-      guard !cards.isEmpty else { return nil }
-      let position = position ?? Double(cards.firstIndex(where: \.isCurrent) ?? 0)
-      let first = Int(position.rounded(.down)).clamped(to: 0...max(0, cards.count - 2))
-      let second = min(first + 1, cards.count - 1)
-      return cards[first].frame.interpolated(
-        to: cards[second].frame, by: CGFloat(position - Double(first)))
+    /// `lines` nil puts every card on one line.
+    package init(display: DisplayInfo, cards: [Card], lines: [Range<Int>]? = nil) {
+      self.display = display
+      self.cards = cards
+      self.lines = lines ?? (cards.isEmpty ? [] : [0..<cards.count])
     }
 
     /// Where the card of workspace `number` is along the row, in cards; nil if it has none.
@@ -107,7 +104,7 @@ package struct OverviewScene: Equatable, Sendable {
           number: row.number(at: index), isCurrent: isCurrent, frame: frame,
           windows: stacked(windows))
       }
-      return Row(display: display, cards: cards)
+      return Row(display: display, cards: cards, lines: layout.lines)
     }
 
     /// Back to front; the unlisted beneath, in the order they came.

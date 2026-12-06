@@ -36,9 +36,9 @@ struct WorkspaceViewTests {
 
   @Test func focusingAWindowLeftOfTheViewMakesItTheFirst() {
     var workspace = strip(1, 2, 3, 4, focus: 4)
-    workspace.focus(.main)
+    workspace.focus(.main, skippingFloating: false)
     #expect(visible(workspace) == ids(1, 2))
-    workspace.focus(.prev)
+    workspace.focus(.prev, skippingFloating: false)
     #expect(visible(workspace) == ids(3, 4), "wrapping round to the last window")
   }
 

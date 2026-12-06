@@ -56,7 +56,7 @@ struct TextIndicatorModelTests {
   @Test func theTitleAndMenuIgnoreFocusAndRatio() {
     let before = snapshot(counts: [2, 1, 0, 0])
     var after = before
-    after.row.current.focus(.next)
+    after.row.current.focus(.next, skippingFloating: false)
     after.row.current.adjustRatio(by: 0.1)
     #expect(after != before)
     #expect(TextTitle(after) == TextTitle(before))

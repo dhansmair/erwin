@@ -22,6 +22,9 @@ enum Effect: Equatable {
     /// The highlight of display `on`'s current workspace follows a sideways swipe: at `position`
     /// along its row, in cards.
     case highlight(Double, on: DisplayKey)
+    /// The card of that workspace is selected, the one it closes into; nil selects none, the
+    /// highlights back on the current workspaces.
+    case select(Int?)
   }
 
   /// A slide jumps to its end, a swipe's windows go back where they started.

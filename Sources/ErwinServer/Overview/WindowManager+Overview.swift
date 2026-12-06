@@ -189,6 +189,8 @@ extension WindowManager {
       overviewPresenter.refresh(scene)
     case .highlight(let position, let display):
       overviewPresenter.highlight(position, on: display)
+    case .select(let number):
+      overviewPresenter.select(number)
     }
     return nil
   }

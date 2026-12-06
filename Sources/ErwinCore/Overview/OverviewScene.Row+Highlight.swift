@@ -20,13 +20,15 @@ extension OverviewScene.Row {
       ? Self.slid(cards[first].frame, by: share) : Self.slid(cards[second].frame, by: share - 1)
   }
 
-  /// How the highlight goes from `position` (where a swipe left it, or a card) to the current
-  /// card. Along a line it glides, unless a swipe took it round past an end.
-  package func highlightMove(from position: Double) -> OverviewHighlightMove {
+  /// How the highlight goes from `position` (where a swipe left it, or a card) to the card at
+  /// `target`, the current one if nil. Along a line it glides, unless a swipe took it round past
+  /// an end.
+  package func highlightMove(from position: Double, to target: Int? = nil) -> OverviewHighlightMove
+  {
     guard cards.count > 1 else { return .glide }
     let (first, share) = place(of: position)
     let from = share < 0.5 ? first : (first + 1) % cards.count
-    let current = currentIndex
+    let current = target ?? currentIndex
     if from == current { return .glide }
     let hasGoneRound = !(0...Double(cards.count - 1)).contains(position)
     if !hasGoneRound, line(of: from) == line(of: current) { return .glide }
@@ -46,7 +48,7 @@ extension OverviewScene.Row {
       arriving: OverviewHighlight(frame: cards[current].frame, opacity: 0))
   }
 
-  private var currentIndex: Int {
+  package var currentIndex: Int {
     cards.firstIndex(where: \.isCurrent) ?? 0
   }
 

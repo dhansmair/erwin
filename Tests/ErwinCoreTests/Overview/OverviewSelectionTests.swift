@@ -92,22 +92,14 @@ struct OverviewSelectionTests {
     #expect(selection.selected == 3)
   }
 
-  @Test func aCardOnAnotherDisplayIsSelected() throws {
+  /// A display's current card is selected as any other: closing into it focuses its display.
+  @Test(arguments: [5, 4])
+  func aCardOnAnotherDisplayIsSelected(number: Int) throws {
     var selection = try selection()
 
-    _ = selection.move(to: try middle(5))
+    _ = selection.move(to: try middle(number))
 
-    #expect(selection.selected == 5)
-    #expect(selection.switchTarget == 5)
-  }
-
-  @Test func aCurrentCardIsNoSwitch() throws {
-    var selection = try selection()
-
-    _ = selection.move(to: try middle(4))
-
-    #expect(selection.selected == 4)
-    #expect(selection.switchTarget == nil)
+    #expect(selection.selected == number)
   }
 
   @Test func afterASwitchThePointerMustMoveClearlyAgain() throws {
@@ -115,7 +107,7 @@ struct OverviewSelectionTests {
     _ = selection.move(to: try middle(3))
     let there = try middle(3)
 
-    selection.rearm()
+    selection.rearm(showing: scene(current: 2))
     #expect(selection.selected == nil)
     _ = selection.move(to: CGPoint(x: there.x + 10, y: there.y))
     #expect(selection.selected == nil)
@@ -123,14 +115,18 @@ struct OverviewSelectionTests {
     #expect(selection.selected == 3)
   }
 
-  @Test func aNewSceneDecidesWhatIsCurrent() throws {
+  /// During a sideways swipe the pointer selects nothing, but where it went counts for the
+  /// re-arm at the swipe's end.
+  @Test func aReArmCountsFromWhereThePointerWasNoted() throws {
     var selection = try selection()
     _ = selection.move(to: try middle(3))
-    #expect(selection.switchTarget == 3)
+    let noted = try middle(1)
 
-    selection.show(scene(current: 2))
-
+    selection.notePointer(at: noted)
     #expect(selection.selected == 3)
-    #expect(selection.switchTarget == nil)
+    selection.rearm(showing: scene())
+    _ = selection.move(to: CGPoint(x: noted.x + 10, y: noted.y))
+
+    #expect(selection.selected == nil)
   }
 }

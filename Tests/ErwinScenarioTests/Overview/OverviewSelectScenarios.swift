@@ -92,16 +92,31 @@ struct OverviewSelectScenarios {
     #expect(scenario.focused == 1)
   }
 
-  @Test func selectingTheCurrentCardClosesWithoutASwitch() async throws {
+  @Test func selectingTheCurrentCardClosesIntoIt() async throws {
     let scenario = await shownScenario()
     await scenario.movePointer(to: try middle(of: 2, in: scenario))
     await scenario.movePointer(to: try middle(of: 1, in: scenario))
 
-    #expect(await scenario.command("overview hide") == .message("overview hidden"))
+    await scenario.command("overview hide")
 
     #expect(scenario.overview.selected == [2, 1])
-    #expect(scenario.overview.hidden == [nil])
+    #expect(scenario.overview.hidden == [1])
     #expect(scenario.shown == [1, 5])
+    #expect(scenario.focused == 1)
+  }
+
+  /// As a click on it does, closing into the other display's current card gives that display
+  /// the keys.
+  @Test func selectingTheOtherDisplaysCurrentCardFocusesIt() async throws {
+    let scenario = await shownScenario()
+    await scenario.movePointer(to: try middle(of: 5, in: scenario))
+
+    await scenario.command("overview hide")
+
+    #expect(scenario.overview.hidden == [5])
+    #expect(scenario.shown == [1, 5])
+    #expect(scenario.focusedDisplay == 2)
+    #expect(scenario.focused == 4)
   }
 
   @Test func betweenCardsTheSelectionStays() async throws {
@@ -157,6 +172,23 @@ struct OverviewSelectScenarios {
 
     #expect(scenario.overview.isShown)
     #expect(scenario.shown == [3, 5])
+  }
+
+  /// The pointer moving during a sideways swipe selects nothing, and after it the pointer must
+  /// move clearly from where it went.
+  @Test func aMoveDuringASidewaysSwipeCountsForTheReArm() async throws {
+    let scenario = await shownScenario()
+    let third = try middle(of: 3, in: scenario)
+
+    scenario.pointer.swipe(.began)
+    await scenario.movePointer(to: third)
+    scenario.pointer.swipe(.moved(offset: -0.18))
+    scenario.pointer.swipe(.ended(velocity: 0))
+    await scenario.runUntilQuiet()
+    await scenario.movePointer(to: CGPoint(x: third.x + 10, y: third.y))
+
+    #expect(scenario.overview.selected.isEmpty)
+    #expect(scenario.shown == [2, 5])
   }
 
   /// A swipe down that falls back has already switched to the selected workspace: the overview

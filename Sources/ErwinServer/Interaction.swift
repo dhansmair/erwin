@@ -118,6 +118,16 @@ extension WindowManager {
     }
   }
 
+  /// The overview goes from shown to swiped closed, or from swiped to shown, without passing
+  /// through idle, which would stop watching the pointer's moves only to start again.
+  func handOverOverview(to next: Interaction) {
+    guard interaction.isOverview, next.isOverview else {
+      log.error("overview handover skipped - not between two states of the overview")
+      return
+    }
+    interaction = next
+  }
+
   /// Sets one kind of interaction, or ends it (`nil`). `wasRunning` is whether that kind was
   /// running before; if it wasn't, it may only start from idle.
   private func setInteraction(_ new: Interaction?, wasRunning: Bool) {

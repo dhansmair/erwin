@@ -156,14 +156,15 @@ final class OverviewView: NSView {
     apply(progress: progress, moving: row.highlightMove(from: from))
   }
 
-  /// The card of `number` is selected: the highlight glides or hops there and the card lifts. Nil,
-  /// or a card on another display, puts the highlight back on the current workspace.
-  func select(_ number: Int?) {
-    let index = number.flatMap { number in row.cards.firstIndex { $0.number == number } }
+  /// The card of `number` is selected: the highlight glides or hops there and the card lifts. A
+  /// card on another display puts the highlight back on the current workspace. During the zoom
+  /// each step draws the highlight anew, so it goes there at once.
+  func select(_ number: Int) {
+    let index = row.cards.firstIndex { $0.number == number }
     let from = highlightPosition ?? Double(row.currentIndex)
     highlightPosition = index.map(Double.init)
     cardLift.select(index.map { row.cards[$0].number }, isShown: isShown)
-    apply(progress: progress, moving: row.highlightMove(from: from, to: index))
+    apply(progress: progress, moving: isShown ? row.highlightMove(from: from, to: index) : nil)
   }
 
   /// Settled shown: a card may lift.

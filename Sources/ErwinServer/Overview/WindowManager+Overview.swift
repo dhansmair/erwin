@@ -35,11 +35,10 @@ extension WindowManager {
           model: model, canTakePictures: canTakePictures, stackingOrder: stackingOrder)
       }
     case .hide:
-      if let target = overviewSelection?.switchTarget { return close(into: target) }
+      if let selected = overviewSelection?.selected { return close(into: selected) }
       return respond { overviewController.hide() }
     case .settleShown(let swipe):
-      overviewSwipe = nil
-      overviewSelection = newSelection
+      handOverOverview(to: .showingOverview(newSelection, nil))
       return respond { overviewController.settleShown(swipe) }
     }
   }
@@ -60,17 +59,20 @@ extension WindowManager {
       log.info("overview swipe skipped - \(failure)")
       return
     }
-    if !swipe.isOpening, let target = overviewSelection?.switchTarget {
+    if !swipe.isOpening, let selected = overviewSelection?.selected {
       // The swipe closes into the current workspace: the selected one becomes it first.
-      log.info("overview swipe switching - workspace \(target) - selected")
-      _ = switchWorkspaceInOverview(.number(target))
+      log.info("overview swipe switching - workspace \(selected) - selected")
+      _ = switchWorkspaceInOverview(.number(selected))
     }
-    overviewSelection = nil
     if let failure = run(decision.effects).actionFailure {
       log.warning("overview swipe failed - \(direction) - \(failure)")
       return
     }
-    overviewSwipe = swipe
+    if isShowingOverview {
+      handOverOverview(to: .swipingOverview(swipe))
+    } else {
+      overviewSwipe = swipe
+    }
     log.info("\(decision.summary ?? "overview swipe") - \(direction)")
   }
 
@@ -85,16 +87,24 @@ extension WindowManager {
   func endOverviewSwipe(velocity: Double) {
     guard let swipe = overviewSwipe else { return }
     let (isShown, decision) = overviewController.endSwipe(swipe, velocity: velocity)
-    overviewSwipe = nil
-    if isShown { overviewSelection = newSelection }
+    if isShown {
+      handOverOverview(to: .showingOverview(newSelection, nil))
+    } else {
+      overviewSwipe = nil
+    }
     log.info("overview swipe ended - \(decision.summary ?? "")")
     run(decision.effects)
   }
 
   /// The pointer moved; while the overview is shown, a clear move selects the card under it.
-  /// A sideways swipe moves the border meanwhile.
+  /// During a sideways swipe, which moves the border, it selects nothing.
   func overviewPointerMoved(to location: CGPoint) {
-    guard var selection = overviewSelection, overviewRowSwipe == nil else { return }
+    guard var selection = overviewSelection else { return }
+    guard overviewRowSwipe == nil else {
+      selection.notePointer(at: location)
+      overviewSelection = selection
+      return
+    }
     let effect = overviewController.movePointer(to: location, selection: &selection)
     overviewSelection = selection
     if let effect { run([effect]) }
@@ -190,7 +200,7 @@ extension WindowManager {
   private func close(into number: Int) -> Response {
     hideOverview(into: number)
     if let failure = beginCommand() {
-      log.warning("overview pick failed - workspace \(number) - \(failure)")
+      log.warning("overview closing failed - into workspace \(number) - \(failure)")
       return failure
     }
     return respond { overviewController.pick(number, model: &model) }

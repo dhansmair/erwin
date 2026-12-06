@@ -96,10 +96,9 @@ struct OverviewController {
   /// The pointer moved while the overview is shown: the border and the lift go to the card it
   /// selects, if that changed.
   func movePointer(to location: CGPoint, selection: inout OverviewSelection) -> Effect? {
-    guard selection.move(to: location) else { return nil }
-    context.log.info(
-      "overview card selected - workspace \(selection.selected.map(String.init) ?? "none")")
-    return .stepOverview(.select(selection.selected))
+    guard selection.move(to: location), let number = selection.selected else { return nil }
+    context.log.info("overview card selected - workspace \(number)")
+    return .stepOverview(.select(number))
   }
 
   /// `workspace focus` while the overview is shown: the workspace comes into view behind it at
@@ -169,8 +168,7 @@ struct OverviewController {
   /// pointer must move clearly again to select.
   private func showCurrent(_ selection: inout OverviewSelection, model: Model) -> Effect {
     let scene = scene(model)
-    selection.show(scene)
-    selection.rearm()
+    selection.rearm(showing: scene)
     return .stepOverview(.refresh(scene))
   }
 

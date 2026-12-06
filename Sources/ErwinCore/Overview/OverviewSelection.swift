@@ -34,27 +34,18 @@ package struct OverviewSelection: Equatable, Sendable {
     return true
   }
 
-  /// Something else moved the border (a switch): the selection goes, and the pointer must move
-  /// clearly from where it is again before it selects.
-  package mutating func rearm() {
+  /// The pointer is at `point` while something else moves the border (a sideways swipe): it
+  /// selects nothing, but a re-arm counts from there.
+  package mutating func notePointer(at point: CGPoint) {
+    pointer = point
+  }
+
+  /// Something else moved the border (a switch), and the overview shows `scene` now: the
+  /// selection goes, and the pointer must move clearly from where it is again before it selects.
+  package mutating func rearm(showing scene: OverviewScene) {
+    self.scene = scene
     anchor = pointer
     hasMoved = false
     selected = nil
-  }
-
-  /// The overview shows `scene` now, its current workspaces changed.
-  package mutating func show(_ scene: OverviewScene) {
-    self.scene = scene
-    if let selected, !scene.rows.contains(where: { $0.cards.contains { $0.number == selected } }) {
-      self.selected = nil
-    }
-  }
-
-  /// The selected card, unless it is already its display's current workspace: closing then
-  /// switches nothing.
-  package var switchTarget: Int? {
-    guard let selected else { return nil }
-    let card = scene.rows.lazy.flatMap(\.cards).first { $0.number == selected }
-    return card?.isCurrent == false ? selected : nil
   }
 }

@@ -84,7 +84,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
     views.first { $0.row.display.key == display }?.highlight(at: position)
   }
 
-  package func select(_ number: Int?) {
+  package func select(_ number: Int) {
     for view in views { view.select(number) }
   }
 

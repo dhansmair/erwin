@@ -36,14 +36,14 @@ final class Wallpapers {
       return (kept.wallpaper, true)
     }
     guard let picture = await take() else { return nil }
-    let wallpaper = Wallpaper(picture: picture, background: background(from: picture, style))
+    let wallpaper = Wallpaper(sharpPicture: picture, blurredPicture: blurred(picture, style))
     kept[display.id] = Kept(
       frame: display.frame, blur: style.blur, taken: now(), wallpaper: wallpaper)
     return (wallpaper, false)
   }
 
   /// The wallpaper at half size, blurred as the style says.
-  private func background(from wallpaper: CGImage, _ style: OverviewStyle) -> CGImage? {
+  private func blurred(_ wallpaper: CGImage, _ style: OverviewStyle) -> CGImage? {
     let half = CIImage(cgImage: wallpaper).transformed(by: CGAffineTransform(scaleX: 0.5, y: 0.5))
     let output = half.clampedToExtent().applyingGaussianBlur(sigma: style.blur)
       .cropped(to: half.extent)

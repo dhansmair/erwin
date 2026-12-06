@@ -49,14 +49,14 @@ struct WallpapersTests {
     return result
   }
 
-  @Test func theFirstIsTakenWithItsBackgroundAtHalfSize() async throws {
+  @Test func theFirstIsTakenWithItsBlurredPictureAtHalfSize() async throws {
     var takes = 0
     let (wallpaper, isKept) = try #require(try await wallpaper(takes: &takes))
     #expect(takes == 1)
     #expect(!isKept)
-    #expect(wallpaper.picture.width == 40)
-    #expect(wallpaper.background?.width == 20)
-    #expect(wallpaper.background?.height == 12)
+    #expect(wallpaper.sharpPicture.width == 40)
+    #expect(wallpaper.blurredPicture?.width == 20)
+    #expect(wallpaper.blurredPicture?.height == 12)
   }
 
   @Test func theNextOpeningKeepsIt() async throws {
@@ -66,7 +66,7 @@ struct WallpapersTests {
     let second = try #require(try await wallpaper(takes: &takes))
     #expect(takes == 1)
     #expect(second.isKept)
-    #expect(second.wallpaper.picture === first.wallpaper.picture)
+    #expect(second.wallpaper.sharpPicture === first.wallpaper.sharpPicture)
   }
 
   @Test func itIsTakenAgainAfterTenMinutes() async throws {

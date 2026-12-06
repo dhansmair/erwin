@@ -45,9 +45,10 @@ final class OverviewView: NSView {
   private let style: OverviewStyle
   /// Holds the cards with its origin at the top left, as Accessibility's coordinates have it.
   private let root = CALayer()
-  /// The wallpaper as it is on the display, under `background`, its blurred and dimmed copy.
-  private let wallpaper = CALayer()
-  private let background = CALayer()
+  /// The wallpaper as it is on the display, and over it its blurred copy, which fades in as the
+  /// overview opens.
+  private let sharpWallpaper = CALayer()
+  private let blurredWallpaper = CALayer()
   /// Around the current workspace's card, or between two cards while a swipe moves it.
   private let highlight = CALayer()
   /// Where `highlight` is along the row, in cards, while a swipe moves it; else on the current
@@ -75,8 +76,8 @@ final class OverviewView: NSView {
     wantsLayer = true
     layer?.backgroundColor = NSColor.black.cgColor
     for (layer, picture) in [
-      (wallpaper, opening.wallpapers[row.display.id]?.picture),
-      (background, opening.wallpapers[row.display.id]?.background),
+      (sharpWallpaper, opening.wallpapers[row.display.id]?.sharpPicture),
+      (blurredWallpaper, opening.wallpapers[row.display.id]?.blurredPicture),
     ] {
       layer.frame = bounds
       layer.contents = picture
@@ -258,7 +259,7 @@ final class OverviewView: NSView {
     let origin = row.display.frame.origin
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    background.opacity = Float(progress.clamped(to: 0...1))
+    blurredWallpaper.opacity = Float(progress.clamped(to: 0...1))
     for card in cards {
       let drawn = camera.apply(card.card.frame).offsetBy(dx: -origin.x, dy: -origin.y)
       card.holder.transform = Self.transform(from: card.frame, to: drawn)

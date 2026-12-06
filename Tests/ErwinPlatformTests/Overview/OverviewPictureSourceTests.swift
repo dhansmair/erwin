@@ -50,20 +50,20 @@ struct OverviewPictureSourceTests {
 
   @Test func opensOnceTheCurrentWorkspacesPicturesAreIn() async throws {
     let current = try picture()
-    let wallpaper = try picture().image
-    let background = try picture().image
+    let sharp = try picture().image
+    let blurred = try picture().image
     open()
     await settle()
     #expect(recorder.openings.isEmpty)
     capture.finish(
       CapturedPictures(
         windows: [WindowID(1): current],
-        wallpapers: [3: Wallpaper(picture: wallpaper, background: background)]))
+        wallpapers: [3: Wallpaper(sharpPicture: sharp, blurredPicture: blurred)]))
     await settle()
     let opening = try #require(recorder.openings.first)
     #expect(image(opening.windows[WindowID(1)]) === current.image)
-    #expect(opening.wallpapers[3]?.picture === wallpaper)
-    #expect(opening.wallpapers[3]?.background === background)
+    #expect(opening.wallpapers[3]?.sharpPicture === sharp)
+    #expect(opening.wallpapers[3]?.blurredPicture === blurred)
     #expect(recorder.openings.count == 1)
   }
 

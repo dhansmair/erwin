@@ -14,7 +14,6 @@ final class LivePictureMode: OverviewPictureMode {
     self.streams = streams
   }
 
-  var fadesIn: Bool { false }
   var keepsWindowsBehindDrawing: Bool { true }
 
   func take(

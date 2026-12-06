@@ -16,14 +16,16 @@ struct DisplayController {
     return Decision("display \(position + 1)", effects: [.focusCurrentWorkspace])
   }
 
-  /// The focused tiled window goes to another display's current workspace, in after the focused
-  /// window, takes its slot at once and becomes that workspace's focused window. Without
-  /// `follow` the focus stays on this display; with it, the focus goes along.
+  /// The focused window goes to another display's current workspace and becomes that
+  /// workspace's focused window: a tiled one in after the focused window, taking its slot at
+  /// once, a floated one to the same place on that display, still floating. Without `follow` the
+  /// focus stays on this display; with it, the focus goes along.
   func moveToDisplay(
     _ target: DisplayTarget, follow: Bool, model: inout Model
   ) throws(Refusal) -> Decision {
-    guard let windowID = context.registry.focusedID, let source = model.rows.location(of: windowID)
-    else { throw .error("the focused window is not tiled") }
+    guard let windowID = context.registry.focusedID,
+      let source = model.rows.location(showing: windowID)
+    else { throw WorkspaceController.notOnAWorkspace }
     model.focusDisplay(at: source.position)
     guard let position = model.rows.position(of: target) else {
       throw noSuchDisplay(target, in: model.rows)

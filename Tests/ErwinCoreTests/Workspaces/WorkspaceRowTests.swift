@@ -120,6 +120,16 @@ struct WorkspaceRowTests {
     #expect(row[0].count == 0)
   }
 
+  @Test func aFloatingWindowMovesStillFloating() {
+    var row = makeRow([0: [1, 2], 1: [3]])
+    row[0].float(WindowID(2))
+    let moved = row.move(WindowID(2), to: 1)
+    #expect(moved)
+    #expect(!row[0].holds(WindowID(2)))
+    #expect(row[1].floating == [WindowID(2)])
+    #expect(row[1].lastFocused == WindowID(2))
+  }
+
   @Test func movingIsRefusedForUnknownWindowsTheSameWorkspaceAndBadIndices() {
     var row = makeRow([0: [1]])
     let unknown = row.move(WindowID(9), to: 1)

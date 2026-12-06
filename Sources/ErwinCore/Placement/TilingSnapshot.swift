@@ -127,7 +127,8 @@ package struct TilingSnapshot: Sendable {
 
   /// Where a window of a parked workspace waits, now at `frame`: the parking spot of its slot,
   /// on that workspace's display. A floating window waits beside where it floats: where it was
-  /// when its workspace left the screen, or `frame` if it hasn't left yet. Another window without
+  /// when its workspace left the screen, or `frame` if it hasn't left yet, carried over if that
+  /// is on another display (it was sent to a workspace there). Another window without
   /// a slot there (it is out of view) waits as if at the top left of the visible frame, so one
   /// arriving from another display waits at a height where this display is. `nil` if it isn't on
   /// a workspace or its display isn't connected.
@@ -139,7 +140,8 @@ package struct TilingSnapshot: Sendable {
     let resting =
       workspace.placements(on: display, gaps: gaps).first { $0.id == windowID }?.frame
       ?? (workspace.isFloating(windowID)
-        ? workspace.floatingFrame(of: windowID) ?? frame
+        ? workspace.floatingFrameComingBack(
+          windowID, onto: display, among: displays, current: frame) ?? frame
         : CGRect(origin: display.visibleFrame.origin, size: frame.size))
     return Placement(id: windowID, frame: Parking.frame(for: resting, on: display))
   }

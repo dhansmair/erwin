@@ -28,22 +28,23 @@ struct WorkspaceController {
     return Decision(summary, effects: effects + [.focusCurrentWorkspace])
   }
 
-  /// The focused tiled window goes to another workspace, where it becomes that workspace's
-  /// focused window. Without `follow` it slides off and parks, and focus stays on this
-  /// workspace; with `follow` the view switches along with it.
+  /// The focused window goes to another workspace, where it becomes that workspace's focused
+  /// window; a floated one goes on floating, and comes back where it floats. Without `follow` it
+  /// slides off and parks, and focus stays on this workspace; with `follow` the view switches
+  /// along with it.
   func moveToWorkspace(
     _ target: WorkspaceTarget, follow: Bool, model: inout Model
   ) throws(Refusal) -> Decision {
-    guard let windowID = context.registry.focusedID, model.rows.location(of: windowID) != nil
-    else { throw .error("the focused window is not tiled") }
+    guard let windowID = context.registry.focusedID, model.rows.location(showing: windowID) != nil
+    else { throw Self.notOnAWorkspace }
     model.focusDisplay(of: windowID, in: context)
     if case .number(let number) = target, isOnOtherDisplay(number, in: model.rows) {
       return Decision(
         "moved to workspace \(number)",
         effects: moveToOtherDisplay(windowID, number: number, follow: follow, model: &model))
     }
-    guard let source = model.rows.focused.index(containing: windowID) else {
-      throw .error("the focused window is not tiled")
+    guard let source = model.rows.focused.index(showing: windowID) else {
+      throw Self.notOnAWorkspace
     }
     guard let index = model.rows.focused.index(of: target) else {
       throw outOfRange(target, in: model.rows)
@@ -54,6 +55,8 @@ struct WorkspaceController {
     let current = model.rows.focused.currentIndex
     let direction = target.direction(from: source, to: index)
     let slots = context.focusedSlots(in: model.rows)
+    // Where a floated window is now, not where it was when its workspace last left the screen.
+    model.rows = context.rowsRememberingFloatingFrames(model.rows)
     model.rows.focused.move(windowID, to: index)
     var effects: [Effect]
     if follow && index != current {
@@ -90,13 +93,15 @@ struct WorkspaceController {
   }
 
   /// Sends a window to workspace `number` on another display. If that workspace is on screen
-  /// there, the window takes its slot at once; otherwise it parks on that display. With
-  /// `follow`, that display becomes the focused one and shows the workspace.
+  /// there, the window takes its slot at once, or a floated one goes to the same place there;
+  /// otherwise it parks on that display. With `follow`, that display becomes the focused one and
+  /// shows the workspace.
   func moveToOtherDisplay(
     _ windowID: WindowID, number: Int, follow: Bool, model: inout Model
   ) -> [Effect] {
     let wasOnScreen =
-      model.rows.focused.index(containing: windowID) == model.rows.focused.currentIndex
+      model.rows.focused.index(showing: windowID) == model.rows.focused.currentIndex
+    model.rows = context.rowsRememberingFloatingFrames(model.rows)
     guard model.rows.moveWindow(windowID, toNumber: number),
       let target = model.rows.location(ofNumber: number)
     else { return [] }
@@ -272,6 +277,8 @@ struct WorkspaceController {
       ? [.leaving(windowID, from: frame, direction: direction.opposite, on: display)] : []
     return Transition(tracks: tracks, finals: parked)
   }
+
+  static let notOnAWorkspace = Refusal.error("the focused window is not on a workspace")
 
   private func isOnOtherDisplay(_ number: Int, in rows: DisplayRows) -> Bool {
     guard let location = rows.location(ofNumber: number) else { return false }

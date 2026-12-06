@@ -27,6 +27,11 @@ extension Scenario {
     harness.manager.listed
   }
 
+  /// Whether `erwin window list` shows the window as floated.
+  func isFloated(_ window: UInt32) -> Bool {
+    windowList.first { $0.id == WindowID(window) }?.isFloated == true
+  }
+
   /// Window id → workspace number, for the windows on a workspace.
   var workspaces: [UInt32: Int] {
     harness.workspaces()

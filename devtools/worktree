@@ -1,0 +1,40 @@
+#!/bin/bash
+# Starts a piece of work on a branch in a worktree beside the main checkout: makes the branch from
+# main, copies the main checkout's local.mk (its SIGN_ID signs Erwin.app, so an erwind run from the
+# worktree keeps the Accessibility permission), and builds once, so `devtools/erwin-use <folder>`
+# works at once. Without that first build, the pre-commit hook builds erwind but not Erwin.app,
+# and erwin-use refuses an app older than the erwind next to it. See CLAUDE.md (Pull requests).
+set -euo pipefail
+
+usage() {
+  echo "usage: worktree <fix|feature|refactor|docs>/<name> [base, default main]" >&2
+  exit 2
+}
+
+[[ $# -ge 1 && $# -le 2 ]] || usage
+branch="$1"
+base="${2:-main}"
+kind="${branch%%/*}"
+name="${branch#*/}"
+case "$kind" in
+  fix | feature | refactor | docs) ;;
+  *) usage ;;
+esac
+[[ -n "$name" && "$name" != "$branch" && "$name" != */* ]] || usage
+
+# The main checkout, wherever this script runs from: the first worktree git lists.
+main="$(git -C "$(dirname "$0")" worktree list --porcelain | sed -n '1s/^worktree //p')"
+folder="$(dirname "$main")/erwin-$name"
+if [[ -e "$folder" ]]; then
+  echo "worktree: $folder already exists" >&2
+  exit 1
+fi
+
+git -C "$main" worktree add -b "$branch" "$folder" "$base"
+if [[ -f "$main/local.mk" ]]; then
+  cp "$main/local.mk" "$folder/"
+else
+  echo "note: no local.mk in $main; Erwin.app built here is unsigned"
+fi
+make -C "$folder" build
+echo "ready: $folder on $branch"

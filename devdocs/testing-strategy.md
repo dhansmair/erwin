@@ -33,7 +33,8 @@ the lowest.
 ErwinPlatform is unit tested too, apart from the macOS calls themselves. Logic there that isn't
 a direct call to macOS (the order things happen in, what is kept and dropped, reading pixels or
 an app's states) sits behind a dumb seam over the framework and has tests, as the window system
-does over `AXClient` and `WorkspaceClient`, and `WindowPicture` without one. Core Animation
+does over `AXClient` and `WorkspaceClient` and the overview's picture source over
+`WindowCapturing`, and `WindowPicture` without one. Core Animation
 layers need no window, so what a layer is set to show is unit tested too. What stays untested
 is thin: the panels, the display link, the event monitors, the framework calls behind each
 seam; the catalogue checks them.

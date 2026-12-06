@@ -12,7 +12,7 @@ final class OverviewPictureSource {
   private let capture: any WindowCapturing
   /// Each opening's, so a picture taken for an earlier one is told apart.
   private var session = 0
-  private var opening: Task<Void, Never>?
+  private var taking: Task<Void, Never>?
   private var isOpen = false
   /// Came before the opening.
   private var early: [WindowID: OverviewWindowContent] = [:]
@@ -35,7 +35,7 @@ final class OverviewPictureSource {
     stop()
     let current = session
     self.changed = changed
-    opening = Task { [weak self, capture] in
+    taking = Task { [weak self, capture] in
       let pictures = await capture.pictures(for: scene) { windowID, picture in
         self?.arrived(.picture(picture), of: windowID, for: current)
       }
@@ -46,8 +46,8 @@ final class OverviewPictureSource {
   }
 
   func stop() {
-    opening?.cancel()
-    opening = nil
+    taking?.cancel()
+    taking = nil
     session += 1
     isOpen = false
     early = [:]
@@ -64,7 +64,8 @@ final class OverviewPictureSource {
 
   private func arrived(_ content: OverviewWindowContent, of windowID: WindowID, for from: Int) {
     guard from == session else {
-      Self.log.debug("overview picture skipped - #\(windowID.rawValue) - the overview closed")
+      Self.log.debug(
+        "overview picture skipped - #\(windowID.rawValue) - taken for an earlier opening")
       return
     }
     guard isOpen else {

@@ -35,7 +35,6 @@ final class WindowCapture: WindowCapturing {
   /// Fetching the next `list` after an open used the kept one.
   private var listing: Task<Void, Never>?
 
-  /// Whether erwind has the Screen Recording permission.
   var isPermitted: Bool { CGPreflightScreenCaptureAccess() }
 
   /// Opens macOS's prompt for the permission; it shows only while the permission was never

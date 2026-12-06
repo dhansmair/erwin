@@ -50,13 +50,19 @@ struct OverviewPictureSourceTests {
 
   @Test func opensOnceTheCurrentWorkspacesPicturesAreIn() async throws {
     let current = try picture()
+    let wallpaper = try picture().image
+    let background = try picture().image
     open()
     await settle()
     #expect(recorder.openings.isEmpty)
-    capture.finish([WindowID(1): current])
+    capture.finish(
+      CapturedPictures(
+        windows: [WindowID(1): current], wallpapers: [3: wallpaper], backgrounds: [3: background]))
     await settle()
     let opening = try #require(recorder.openings.first)
     #expect(image(opening.windows[WindowID(1)]) === current.image)
+    #expect(opening.wallpapers[3] === wallpaper)
+    #expect(opening.backgrounds[3] === background)
     #expect(recorder.openings.count == 1)
   }
 
@@ -91,6 +97,17 @@ struct OverviewPictureSourceTests {
     capture.finish([WindowID(1): try picture()])
     await settle()
     #expect(recorder.openings.isEmpty)
+    #expect(recorder.changes.isEmpty)
+  }
+
+  @Test func nothingComesAfterTheOverviewClosed() async throws {
+    open()
+    await settle()
+    capture.finish([:])
+    await settle()
+    source.stop()
+    capture.late(WindowID(2), try picture())
+    #expect(recorder.openings.count == 1)
     #expect(recorder.changes.isEmpty)
   }
 

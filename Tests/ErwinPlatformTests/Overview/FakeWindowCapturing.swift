@@ -34,7 +34,10 @@ final class FakeWindowCapturing: WindowCapturing {
 
   /// Ends call `index` (the last by default) with the current workspaces' `windows`.
   func finish(_ windows: [WindowID: WindowPicture], call index: Int? = nil) {
-    calls[index ?? calls.count - 1].continuation.resume(
-      returning: CapturedPictures(windows: windows))
+    finish(CapturedPictures(windows: windows), call: index)
+  }
+
+  func finish(_ pictures: CapturedPictures, call index: Int? = nil) {
+    calls[index ?? calls.count - 1].continuation.resume(returning: pictures)
   }
 }

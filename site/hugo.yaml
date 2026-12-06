@@ -24,7 +24,7 @@ menu:
       weight: 10
 
 params:
-  BookTheme: auto
+  BookTheme: dark
   BookToC: true
   BookFavicon: favicon.svg
   BookSection: docs

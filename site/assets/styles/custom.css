@@ -1,0 +1,17 @@
+/* The theme's dark colours, replaced with the homepage's (static/style.css). */
+:root[data-theme="dark"] {
+  --body-background: #121317;
+  --body-font-color: #e8e9ec;
+
+  --color-link: #7fb4ff;
+  --color-visited-link: #b39ddb;
+
+  --gray-100: #1f2128;
+  --gray-200: #2a2d36;
+  --gray-500: #9aa0ad;
+
+  --color-accent-default: #7fb4ff;
+  --color-accent-note: #7fb4ff;
+  --color-accent-tip: #98c379;
+  --color-accent-warning: #e5c07b;
+}

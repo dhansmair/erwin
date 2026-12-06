@@ -68,7 +68,7 @@ enum Effect: Equatable {
   /// Names `layout` in the middle of `area`, in Accessibility coordinates.
   case showLayoutNotice(LayoutKind, over: CGRect)
   case showOverview(OverviewScene)
-  /// Brings up macOS's prompt for the Screen Recording permission, if it never was decided.
+  /// Asks macOS for the Screen Recording permission when the overview being shown closes.
   case askForScreenRecording
   /// Closes the overview into workspace `into`'s card, or back out to the current workspaces.
   case hideOverview(into: Int?)

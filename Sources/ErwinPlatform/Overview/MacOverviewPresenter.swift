@@ -28,17 +28,19 @@ package final class MacOverviewPresenter: OverviewPresenter {
   private var views: [OverviewView] = []
   /// Zooming into a card, until they go.
   private var closingPanels: [OverviewPanel] = []
+  private let prompt: PermissionPrompt
   private var goal = Goal.follow(0)
   private var keyMonitor: Any?
 
   package init() {
     (events, continuation) = AsyncStream.makeStream()
+    prompt = PermissionPrompt(ask: pictures.askForPermission, raiser: PromptRaiser())
   }
 
   package var canTakePictures: Bool { pictures.canTakePictures }
 
   package func askForScreenRecording() {
-    pictures.askForPermission()
+    prompt.request()
   }
 
   package func show(_ scene: OverviewScene) {
@@ -114,8 +116,10 @@ package final class MacOverviewPresenter: OverviewPresenter {
         guard let self, let panel else { return }
         panel.orderOut(nil)
         closingPanels.removeAll { $0 === panel }
+        if closingPanels.isEmpty { prompt.overviewClosed() }
       }
     }
+    if panels.isEmpty { prompt.overviewClosed() }
     closingPanels += panels
     panels = []
     views = []

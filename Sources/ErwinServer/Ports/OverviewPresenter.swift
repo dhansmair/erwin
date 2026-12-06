@@ -8,7 +8,8 @@ package protocol OverviewPresenter: AnyObject {
   var events: AsyncStream<OverviewEvent> { get }
   /// Whether it may take pictures of the windows (the Screen Recording permission).
   var canTakePictures: Bool { get }
-  /// Brings up macOS's prompt for the permission; macOS shows it only while it was never decided.
+  /// Asks macOS for the permission once the overview has closed, its prompt in front: under the
+  /// overview's panel it would be hidden, and the focus handed back as it closes would cover it.
   func askForScreenRecording()
   /// Shows `scene` on every display in it; the pictures come in without holding up the caller.
   func show(_ scene: OverviewScene)

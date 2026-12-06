@@ -529,6 +529,21 @@ on every `requestAnimationFrame` and writes its frame and timer counts into the 
   back with a rebuild. While it is open, the overview shows behind it. Not measured: whether it
   comes back after a time (macOS has asked monthly for screen recording before), what declining
   it does to screenshots and streams, and a release build installed fresh.
+- **The permission's prompt hides behind windows.** Measured 2026-12-06 on macOS 27.2 with
+  erwind's debug `Erwin.app`, its Screen Recording reset with `tccutil reset ScreenCapture`:
+  - `CGPreflightScreenCaptureAccess` keeps its answer for the life of the process: after the
+    reset, the running erwind still said yes, and its captures came out empty (the overview showed
+    the black background alone). A restart saw the reset.
+  - `CGRequestScreenCaptureAccess` lists the app under Screen & System Audio Recording (off) and
+    opens macOS's prompt ("'Erwin' would like to record this computer's screen and audio"). The
+    prompt is a window of `universalAccessAuthWarn` (`com.apple.accessibility.universalAccessAuthWarn`),
+    a background-only agent, at the normal window level, without the keys: asked while the
+    overview was shown, it opened under the overview's panel, and the focus handed back to a
+    window as the overview closed put that window above it. Nobody saw it.
+  - While a prompt is pending, asking again shows nothing new.
+  - Making the agent frontmost (`AXFrontmost`) and raising its one window (`AXRaise`, a
+    standard window) brought the prompt in front of the focused window. erwind's window tracking
+    doesn't see it: it watches regular apps only.
 
 ## Raising without focusing
 

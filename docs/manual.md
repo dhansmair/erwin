@@ -50,7 +50,7 @@ New windows are tiled on the current workspace of the focused display, wherever 
 
 ### Tiling list
 
-Each workspace keeps its tiled windows in an ordered list. The first window is the *master*. A window's position in the list is its *slot* (1 is the master). Every window has a next and a previous window, and both wrap around at the ends of the list. `erwin window focus` moves the focus along the list and `erwin window swap` reorders it.
+Each workspace keeps its tiled windows in an ordered list. The first window is the *master*. A window's position in the list is its *slot* (1 is the master). Every window has a next and a previous window, and both wrap around at the ends of the list. `erwin window focus` moves the focus along the list, floated windows included in their place, and `erwin window swap` reorders the tiled windows.
 
 ### Layout
 
@@ -146,6 +146,7 @@ icon = "terminal"                # or an SF Symbol
 | `mouse.modifier` | The keys that, held while dragging anywhere in a window, move it (left button) or resize it (right): `"none"`, or names from `ctrl`, `option`, `cmd` and `shift` joined by `+` (see [Moving and resizing with the modifier](features.md#moving-and-resizing-with-the-modifier)) | `"option"` |
 | `mouse.gap-resize` | Whether dragging the gap between two tiled windows moves the divider between them (`true` or `false`, see [Resizing with the mouse](features.md#resizing-with-the-mouse)); needs `gaps.inner` | `true` |
 | `focus.tabs` | Whether `erwin window focus next` and `prev` walk the tabs of a native tab group (`"within"`, as `next-tab` and `prev-tab` do) or go from window to window (`"skip"`) | `"skip"` |
+| `focus.floating` | Whether `erwin window focus next` and `prev` also go to the floated windows of the workspace, each in its place in the list (`"within"`), or only from tiled window to tiled window (`"skip"`). The windows of a hidden app are always skipped. In the `float` layout every window counts alike, whatever this says | `"within"` |
 | `layouts.cycle` | The layouts `erwin layout next` and the menu go through, in order: a list of `"tall"`, `"grid"`, `"full"`, `"hstack"`, `"vstack"`, `"float"` and `"strip"`, each at most once. Any layout can still be set by name | `["tall", "grid", "full"]` |
 | `layouts.notice` | Whether choosing a layout (an `erwin layout set` or `next`, or the menu) briefly shows its name in the middle of the display | `true` |
 | `layouts.default` | The layout every workspace starts with: `"tall"`, `"grid"`, `"full"`, `"hstack"`, `"vstack"`, `"float"` or `"strip"`. Workspaces that already exist keep theirs on `erwin config reload` and `erwin restart`; only new ones (from a larger `workspaces.count`, a new display) start with the new default. `erwin stop` and `erwin start` apply it everywhere | `"tall"` |
@@ -210,7 +211,7 @@ Commands are grouped by what they act on: `erwin window focus next` focuses a wi
 | `ping` | Check that `erwind` is running |
 | `tiling on\|off\|toggle` | Start or stop tiling |
 | `window list [--json]` | Show the windows `erwind` is tracking |
-| `window focus next\|prev\|master\|next-tab\|prev-tab` | Move focus within the tiling list, or to another tab |
+| `window focus next\|prev\|master\|next-tab\|prev-tab` | Move focus along the workspace's list, or to another tab |
 | `window swap next\|prev\|master` | Swap the focused window with another one |
 | `window promote` | Move the focused window into the master section of `tall` |
 | `window demote` | Move the focused window out of the master section of `tall` |
@@ -363,9 +364,9 @@ erwin window focus next-tab  # the next tab of the focused window's tab group
 erwin window focus prev-tab  # the previous tab
 ```
 
-Focuses a tiled window on the current workspace and brings its app to the front.
+Focuses a window on the current workspace and brings its app to the front. `next` and `prev` go to the floated windows too, each in its place in the list, unless `focus.floating` in the [configuration](#configuration) is `"skip"`; they count from the window that had the focus last, floated or tiled, and never go to the windows of a hidden app. A floated window focused this way comes to the front, over a tiled one it overlaps. `master` focuses the first tiled window, or the first window when none is tiled. In the `float` layout no window is tiled, so `next` and `prev` walk every window, floated with `window float` or not, whatever `focus.floating` says.
 
-`next-tab` and `prev-tab` show the tab after or before the one shown in the focused window's native tab group (Ghostty, Finder, TextEdit, Terminal), as clicking it would; the tab takes the group's slot and the focus. Past the group's last tab, `next-tab` moves on to the next window in the list and, if that is a tab group, shows its first tab; past the first tab, `prev-tab` moves to the previous window and shows its last tab. So the two walk every tab of the workspace in order, and `prev-tab` always goes back to where `next-tab` came from. A window without tabs counts as one tab, so there `next-tab` is `next`. `next` and `prev` go from window to window, never through the tabs of a group, unless `focus.tabs` in the [configuration](#configuration) is `"within"`: then they walk the tabs just as `next-tab` and `prev-tab` do, and one pair of keys goes through every window and tab. `master` always focuses the first window.
+`next-tab` and `prev-tab` show the tab after or before the one shown in the focused window's native tab group (Ghostty, Finder, TextEdit, Terminal), as clicking it would; the tab takes the group's slot and the focus. Past the group's last tab, `next-tab` moves on to the next window in the list and, if that is a tab group, shows its first tab; past the first tab, `prev-tab` moves to the previous window and shows its last tab. So the two walk every tab of the workspace in order, and `prev-tab` always goes back to where `next-tab` came from. A window without tabs counts as one tab, so there `next-tab` is `next`. `next` and `prev` go from window to window, never through the tabs of a group, unless `focus.tabs` in the [configuration](#configuration) is `"within"`: then they walk the tabs just as `next-tab` and `prev-tab` do, and one pair of keys goes through every window and tab. `master` never walks tabs.
 
 ### window swap
 

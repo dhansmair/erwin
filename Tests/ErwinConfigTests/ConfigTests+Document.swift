@@ -20,6 +20,7 @@ struct ConfigDocumentTests {
 
     [focus]
     tabs = "within"
+    floating = "skip"
 
     [gaps]
     inner = 8

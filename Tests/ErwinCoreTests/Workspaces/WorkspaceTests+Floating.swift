@@ -51,9 +51,8 @@ struct WorkspaceFloatingTests {
     #expect(workspace.focused == WindowID(3))
   }
 
-  @Test func focusAndSwapSkipAFloatingWindow() {
+  @Test func swapSkipsAFloatingWindow() {
     var workspace = floating(2, in: makeWorkspace(1, 2, 3, focus: 1))
-    #expect(workspace.focus(.next) == WindowID(3))
     workspace.swap(.prev)
     #expect(workspace.windows == ids(3, 1))
     #expect(workspace.members == ids(3, 2, 1))
@@ -71,7 +70,7 @@ struct WorkspaceFloatingTests {
   @Test func movingTheFocusAlongTheListLeavesTheFloatingWindow() {
     var workspace = floating(2, in: makeWorkspace(1, 2, 3, focus: 1))
     workspace.setFocus(WindowID(2))
-    workspace.focus(.next)
+    workspace.focus(.next, skippingFloating: true)
     #expect(workspace.lastFocused == WindowID(3))
   }
 

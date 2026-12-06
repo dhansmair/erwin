@@ -43,7 +43,7 @@ struct TilingCommandScenarios {
 
   @Test func focusOnNoTiledWindowsIsAnError() async {
     let scenario = await Scenario(workspaces: [:])
-    #expect(await scenario.command("window focus next") == .error("no tiled windows"))
+    #expect(await scenario.command("window focus next") == .error("no window to focus"))
   }
 
   @Test func swapReordersAndRetiles() async {

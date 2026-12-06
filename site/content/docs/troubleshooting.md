@@ -136,7 +136,7 @@ drag erwin's item further right.
 
 ## `erwin overview` shows outlines, or asks for the Screen Recording permission
 
-The overview shows pictures of your windows, which macOS allows only with the Screen Recording permission; without it, it shows each window as an outline with its app's icon, and asks for the permission. For pictures, turn it on in System Settings > Privacy & Security > Screen & System Audio Recording for the app that has erwin's Accessibility permission: `Erwin.app`, or the terminal that runs `erwind` (see [Running erwind](running-erwind.md)), then run the command again. macOS may ask to quit and reopen that app first; for `Erwin.app`, `erwin restart` does it. Nothing else in erwin needs the permission. To keep the outlines and stop being asked, set `overview.pictures = "outlines"`.
+The overview shows pictures of your windows, which macOS allows only with the Screen Recording permission; without it, it shows each window as an outline with its app's icon, and asks for the permission. For pictures, turn it on in System Settings > Privacy & Security > Screen & System Audio Recording for the app that has erwin's Accessibility permission: `Erwin.app`, or the terminal that runs `erwind` (see [Permissions](getting-started.md#permissions)), then run the command again. macOS may ask to quit and reopen that app first; for `Erwin.app`, `erwin restart` does it. Nothing else in erwin needs the permission. To keep the outlines and stop being asked, set `overview.pictures = "outlines"`.
 
 If the overview shows outlines without asking, and the permission was turned off or reset while `erwind` ran, run `erwin restart`: macOS keeps telling a running `erwind` it has the permission, but gives it no pictures.
 

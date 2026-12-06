@@ -61,7 +61,7 @@ brew install dhansmair/tap/erwin@0.x.y  # a specific release
 brew install --HEAD dhansmair/tap/erwin # builds from main
 ```
 
-Installing adds `Erwin.app`, which runs `erwind` in the background (see [Running erwind](https://dhansmair.github.io/erwin/docs/running-erwind/)).
+Installing adds `Erwin.app`, which runs `erwind` in the background (see [Getting started](https://dhansmair.github.io/erwin/docs/getting-started/)).
 
 Then start it:
 

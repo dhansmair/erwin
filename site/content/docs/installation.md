@@ -26,24 +26,9 @@ brew install --HEAD dhansmair/tap/erwin # builds from main
 
 To build erwin yourself, see [From source](#from-source).
 
-Installing adds `Erwin.app`, which runs `erwind` in the background (see [Running erwind](running-erwind.md)).
+Installing adds `Erwin.app`, which runs `erwind` in the background.
 
-Then start it:
-
-```bash
-erwin start
-```
-
-> [!IMPORTANT]
-> The daemon `erwind` now runs in the background and keeps running when you close
-> the terminal. It will prompt for Accessibility permission: System Settings > Privacy &
-> Security > Accessibility lists `Erwin.app`; turn it on.
-> erwin tiles your windows once it notices (if it doesn't within a few seconds, run `erwin restart`).
-
-Check the status:
-```bash
-erwin status
-```
+Then see [Getting started](getting-started.md).
 
 ### Updating
 
@@ -99,7 +84,7 @@ as a new app: it asks for the permission again after each one. With an identity 
 self-signed one is enough), `make install SIGN_ID=<identity>` keeps the permission across updates;
 set `SIGN_ID := <identity>` in a `local.mk` next to the `Makefile` to use it for every build.
 
-Then start it with `erwin start`, as [above](#with-homebrew).
+Then start it with `erwin start`, as in [Getting started](getting-started.md).
 
 ### Updating
 
@@ -114,7 +99,9 @@ erwin restart         # windows stay where they are
 `make build` builds into `.build/debug`. With `SIGN_ID` set it builds `Erwin.app` there too, and
 `.build/debug/erwin start` runs it where it is. Without `SIGN_ID` it builds no app, and the bare
 `erwind` runs under the permission of the terminal that starts it: start it from a terminal app
-that has the Accessibility permission. [Running erwind](running-erwind.md) has the details.
+that has the Accessibility permission.
+
+A development build runs where it was built. If the `erwind` inside `Erwin.app` is older than the one beside it (after a plain `swift build`), `start` refuses and says how to rebuild it. An app signed ad hoc (built without `SIGN_ID`) is a new app to macOS with every build: its entry in System Settings stays on but no longer works. `erwin restart` onto a new build of it puts every window back where it was, hands the workspaces over, removes the old entry once the old `erwind` has quit, and starts the new one, which asks for the permission; once you turn it on, the windows go back to their workspaces.
 
 ### Switching between installs
 

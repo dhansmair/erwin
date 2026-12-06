@@ -1,6 +1,7 @@
 import CoreGraphics
 import ErwinCore
 import ErwinTestSupport
+import IOSurface
 import Testing
 
 @testable import ErwinPlatform
@@ -11,10 +12,9 @@ import Testing
 @Suite("OverviewPictureSource")
 struct OverviewPictureSourceTests {
   private let capture = FakeWindowCapturing()
+  private let streams = FakeWindowStreaming()
   private let source: OverviewPictureSource
-  private let scene = OverviewScene(
-    rows: DisplayRows(keys: [], configured: []), displays: [], gaps: LayoutGaps(),
-    style: OverviewStyle(), current: { _ in nil })
+  private let scene = Self.scene(.still)
   private let recorder = Recorder()
 
   /// What the source handed over.
@@ -25,12 +25,18 @@ struct OverviewPictureSourceTests {
   }
 
   init() {
-    source = OverviewPictureSource(capture: capture)
+    source = OverviewPictureSource(capture: capture, streams: streams)
   }
 
-  private func open() {
+  private static func scene(_ pictures: OverviewPictures) -> OverviewScene {
+    OverviewScene(
+      rows: DisplayRows(keys: [], configured: []), displays: [], gaps: LayoutGaps(),
+      style: OverviewStyle(pictures: pictures), current: { _ in nil })
+  }
+
+  private func open(_ pictures: OverviewPictures = .still) {
     source.open(
-      scene, opened: { [recorder] in recorder.openings.append($0) },
+      Self.scene(pictures), opened: { [recorder] in recorder.openings.append($0) },
       changed: { [recorder] in recorder.changes.append(($0, $1)) })
   }
 
@@ -135,5 +141,49 @@ struct OverviewPictureSourceTests {
     #expect(!source.canTakePictures)
     source.askForPermission()
     #expect(capture.asks == 1)
+  }
+
+  private func frame() throws -> IOSurfaceRef {
+    let properties: [CFString: Any] = [
+      kIOSurfaceWidth: 4, kIOSurfaceHeight: 4, kIOSurfaceBytesPerElement: 4,
+    ]
+    return try #require(IOSurfaceCreate(properties as CFDictionary))
+  }
+
+  @Test func stillPicturesStartNoStreams() async throws {
+    open(.still)
+    await settle()
+    capture.finish([:])
+    await settle()
+    #expect(streams.starts == 0)
+  }
+
+  @Test func livePicturesStreamOnceTheOverviewOpened() async throws {
+    let sent = try frame()
+    open(.live)
+    await settle()
+    #expect(streams.starts == 0)
+    capture.finish([:])
+    await settle()
+    #expect(streams.starts == 1)
+    streams.send(sent, of: WindowID(1))
+    #expect(recorder.changes.map(\.0) == [WindowID(1)])
+    guard case .live(let shown) = recorder.changes.first?.1 else {
+      Issue.record("the frame isn't a change")
+      return
+    }
+    #expect(shown === sent)
+  }
+
+  @Test func closingStopsTheStreamsAndDropsAFrameOnItsWay() async throws {
+    open(.live)
+    await settle()
+    capture.finish([:])
+    await settle()
+    let delivery = streams.delivery
+    source.stop()
+    #expect(!streams.isStreaming)
+    streams.send(try frame(), of: WindowID(1), through: delivery)
+    #expect(recorder.changes.isEmpty)
   }
 }

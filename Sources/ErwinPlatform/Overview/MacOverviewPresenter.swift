@@ -20,7 +20,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
 
   package let events: AsyncStream<OverviewEvent>
   private let continuation: AsyncStream<OverviewEvent>.Continuation
-  private let pictures = OverviewPictureSource(capture: WindowCapture())
+  private let pictures = OverviewPictureSource(capture: WindowCapture(), streams: WindowStreams())
   private var scene: OverviewScene?
   private var panels: [OverviewPanel] = []
   /// Zooming into a card, until they go.

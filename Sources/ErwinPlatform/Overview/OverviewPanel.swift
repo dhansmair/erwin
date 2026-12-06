@@ -17,6 +17,10 @@ final class OverviewPanel: NSPanel {
     hasShadow = false
     hidesOnDeactivate = false
     animationBehavior = .none
+    // macOS stops a window drawing when what is above it draws opaquely, and the overview draws its
+    // background so; a hair short of opaque, the windows behind it keep drawing, for the live
+    // pictures (`devdocs/macos-behaviour.md`, Streaming windows).
+    alphaValue = 0.99
     acceptsMouseMovedEvents = true
     level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
     collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]

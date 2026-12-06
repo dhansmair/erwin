@@ -4,12 +4,14 @@ import ErwinRuntime
 /// What the overview's windows show, from an opening to its close: it takes the pictures, hands
 /// what the overview opens with to `opened` once the current workspaces' are in, and every
 /// picture after that to `changed`. One that comes before the opening goes into it; one for an
-/// overview since closed, or opened again, is dropped.
+/// overview since closed, or opened again, is dropped. With live pictures, each window's stream
+/// starts once the overview has opened, and its frames are changes too.
 @MainActor
 final class OverviewPictureSource {
   private static let log = ErwinLog(category: "indicator")
 
   private let capture: any WindowCapturing
+  private let streams: any WindowStreaming
   /// Each opening's, so a picture taken for an earlier one is told apart.
   private var session = 0
   private var taking: Task<Void, Never>?
@@ -18,8 +20,9 @@ final class OverviewPictureSource {
   private var early: [WindowID: OverviewWindowContent] = [:]
   private var changed: (WindowID, OverviewWindowContent) -> Void = { _, _ in }
 
-  init(capture: any WindowCapturing) {
+  init(capture: any WindowCapturing, streams: any WindowStreaming) {
     self.capture = capture
+    self.streams = streams
   }
 
   var canTakePictures: Bool { capture.isPermitted }
@@ -42,12 +45,20 @@ final class OverviewPictureSource {
       guard !Task.isCancelled, let self, session == current else { return }
       isOpen = true
       opened(opening(from: pictures))
+      if scene.style.pictures == .live { stream(scene, for: current) }
+    }
+  }
+
+  private func stream(_ scene: OverviewScene, for current: Int) {
+    streams.start(for: scene) { [weak self] windowID, frame in
+      self?.arrived(.live(frame), of: windowID, for: current)
     }
   }
 
   func stop() {
     taking?.cancel()
     taking = nil
+    streams.stop()
     session += 1
     isOpen = false
     early = [:]

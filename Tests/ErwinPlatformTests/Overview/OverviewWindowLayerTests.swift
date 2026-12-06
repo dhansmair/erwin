@@ -1,4 +1,5 @@
 import CoreGraphics
+import IOSurface
 import QuartzCore
 import Testing
 
@@ -98,5 +99,49 @@ struct OverviewWindowLayerTests {
     #expect(drawn.layer.opacity == 0)
     #expect(drawn.layer.animation(forKey: "fade") == nil)
     #expect(try pictureLayer(of: drawn).contents == nil)
+  }
+
+  private func frame() throws -> IOSurfaceRef {
+    let properties: [CFString: Any] = [
+      kIOSurfaceWidth: 4, kIOSurfaceHeight: 4, kIOSurfaceBytesPerElement: 4,
+    ]
+    return try #require(IOSurfaceCreate(properties as CFDictionary))
+  }
+
+  @Test func aStreamGetsCornersAndAShadowDrawnLikeMacOSs() throws {
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .live(try frame()))
+    let picture = try pictureLayer(of: drawn)
+    #expect(drawn.layer.opacity == 1)
+    #expect(picture.frame == drawn.layer.bounds)
+    #expect(picture.cornerRadius == 2)
+    #expect(picture.masksToBounds)
+    #expect(drawn.layer.shadowOpacity == 0.4)
+    #expect(drawn.layer.shadowRadius == 4, "macOS's 20 points, in a card a fifth the size")
+    #expect(drawn.layer.shadowOffset == CGSize(width: 0, height: 1.6))
+  }
+
+  @Test func theFirstFrameReplacesTheStillPicture() throws {
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .picture(try shadowed()))
+    let live = try frame()
+    drawn.show(.live(live))
+    let picture = try pictureLayer(of: drawn)
+    #expect(picture.contents as AnyObject? === live)
+    #expect(picture.frame == drawn.layer.bounds)
+    #expect(drawn.layer.animation(forKey: "fade") == nil)
+  }
+
+  @Test func aLiveWindowKeepsItsFramesOverALateStillPicture() throws {
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .waiting)
+    let live = try frame()
+    drawn.show(.live(live))
+    drawn.show(.picture(try shadowed()))
+    #expect(try pictureLayer(of: drawn).contents as AnyObject? === live)
+  }
+
+  @Test func eachNewFrameIsShown() throws {
+    let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .live(try frame()))
+    let next = try frame()
+    drawn.show(.live(next))
+    #expect(try pictureLayer(of: drawn).contents as AnyObject? === next)
   }
 }

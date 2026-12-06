@@ -67,7 +67,7 @@ final class OverviewView: NSView {
   /// For a picture that comes in late.
   private var windowLayers: [WindowID: OverviewWindowLayer] = [:]
 
-  init(row: OverviewScene.Row, style: OverviewStyle, pictures: WindowCapture.Pictures) {
+  init(row: OverviewScene.Row, style: OverviewStyle, opening: OverviewOpening) {
     self.row = row
     self.style = style
     zoom = OverviewZoom(row: row, target: nil)
@@ -75,8 +75,8 @@ final class OverviewView: NSView {
     wantsLayer = true
     layer?.backgroundColor = NSColor.black.cgColor
     for (layer, picture) in [
-      (wallpaper, pictures.wallpapers[row.display.id]),
-      (background, pictures.backgrounds[row.display.id]),
+      (wallpaper, opening.wallpapers[row.display.id]),
+      (background, opening.backgrounds[row.display.id]),
     ] {
       layer.frame = bounds
       layer.contents = picture
@@ -86,7 +86,7 @@ final class OverviewView: NSView {
     root.frame = bounds
     root.isGeometryFlipped = true
     layer?.addSublayer(root)
-    cards = row.cards.map { makeCard($0, pictures: pictures) }
+    cards = row.cards.map { makeCard($0, opening: opening) }
     highlight.borderColor = NSColor.controlAccentColor.cgColor
     highlight.borderWidth = Border.width
     highlight.cornerRadius = Border.cornerRadius
@@ -99,7 +99,7 @@ final class OverviewView: NSView {
 
   // MARK: - Drawing
 
-  private func makeCard(_ card: OverviewScene.Card, pictures: WindowCapture.Pictures) -> Card {
+  private func makeCard(_ card: OverviewScene.Card, opening: OverviewOpening) -> Card {
     let origin = row.display.frame.origin
     var drawn = Card(card: card, frame: card.frame.offsetBy(dx: -origin.x, dy: -origin.y))
     let size = drawn.frame.size
@@ -108,7 +108,7 @@ final class OverviewView: NSView {
     drawn.holder.addSublayer(drawn.lift)
     for window in card.windows {
       let drawnWindow = OverviewWindowLayer(
-        window, in: card.frame, content: OverviewWindowContent(pictures.windows[window.id]))
+        window, in: card.frame, content: opening.content(of: window.id))
       drawn.lift.addSublayer(drawnWindow.layer)
       drawn.windows.append(drawnWindow)
       windowLayers[window.id] = drawnWindow

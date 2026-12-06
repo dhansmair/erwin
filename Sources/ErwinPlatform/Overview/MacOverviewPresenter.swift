@@ -20,15 +20,11 @@ package final class MacOverviewPresenter: OverviewPresenter {
 
   package let events: AsyncStream<OverviewEvent>
   private let continuation: AsyncStream<OverviewEvent>.Continuation
-  private let capture = WindowCapture()
+  private let pictures = OverviewPictureSource(capture: WindowCapture())
   private var scene: OverviewScene?
   private var panels: [OverviewPanel] = []
-  /// Late pictures that came in before the panels were up.
-  private var earlyPictures: [WindowID: WindowPicture] = [:]
   /// Zooming into a card, until they go.
   private var closingPanels: [OverviewPanel] = []
-  /// Taking the pictures, before anything shows.
-  private var opening: Task<Void, Never>?
   private var goal = Goal.follow(0)
   private var keyMonitor: Any?
 
@@ -36,7 +32,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
     (events, continuation) = AsyncStream.makeStream()
   }
 
-  package var canTakePictures: Bool { capture.isPermitted }
+  package var canTakePictures: Bool { pictures.canTakePictures }
 
   package func show(_ scene: OverviewScene) throws(OverviewFailure) {
     try prepare(scene)
@@ -44,25 +40,21 @@ package final class MacOverviewPresenter: OverviewPresenter {
   }
 
   package func prepare(_ scene: OverviewScene) throws(OverviewFailure) {
-    guard capture.isPermitted else {
-      capture.askForPermission()
+    guard pictures.canTakePictures else {
+      pictures.askForPermission()
       throw .noScreenRecording
     }
-    opening?.cancel()
     removeKeyMonitor()
     removeClosingPanels()
     for panel in panels { panel.orderOut(nil) }
     panels = []
     self.scene = scene
-    earlyPictures = [:]
     goal = .follow(0)
-    opening = Task { [weak self, capture] in
-      let pictures = await capture.pictures(for: scene) { windowID, picture in
-        self?.showLate(picture, of: windowID, in: scene)
-      }
-      guard !Task.isCancelled else { return }
-      self?.present(scene, pictures)
-    }
+    pictures.open(
+      scene, opened: { [weak self] in self?.present(scene, $0) },
+      changed: { [weak self] windowID, content in
+        for view in self?.views ?? [] { view.show(content, of: windowID) }
+      })
   }
 
   package func track(_ progress: Double) {
@@ -108,8 +100,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
   /// Zooms into the card of `number`, from wherever each display's drawing is, and then the
   /// panels go; before they are up, nothing shows.
   private func close(_ motion: OverviewMotion, into number: Int?) {
-    opening?.cancel()
-    opening = nil
+    pictures.stop()
     removeKeyMonitor()
     scene = nil
     for panel in panels {
@@ -128,17 +119,14 @@ package final class MacOverviewPresenter: OverviewPresenter {
     panels.compactMap { $0.contentView as? OverviewView }
   }
 
-  private func present(_ scene: OverviewScene, _ taken: WindowCapture.Pictures) {
-    var pictures = taken
-    pictures.windows.merge(earlyPictures) { current, _ in current }
-    earlyPictures = [:]
+  private func present(_ scene: OverviewScene, _ opening: OverviewOpening) {
     for row in scene.rows {
       guard let frame = PrimaryScreen.appKitRect(fromAX: row.display.frame) else {
         Self.log.warning("overview skipped - display \(row.display.id) - no screen listed")
         continue
       }
       let panel = OverviewPanel(frame: frame)
-      let view = OverviewView(row: row, style: scene.style, pictures: pictures)
+      let view = OverviewView(row: row, style: scene.style, opening: opening)
       view.onClick = { [weak self] in self?.clicked(at: $0) }
       panel.contentView = view
       panel.setFrame(frame, display: false)
@@ -164,16 +152,6 @@ package final class MacOverviewPresenter: OverviewPresenter {
     keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
       self?.pressed(event) == true ? nil : event
     }
-  }
-
-  /// A picture that came in after the overview opened, while that overview is still shown.
-  private func showLate(_ picture: WindowPicture, of windowID: WindowID, in shown: OverviewScene) {
-    guard scene == shown else { return }
-    guard !panels.isEmpty else {
-      earlyPictures[windowID] = picture
-      return
-    }
-    for view in views { view.show(.picture(picture), of: windowID) }
   }
 
   private func clicked(at point: CGPoint) {

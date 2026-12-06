@@ -125,4 +125,18 @@ struct OverviewZoomTests {
     #expect(zoom.frame(of: window, at: 1) == window.loosened)
     #expect(zoom.frame(of: window, at: 2) == window.loosened, "past the end, it stays apart")
   }
+
+  /// A window of the zoomed workspace that is on the display stays on it the whole way, before
+  /// the start and past the end included: the zoom never draws it larger than it is.
+  @Test(arguments: [-0.2, 0, 0.01, 0.05, 0.1, 0.3, 0.5, 0.7, 0.9, 0.99, 1, 1.2])
+  func theTargetsWindowsStayOnTheDisplay(progress: Double) throws {
+    let zoom = OverviewZoom(row: row, target: 1)
+    for share in [0, 0.5, 1] {
+      let timed = zoom.progress(from: 0, to: progress, share: share)
+      for window in try card(1).windows {
+        let drawn = zoom.camera(at: timed).apply(zoom.frame(of: window, at: timed))
+        #expect(display.frame.insetBy(dx: -1e-9, dy: -1e-9).contains(drawn))
+      }
+    }
+  }
 }

@@ -61,7 +61,7 @@ final class OverviewView: NSView {
   /// workspace.
   private var highlightPosition: Double?
   private var cards: [Card] = []
-  private var hovered: Int?
+  private var cardLift = OverviewCardLift(layers: [:])
   private var zoom: OverviewZoom
   /// Where the drawing is now: 0 until it opens.
   private var progress = 0.0
@@ -95,6 +95,8 @@ final class OverviewView: NSView {
     root.isGeometryFlipped = true
     layer?.addSublayer(root)
     cards = row.cards.map { makeCard($0, opening: opening) }
+    cardLift = OverviewCardLift(
+      layers: Dictionary(uniqueKeysWithValues: cards.map { ($0.card.number, $0.lift) }))
     highlight.borderColor = NSColor.controlAccentColor.cgColor
     highlight.borderWidth = Border.width
     highlight.cornerRadius = Border.cornerRadius
@@ -172,6 +174,7 @@ final class OverviewView: NSView {
   /// than jumping.
   func follow(_ progress: Double) {
     aim(at: nil)
+    cardLift.drop()
     if run == nil, !isFollowing, self.progress == 0 {
       lateStart = OverviewLateStart(at: progress)
       isFollowing = true
@@ -198,9 +201,8 @@ final class OverviewView: NSView {
     lateStart = nil
     if motion.end <= 0 {
       highlightPosition = zoom.target.flatMap(row.position(ofCard:))
-      hovered = nil
-      for card in cards { card.lift.transform = CATransform3DIdentity }
     }
+    if motion.end < 1 { cardLift.drop() }
     start(motion.starting(at: progress), completion: completion)
   }
 
@@ -305,17 +307,11 @@ final class OverviewView: NSView {
         rect: bounds, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self))
   }
 
+  /// Only the overview fully shown lifts a card: during the zoom the current card fills the
+  /// display, so the pointer is always over it.
   override func mouseMoved(with event: NSEvent) {
-    let number = row.cards.first { $0.frame.contains(location(of: event)) }?.number
-    guard number != hovered else { return }
-    hovered = number
-    CATransaction.begin()
-    CATransaction.setAnimationDuration(0.15)
-    for card in cards {
-      card.lift.transform =
-        card.card.number == number ? CATransform3DMakeScale(1.035, 1.035, 1) : CATransform3DIdentity
-    }
-    CATransaction.commit()
+    guard run == nil, !isFollowing, progress >= 1 else { return }
+    cardLift.lift(row.cards.first { $0.frame.contains(location(of: event)) }?.number)
   }
 
   override func mouseDown(with event: NSEvent) {

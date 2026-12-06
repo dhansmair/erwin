@@ -8,14 +8,14 @@ weight: 30
 Once erwin is [installed](installation.md), this page takes you from the first start to your own
 keys and settings.
 
-## Start erwind
+## Start erwin
 
 ```bash
 erwin start
 ```
 
 > [!IMPORTANT]
-> The daemon `erwind` now runs in the background and keeps running when you close
+> erwin now runs in the background and keeps running when you close
 > the terminal. It will prompt for Accessibility permission: System Settings > Privacy &
 > Security > Accessibility lists `Erwin.app`; turn it on.
 > erwin tiles your windows once it notices (if it doesn't within a few seconds, run `erwin restart`).
@@ -27,15 +27,15 @@ erwin status
 
 ## Permissions
 
-`erwind` needs Accessibility permission. macOS grants it to the app that starts `erwind`, so grant it in System Settings > Privacy & Security > Accessibility to the terminal you run `erwin start` (or `erwind`) in, or to `Erwin.app` when `erwind` runs as an app. Without it, `erwind` still runs and answers `erwin ping`, and the other commands print what to do. Once you grant the permission, `erwind` picks it up within a second; you don't have to restart it. It also waits, and says so, while macOS refuses its Accessibility calls although the permission is on (a stale entry; see [Troubleshooting](troubleshooting.md#nothing-is-tiled-or-commands-say-there-is-no-permission)), and while the screen is locked, when macOS shows it no windows.
+erwin needs Accessibility permission. macOS grants it to the app that starts `erwind`, so grant it in System Settings > Privacy & Security > Accessibility to the terminal you run `erwin start` (or `erwind`) in, or to `Erwin.app` when `erwind` runs as an app. Without it, erwin still runs and answers `erwin ping`, and the other commands print what to do. Once you grant the permission, erwin picks it up within a second; you don't have to restart it. It also waits, and says so, while macOS refuses its Accessibility calls although the permission is on (a stale entry; see [Troubleshooting](troubleshooting.md#nothing-is-tiled-or-commands-say-there-is-no-permission)), and while the screen is locked, when macOS shows it no windows.
 
-Run `erwin stop` before you switch off or remove that permission: taking it away while `erwind` runs can stop all keyboard and mouse input until a forced restart (see [Troubleshooting](troubleshooting.md#nothing-is-tiled-or-commands-say-there-is-no-permission)). If the permission is switched off anyway, `erwind` stops watching the mouse at once, leaves every window where it is and waits for the permission; once it is back, `erwind` carries on with its workspaces.
+Run `erwin stop` before you switch off or remove that permission: taking it away while erwin runs can stop all keyboard and mouse input until a forced restart (see [Troubleshooting](troubleshooting.md#nothing-is-tiled-or-commands-say-there-is-no-permission)). If the permission is switched off anyway, erwin stops watching the mouse at once, leaves every window where it is and waits for the permission; once it is back, erwin carries on with its workspaces.
 
-[`erwin overview`](commands.md#overview) needs the Screen Recording permission, for the same app, in System Settings > Privacy & Security > Screen & System Audio Recording, to show pictures of your windows; nothing else does. Without it the overview shows outlines instead, and when the overview closes, macOS asks for the permission, unless `overview.pictures = "outlines"`. macOS then asks once more whether erwind may "bypass the system private window picker and directly access your screen and audio": allow it. It asks again for an `Erwin.app` at another place, such as a build of your own.
+[`erwin overview`](commands.md#overview) needs the Screen Recording permission, for the same app, in System Settings > Privacy & Security > Screen & System Audio Recording, to show pictures of your windows; nothing else does. Without it the overview shows outlines instead, and when the overview closes, macOS asks for the permission, unless `overview.pictures = "outlines"`. macOS then asks once more whether erwin may "bypass the system private window picker and directly access your screen and audio": allow it. It asks again for an `Erwin.app` at another place, such as a build of your own.
 
 ## Your windows, tiled
 
-As soon as it has the Accessibility permission, `erwind` tiles the windows on the main display, ordered left to right as they were on screen. Each display has a row of workspaces, four by default, and the menu bar shows them as
+As soon as it has the Accessibility permission, erwin tiles the windows on the main display, ordered left to right as they were on screen. Each display has a row of workspaces, four by default, and the menu bar shows them as
 numbers, such as `1 [2] 3 4`, and as a small map of their windows. A workspace starts with the
 `tall` layout: the first window of its list, the master, on the left, the others stacked on the
 right. [Concepts](concepts.md) explains the terms, and [Layouts](layouts.md) the other layouts.
@@ -75,7 +75,7 @@ cmd + shift - 1 : erwin window move-to-workspace 1 --follow
 ```bash
 erwin config edit             # open ~/.config/erwin/erwin.toml in your editor
 erwin config reload           # apply what you changed
-erwin config set gaps.inner 8 # or try a setting until erwind stops
+erwin config set gaps.inner 8 # or try a setting until erwin stops
 ```
 
 The file starts with every setting at its default and a comment each; [Configuration](configuration.md)

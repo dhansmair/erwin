@@ -63,7 +63,7 @@ brew install dhansmair/tap/erwin@0.x.y  # a specific release
 brew install --HEAD dhansmair/tap/erwin # builds from main
 ```
 
-Installing adds `Erwin.app`, which runs `erwind` in the background (see [Getting started](https://dhansmair.github.io/erwin/docs/getting-started/)).
+Installing adds `Erwin.app`, which runs erwin in the background (see [Getting started](https://dhansmair.github.io/erwin/docs/getting-started/)).
 
 Then start it:
 
@@ -72,7 +72,7 @@ erwin start
 ```
 
 > [!IMPORTANT]
-> The daemon `erwind` now runs in the background and keeps running when you close
+> erwin now runs in the background and keeps running when you close
 > the terminal. It will prompt for Accessibility permission: System Settings > Privacy &
 > Security > Accessibility lists `Erwin.app`; turn it on.
 > erwin tiles your windows once it notices (if it doesn't within a few seconds, run `erwin restart`).
@@ -104,7 +104,7 @@ cmd + shift - 1 : erwin window move-to-workspace 1 --follow
 
 ## Configuration
 
-erwin reads `~/.config/erwin/erwin.toml`. After editing it, run `erwin config reload`. When there is no such file, `erwind` writes
+erwin reads `~/.config/erwin/erwin.toml`. After editing it, run `erwin config reload`. When there is no such file, erwin writes
 [`docs/erwin.toml`](docs/erwin.toml) there: every setting at its default with a comment each, to
 edit; the
 [Configuration](https://dhansmair.github.io/erwin/docs/configuration/) page explains every setting.

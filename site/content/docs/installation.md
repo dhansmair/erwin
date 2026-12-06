@@ -26,7 +26,7 @@ brew install --HEAD dhansmair/tap/erwin # builds from main
 
 To build erwin yourself, see [From source](#from-source).
 
-Installing adds `Erwin.app`, which runs `erwind` in the background.
+Installing adds `Erwin.app`, which runs erwin in the background.
 
 Then see [Getting started](getting-started.md).
 
@@ -47,7 +47,7 @@ There is no login service yet. Run `erwin start` from your terminal after loggin
 shell do it, for example in `~/.zprofile`:
 
 ```bash
-erwin start >/dev/null 2>&1   # does nothing if erwind already runs
+erwin start >/dev/null 2>&1   # does nothing if erwin already runs
 ```
 
 ### Uninstalling
@@ -115,7 +115,7 @@ devtools/erwin-use ../other  # another checkout, or a folder holding erwin and e
 devtools/erwin-use           # which is active, and what runs
 ```
 
-It links `~/.erwin/current` to that install and restarts `erwind` from it. Put the link first on
+It links `~/.erwin/current` to that install and restarts erwin from it. Put the link first on
 your PATH, at the end of your shell's startup file, so `erwin` is always the chosen install:
 
 ```bash

@@ -11,19 +11,19 @@ erwin <window|workspace|layout|display|config|debug> <command> [arguments]
 erwin --version
 ```
 
-Commands are grouped by what they act on: `erwin window focus next` focuses a window, `erwin workspace focus next` a workspace, `erwin config set` a setting. The commands about `erwind` itself, and `tiling`, stand alone. `erwin window` (or `workspace`, `layout`, `display`, `config`, `debug`) on its own lists the commands it has. The `debug` commands are for finding problems, and their output may change in any release.
+Commands are grouped by what they act on: `erwin window focus next` focuses a window, `erwin workspace focus next` a workspace, `erwin config set` a setting. The commands about erwin itself, and `tiling`, stand alone. `erwin window` (or `workspace`, `layout`, `display`, `config`, `debug`) on its own lists the commands it has. The `debug` commands are for finding problems, and their output may change in any release.
 
 `erwin --version` prints the version of `erwin`, such as `erwin 0.1.0`; `erwin status` also shows the version of the running `erwind`.
 
 | Command | What it does |
 | --- | --- |
-| `start` | Start `erwind` in the background |
-| `stop` | Stop `erwind`; windows go back where they were |
-| `restart` | Stop `erwind` and start it again, keeping the windows in place |
-| `status` | Show whether `erwind` is running, and which build |
-| `ping` | Check that `erwind` is running |
+| `start` | Start erwin in the background |
+| `stop` | Stop erwin; windows go back where they were |
+| `restart` | Stop erwin and start it again, keeping the windows in place |
+| `status` | Show whether erwin is running, and which build |
+| `ping` | Check that erwin is running |
 | `tiling on\|off\|toggle` | Start or stop tiling |
-| `window list [--json]` | Show the windows `erwind` is tracking |
+| `window list [--json]` | Show the windows erwin is tracking |
 | `window focus next\|prev\|master\|next-tab\|prev-tab` | Move focus along the workspace's list, or to another tab |
 | `window swap next\|prev\|master` | Swap the focused window with another one |
 | `window promote` | Move the focused window into the master section of `tall` |
@@ -40,13 +40,13 @@ Commands are grouped by what they act on: `erwin window focus next` focuses a wi
 | `layout next` | Switch to the next layout of `layouts.cycle` |
 | `layout ratio +<step>\|-<step>` | Widen or narrow the master column |
 | `display focus prev\|next\|<n>` | Focus another display |
-| `logs [--level debug\|info\|warning\|error]` | Show `erwind`'s log and follow it |
+| `logs [--level debug\|info\|warning\|error]` | Show erwin's log and follow it |
 | `config get [<setting>]` | Show a setting, or every setting |
-| `config set <setting> <value>` | Change a setting until `erwind` stops or the config is reloaded |
+| `config set <setting> <value>` | Change a setting until erwin stops or the config is reloaded |
 | `config reload` | Read the config file again and apply it |
 | `config edit` | Open the config file in your editor |
-| `debug at [<x> <y>] [--json]` | Show what `erwind` sees and does at a point on screen |
-| `debug windows [--json]` | Show where `erwind`'s picture of the windows differs from what macOS reports |
+| `debug at [<x> <y>] [--json]` | Show what erwin sees and does at a point on screen |
+| `debug windows [--json]` | Show where erwin's picture of the windows differs from what macOS reports |
 
 Commands that change windows act on the current workspace. All of them except `start`, `stop`, `restart`, `status`, `logs`, `ping`, `tiling`, `window list`, `window close` and the `config` commands need tiling to be on; with tiling off they print ``tiling is off (use `erwin tiling on`)``.
 
@@ -58,11 +58,11 @@ erwin stop
 erwin restart
 ```
 
-`start` starts `erwind` in the background and prints its pid. If `erwind` is already running, it says so and does nothing. Either way it checks that `erwind` can reach the windows: if `access` (see [status](#status)) needs fixing, `start` prints the fix and exits with status 1, leaving `erwind` running; a locked screen gets a note. `restart` checks the new `erwind` the same way.
+`start` starts erwin in the background and prints its pid. If erwin is already running, it says so and does nothing. Either way it checks that erwin can reach the windows: if `access` (see [status](#status)) needs fixing, `start` prints the fix and exits with status 1, leaving erwin running; a locked screen gets a note. `restart` checks the new erwin the same way.
 
-`stop` asks `erwind` to quit, which puts every window back where it was, and waits until it has. It is not an error if `erwind` isn't running.
+`stop` asks erwin to quit, which puts every window back where it was, and waits until it has. It is not an error if erwin isn't running.
 
-`restart` stops `erwind` and starts it again, keeping every window where it is and on its workspace (see [Restarting](#restarting)): use it after `make build` or `make install`. An `erwind` from before restarts kept windows can't hand them over; it is stopped normally, its windows go back where they were, and `restart` says so. When the new `erwind` runs from elsewhere than the old one (from `Erwin.app` instead of the bare `erwind`, or another copy of the app), it holds a permission of its own, maybe not yet given, and couldn't move parked windows until then: the old one puts every window back where it was and still hands its workspaces over, and the new one puts the windows back on their workspaces once it has the permission. `restart` says so.
+`restart` stops erwin and starts it again, keeping every window where it is and on its workspace (see [Restarting](#restarting)): use it after `make build` or `make install`. An `erwind` from before restarts kept windows can't hand them over; it is stopped normally, its windows go back where they were, and `restart` says so. When the new `erwind` runs from elsewhere than the old one (from `Erwin.app` instead of the bare `erwind`, or another copy of the app), it holds a permission of its own, maybe not yet given, and couldn't move parked windows until then: the old one puts every window back where it was and still hands its workspaces over, and the new one puts the windows back on their workspaces once it has the permission. `restart` says so.
 
 An `erwind` started before these commands existed can't be stopped this way; `erwin` says so. Stop it once with `pkill erwind` (or Ctrl-C), then use `erwin start`.
 
@@ -76,7 +76,7 @@ If a `Erwin.app` sits in the same folder as `erwin` (Homebrew and `make install`
 
 ### Stopping
 
-`erwin stop`, Ctrl-C in the terminal running `erwind`, or SIGTERM (`pkill erwind`) all stop it cleanly: `erwind` puts every window it moved back where it was, parked windows included. A crash or `kill -9` skips this step, and windows of other workspaces stay parked at the edge of the display. Run `erwin start` to get them back: it tiles every window it finds, parked ones included, and a later `erwin stop` leaves them in view.
+`erwin stop`, Ctrl-C in the terminal running `erwind`, or SIGTERM (`pkill erwind`) all stop it cleanly: erwin puts every window it moved back where it was, parked windows included. A crash or `kill -9` skips this step, and windows of other workspaces stay parked at the edge of the display. Run `erwin start` to get them back: it tiles every window it finds, parked ones included, and a later `erwin stop` leaves them in view.
 
 ### Restarting
 
@@ -102,20 +102,20 @@ erwind is running (pid 4711, up 2h 5m)
   input   swipes, pointer moves, modifier key, mouse buttons
 ```
 
-`tiling` is `on`, `off` or `waiting for Accessibility permission`. `access` says whether `erwind` can reach the windows:
+`tiling` is `on`, `off` or `waiting for Accessibility permission`. `access` says whether erwin can reach the windows:
 
 | `access` | Meaning |
 | --- | --- |
 | `sees the windows` | All is well. |
-| `no Accessibility permission` | Grant it; `erwind` starts by itself once it's there. |
+| `no Accessibility permission` | Grant it; erwin starts by itself once it's there. |
 | `Accessibility calls refused although the permission is on` | The permission's entry is probably stale; a warning says how to fix it. |
-| `sees none of the windows on screen` | `erwind` tracks windows but none of those on screen: the same fix. |
-| `waiting for the screen to be unlocked` | macOS shows no windows while the screen is locked; `erwind` starts once it is unlocked. |
-| `some apps haven't answered yet` | Right after a start; `erwind` is still trying them. |
+| `sees none of the windows on screen` | erwin tracks windows but none of those on screen: the same fix. |
+| `waiting for the screen to be unlocked` | macOS shows no windows while the screen is locked; erwin starts once it is unlocked. |
+| `some apps haven't answered yet` | Right after a start; erwin is still trying them. |
 
-`input` lists what `erwind` listens for, as the config asks: `swipes` (`gestures`), `pointer moves` (focus follows mouse and the resize cursor over gaps), `modifier key` and `mouse buttons` (dragging with the modifier or in a gap); `none` when it listens for nothing. `(refused by macOS)` follows a listener macOS wouldn't allow. macOS turns a listener off when `erwind` is slow to answer it (just after waking from sleep, say); `erwind` turns it back on within 2 seconds, and a line under `input` says how often and when last, such as `swipes turned off by macOS once (last 5m ago), turned back on`.
+`input` lists what erwin listens for, as the config asks: `swipes` (`gestures`), `pointer moves` (focus follows mouse and the resize cursor over gaps), `modifier key` and `mouse buttons` (dragging with the modifier or in a gap); `none` when it listens for nothing. `(refused by macOS)` follows a listener macOS wouldn't allow. macOS turns a listener off when erwin is slow to answer it (just after waking from sleep, say); erwin turns it back on within 2 seconds, and a line under `input` says how often and when last, such as `swipes turned off by macOS once (last 5m ago), turned back on`.
 
- If the `erwind` binary has changed since it started, or `erwind` is another version than `erwin`, a warning suggests `erwin restart`. Exits with status 1 if `erwind` isn't running.
+ If the `erwind` binary has changed since it started, or `erwind` is another version than `erwin`, a warning suggests `erwin restart`. Exits with status 1 if erwin isn't running.
 
 ## logs
 
@@ -125,9 +125,9 @@ erwin logs | grep pointer   # the last 50 lines
 erwin logs --level debug    # more detail, from now on
 ```
 
-Shows the end of `~/.erwin/erwin.log` (with `ERWIN_SOCKET`, the log next to that socket) and keeps following it, across `erwin restart` too. When its output isn't a terminal, it prints the last 50 lines and exits. It reads the file, so it works while `erwind` isn't running, and shows what the last run wrote. An `erwind` run by hand in a terminal logs to that terminal, not to the file.
+Shows the end of `~/.erwin/erwin.log` (with `ERWIN_SOCKET`, the log next to that socket) and keeps following it, across `erwin restart` too. When its output isn't a terminal, it prints the last 50 lines and exits. It reads the file, so it works while erwin isn't running, and shows what the last run wrote. An `erwind` run by hand in a terminal logs to that terminal, not to the file.
 
-The log holds warnings and errors unless you change [`log.level`](configuration.md), so it can stay quiet for a long time. `--level` first does `erwin config set log.level <level>`, and needs `erwind` running. The level stays after you press Ctrl-C, until `erwin config reload` or until `erwind` stops or restarts: `debug` writes many lines a second to the file while it lasts.
+The log holds warnings and errors unless you change [`log.level`](configuration.md), so it can stay quiet for a long time. `--level` first does `erwin config set log.level <level>`, and needs erwin running. The level stays after you press Ctrl-C, until `erwin config reload` or until erwin stops or restarts: `debug` writes many lines a second to the file while it lasts.
 
 ## ping
 
@@ -135,7 +135,7 @@ The log holds warnings and errors unless you change [`log.level`](configuration.
 erwin ping
 ```
 
-Prints `pong` if `erwind` is running.
+Prints `pong` if erwin is running.
 
 ## tiling
 
@@ -145,7 +145,7 @@ erwin tiling off
 erwin tiling toggle
 ```
 
-`tiling off` stops `erwind` from moving windows. Windows on the current workspace stay where they are, and windows parked on other workspaces come back to where they were before `erwind` moved them. Use it when something goes wrong, or before arranging windows by hand.
+`tiling off` stops erwin from moving windows. Windows on the current workspace stay where they are, and windows parked on other workspaces come back to where they were before erwin moved them. Use it when something goes wrong, or before arranging windows by hand.
 
 `tiling on` tiles every eligible window onto the current workspace, keeping the order the list had before. Windows opened while tiling was off go to their app's assigned workspace, if it has one.
 
@@ -163,7 +163,7 @@ With `gestures.overview = true`, a swipe up with three fingers on the trackpad s
 
 Click a workspace, or type its number (1 to 9), to switch to it and close the overview; Esc or a click beside the workspaces closes it into the current workspaces. Move the pointer onto a workspace and it is selected: its border moves there and the workspace grows a little, and a swipe down, `overview hide` or `toggle` then closes into it, while Esc still goes back. Only a clear move counts, a little more than 20 points, so where the pointer happens to rest when the overview opens selects nothing; between the workspaces the selection stays. While it is shown, a sideways swipe moves between the workspaces of the display under the pointer, as it does outside the overview, except that it goes round, from the last workspace to the first and back: the border follows your fingers, sliding out past the end of a line and in at the start of the next, and the workspace it settles on comes into view behind the overview. [`workspace focus`](#workspace-focus) does the same, so a key bound to it moves the border too. Any other `erwin` command that changes windows closes the overview (`window list`, `status`, `config` and `debug` don't), and while it is shown, focus doesn't follow the mouse and drags do nothing. `overview hide` closes it into the workspace the border is on, and `toggle` shows it or hides it, which suits a key binding.
 
-The miniatures are pictures of the windows, taken when the overview opens: they don't change while it is shown. With `overview.pictures = "live"` they do: each window is streamed from the moment the overview is open, so a video keeps playing in its card, and the screen sharing item shows in the menu bar until it closes. Taking them needs the Screen Recording permission, for the same app that has the Accessibility permission (see [Permissions](getting-started.md#permissions)). Without it, the overview shows each window as an outline with its app's icon, over the wallpaper's picture file, and fades in rather than zooming out of the screen as it is; `overview show` says why, and when the overview closes, macOS asks for the permission, after the command and after a swipe. With `overview.pictures = "outlines"` it shows outlines with the permission too, and never asks. A window whose picture can't be taken shows its outline too; if the permission is taken away while erwind runs, every window does until `erwin restart`, since macOS tells a running erwind it still has it. A tab group shows its tab in front; minimized windows and windows in native fullscreen aren't on a workspace, so they don't show.
+The miniatures are pictures of the windows, taken when the overview opens: they don't change while it is shown. With `overview.pictures = "live"` they do: each window is streamed from the moment the overview is open, so a video keeps playing in its card, and the screen sharing item shows in the menu bar until it closes. Taking them needs the Screen Recording permission, for the same app that has the Accessibility permission (see [Permissions](getting-started.md#permissions)). Without it, the overview shows each window as an outline with its app's icon, over the wallpaper's picture file, and fades in rather than zooming out of the screen as it is; `overview show` says why, and when the overview closes, macOS asks for the permission, after the command and after a swipe. With `overview.pictures = "outlines"` it shows outlines with the permission too, and never asks. A window whose picture can't be taken shows its outline too; if the permission is taken away while erwin runs, every window does until `erwin restart`, since macOS tells a running erwin it still has it. A tab group shows its tab in front; minimized windows and windows in native fullscreen aren't on a workspace, so they don't show.
 
 ## window list
 
@@ -172,7 +172,7 @@ erwin window list
 erwin window list --json
 ```
 
-Shows every window `erwind` knows about, one per row:
+Shows every window erwin knows about, one per row:
 
 | Column | Meaning |
 | --- | --- |
@@ -282,7 +282,7 @@ erwin workspace focus prev  # the previous workspace (before the first comes the
 erwin workspace focus 3     # workspace 3 (workspaces are numbered from 1)
 ```
 
-Switches to another workspace. The current windows slide out and are parked, the target workspace's windows slide in, and focus goes to the window that last had focus there, floated or tiled. On an empty workspace no window has focus (erwind itself becomes the active app), so what you type doesn't reach a parked window. Floated windows slide out and in with their workspace; on a workspace with only floated windows, focus goes to one of them.
+Switches to another workspace. The current windows slide out and are parked, the target workspace's windows slide in, and focus goes to the window that last had focus there, floated or tiled. On an empty workspace no window has focus (erwin itself becomes the active app), so what you type doesn't reach a parked window. Floated windows slide out and in with their workspace; on a workspace with only floated windows, focus goes to one of them.
 
 Focusing a parked window yourself, for example with Cmd-Tab, also switches to its workspace, a floated one too.
 
@@ -349,7 +349,7 @@ erwin config get 'apps."com.mitchellh.ghostty".icon'  # quote names with dots
 erwin config get                                      # every setting
 ```
 
-Prints the setting `erwind` uses now, named as in the [config file](configuration.md): the file's value, the default, or what `config set` changed. A table of settings prints as the file would write it, and no name prints every setting, defaults included, as a file `erwind` would read the same way. App names ignore case. A setting that isn't set (an app's `icon`, a display's `workspaces`) is an error, as is a name that isn't a setting.
+Prints the setting erwin uses now, named as in the [config file](configuration.md): the file's value, the default, or what `config set` changed. A table of settings prints as the file would write it, and no name prints every setting, defaults included, as a file erwin would read the same way. App names ignore case. A setting that isn't set (an app's `icon`, a display's `workspaces`) is an error, as is a name that isn't a setting.
 
 ## config set
 
@@ -360,7 +360,7 @@ erwin config set layouts.cycle '["tall", "strip"]'
 erwin config set apps.Slack.workspace 3
 ```
 
-Changes one setting until `erwind` stops or `erwin config reload` reads the file again, to try a setting without editing the file; `erwin restart` drops it too. It takes effect as if the file said so, and is checked as the file is: a value that can't be used is an error and changes nothing. Values are written as in the file (`8`, `true`, `"tall"`, `[1, 2]`); a word without quotes is a string. `erwin status` lists the settings `config set` changed.
+Changes one setting until erwin stops or `erwin config reload` reads the file again, to try a setting without editing the file; `erwin restart` drops it too. It takes effect as if the file said so, and is checked as the file is: a value that can't be used is an error and changes nothing. Values are written as in the file (`8`, `true`, `"tall"`, `[1, 2]`); a word without quotes is a string. `erwin status` lists the settings `config set` changed.
 
 ## config reload
 
@@ -378,13 +378,13 @@ Prints `reloaded <path>`. If the file has an error, `erwin config reload` prints
 erwin config edit
 ```
 
-Opens the config file in an editor, writing the sample config there first if there is none. In a terminal with `$VISUAL` or `$EDITOR` set, it runs that editor right there and waits for it; when you quit the editor, it runs `erwin config reload` and prints what that prints. If `erwind` isn't running, it edits the file `erwind` would read (`ERWIN_CONFIG` or `~/.config/erwin/erwin.toml`) and doesn't reload.
+Opens the config file in an editor, writing the sample config there first if there is none. In a terminal with `$VISUAL` or `$EDITOR` set, it runs that editor right there and waits for it; when you quit the editor, it runs `erwin config reload` and prints what that prints. If erwin isn't running, it edits the file erwin would read (`ERWIN_CONFIG` or `~/.config/erwin/erwin.toml`) and doesn't reload.
 
 Run from a hotkey, without a terminal, or with neither variable set, it asks `erwind` to open the file as the menu's Open config does: with [`editor.command`](configuration.md) if you set it, else in `$VISUAL` or `$EDITOR`, else in the first of `nvim`, `hx`, `micro` and `kak` that is installed, else in your default text editor. vim, vi and nano aren't looked for: they come with macOS, so having them doesn't say you use them.
 
 macOS has no setting for a default terminal, so a terminal editor opens in the first of: one of Ghostty, iTerm2, kitty, WezTerm and Alacritty that you made open `.command` scripts (iTerm2's Make iTerm2 Default Term does); one of those that runs, then Terminal if it runs; one of those that is installed; Terminal. Set `editor.command` to choose yourself.
 
-It prints `opened <path>`, and needs `erwind` running. Run `erwin config reload` after saving.
+It prints `opened <path>`, and needs erwin running. Run `erwin config reload` after saving.
 
 ## debug at
 
@@ -394,7 +394,7 @@ erwin debug at 300 400    # a point in screen coordinates: from the top left of 
 erwin debug at --json
 ```
 
-Shows what `erwind` sees at a point on screen and what it would do there, for finding out why [focus follows mouse](features.md#focus-follows-mouse) or [dragging with the modifier](features.md#moving-and-resizing-with-the-modifier) does nothing: the display the point is on and its visible frame, the window on top there with its workspace (as `erwind` sees it: windows that clicks go through, such as the Dock's, which covers its whole display, or the cursor while the screen is shared, are left out; a window `erwind` doesn't track is named by the app or process that owns it), whether a menu is open, whether a slide, swipe or drag is under way, and whether tiling is on. The last two lines say whether a press with the modifier would grab the window and whether focus would follow the mouse to it, each with the reason when not:
+Shows what erwin sees at a point on screen and what it would do there, for finding out why [focus follows mouse](features.md#focus-follows-mouse) or [dragging with the modifier](features.md#moving-and-resizing-with-the-modifier) does nothing: the display the point is on and its visible frame, the window on top there with its workspace (as erwin sees it: windows that clicks go through, such as the Dock's, which covers its whole display, or the cursor while the screen is shared, are left out; a window erwin doesn't track is named by the app or process that owns it), whether a menu is open, whether a slide, swipe or drag is under way, and whether tiling is on. The last two lines say whether a press with the modifier would grab the window and whether focus would follow the mouse to it, each with the reason when not:
 
 ```
 point        300,300, on display 1, visible frame 55,39 1745x1130
@@ -416,7 +416,7 @@ erwin debug windows
 erwin debug windows --json
 ```
 
-Reads every window `erwind` tracks again and shows where that differs from what `erwind` believes: whether a window is minimized, fullscreen or hidden, its frame, its title and its kind. `erwind` reads a window again only when its app reports a change, so a change it missed (a window that stays in the layout after being minimized, for example) shows here:
+Reads every window erwin tracks again and shows where that differs from what erwin believes: whether a window is minimized, fullscreen or hidden, its frame, its title and its kind. erwin reads a window again only when its app reports a change, so a change it missed (a window that stays in the layout after being minimized, for example) shows here:
 
 ```
 13595  Ghostty  minimized  erwind: no  macOS: yes
@@ -425,21 +425,21 @@ windows erwind doesn't track:
 apps erwind can't observe: Busy
 ```
 
-Two lines are about the focus, both naming the window macOS focuses now in the first column and under `macOS:`. A `focus` line means `erwind` has another window (or none) as focused: it missed macOS reporting the change, so commands such as `window close` act on that other window. A `workspace-focus` line means the window's workspace has another window as focused, the one `window focus` and `window swap` act on. Right after an `erwin` command moves the focus, either can show for a moment, until macOS reports the new focus. If macOS reports no focused window, the focus isn't compared.
+Two lines are about the focus, both naming the window macOS focuses now in the first column and under `macOS:`. A `focus` line means erwin has another window (or none) as focused: it missed macOS reporting the change, so commands such as `window close` act on that other window. A `workspace-focus` line means the window's workspace has another window as focused, the one `window focus` and `window swap` act on. Right after an `erwin` command moves the focus, either can show for a moment, until macOS reports the new focus. If macOS reports no focused window, the focus isn't compared.
 
-After the differences come the windows of the apps `erwind` observes that it doesn't track, and the apps it couldn't observe at all, whose windows it therefore leaves alone. Some apps refuse while none of their windows is on screen; `erwind` tries again when such an app comes to the front. When everything matches it prints `no differences in <n> windows`. It moves nothing and changes nothing; `erwin restart` reads every window again.
+After the differences come the windows of the apps erwin observes that it doesn't track, and the apps it couldn't observe at all, whose windows it therefore leaves alone. Some apps refuse while none of their windows is on screen; erwin tries again when such an app comes to the front. When everything matches it prints `no differences in <n> windows`. It moves nothing and changes nothing; `erwin restart` reads every window again.
 
 ## Exit status and errors
 
 | Exit status | Meaning |
 | --- | --- |
 | 0 | The command succeeded. Any message is printed to standard output. |
-| 1 | `erwind` refused or failed (for example `no tiled windows`), isn't running, or has no Accessibility permission; for `start` and `restart`, also when `erwind` can't reach the windows. The reason is printed to standard error. |
+| 1 | erwin refused or failed (for example `no tiled windows`), isn't running, or has no Accessibility permission; for `start` and `restart`, also when erwin can't reach the windows. The reason is printed to standard error. |
 | 2 | The command line is wrong. `erwin` prints what's wrong, followed by the usage summary. |
 
 If some windows couldn't be moved (an app refused, or a window closed meanwhile), or the window that should get the focus refused it, the command still succeeds and prints what it did followed by what went wrong, for example `workspace focus 2; 1 window could not be placed` or `workspace focus 2; cannot focus window 4242: …`.
 
-`tiling on` and `tiling off` also succeed before Accessibility permission is granted: erwind remembers the choice and applies it once it starts, and the reply says so.
+`tiling on` and `tiling off` also succeed before Accessibility permission is granted: erwin remembers the choice and applies it once it starts, and the reply says so.
 
 ## Environment
 

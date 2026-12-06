@@ -4,10 +4,7 @@ title: Documentation
 
 # erwin documentation
 
-erwin is a tiling window manager for macOS. It has two parts:
-
-- **`erwind`**, the server. It runs in the background, keeps track of your windows and moves them.
-- **`erwin`**, the command-line client. Each call sends one command to `erwind` and prints the reply.
+erwin is a tiling window manager for macOS. It runs in the background, keeps track of your windows and moves them, and you control it with the `erwin` command: each call does one thing and prints the reply. (The part that runs in the background is a program of its own, `erwind`; a few places name it, such as `pkill erwind`.)
 
 erwin has no hotkeys of its own. To drive it from the keyboard, bind keys to `erwin` commands with a tool such as skhd, Karabiner-Elements or Raycast: see [Keybindings](keybindings.md).
 

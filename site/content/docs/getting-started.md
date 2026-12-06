@@ -47,6 +47,7 @@ erwin window focus next       # focus the next window of the list
 erwin window swap master      # swap the focused window with the master
 erwin layout next             # go through tall, grid and full
 erwin workspace focus 2       # slide to workspace 2
+erwin overview toggle         # zoom out to every workspace, and pick one
 erwin window move-to-workspace 1 --follow   # take the focused window to workspace 1
 ```
 

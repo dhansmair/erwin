@@ -34,6 +34,8 @@ https://github.com/user-attachments/assets/ee6f163b-b495-4a65-b34a-2030451f2b55
 - Several displays: each display has its own workspaces.
 - Mouse Support: resize tiled windows or drag a window onto another to swap them.
 - Swipe Gestures: swipe with three fingers to switch between workspaces.
+- Overview: zoom out to every display's workspaces side by side, with pictures of their windows,
+  and pick one to zoom back into, with a key or, once turned on, a three-finger swipe up.
 - Menu bar indicators: shows the workspaces as numbers or as a small map of every workspace and its
   windows.
 - No SIP changes. erwin moves windows through the public Accessibility API, with no scripting

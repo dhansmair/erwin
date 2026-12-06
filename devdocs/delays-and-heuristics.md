@@ -78,7 +78,9 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 | What | Value | Why |
 |---|---|---|
 | Windows count as on top of each other (and fan out) when each edge is within | 3% of the card's width or height | A workspace in the `full` layout gives its windows the same frame; the margin takes in rounding and floating windows piled nearly on top of each other, while a tall stack of six windows still lies 17% apart |
-| Each window of a fan takes | 1 − (n − 1) × the strip of the space they share, kept within 50% to 85% | Two windows stay large; many shrink no further than half, the strips getting thinner instead |
+| A pile's space reaches out to an edge of the card closer than | 10% of the card's width or height | The menu bar, the Dock and the gaps leave a margin around a `full` workspace's windows; the fan takes it, so the back window reaches the card's top |
+| A fan reaches past the card's top and right by | 5% of the card's height (and as much in shape across) | Each window is larger and shows more; the back window overshoots into the space between the cards, which is 36 points or more. By eye, to be checked on real windows |
+| Each window of a fan takes | 1 − (n − 1) × the strip of the space they share, kept within 50% to 85%, keeping its own shape | Two windows stay large; many shrink no further than half, the strips getting thinner instead |
 | The strip of each window behind | 10% of the space's height, at least 8 points of the card (until a window would go below 50%) | Shows its title bar, tabs and toolbar, which say which window it is; 8 points is a title bar's height in a card of a wrapped row (`overview.wrap-at`). By eye, to be checked on real windows |
 
 ## The overview's pictures

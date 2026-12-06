@@ -38,8 +38,6 @@ struct WorkspaceController {
     guard let windowID = context.registry.focusedID, model.rows.location(showing: windowID) != nil
     else { throw Self.notOnAWorkspace }
     model.focusDisplay(of: windowID, in: context)
-    // Where a floated window is now, not where it was when its workspace last left the screen.
-    model.rows = context.rowsRememberingFloatingFrames(model.rows)
     if case .number(let number) = target, isOnOtherDisplay(number, in: model.rows) {
       return Decision(
         "moved to workspace \(number)",
@@ -57,6 +55,8 @@ struct WorkspaceController {
     let current = model.rows.focused.currentIndex
     let direction = target.direction(from: source, to: index)
     let slots = context.focusedSlots(in: model.rows)
+    // Where a floated window is now, not where it was when its workspace last left the screen.
+    model.rows = context.rowsRememberingFloatingFrames(model.rows)
     model.rows.focused.move(windowID, to: index)
     var effects: [Effect]
     if follow && index != current {

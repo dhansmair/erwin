@@ -8,9 +8,12 @@ extension WindowManager {
   /// closing it.
   func switchWorkspaceInOverview(_ target: WorkspaceTarget) -> Response {
     if let failure = beginCommand(keepingOverview: true) { return failure }
-    return respond { () throws(Refusal) in
-      try overviewController.switchWorkspace(target, model: &model)
+    guard var selection = overviewSelection else { return .error("the overview isn't shown") }
+    let response = respond { () throws(Refusal) in
+      try overviewController.switchWorkspace(target, selection: &selection, model: &model)
     }
+    if isShowingOverview { overviewSelection = selection }
+    return response
   }
 
   package func setOverview(_ mode: OverviewMode) -> Response {
@@ -32,10 +35,11 @@ extension WindowManager {
           model: model, canTakePictures: canTakePictures, stackingOrder: stackingOrder)
       }
     case .hide:
+      if let target = overviewSelection?.switchTarget { return close(into: target) }
       return respond { overviewController.hide() }
     case .settleShown(let swipe):
       overviewSwipe = nil
-      isShowingOverview = true
+      overviewSelection = newSelection
       return respond { overviewController.settleShown(swipe) }
     }
   }
@@ -56,7 +60,12 @@ extension WindowManager {
       log.info("overview swipe skipped - \(failure)")
       return
     }
-    isShowingOverview = false
+    if !swipe.isOpening, let target = overviewSelection?.switchTarget {
+      // The swipe closes into the current workspace: the selected one becomes it first.
+      log.info("overview swipe switching - workspace \(target) - selected")
+      _ = switchWorkspaceInOverview(.number(target))
+    }
+    overviewSelection = nil
     if let failure = run(decision.effects).actionFailure {
       log.warning("overview swipe failed - \(direction) - \(failure)")
       return
@@ -77,14 +86,26 @@ extension WindowManager {
     guard let swipe = overviewSwipe else { return }
     let (isShown, decision) = overviewController.endSwipe(swipe, velocity: velocity)
     overviewSwipe = nil
-    if isShown { isShowingOverview = true }
+    if isShown { overviewSelection = newSelection }
     log.info("overview swipe ended - \(decision.summary ?? "")")
     run(decision.effects)
   }
 
+  /// The pointer moved; while the overview is shown, a clear move selects the card under it.
+  /// A sideways swipe moves the border meanwhile.
+  func overviewPointerMoved(to location: CGPoint) {
+    guard var selection = overviewSelection, overviewRowSwipe == nil else { return }
+    let effect = overviewController.movePointer(to: location, selection: &selection)
+    overviewSelection = selection
+    if let effect { run([effect]) }
+  }
+
   /// A sideways swipe while the overview is shown.
   func beginOverviewRowSwipe(at location: CGPoint) {
-    guard let swipe = overviewController.beginRowSwipe(at: location, model: &model) else {
+    guard let selection = overviewSelection,
+      let swipe = overviewController.beginRowSwipe(
+        at: location, selection: selection, model: &model)
+    else {
       log.debug("overview swipe skipped - sideways - off, or one workspace")
       return
     }
@@ -105,10 +126,13 @@ extension WindowManager {
     overviewRowSwipe = nil
     if let failure = beginCommand(keepingOverview: true) {
       log.warning("overview swipe failed - \(failure)")
-      run(overviewController.abandonRowSwipe(model: model).effects)
+      abandonSelection()
       return
     }
-    let decision = overviewController.endRowSwipe(swipe, velocity: velocity, model: &model)
+    guard var selection = overviewSelection else { return }
+    let decision = overviewController.endRowSwipe(
+      swipe, velocity: velocity, selection: &selection, model: &model)
+    overviewSelection = selection
     log.info("overview swipe ended - sideways - \(decision.summary ?? "stayed")")
     run(decision.effects)
   }
@@ -116,7 +140,15 @@ extension WindowManager {
   func abandonOverviewRowSwipe() {
     guard overviewRowSwipe != nil else { return }
     overviewRowSwipe = nil
-    run(overviewController.abandonRowSwipe(model: model).effects)
+    abandonSelection()
+  }
+
+  /// The border goes back to the current workspaces.
+  private func abandonSelection() {
+    guard var selection = overviewSelection else { return }
+    let decision = overviewController.abandonRowSwipe(selection: &selection, model: model)
+    overviewSelection = selection
+    run(decision.effects)
   }
 
   /// Ends a swipe of the overview early, closing it back out to the current workspaces.
@@ -145,13 +177,7 @@ extension WindowManager {
     log.info("overview event - \(event)")
     switch event {
     case .picked(let number):
-      // Into the card first: a command's start closes the overview back out.
-      hideOverview(into: number)
-      if let failure = beginCommand() {
-        log.warning("overview pick failed - workspace \(number) - \(failure)")
-        return
-      }
-      run(overviewController.pick(number, model: &model).effects)
+      _ = close(into: number)
     case .dismissed:
       run(overviewController.hide().effects)
     }
@@ -159,11 +185,27 @@ extension WindowManager {
 
   static let noOverview = "erwind has no overview"
 
+  /// Closes the overview into the card of `number`, which comes into view behind it. Into the
+  /// card first: a command's start closes the overview back out.
+  private func close(into number: Int) -> Response {
+    hideOverview(into: number)
+    if let failure = beginCommand() {
+      log.warning("overview pick failed - workspace \(number) - \(failure)")
+      return failure
+    }
+    return respond { overviewController.pick(number, model: &model) }
+  }
+
+  /// Nothing selected yet: the pointer must first move clearly from where it is now.
+  private var newSelection: OverviewSelection {
+    overviewController.selection(model: model, anchor: pointer?.location ?? .zero)
+  }
+
   /// Returns why it couldn't be shown.
   func showOverview(_ scene: OverviewScene) -> String? {
     guard let overviewPresenter else { return Self.noOverview }
     overviewPresenter.show(scene)
-    isShowingOverview = true
+    overviewSelection = newSelection
     return nil
   }
 
@@ -171,7 +213,7 @@ extension WindowManager {
   func hideOverview(into number: Int?) {
     guard isOverviewOnScreen else { return }
     overviewPresenter?.hide(into: number)
-    isShowingOverview = false
+    overviewSelection = nil
     overviewSwipe = nil
   }
 

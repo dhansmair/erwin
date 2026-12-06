@@ -10,8 +10,9 @@ enum Interaction {
   case sliding(Slide)
   case swiping(Swipe)
   case dragging(Drag)
-  /// With the sideways swipe moving the current workspace's highlight, while one runs.
-  case showingOverview(OverviewRowSwipe?)
+  /// With the card the pointer selected, and the sideways swipe moving the current workspace's
+  /// highlight while one runs.
+  case showingOverview(OverviewSelection, OverviewRowSwipe?)
   case swipingOverview(OverviewSwipe)
 
   /// The kind, for `erwin debug at`.
@@ -28,6 +29,14 @@ enum Interaction {
 
   var isIdle: Bool {
     if case .idle = self { true } else { false }
+  }
+
+  /// Shown, or being swiped open or closed.
+  var isOverview: Bool {
+    switch self {
+    case .showingOverview, .swipingOverview: true
+    case .idle, .sliding, .swiping, .dragging: false
+    }
   }
 
   /// Whether a mouse drag may start or go on: not while a slide or a swipe moves the windows, or
@@ -76,30 +85,36 @@ extension WindowManager {
   }
 
   var isShowingOverview: Bool {
+    if case .showingOverview = interaction { true } else { false }
+  }
+
+  /// While the overview is shown: setting one shows it, nil ends it.
+  var overviewSelection: OverviewSelection? {
     get {
-      if case .showingOverview = interaction { true } else { false }
+      if case .showingOverview(let selection, _) = interaction { selection } else { nil }
     }
     set {
-      setInteraction(newValue ? .showingOverview(nil) : nil, wasRunning: isShowingOverview)
+      setInteraction(
+        newValue.map { .showingOverview($0, overviewRowSwipe) }, wasRunning: isShowingOverview)
     }
   }
 
   /// Shown, or being swiped open or closed: what is done in it and `overview hide` count.
   var isOverviewOnScreen: Bool {
-    isShowingOverview || overviewSwipe != nil
+    interaction.isOverview
   }
 
   /// A sideways swipe in the overview, while it is shown.
   var overviewRowSwipe: OverviewRowSwipe? {
     get {
-      if case .showingOverview(let swipe) = interaction { swipe } else { nil }
+      if case .showingOverview(_, let swipe) = interaction { swipe } else { nil }
     }
     set {
-      guard isShowingOverview else {
+      guard let overviewSelection else {
         log.error("overview row swipe skipped - the overview isn't shown")
         return
       }
-      interaction = .showingOverview(newValue)
+      interaction = .showingOverview(overviewSelection, newValue)
     }
   }
 

@@ -63,7 +63,12 @@ package final class WindowManager {
   /// The slide, swipe or drag in progress, if any (see `Interaction`).
   var interaction = Interaction.idle {
     didSet {
-      if interaction.isIdle != oldValue.isIdle { refreshGapCursor() }
+      // The overview's selection follows the pointer's moves, watched only while it is on screen.
+      if interaction.isOverview != oldValue.isOverview {
+        applyPointerSettings()
+      } else if interaction.isIdle != oldValue.isIdle {
+        refreshGapCursor()
+      }
     }
   }
   var slideCount = 0

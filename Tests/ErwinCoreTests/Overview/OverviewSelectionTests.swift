@@ -115,7 +115,7 @@ struct OverviewSelectionTests {
     _ = selection.move(to: try middle(3))
     let there = try middle(3)
 
-    selection.rearm(at: there)
+    selection.rearm()
     #expect(selection.selected == nil)
     _ = selection.move(to: CGPoint(x: there.x + 10, y: there.y))
     #expect(selection.selected == nil)

@@ -77,13 +77,16 @@ struct OverviewSwipeScenarios {
         == (isShown ? .message("overview hidden") : .message("the overview isn't shown")))
   }
 
-  /// The pointer resting on another workspace's card doesn't take the swipe there: it closes into
-  /// the current workspace, as Esc does.
-  @Test func aSwipeDownClosesIntoTheCurrentWorkspaceWhereverThePointerIs() async throws {
+  /// The pointer resting on another workspace's card since the overview opened doesn't take the
+  /// swipe there: it closes into the current workspace. A clear move would
+  /// (`OverviewSelectScenarios`).
+  @Test func aSwipeDownClosesIntoTheCurrentWorkspaceWhereThePointerRests() async throws {
     let scenario = await makeScenario(config: Self.swiping)
-    await scenario.swipe(.upward)
+    await scenario.beginSwipe(.upward)
     let card = try #require(scenario.overview.prepared.last?.rows[0].cards[1])
-    await scenario.movePointer(to: CGPoint(x: card.frame.midX, y: card.frame.midY))
+    scenario.pointer.location = CGPoint(x: card.frame.midX, y: card.frame.midY)
+    scenario.pointer.swipe(.verticalMoved(travel: Self.swiping.gestures.overviewDistance))
+    await scenario.endSwipe()
 
     await scenario.swipe(.downward)
 

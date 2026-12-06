@@ -13,15 +13,18 @@ package struct OverviewSelection: Equatable, Sendable {
   /// The workspace whose card is selected; nil until the pointer has moved clearly.
   package private(set) var selected: Int?
   private var anchor: CGPoint
+  private var pointer: CGPoint
   private var hasMoved = false
 
   package init(scene: OverviewScene, anchor: CGPoint) {
     self.scene = scene
     self.anchor = anchor
+    pointer = anchor
   }
 
   /// The pointer is at `point`. Returns whether the selection changed.
   package mutating func move(to point: CGPoint) -> Bool {
+    pointer = point
     if !hasMoved {
       guard hypot(point.x - anchor.x, point.y - anchor.y) >= Self.threshold else { return false }
       hasMoved = true
@@ -31,10 +34,10 @@ package struct OverviewSelection: Equatable, Sendable {
     return true
   }
 
-  /// Something else moved the border (a switch): the selection goes, and the pointer, at
-  /// `point`, must move clearly again before it selects.
-  package mutating func rearm(at point: CGPoint) {
-    anchor = point
+  /// Something else moved the border (a switch): the selection goes, and the pointer must move
+  /// clearly from where it is again before it selects.
+  package mutating func rearm() {
+    anchor = pointer
     hasMoved = false
     selected = nil
   }

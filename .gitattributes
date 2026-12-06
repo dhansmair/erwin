@@ -1,0 +1,5 @@
+# Written by devtools/layout-demos and devtools/feature-demos from their scripts: GitHub folds
+# them in a pull request's diff, where the script's change is the one to read.
+site/assets/layout-demos.css linguist-generated
+site/assets/feature-demos.css linguist-generated
+site/layouts/_partials/feature-demos/*.html linguist-generated

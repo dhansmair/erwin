@@ -261,6 +261,8 @@ erwin window move-to-workspace prev --follow
 
 Sends the focused window to another workspace, where it becomes the focused window. Without `--follow` the window slides away towards its new workspace (to the right for `next`, to the left for `prev`), while the remaining windows slide into their new slots (taking `animations.retile` milliseconds), and you stay on the current workspace. With `--follow` you switch to the target workspace along with the window. Sending away the last window of the current workspace leaves no window focused, as on any empty workspace.
 
+`next` and `prev` count from the window's workspace along every display's row, display after display: past the last workspace of a display comes the first workspace of the next display, and past the last display the first workspace of display 1 (with one display, they wrap around its row). A window sent to another display's workspace goes there as with a number: it takes its slot at once if that workspace is on screen, or parks there; with `--follow`, that display gets the focus.
+
 A floated window goes on floating: it goes last in the target workspace's list and comes back where it floated when that workspace is shown (on another display, to the same place there). A window on no workspace, such as a dialog, can't be moved.
 
 ## window move-to-display

@@ -31,22 +31,26 @@ struct WorkspaceController {
   /// The focused window goes to another workspace, where it becomes that workspace's focused
   /// window; a floated one goes on floating, and comes back where it floats. Without `follow` it
   /// slides off and parks, and focus stays on this workspace; with `follow` the view switches
-  /// along with it.
+  /// along with it. `prev` and `next` count from the window's workspace and go on to the next
+  /// display past the end of a row.
   func moveToWorkspace(
     _ target: WorkspaceTarget, follow: Bool, model: inout Model
   ) throws(Refusal) -> Decision {
     guard let windowID = context.registry.focusedID, model.rows.location(showing: windowID) != nil
     else { throw Self.notOnAWorkspace }
     model.focusDisplay(of: windowID, in: context)
-    if case .number(let number) = target, isOnOtherDisplay(number, in: model.rows) {
+    guard let source = model.rows.focused.index(showing: windowID) else {
+      throw Self.notOnAWorkspace
+    }
+    guard
+      let number = model.rows.number(of: target, from: model.rows.focused.number(at: source))
+    else { throw outOfRange(target, in: model.rows) }
+    if isOnOtherDisplay(number, in: model.rows) {
       return Decision(
         "moved to workspace \(number)",
         effects: moveToOtherDisplay(windowID, number: number, follow: follow, model: &model))
     }
-    guard let source = model.rows.focused.index(showing: windowID) else {
-      throw Self.notOnAWorkspace
-    }
-    guard let index = model.rows.focused.index(of: target) else {
+    guard let index = model.rows.focused.index(ofNumber: number) else {
       throw outOfRange(target, in: model.rows)
     }
     guard index != source else {

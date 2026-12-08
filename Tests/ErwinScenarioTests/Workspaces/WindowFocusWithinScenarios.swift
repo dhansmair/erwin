@@ -82,8 +82,8 @@ struct WindowFocusWithinScenarios {
     #expect(windowSystem.selectTabCalls == [FakeWindowSystem.TabSelection(WindowID(3), 0)])
   }
 
-  /// A group whose window can't be focused keeps its tab, as within a workspace (#244): a tab
-  /// selected in a window behind would switch silently.
+  /// A group whose window can't be focused keeps its tab, as within a workspace: a tab selected
+  /// in a window behind would switch silently.
   @Test func withTabsAGroupThatCantBeFocusedKeepsItsTab() async {
     let scenario = await scenario(config: Config(focus: Config.Focus(tabs: .within)))
     let windowSystem = scenario.harness.windowSystem

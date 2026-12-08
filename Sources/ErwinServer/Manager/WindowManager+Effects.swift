@@ -34,7 +34,7 @@ extension WindowManager {
         setbacks.actionFailure = close(windowID)
       case .selectTab(let index, let group):
         // Its app didn't come forward, so the keys wouldn't reach the tab: whether the window was
-        // focused itself or as its workspace's pick, after a walk onto another workspace (#244).
+        // focused itself or as its workspace's pick, after a walk onto another workspace.
         guard setbacks.focusFailure == nil, setbacks.unfocused == nil else { break }
         setbacks.actionFailure = selectTab(index, of: group)
       case .findMissedWindows:

@@ -74,6 +74,18 @@ Write the expected result independently of the code under test. A frame is a lit
 worked out in the test from the display (a `Region`, such as `.leftHalf`), never by calling the
 layout being tested. The frames a layout should produce are listed in `site/content/docs/layouts.md`, so a test can follow them.
 
+## Socket tests
+
+The IPC tests talk over real Unix sockets, which have pitfalls of their own:
+
+- Don't block in `read()` on Swift concurrency's cooperative pool. A task-group version of the
+  concurrent-clients test failed most runs; plain threads pass. The cause is suspected, not
+  verified.
+- A test that writes more than the socket buffer (about 8 KB) on the same thread that later reads
+  deadlocks.
+- Socket paths must stay short (macOS allows about 104 bytes), so use `/tmp/erwin-<id>.sock`, not
+  `$TMPDIR`.
+
 ## The end-to-end suite
 
 `devdocs/testing-catalogue.md` lists what to run on real windows: a row per check, with an id, why

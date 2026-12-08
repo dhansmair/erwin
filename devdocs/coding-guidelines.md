@@ -23,9 +23,8 @@ Follow these rules for every change in this repository. If a rule conflicts with
 - Default to `let`. Use `var` only when the value must change.
 - Use enums with associated values to model state. Impossible states should be impossible to write.
 - Use the narrowest access level that works (`private` → `internal` → `package`). Nothing in erwin is a published API, so a declaration other targets use is `package`, never `public` (SwiftLint rejects `public`).
-- Introduce a protocol only when there are two real implementations or it's needed as a test seam.
 - Keep each type focused. Put protocol conformances in separate `extension`s.
-- One type per file, named after it; a feature's extension goes in `Type+Feature.swift`. A private helper type is nested in the type that uses it, not left at the top of its file. SwiftLint checks both.
+- One type per file, and when a protocol earns its place: see CLAUDE.md, Design principles.
 
 ## 4. Optionals & Errors
 - Don't force-unwrap (`!`) or force-try (`try!`) outside of tests.
@@ -65,11 +64,10 @@ Follow these rules for every change in this repository. If a rule conflicts with
   (`todo_names_an_issue`, `no_issue_numbers_in_comments`).
 
 ## 8. Testing
-- New tests use **Swift Testing** (`import Testing`, `@Test`, `#expect`, `#require`). Use XCTest only for UI and performance tests.
+- Tests use **Swift Testing** (`import Testing`, `@Test`, `#expect`, `#require`): XCTest isn't available without Xcode.
 - Every bug fix includes a regression test. Every new feature includes tests for success and failure paths.
 - Use parameterized tests (`@Test(arguments:)`) instead of copied test cases.
 - Use hand-written fakes that conform to protocols. Don't add mocking frameworks.
-- A test file mirrors the type it tests: `Tests/<Target>Tests/<path>/<Type>Tests.swift` or `<Type>Tests+<Aspect>.swift`, with its suite named after the file (`TallLayoutResizeTests`). `devtools/check-test-paths` checks it.
 - Tests must be deterministic: no real network, no sleeps, and inject clocks and dates.
 
 ## 9. Logging

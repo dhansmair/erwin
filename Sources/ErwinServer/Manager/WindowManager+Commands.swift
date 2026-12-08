@@ -19,7 +19,7 @@ extension WindowManager {
   func handleTilingRequest(_ request: Request) -> Response {
     switch request {
     case .retile: retile()
-    case .focus(let target, let scope): focus(target, within: scope)
+    case .focus(let target, let scope): focus(target, within: scope ?? .workspace)
     case .focusTab(let target): focus(target)
     case .swap(let target): swap(target)
     case .promote: promote()
@@ -117,9 +117,9 @@ extension WindowManager {
 
   func handleWorkspaceRequest(_ request: Request) -> Response {
     switch request {
-    case .workspace(let target, let scope): switchWorkspace(target, within: scope)
+    case .workspace(let target, let scope): switchWorkspace(target, within: scope ?? .display)
     case .moveToWorkspace(let target, let follow, let scope):
-      moveToWorkspace(target, follow: follow, within: scope)
+      moveToWorkspace(target, follow: follow, within: scope ?? .display)
     case .overview(let mode): setOverview(mode)
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling,
       .retile,

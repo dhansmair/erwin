@@ -15,6 +15,7 @@ struct WorkspaceController {
     _ target: WorkspaceTarget, within scope: StepScope = .display, instantly: Bool = false,
     model: inout Model
   ) throws(Refusal) -> Decision {
+    guard scope != .workspace else { throw Self.workspaceScope }
     let current = model.rows.focused.number(at: model.rows.focused.currentIndex)
     guard let number = model.rows.number(of: target, within: scope, from: current) else {
       throw outOfRange(target, in: model.rows)
@@ -54,14 +55,15 @@ struct WorkspaceController {
   ) throws(Refusal) -> Decision {
     guard let windowID = context.registry.focusedID, model.rows.location(showing: windowID) != nil
     else { throw Self.notOnAWorkspace }
+    guard scope != .workspace else { throw Self.workspaceScope }
     model.focusDisplay(of: windowID, in: context)
     guard let source = model.rows.focused.index(showing: windowID) else {
       throw Self.notOnAWorkspace
     }
-    guard
-      let number = model.rows.number(
-        of: target, within: scope, from: model.rows.focused.number(at: source))
-    else { throw outOfRange(target, in: model.rows) }
+    let shown = model.rows.focused.number(at: model.rows.focused.currentIndex)
+    guard let number = model.rows.number(of: target, within: scope, from: shown) else {
+      throw outOfRange(target, in: model.rows)
+    }
     if isOnOtherDisplay(number, in: model.rows) {
       return Decision(
         "moved to workspace \(number)",
@@ -300,6 +302,9 @@ struct WorkspaceController {
   }
 
   static let notOnAWorkspace = Refusal.error("the focused window is not on a workspace")
+
+  private static let workspaceScope = Refusal.error(
+    "--within workspace goes with window focus, not with a workspace command")
 
   private func isOnOtherDisplay(_ number: Int, in rows: DisplayRows) -> Bool {
     guard let location = rows.location(ofNumber: number) else { return false }

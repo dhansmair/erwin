@@ -26,7 +26,6 @@ extension Workspace {
     return entered == shown.index ? nil : entered
   }
 
-  /// Whether the walk leaves the group that shows `shown`: it has no tab beside it that way.
   package static func leavesGroup(_ target: TabTarget, showing shown: TabPosition?) -> Bool {
     tab(target, beside: shown) == nil
   }

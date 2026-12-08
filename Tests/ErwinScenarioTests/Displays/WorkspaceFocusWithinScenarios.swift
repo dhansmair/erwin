@@ -1,5 +1,6 @@
 import CoreGraphics
 import ErwinCore
+import ErwinProtocol
 import ErwinTestSupport
 import Testing
 
@@ -62,5 +63,17 @@ struct WorkspaceFocusWithinScenarios {
     #expect(scenario.shown == [1, 8])
     #expect(scenario.focusedDisplay == 1)
     #expect(scenario.frame(of: 1) == scenario.rect(.full))
+  }
+
+  /// The client never sends it, but the wire can carry it.
+  @Test func aWorkspaceScopeIsRefusedForWorkspaceCommands() async {
+    let scenario = await scenario()
+    await scenario.focus(1)
+    let refusal = Response.error(
+      "--within workspace goes with window focus, not with a workspace command")
+    #expect(await scenario.send(.workspace(.next, within: .workspace)) == refusal)
+    #expect(
+      await scenario.send(.moveToWorkspace(.next, follow: false, within: .workspace)) == refusal)
+    #expect(scenario.shown == [4, 5])
   }
 }

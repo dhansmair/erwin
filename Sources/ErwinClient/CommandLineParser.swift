@@ -192,16 +192,16 @@ package enum CommandLineParser {
   }
 
   private static let moveToWorkspaceOptions = StepOptions(
-    targets: workspaceTargets, takesFollow: true, scopes: [.display, .all], defaultScope: .display)
+    targets: workspaceTargets, takesFollow: true, scopes: [.display, .all])
 
   private static let workspaceFocusOptions = StepOptions(
-    targets: workspaceTargets, scopes: [.display, .all], defaultScope: .display)
+    targets: workspaceTargets, scopes: [.display, .all])
 
   private static func parseWorkspaceFocus(_ arguments: [String]) throws -> Invocation {
     let command = "workspace focus"
     let step = try parseStep(arguments, for: command, options: workspaceFocusOptions)
     let target = try parseTarget(step.target, for: command)
-    try checkStepping(step, steps: target == .prev || target == .next, for: command)
+    try checkStepping(step, steps: target.isStep, for: command)
     return Invocation(request: .workspace(target, within: step.scope))
   }
 
@@ -209,7 +209,7 @@ package enum CommandLineParser {
     let command = "window move-to-workspace"
     let step = try parseStep(arguments, for: command, options: moveToWorkspaceOptions)
     let target = try parseTarget(step.target, for: command)
-    try checkStepping(step, steps: target == .prev || target == .next, for: command)
+    try checkStepping(step, steps: target.isStep, for: command)
     return Invocation(
       request: .moveToWorkspace(target, follow: step.follow, within: step.scope))
   }
@@ -234,7 +234,7 @@ package enum CommandLineParser {
   }
 
   private static let focusOptions = StepOptions(
-    targets: focusTargets, scopes: StepScope.allCases, defaultScope: .workspace)
+    targets: focusTargets, scopes: StepScope.allCases)
 
   private static func parseFocus(_ arguments: [String]) throws -> Invocation {
     let command = "window focus"

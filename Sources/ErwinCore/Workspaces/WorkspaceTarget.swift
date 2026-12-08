@@ -7,3 +7,16 @@ package enum WorkspaceTarget: Codable, Equatable, Sendable {
   /// A workspace by its 1-based number.
   case number(Int)
 }
+
+extension WorkspaceTarget {
+  /// The way `window focus next` or `prev` goes on to another workspace; none for `master`.
+  package init?(stepping target: ListTarget) {
+    switch target {
+    case .next: self = .next
+    case .prev: self = .prev
+    case .main: return nil
+    }
+  }
+
+  package var isStep: Bool { self == .prev || self == .next }
+}

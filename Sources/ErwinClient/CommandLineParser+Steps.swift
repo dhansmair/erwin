@@ -8,7 +8,6 @@ extension CommandLineParser {
     let targets: String
     var takesFollow = false
     let scopes: [StepScope]
-    let defaultScope: StepScope
 
     var usage: String {
       "\(targets)\(takesFollow ? " [--follow]" : "") [--within \(choices(scopes))]"
@@ -18,9 +17,7 @@ extension CommandLineParser {
   struct StepArguments {
     let target: String
     let follow: Bool
-    let scope: StepScope
-    /// Whether `--within` was given, which only `prev` and `next` take.
-    let namesScope: Bool
+    let scope: StepScope?
   }
 
   static func parseStep(_ arguments: [String], for command: String, options: StepOptions) throws
@@ -44,14 +41,12 @@ extension CommandLineParser {
       throw CommandLineError.usage(
         "\(command) takes one target (\(options.targets)) and optionally \(others)")
     }
-    return StepArguments(
-      target: target, follow: follow, scope: scope ?? options.defaultScope, namesScope: scope != nil
-    )
+    return StepArguments(target: target, follow: follow, scope: scope)
   }
 
   /// Refuses `--within` with a target that doesn't step.
   static func checkStepping(_ arguments: StepArguments, steps: Bool, for command: String) throws {
-    guard arguments.namesScope, !steps else { return }
+    guard arguments.scope != nil, !steps else { return }
     throw CommandLineError.usage(
       "\(command) takes --within only with prev and next, not '\(arguments.target)'")
   }

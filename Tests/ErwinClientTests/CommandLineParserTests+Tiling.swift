@@ -16,7 +16,9 @@ struct CommandLineParserTilingTests {
     (["window", "focus", "prev-tab"], Request.focusTab(.prev)),
     (["window", "focus", "next", "--within", "display"], Request.focus(.next, within: .display)),
     (["window", "focus", "--within", "all", "prev"], Request.focus(.prev, within: .all)),
-    (["window", "focus", "next", "--within", "workspace"], Request.focus(.next)),
+    (
+      ["window", "focus", "next", "--within", "workspace"], Request.focus(.next, within: .workspace)
+    ),
     (["window", "swap", "next"], Request.swap(.next)),
     (["window", "swap", "prev"], Request.swap(.prev)),
     (["window", "swap", "master"], Request.swap(.main)),
@@ -42,7 +44,10 @@ struct CommandLineParserTilingTests {
     (["workspace", "focus", "next"], Request.workspace(.next)),
     (["workspace", "focus", "3"], Request.workspace(.number(3))),
     (["workspace", "focus", "next", "--within", "all"], Request.workspace(.next, within: .all)),
-    (["workspace", "focus", "--within", "display", "prev"], Request.workspace(.prev)),
+    (
+      ["workspace", "focus", "--within", "display", "prev"],
+      Request.workspace(.prev, within: .display)
+    ),
     (["window", "move-to-workspace", "next"], Request.moveToWorkspace(.next, follow: false)),
     (
       ["window", "move-to-workspace", "2", "--follow"],

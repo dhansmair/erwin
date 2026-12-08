@@ -23,9 +23,10 @@ extension DisplayRows {
     let leaves =
       current.entryWindow(target, skippingFloating: skippingFloating) == nil
       || current.wraps(target, skippingFloating: skippingFloating)
-    guard scope != .workspace, target != .main, leaves else { return .inWorkspace }
+    guard scope != .workspace, let direction = WorkspaceTarget(stepping: target), leaves else {
+      return .inWorkspace
+    }
     let start = focused.number(at: focused.currentIndex)
-    let direction: WorkspaceTarget = target == .next ? .next : .prev
     var number = start
     while let following = self.number(of: direction, within: scope, from: number),
       following != start

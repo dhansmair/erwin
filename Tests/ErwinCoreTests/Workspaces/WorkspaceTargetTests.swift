@@ -15,4 +15,16 @@ struct WorkspaceTargetTests {
   ) {
     #expect(target.direction(from: source, to: index) == direction)
   }
+
+  @Test(arguments: [
+    (ListTarget.next, WorkspaceTarget?.some(.next)), (.prev, .prev), (.main, nil),
+  ])
+  func aWindowWalkStepsOnToAWorkspaceItsWay(target: ListTarget, expected: WorkspaceTarget?) {
+    #expect(WorkspaceTarget(stepping: target) == expected)
+  }
+
+  @Test(arguments: [(WorkspaceTarget.prev, true), (.next, true), (.number(2), false)])
+  func onlyPrevAndNextStep(target: WorkspaceTarget, isStep: Bool) {
+    #expect(target.isStep == isStep)
+  }
 }

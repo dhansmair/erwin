@@ -124,29 +124,24 @@ struct WorkspaceController {
   ) -> [Effect] {
     let wasOnScreen =
       model.rows.focused.index(showing: windowID) == model.rows.focused.currentIndex
-    let source = model.rows.focusedKey
+    let leftDisplay = model.rows.focusedKey
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
     guard model.rows.moveWindow(windowID, toNumber: number),
       let target = model.rows.location(ofNumber: number)
     else { return [] }
     let isOnScreen = target.index == model.rows[target.position].currentIndex
     var effects: [Effect] = isOnScreen ? [] : [context.parking([windowID], in: model.rows)]
-    if follow {
-      model.focusDisplay(holding: number)
-      if isOnScreen {
-        effects.append(.reconcile())
-      } else {
-        let direction: ScrollDirection =
-          target.index > model.rows.focused.currentIndex ? .next : .prev
-        effects += show(target.index, direction: direction, model: &model)
-        // The slide moves only the target display's windows; the ones left behind close the gap.
-        effects.append(.reconcile(displays: [source]))
-      }
-      effects.append(.focusCurrentWorkspace)
-    } else {
-      effects.append(.reconcile())
-      if wasOnScreen { effects.append(.focusCurrentWorkspace) }
+    let slides = follow && !isOnScreen
+    if follow { model.focusDisplay(holding: number) }
+    if slides {
+      let direction: ScrollDirection =
+        target.index > model.rows.focused.currentIndex ? .next : .prev
+      effects += show(target.index, direction: direction, model: &model)
     }
+    // The windows left behind close the gap (#242); a reconcile of the target display would cut
+    // its slide short.
+    effects.append(slides ? .reconcile(displays: [leftDisplay]) : .reconcile())
+    if follow || wasOnScreen { effects.append(.focusCurrentWorkspace) }
     return effects
   }
 

@@ -124,6 +124,7 @@ struct WorkspaceController {
   ) -> [Effect] {
     let wasOnScreen =
       model.rows.focused.index(showing: windowID) == model.rows.focused.currentIndex
+    let source = model.rows.focusedKey
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
     guard model.rows.moveWindow(windowID, toNumber: number),
       let target = model.rows.location(ofNumber: number)
@@ -138,6 +139,8 @@ struct WorkspaceController {
         let direction: ScrollDirection =
           target.index > model.rows.focused.currentIndex ? .next : .prev
         effects += show(target.index, direction: direction, model: &model)
+        // The slide moves only the target display's windows; the ones left behind close the gap.
+        effects.append(.reconcile(displays: [source]))
       }
       effects.append(.focusCurrentWorkspace)
     } else {

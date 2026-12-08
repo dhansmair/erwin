@@ -54,16 +54,11 @@ do {
 } catch {
   warn("config creating failed - \(configSource.path) - \(error.localizedDescription)")
 }
-/// A config that can't be used, posted once the manager can post it.
-var noticeAtStart: Notice?
 let configLoad = configSource.load()
 switch configLoad {
 case .loaded: announce("config loaded - \(configSource.path)")
 case .missing: announce("config missing - \(configSource.path) - using the defaults")
-case .broken(let error):
-  warn("config broken - \(configSource.path) - \(error); using the defaults")
-  noticeAtStart = .configBroken(
-    path: configSource.path, error: "\(error)", consequence: "Using the defaults.")
+case .broken(let error): warn("config broken - \(configSource.path) - \(error); using the defaults")
 }
 
 // AX observers, NSWorkspace notifications and the menu bar item all go through the main run
@@ -119,11 +114,12 @@ let manager = WindowManager(
   gapCursor: MacGapCursor(),
   layoutNotice: MacLayoutNotice(),
   overviewPresenter: MacOverviewPresenter(),
-  notifier: Bundle.main.bundleIdentifier == nil
-    ? nil : MacNotifier { opening in openFromNotice(opening) },
+  // Notification Center raises an exception in a process that isn't an app.
+  notifier: Bundle.main.bundleURL.pathExtension == "app"
+    ? MacNotifier { opening in openFromNotice(opening) } : nil,
   restoring: handedOver
 )
-if let noticeAtStart { manager.notify(noticeAtStart) }
+manager.configAtStart(configLoad)
 // The binary's modification time at launch lets `erwin status` notice a rebuild since.
 let executablePath =
   Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? CommandLine.arguments[0]

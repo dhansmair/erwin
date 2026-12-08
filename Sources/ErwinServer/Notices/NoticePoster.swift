@@ -24,12 +24,17 @@ final class NoticePoster {
       log.info("notice skipped - \(notice.key) - erwind doesn't run in Erwin.app")
       return
     }
-    guard gate.admits(notice.key, at: elapsed()) else {
+    guard gate.admits(notice.key, saying: notice.body, at: elapsed()) else {
       log.debug("notice skipped - \(notice.key) - posted moments ago")
       return
     }
     log.info("notice posting - \(notice.key)")
     notifier.post(notice)
+  }
+
+  func withdraw(_ key: String) {
+    gate.forget(key)
+    notifier?.withdraw(key)
   }
 
   /// The time since now on `clock`: the gate compares offsets, and `any Clock`'s instants can't

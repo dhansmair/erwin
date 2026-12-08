@@ -132,7 +132,7 @@ The notice holds for 0.5 s and fades over 0.25 s (`MacLayoutNotice`): picked by 
 
 ## Failure notices
 
-A failure notice with the same key as one posted less than 10 s ago isn't posted (`NoticeGate.defaultQuiet`): long enough to hold back a hotkey held down or a reload repeated at once, short enough that the same failure an edit later shows again. Not measured; picked for those two cases.
+A failure notice with the same key and text as one posted less than 10 s ago isn't posted (`NoticeGate.defaultQuiet`): long enough to hold back a hotkey held down or a reload repeated at once, short enough that the same failure an edit later shows again. Not measured; picked for those two cases.
 
 ## Background and lifecycle
 

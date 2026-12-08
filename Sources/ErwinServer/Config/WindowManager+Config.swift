@@ -34,12 +34,24 @@ extension WindowManager {
           path: configSource.path, error: "\(error)", consequence: "The current settings stay."))
       return .error("\(configSource.path): \(error) (the current settings stay)")
     }
+    withdrawNotice(Notice.configKey)
     configChanges = []
     let summary =
       loaded == nil
       ? "no config file at \(configSource.path), using the defaults"
       : "reloaded \(configSource.path)"
     return apply(loaded ?? Config(), summary: summary)
+  }
+
+  /// What erwind found in its config file at the start: one it can't read is posted, since it
+  /// starts with the defaults; one it can takes away a notice an earlier erwind left.
+  package func configAtStart(_ load: ConfigLoad) {
+    guard case .broken(let error) = load, let configSource else {
+      withdrawNotice(Notice.configKey)
+      return
+    }
+    notify(
+      .configBroken(path: configSource.path, error: "\(error)", consequence: "Using the defaults."))
   }
 
   package func configValue(_ name: String?) -> Response {

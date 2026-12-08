@@ -3,4 +3,6 @@
 @MainActor
 package protocol Notifier: AnyObject {
   func post(_ notice: Notice)
+  /// Takes away the notice of kind `key` still shown: the failure is over.
+  func withdraw(_ key: String)
 }

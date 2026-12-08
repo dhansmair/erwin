@@ -3,12 +3,12 @@ import ErwinServer
 import Foundation
 import UserNotifications
 
-/// The real `Notifier`: macOS's Notification Center. It needs a bundle: in a bare erwind,
+/// The real `Notifier`: macOS's Notification Center. It needs an app: in a bare erwind,
 /// `UNUserNotificationCenter.current()` raises an exception, so erwind makes one only in
 /// Erwin.app. macOS asks for the permission at the first notice. Not unit tested; keep it thin.
 @MainActor
 package final class MacNotifier: NSObject, Notifier {
-  private static let log = ErwinLog(category: "indicator")
+  private static let log = ErwinLog(category: "manager")
   private nonisolated static let openingKey = "opening"
 
   private let center = UNUserNotificationCenter.current()
@@ -44,6 +44,10 @@ package final class MacNotifier: NSObject, Notifier {
         Self.log.warning("notice posting failed - \(notice.key) - \(error.localizedDescription)")
       }
     }
+  }
+
+  package func withdraw(_ key: String) {
+    center.removeDeliveredNotifications(withIdentifiers: [key])
   }
 }
 

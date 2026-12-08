@@ -67,4 +67,57 @@ struct ConfigNoticeScenarios {
     await scenario.command("config reload")
     #expect(scenario.notifier.posted.isEmpty)
   }
+
+  @Test func anotherErrorAtOncePostsItsNotice() async {
+    let file = FakeConfigFile(broken)
+    let scenario = await scenario(file: file)
+
+    await scenario.command("config reload")
+    file.write(.broken(.invalid("unknown setting 'gapz'")))
+    await scenario.command("config reload")
+    #expect(scenario.notifier.posted.map(\.body).last?.contains("'gapz'") == true)
+    #expect(scenario.notifier.posted.count == 2)
+  }
+
+  @Test func aReloadThatWorksTakesTheNoticeAway() async {
+    let file = FakeConfigFile(broken)
+    let scenario = await scenario(file: file)
+
+    await scenario.command("config reload")
+    file.write(.config(Config()))
+    await scenario.command("config reload")
+    #expect(scenario.notifier.withdrawn == ["config"])
+  }
+
+  @Test func breakingTheFileAgainAfterAFixPostsAtOnce() async {
+    let file = FakeConfigFile(broken)
+    let scenario = await scenario(file: file)
+
+    await scenario.command("config reload")
+    file.write(.config(Config()))
+    await scenario.command("config reload")
+    file.write(broken)
+    await scenario.command("config reload")
+    #expect(scenario.notifier.posted.count == 2)
+  }
+
+  @Test func aBrokenFileAtTheStartPostsANotice() async {
+    let file = FakeConfigFile(broken)
+    let scenario = await scenario(file: file)
+
+    scenario.harness.manager.configAtStart(.broken(.invalid("unknown setting 'gap'")))
+    #expect(
+      scenario.notifier.posted.map(\.body) == [
+        "\(FakeConfigFile.path): unknown setting 'gap'. Using the defaults."
+      ])
+  }
+
+  @Test func aGoodFileAtTheStartTakesAnEarlierNoticeAway() async {
+    let scenario = await scenario(file: FakeConfigFile())
+
+    scenario.harness.manager.configAtStart(.missing)
+    #expect(scenario.notifier.posted.isEmpty)
+    #expect(scenario.notifier.withdrawn == ["config"])
+  }
+
 }

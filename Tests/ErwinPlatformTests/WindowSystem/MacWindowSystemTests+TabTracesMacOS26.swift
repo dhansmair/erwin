@@ -45,7 +45,7 @@ extension TabTrace {
     ],
     expected: Outcome(shown: [2, 3], replaced: [.init(old: 1, new: 3)], focused: 3))
 
-  /// Terminal, macOS 26 (#146): the first tab opens taller, its top 33 points higher.
+  /// Terminal, macOS 26: the first tab opens taller, its top 33 points higher.
   static let firstTabOpeningTaller = TabTrace(
     name: "a window's first tab, opening taller (Terminal)",
     start: twoWindows,
@@ -98,7 +98,7 @@ extension TabTrace {
 
   /// Finder and TextEdit, macOS 26.7: the group shows its other tab, then the moved tab moves (29
   /// points right of and below the group), is focused and is main. The group keeps its slot and
-  /// the moved tab is new, as the manual says (#151).
+  /// the moved tab is new, as the manual says.
   static let shownTabMovedOut = TabTrace(
     name: "the shown tab moved to a new window",
     start: twoWindows,

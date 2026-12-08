@@ -7,7 +7,7 @@ import Testing
 /// What a settle concludes from the states it compares, whichever notifications opened the burst.
 @Suite("TabGroups: from states")
 struct TabGroupsStatesTests {
-  /// Finder sends a new tab's focus first; a settle may come before its main window change (#153).
+  /// Finder sends a new tab's focus first; a settle may come before its main window change.
   @Test func aNewTabTakesTheShownTabsPlaceWithoutAMainWindowChange() {
     var tabs = TabGroups(listing: tabListing([1: 1]))
     _ = tabs.open()
@@ -17,7 +17,7 @@ struct TabGroupsStatesTests {
     #expect(tabs.hidden == [WindowID(1)])
   }
 
-  /// Move Tab to New Window: the group shows its other tab where the moved one was (#151).
+  /// Move Tab to New Window: the group shows its other tab where the moved one was.
   @Test func aHiddenTabListedWhereAMovedWindowWasTakesItsPlace() {
     var tabs = TabGroups(listing: tabListing([1: 1]))
     _ = tabs.open()

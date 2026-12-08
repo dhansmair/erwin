@@ -58,6 +58,11 @@ Follow these rules for every change in this repository. If a rule conflicts with
   declarations: `package` means visible to the package's other targets, not a published API.
 - Much of the existing code has explanatory comments. Don't match that density: when you change
   code, remove the comments on it that the code already says.
+- **No issue numbers in comments.** A comment states the reason itself; which issue a change
+  fixed belongs in its commit and pull request (`Fixes #<n>`). Work still open on an issue is the
+  one exception, written as `// TODO(github.com/dhansmair/erwin/issues/<n>): what is left`, so a
+  search for the issue finds it when the issue is closed. SwiftLint checks both
+  (`todo_names_an_issue`, `no_issue_numbers_in_comments`).
 
 ## 8. Testing
 - New tests use **Swift Testing** (`import Testing`, `@Test`, `#expect`, `#require`). Use XCTest only for UI and performance tests.
@@ -79,6 +84,6 @@ Follow these rules for every change in this repository. If a rule conflicts with
 ## 10. Don'ts
 - Don't disable lint rules or concurrency checks to get the build to pass.
 - Don't use `print` in production code. Use `ErwinLog` (see Logging).
-- Don't leave `TODO`s without context. Don't leave commented-out code.
+- Don't leave a `TODO` without its open issue (see Naming & Style). Don't leave commented-out code.
 - Don't change the signatures other targets use unless the task asks for it.
 

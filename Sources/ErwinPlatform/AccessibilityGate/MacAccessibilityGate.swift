@@ -33,8 +33,11 @@ package final class MacAccessibilityGate: AccessibilityGate {
     AccessFacts(isTrusted: isTrusted, probe: Self.probe(), isScreenLocked: screenLock.isLocked)
   }
 
+  // TODO(github.com/dhansmair/erwin/issues/10): find out which form a stale grant takes (not
+  // trusted, trusted with its calls refused, or calls that work but find no windows) and record
+  // it in devdocs/macos-behaviour.md; the probe covers the second only by assumption.
   /// Asks for the focused app, which any working grant allows: a stale grant may report itself
-  /// trusted and still have its calls refused (unverified; issue #10).
+  /// trusted and still have its calls refused.
   private static func probe() -> AccessFacts.Probe {
     let systemWide = AXUIElementCreateSystemWide()
     // The frontmost app answers, so one that hangs would hold up the main thread. On the

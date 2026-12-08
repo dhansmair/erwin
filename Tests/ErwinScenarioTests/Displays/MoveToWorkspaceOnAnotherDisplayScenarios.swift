@@ -4,7 +4,7 @@ import ErwinTestSupport
 import Testing
 
 /// `window move-to-workspace` to a workspace on the other display, with the displays side by
-/// side: the windows left behind retile into the space the window left (#242). Display 1 shows
+/// side: the windows left behind retile into the space the window left. Display 1 shows
 /// workspace 4 with windows 1, 2 and 3 in tall; display 2 shows workspace 5 or 6, and window 2 is
 /// sent to the one shown there or to the parked one.
 @Suite("Several displays: erwin window move-to-workspace onto another display")

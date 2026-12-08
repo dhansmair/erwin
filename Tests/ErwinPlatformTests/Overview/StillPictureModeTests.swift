@@ -5,7 +5,7 @@ import Testing
 
 @testable import ErwinPlatform
 
-/// A window or wallpaper whose picture can't be taken (#219): one display, window 1 of process 10
+/// A window or wallpaper whose picture can't be taken: one display, window 1 of process 10
 /// on its current workspace, window 2 of process 20 on the next.
 @MainActor
 @Suite("StillPictureMode")

@@ -42,7 +42,7 @@ struct MacWindowSystemTabsMovedOutTests {
   }
 
   /// The moved tab's move read before the group's change opens a burst: the group keeps the place
-  /// erwind put it in, which no move of the app's changes (#151).
+  /// erwind put it in, which no move of the app's changes.
   @Test func aGroupKeepsItsPlaceWhenTheMovedTabsMoveIsReadFirst() async throws {
     let harness = await withNewTab()
     try harness.windowSystem.setFrame(WindowSystemHarness.frame(of: 1), of: WindowID(3))

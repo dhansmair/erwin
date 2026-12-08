@@ -1,8 +1,8 @@
 import ErwinCore
 
 extension WorkspaceController {
-  /// The focus goes to the window that takes `closed`'s place in its list, whatever the app picks
-  /// (#126). Called while the lists still hold `closed`. A floated window, or the last one, has no
+  /// The focus goes to the window that takes `closed`'s place in its list, whatever the app
+  /// picks. Called while the lists still hold `closed`. A floated window, or the last one, has no
   /// such window: the workspace's own focus, or none, is what is left.
   func focusedWindowClosed(_ closed: FocusedWindow, model: inout Model) -> [Effect] {
     guard context.isTiling(model), closed.leftTheChoiceToMacOS(isGone: true),

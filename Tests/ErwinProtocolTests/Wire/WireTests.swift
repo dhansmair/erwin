@@ -16,6 +16,7 @@ struct WireTests {
     Request.reload, .status, .list, .retile, .workspace(.prev), .workspace(.next),
     .workspace(.number(3)),
     .moveToWorkspace(.number(2), follow: true), .moveToWorkspace(.next, follow: false),
+    .moveToWorkspace(.prev, follow: true, within: .all),
     .display(.prev), .display(.next), .display(.number(2)),
     .moveToDisplay(.number(2), follow: true), .moveToDisplay(.next, follow: false),
     .moveWorkspaceToDisplay(.prev), .moveWorkspaceToDisplay(.number(2)),

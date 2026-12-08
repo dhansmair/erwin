@@ -111,7 +111,7 @@ package enum CommandLineParser {
     }
   }
 
-  private static func choices<Choice: RawRepresentable>(_ cases: [Choice]) -> String
+  static func choices<Choice: RawRepresentable>(_ cases: [Choice]) -> String
   where Choice.RawValue == String {
     cases.map(\.rawValue).joined(separator: "|")
   }
@@ -191,11 +191,16 @@ package enum CommandLineParser {
     }
   }
 
+  private static let moveToWorkspaceOptions = StepOptions(
+    targets: workspaceTargets, takesFollow: true, scopes: [.display, .all], defaultScope: .display)
+
   private static func parseMoveToWorkspace(_ arguments: [String]) throws -> Invocation {
     let command = "window move-to-workspace"
-    let (text, follow) = try parseFollow(arguments, for: command, targets: workspaceTargets)
+    let step = try parseStep(arguments, for: command, options: moveToWorkspaceOptions)
+    let target = try parseTarget(step.target, for: command)
+    try checkStepping(step, steps: target == .prev || target == .next, for: command)
     return Invocation(
-      request: .moveToWorkspace(try parseTarget(text, for: command), follow: follow))
+      request: .moveToWorkspace(target, follow: step.follow, within: step.scope))
   }
 
   private static func parseMoveToDisplay(_ arguments: [String]) throws -> Invocation {
@@ -279,7 +284,7 @@ extension CommandLineParser {
         request: .size(try parseNameOrNext($0, for: "window size").map(SizeChoice.set) ?? .next))
     },
     CommandSpec(
-      name: "window move-to-workspace", arguments: "\(workspaceTargets) [--follow]",
+      name: "window move-to-workspace", arguments: moveToWorkspaceOptions.usage,
       summary: "send the focused window to another workspace", parse: parseMoveToWorkspace),
     CommandSpec(
       name: "window move-to-display", arguments: "\(displayTargets) [--follow]",

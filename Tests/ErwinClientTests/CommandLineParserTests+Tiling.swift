@@ -47,6 +47,14 @@ struct CommandLineParserTilingTests {
       ["window", "move-to-workspace", "--follow", "prev"],
       Request.moveToWorkspace(.prev, follow: true)
     ),
+    (
+      ["window", "move-to-workspace", "next", "--within", "all"],
+      Request.moveToWorkspace(.next, follow: false, within: .all)
+    ),
+    (
+      ["window", "move-to-workspace", "--within", "display", "prev", "--follow"],
+      Request.moveToWorkspace(.prev, follow: true, within: .display)
+    ),
     (["display", "focus", "prev"], Request.display(.prev)),
     (["display", "focus", "next"], Request.display(.next)),
     (["display", "focus", "2"], Request.display(.number(2))),
@@ -127,19 +135,35 @@ struct CommandLineParserTilingTests {
     ),
     (
       ["window", "move-to-workspace"],
-      "window move-to-workspace takes one target (prev|next|<n>) and optionally --follow"
+      "window move-to-workspace takes one target (prev|next|<n>) and optionally --follow and --within"
     ),
     (
       ["window", "move-to-workspace", "--follow"],
-      "window move-to-workspace takes one target (prev|next|<n>) and optionally --follow"
+      "window move-to-workspace takes one target (prev|next|<n>) and optionally --follow and --within"
     ),
     (
       ["window", "move-to-workspace", "1", "2"],
-      "window move-to-workspace takes one target (prev|next|<n>) and optionally --follow"
+      "window move-to-workspace takes one target (prev|next|<n>) and optionally --follow and --within"
     ),
     (
       ["window", "move-to-workspace", "1", "--follow", "--follow"],
-      "window move-to-workspace takes one target (prev|next|<n>) and optionally --follow"
+      "window move-to-workspace takes one target (prev|next|<n>) and optionally --follow and --within"
+    ),
+    (
+      ["window", "move-to-workspace", "next", "--within", "all", "--within", "all"],
+      "window move-to-workspace takes one target (prev|next|<n>) and optionally --follow and --within"
+    ),
+    (
+      ["window", "move-to-workspace", "next", "--within"],
+      "window move-to-workspace --within takes display|all"
+    ),
+    (
+      ["window", "move-to-workspace", "next", "--within", "workspace"],
+      "unknown window move-to-workspace --within 'workspace' (use display|all)"
+    ),
+    (
+      ["window", "move-to-workspace", "2", "--within", "all"],
+      "window move-to-workspace takes --within only with prev and next, not '2'"
     ),
     (
       ["window", "move-to-workspace", "-1"],

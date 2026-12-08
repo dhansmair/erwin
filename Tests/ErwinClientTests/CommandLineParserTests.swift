@@ -128,7 +128,7 @@ struct CommandLineParserTests {
       window close                   close the focused window
       window size half|full|quarter|next
                                      size the focused window in the strip layout
-      window move-to-workspace prev|next|<n> [--follow]
+      window move-to-workspace prev|next|<n> [--follow] [--within display|all]
                                      send the focused window to another workspace
       window move-to-display prev|next|<n> [--follow]
                                      send the focused window to another display

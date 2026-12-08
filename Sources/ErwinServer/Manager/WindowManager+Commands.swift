@@ -19,7 +19,7 @@ extension WindowManager {
   func handleTilingRequest(_ request: Request) -> Response {
     switch request {
     case .retile: retile()
-    case .focus(let target): focus(target)
+    case .focus(let target, let scope): focus(target, within: scope ?? .workspace)
     case .focusTab(let target): focus(target)
     case .swap(let target): swap(target)
     case .promote: promote()
@@ -53,17 +53,23 @@ extension WindowManager {
     return respond { tilingController.retile(model: &model) }
   }
 
-  package func focus(_ target: ListTarget) -> Response {
-    if let tabTarget = tilingController.tabTarget(standingFor: target) { return focus(tabTarget) }
+  package func focus(_ target: ListTarget, within scope: StepScope = .workspace) -> Response {
+    if let tabTarget = tilingController.tabTarget(standingFor: target) {
+      return focus(tabTarget, within: scope)
+    }
     if let failure = beginCommand() { return failure }
-    return respond { () throws(Refusal) in try tilingController.focus(target, model: &model) }
+    return respond { () throws(Refusal) in
+      try tilingController.focus(target, within: scope, model: &model)
+    }
   }
 
-  package func focus(_ target: TabTarget) -> Response {
+  package func focus(_ target: TabTarget, within scope: StepScope = .workspace) -> Response {
     if let failure = beginCommand() { return failure }
-    let tabs = tilingController.tabs(for: target, model: model) { windowSystem.tabs(of: $0) }
+    let tabs = tilingController.tabs(for: target, within: scope, model: model) {
+      windowSystem.tabs(of: $0)
+    }
     return respond { () throws(Refusal) in
-      try tilingController.focus(target, tabs: tabs, model: &model)
+      try tilingController.focus(target, within: scope, tabs: tabs, model: &model)
     }
   }
 
@@ -111,8 +117,9 @@ extension WindowManager {
 
   func handleWorkspaceRequest(_ request: Request) -> Response {
     switch request {
-    case .workspace(let target): switchWorkspace(target)
-    case .moveToWorkspace(let target, let follow): moveToWorkspace(target, follow: follow)
+    case .workspace(let target, let scope): switchWorkspace(target, within: scope ?? .display)
+    case .moveToWorkspace(let target, let follow, let scope):
+      moveToWorkspace(target, follow: follow, within: scope ?? .display)
     case .overview(let mode): setOverview(mode)
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling,
       .retile,
@@ -124,18 +131,23 @@ extension WindowManager {
     }
   }
 
-  package func switchWorkspace(_ target: WorkspaceTarget) -> Response {
-    if isShowingOverview { return switchWorkspaceInOverview(target) }
+  package func switchWorkspace(
+    _ target: WorkspaceTarget, within scope: StepScope = .display
+  ) -> Response {
+    if isShowingOverview { return switchWorkspaceInOverview(target, within: scope) }
     if let failure = beginCommand() { return failure }
     return respond { () throws(Refusal) in
-      try workspaceController.switchWorkspace(target, model: &model)
+      try workspaceController.switchWorkspace(target, within: scope, model: &model)
     }
   }
 
-  package func moveToWorkspace(_ target: WorkspaceTarget, follow: Bool) -> Response {
+  package func moveToWorkspace(
+    _ target: WorkspaceTarget, follow: Bool, within scope: StepScope = .display
+  ) -> Response {
     if let failure = beginCommand() { return failure }
     return respond { () throws(Refusal) in
-      try workspaceController.moveToWorkspace(target, follow: follow, model: &model)
+      try workspaceController.moveToWorkspace(
+        target, follow: follow, within: scope, model: &model)
     }
   }
 

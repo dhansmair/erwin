@@ -24,16 +24,16 @@ Commands are grouped by what they act on: `erwin window focus next` focuses a wi
 | `ping` | Check that erwin is running |
 | `tiling on\|off\|toggle` | Start or stop tiling |
 | `window list [--json]` | Show the windows erwin is tracking |
-| `window focus next\|prev\|master\|next-tab\|prev-tab` | Move focus along the workspace's list, or to another tab |
+| `window focus next\|prev\|master\|next-tab\|prev-tab [--within workspace\|display\|all]` | Move focus along the workspace's list, or to another tab |
 | `window swap next\|prev\|master` | Swap the focused window with another one |
 | `window promote` | Move the focused window into the master section of `tall` |
 | `window demote` | Move the focused window out of the master section of `tall` |
 | `window float on\|off\|toggle` | Float the focused window, or tile it again |
 | `window close` | Close the focused window |
 | `window size half\|full\|quarter\|next` | Size the focused window in the strip layout |
-| `window move-to-workspace prev\|next\|<n> [--follow]` | Send the focused window to another workspace |
+| `window move-to-workspace prev\|next\|<n> [--follow] [--within display\|all]` | Send the focused window to another workspace |
 | `window move-to-display prev\|next\|<n> [--follow]` | Send the focused window to another display |
-| `workspace focus prev\|next\|<n>` | Switch to another workspace |
+| `workspace focus prev\|next\|<n> [--within display\|all]` | Switch to another workspace |
 | `workspace move-to-display prev\|next\|<n>` | Move the current workspace to another display |
 | `workspace retile` | Put every tiled window back into its slot |
 | `layout set tall\|grid\|full\|hstack\|vstack\|strip\|float` | Choose the layout |
@@ -195,11 +195,14 @@ erwin window focus prev    # the previous window (wraps to the last)
 erwin window focus master  # the first window
 erwin window focus next-tab  # the next tab of the focused window's tab group
 erwin window focus prev-tab  # the previous tab
+erwin window focus next --within display  # past the last window, on to the next workspace
 ```
 
 Focuses a window on the current workspace and brings its app to the front. `next` and `prev` go to the floated windows too, each in its place in the list, unless `focus.floating` in the [configuration](configuration.md) is `"skip"`; they count from the window that had the focus last, floated or tiled, and never go to the windows of a hidden app. A floated window focused this way comes to the front, over a tiled one it overlaps. `master` focuses the first tiled window, or the first window when none is tiled. In the `float` layout no window is tiled, so `next` and `prev` walk every window, floated with `window float` or not, whatever `focus.floating` says.
 
 `next-tab` and `prev-tab` show the tab after or before the one shown in the focused window's native tab group (Ghostty, Finder, TextEdit, Terminal), as clicking it would; the tab takes the group's slot and the focus. Past the group's last tab, `next-tab` moves on to the next window in the list and, if that is a tab group, shows its first tab; past the first tab, `prev-tab` moves to the previous window and shows its last tab. So the two walk every tab of the workspace in order, and `prev-tab` always goes back to where `next-tab` came from. A window without tabs counts as one tab, so there `next-tab` is `next`. `next` and `prev` go from window to window, never through the tabs of a group, unless `focus.tabs` in the [configuration](configuration.md) is `"within"`: then they walk the tabs just as `next-tab` and `prev-tab` do, and one pair of keys goes through every window and tab. `master` never walks tabs.
+
+`--within` says how far `next` and `prev` reach. `workspace`, the default, keeps them on the current workspace, wrapping around its list. With `display`, past the last window they go on to the next workspace of the display that has a window, which slides into view, and focus its first window (`prev`: the previous workspace and its last window); empty workspaces are skipped, and past the last workspace they go round to the first. With `all`, they go on to the next display's workspaces, display after display, as [`workspace focus --within all`](#workspace-focus) does. With `focus.tabs = "within"`, they go on after the last tab of the last window, and a tab group they enter shows its first tab (`prev`: its last). `master`, `next-tab` and `prev-tab` take no `--within`.
 
 ## window swap
 
@@ -257,9 +260,12 @@ Other layouts ignore the size but keep it for when the workspace switches to `st
 erwin window move-to-workspace next
 erwin window move-to-workspace 2
 erwin window move-to-workspace prev --follow
+erwin window move-to-workspace next --within all  # past the display's last workspace, on to the next display
 ```
 
 Sends the focused window to another workspace, where it becomes the focused window. Without `--follow` the window slides away towards its new workspace (to the right for `next`, to the left for `prev`), while the remaining windows slide into their new slots (taking `animations.retile` milliseconds), and you stay on the current workspace. With `--follow` you switch to the target workspace along with the window. Sending away the last window of the current workspace leaves no window focused, as on any empty workspace.
+
+`next` and `prev` count from the window's workspace and reach as far as `--within` says: `display`, the default, wraps around the display's row; `all` goes on along every display's row, display after display, so past the last workspace of a display comes the first of the next display, and past the last display the first workspace of display 1. A window sent to another display's workspace goes there as with a number: it takes its slot at once if that workspace is on screen, or parks there; with `--follow`, that display gets the focus.
 
 A floated window goes on floating: it goes last in the target workspace's list and comes back where it floated when that workspace is shown (on another display, to the same place there). A window on no workspace, such as a dialog, can't be moved.
 
@@ -280,9 +286,12 @@ A floated window goes on floating, last in that workspace's list, and moves to t
 erwin workspace focus next  # the next workspace (after the last comes the first)
 erwin workspace focus prev  # the previous workspace (before the first comes the last)
 erwin workspace focus 3     # workspace 3 (workspaces are numbered from 1)
+erwin workspace focus next --within all  # past the display's last workspace, on to the next display
 ```
 
 Switches to another workspace. The current windows slide out and are parked, the target workspace's windows slide in, and focus goes to the window that last had focus there, floated or tiled. On an empty workspace no window has focus (erwin itself becomes the active app), so what you type doesn't reach a parked window. Floated windows slide out and in with their workspace; on a workspace with only floated windows, focus goes to one of them.
+
+`next` and `prev` reach as far as `--within` says: `display`, the default, keeps them on the focused display's row; `all` goes on along every display's row, display after display. Past the last workspace of a display, `next --within all` focuses the next display and shows its first workspace there, switching to it if that display shows another one; past the last display it goes back to the first workspace of display 1. With one display both are the same. To go to another display whatever it shows, use [`display focus`](#display-focus).
 
 Focusing a parked window yourself, for example with Cmd-Tab, also switches to its workspace, a floated one too.
 

@@ -63,6 +63,22 @@ struct OverviewWorkspaceScenarios {
     #expect(scenario.focusedDisplay == 2)
   }
 
+  @Test func nextWithinAllGoesOnToTheOtherDisplaysRow() async throws {
+    let scenario = await Scenario.overview()
+    await scenario.command("overview show")
+    await scenario.command("workspace focus 4")
+
+    #expect(
+      await scenario.command("workspace focus next --within all") == .message("workspace 5"))
+
+    let scene = try #require(scenario.overview.refreshed.last)
+    #expect(scene.rows.map { $0.cards.filter(\.isCurrent).map(\.number) } == [[4], [5]])
+    #expect(scenario.focusedDisplay == 2)
+    scenario.overview.send(.dismissed)
+    await scenario.runUntilQuiet()
+    #expect(scenario.shown == [4, 5])
+  }
+
   /// One card is 0.3 trackpad widths (`gestures.swipe-distance`); fingers moving left go to the
   /// next workspace, as outside the overview.
   @Test func aSidewaysSwipeMovesTheHighlightWithTheFingers() async throws {

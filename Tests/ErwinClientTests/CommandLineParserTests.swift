@@ -119,7 +119,7 @@ struct CommandLineParserTests {
       overview show|hide|toggle      show every display's workspaces with their windows, or hide them
 
       window list [--json]           show the windows erwind is tracking
-      window focus next|prev|master|next-tab|prev-tab
+      window focus next|prev|master|next-tab|prev-tab [--within workspace|display|all]
                                      move focus within the tiling list, or to another tab
       window swap next|prev|master   swap the focused window with another slot
       window promote                 move the focused window into the master section
@@ -128,12 +128,13 @@ struct CommandLineParserTests {
       window close                   close the focused window
       window size half|full|quarter|next
                                      size the focused window in the strip layout
-      window move-to-workspace prev|next|<n> [--follow]
+      window move-to-workspace prev|next|<n> [--follow] [--within display|all]
                                      send the focused window to another workspace
       window move-to-display prev|next|<n> [--follow]
                                      send the focused window to another display
 
-      workspace focus prev|next|<n>  switch to another workspace (prev and next wrap)
+      workspace focus prev|next|<n> [--within display|all]
+                                     switch to another workspace (prev and next wrap)
       workspace move-to-display prev|next|<n>
                                      move the current workspace to another display
       workspace retile               put every tiled window back into its slot

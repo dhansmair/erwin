@@ -10,7 +10,7 @@ struct WireCommandsTests {
   static let requests: [Request] = [
     .retile,
     .tiling(.on), .tiling(.off), .tiling(.toggle),
-    .focus(.next), .focus(.prev), .focus(.main),
+    .focus(.next), .focus(.prev), .focus(.main), .focus(.next, within: .all),
     .swap(.next), .swap(.prev), .swap(.main),
     .layout(.set(.tall)), .layout(.set(.full)), .layout(.next),
     .ratio(0.05), .ratio(-0.05),

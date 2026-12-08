@@ -20,7 +20,10 @@ package enum Request: Codable, Equatable, Sendable {
   case tiling(TilingMode)
   /// Shows or hides the overview of every display's workspaces.
   case overview(OverviewMode)
-  case focus(ListTarget)
+  /// Focuses the next, previous or first window; `prev` and `next` reach as far as `within`,
+  /// the workspace when it is `nil`. Optional, so a request from a client that doesn't send it
+  /// still decodes, and one that leaves it out is sent as before.
+  case focus(ListTarget, within: StepScope? = nil)
   /// Shows the tab beside the shown one in the focused window's tab group, or past the group's
   /// last or first tab, focuses the next or previous window.
   case focusTab(TabTarget)
@@ -38,10 +41,12 @@ package enum Request: Codable, Equatable, Sendable {
   case float(FloatMode)
   /// Closes the focused window, as its close button does: the app keeps running.
   case close
-  /// Switches to another workspace.
-  case workspace(WorkspaceTarget)
-  /// Sends the focused window to another workspace; with `follow`, the view goes along.
-  case moveToWorkspace(WorkspaceTarget, follow: Bool)
+  /// Switches to another workspace; `prev` and `next` reach as far as `within`, the display when
+  /// it is `nil`.
+  case workspace(WorkspaceTarget, within: StepScope? = nil)
+  /// Sends the focused window to another workspace; with `follow`, the view goes along. `prev`
+  /// and `next` reach as far as `within`, the display when it is `nil`.
+  case moveToWorkspace(WorkspaceTarget, follow: Bool, within: StepScope? = nil)
   /// Makes another display the focused one, focusing its current workspace.
   case display(DisplayTarget)
   /// Sends the focused window to another display's current workspace; with `follow`, the focus

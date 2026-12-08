@@ -16,9 +16,18 @@ extension Workspace {
     guard let window = focus(target.listTarget, skippingFloating: skippingFloating) else {
       return nil
     }
-    guard let shown = tabs[window] else { return .window(window, tab: nil) }
+    return .window(window, tab: tabs[window].flatMap { Self.tabEntered(target, showing: $0) })
+  }
+
+  /// The tab a walk moving into a group shows: its first going `next`, its last going `prev`;
+  /// `nil` when the group shows that one already.
+  package static func tabEntered(_ target: TabTarget, showing shown: TabPosition) -> Int? {
     let entered = target == .next ? 0 : shown.count - 1
-    return .window(window, tab: entered == shown.index ? nil : entered)
+    return entered == shown.index ? nil : entered
+  }
+
+  package static func leavesGroup(_ target: TabTarget, showing shown: TabPosition?) -> Bool {
+    tab(target, beside: shown) == nil
   }
 
   /// Whose tabs `focus(_:tabs:skippingFloating:)` needs besides `lastFocused`'s (`shown`): the

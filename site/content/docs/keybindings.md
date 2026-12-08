@@ -44,7 +44,10 @@ another modifier, such as Option or Ctrl+Option, if you need them.
 
 `next-tab` and `prev-tab` walk every window of the workspace and every tab of a native tab group;
 a window without tabs counts as one tab. Bind `erwin window focus next` and `prev` instead to go
-from window to window, skipping the tabs. Cmd+Shift+Q logs you out in macOS; bound here, it closes
+from window to window, skipping the tabs. With several displays, add `--within all` to the `prev`
+and `next` bindings of `workspace focus` and `window move-to-workspace` to step on from one
+display's workspaces to the next display's, and `--within display` or `all` to `window focus` to
+walk on past the workspace's last window ([commands](commands.md#window-focus)). Cmd+Shift+Q logs you out in macOS; bound here, it closes
 the window instead.
 
 ## skhd

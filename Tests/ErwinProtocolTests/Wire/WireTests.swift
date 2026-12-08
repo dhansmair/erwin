@@ -14,8 +14,9 @@ struct WireTests {
 
   @Test(arguments: [
     Request.reload, .status, .list, .retile, .workspace(.prev), .workspace(.next),
-    .workspace(.number(3)),
+    .workspace(.number(3)), .workspace(.next, within: .all),
     .moveToWorkspace(.number(2), follow: true), .moveToWorkspace(.next, follow: false),
+    .moveToWorkspace(.prev, follow: true, within: .all),
     .display(.prev), .display(.next), .display(.number(2)),
     .moveToDisplay(.number(2), follow: true), .moveToDisplay(.next, follow: false),
     .moveWorkspaceToDisplay(.prev), .moveWorkspaceToDisplay(.number(2)),
@@ -24,6 +25,22 @@ struct WireTests {
   func requestsWithAndWithoutArgumentsRoundTrip(request: Request) throws {
     let data = try Wire.encode(request)
     #expect(try Wire.decode(Request.self, from: Data(data.dropLast())) == request)
+  }
+
+  /// A client from before `--within` sends no scope, and one without `--within` sends none
+  /// either: the two sides of a version change still understand each other.
+  @Test(arguments: [
+    (#"{"focus":{"_0":"next"}}"#, Request.focus(.next)),
+    (#"{"workspace":{"_0":{"next":{}}}}"#, .workspace(.next)),
+    (
+      #"{"moveToWorkspace":{"_0":{"prev":{}},"follow":true}}"#,
+      .moveToWorkspace(.prev, follow: true)
+    ),
+  ])
+  func aRequestWithoutAScopeIsTheOldOne(json: String, request: Request) throws {
+    #expect(try Wire.decode(Request.self, from: Data(json.utf8)) == request)
+    let encoded = try Wire.encode(request)
+    #expect(String(bytes: encoded.dropLast(), encoding: .utf8) == json)
   }
 
   @Test(arguments: [

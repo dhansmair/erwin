@@ -389,7 +389,18 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
 
 - **Workspace numbers are global.** Each workspace belongs to one display; a display's row is its
   workspaces sorted by number. `workspace 5` switches on the display that holds 5; `prev` and `next`
-  stay in the focused display's row. `apps.<app>.workspace` uses the global numbers.
+  stay in the focused display's row unless `--within all` says otherwise.
+  `apps.<app>.workspace` uses the global numbers.
+- **How far `prev` and `next` reach is a flag, `--within workspace|display|all`, not a setting**
+  (#238). Commands are actions and the config holds general settings; how far a step goes is part
+  of the action, and one word serves every command that steps (`window focus`, `workspace focus`,
+  `window move-to-workspace`). One flag with a value, like `logs --level`, rather than three
+  flags that exclude each other: it can't be given twice, and maps onto one type (`StepScope`).
+  Each command keeps its old default, so nothing changed for existing bindings. `all` follows the
+  rows, display after display, not the numbers, so a workspace moved to another display is
+  reached where it now is. `window focus` past a workspace's last window skips empty workspaces and
+  enters the next at its first window (`prev`: the last), so the walk has one fixed order and `prev`
+  undoes `next`; with tabs walked, it crosses after the last tab.
 - **`displays.<n>.workspaces`** lists a display's workspaces; a display without a list gets
   `workspaces.count`, numbered on from the previous display.
 - **Display numbers**: the one with the menu bar is 1, the others follow left to right, then top

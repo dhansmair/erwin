@@ -7,23 +7,39 @@ struct WorkspaceController {
   let context: ControllerContext
 
   /// The target's windows slide in while the current ones slide out and park, then focus goes
-  /// to the target's focused window (none if it is empty). `prev` and `next` stay on the focused
-  /// display; a number on another display goes there, which then becomes the focused display.
-  /// `instantly`, they jump instead, for a switch something else already shows moving (the
-  /// overview zooming into the target's card).
+  /// to the target's focused window (none if it is empty). `prev` and `next` reach as far as
+  /// `scope`; a workspace on another display is shown there, and that display becomes the
+  /// focused one. `instantly`, they jump instead, for a switch something else already shows
+  /// moving (the overview zooming into the target's card).
   func switchWorkspace(
-    _ target: WorkspaceTarget, instantly: Bool = false, model: inout Model
+    _ target: WorkspaceTarget, within scope: StepScope = .display, instantly: Bool = false,
+    model: inout Model
   ) throws(Refusal) -> Decision {
-    var changedDisplay = false
-    if case .number(let number) = target { changedDisplay = model.focusDisplay(holding: number) }
-    guard let index = model.rows.focused.index(of: target) else {
+    guard scope != .workspace else { throw Self.workspaceScope }
+    let current = model.rows.focused.number(at: model.rows.focused.currentIndex)
+    guard let number = model.rows.number(of: target, within: scope, from: current) else {
       throw outOfRange(target, in: model.rows)
     }
-    let summary = "workspace \(model.rows.focused.number(at: index))"
-    guard index != model.rows.focused.currentIndex else {
+    return try show(number: number, going: target, instantly: instantly, model: &model)
+  }
+
+  /// Shows workspace `number`, reached by stepping with `target`: `prev` and `next` slide their
+  /// way on the focused display even when they wrap.
+  func show(
+    number: Int, going target: WorkspaceTarget, instantly: Bool = false, model: inout Model
+  ) throws(Refusal) -> Decision {
+    let changedDisplay = model.focusDisplay(holding: number)
+    guard let index = model.rows.focused.index(ofNumber: number) else {
+      throw outOfRange(target, in: model.rows)
+    }
+    let summary = "workspace \(number)"
+    let shown = model.rows.focused.currentIndex
+    guard index != shown else {
       return Decision(summary, effects: changedDisplay ? [.focusCurrentWorkspace] : [])
     }
-    let direction = target.direction(from: model.rows.focused.currentIndex, to: index)
+    // On another display, which way the row moves follows where the workspace is in it.
+    let direction: ScrollDirection =
+      changedDisplay ? (index > shown ? .next : .prev) : target.direction(from: shown, to: index)
     let effects = show(index, direction: direction, instantly: instantly, model: &model)
     return Decision(summary, effects: effects + [.focusCurrentWorkspace])
   }
@@ -31,22 +47,29 @@ struct WorkspaceController {
   /// The focused window goes to another workspace, where it becomes that workspace's focused
   /// window; a floated one goes on floating, and comes back where it floats. Without `follow` it
   /// slides off and parks, and focus stays on this workspace; with `follow` the view switches
-  /// along with it.
+  /// along with it. `prev` and `next` count from the window's workspace and reach as far as
+  /// `scope`.
   func moveToWorkspace(
-    _ target: WorkspaceTarget, follow: Bool, model: inout Model
+    _ target: WorkspaceTarget, follow: Bool, within scope: StepScope = .display,
+    model: inout Model
   ) throws(Refusal) -> Decision {
     guard let windowID = context.registry.focusedID, model.rows.location(showing: windowID) != nil
     else { throw Self.notOnAWorkspace }
+    guard scope != .workspace else { throw Self.workspaceScope }
     model.focusDisplay(of: windowID, in: context)
-    if case .number(let number) = target, isOnOtherDisplay(number, in: model.rows) {
+    guard let source = model.rows.focused.index(showing: windowID) else {
+      throw Self.notOnAWorkspace
+    }
+    let shown = model.rows.focused.number(at: model.rows.focused.currentIndex)
+    guard let number = model.rows.number(of: target, within: scope, from: shown) else {
+      throw outOfRange(target, in: model.rows)
+    }
+    if isOnOtherDisplay(number, in: model.rows) {
       return Decision(
         "moved to workspace \(number)",
         effects: moveToOtherDisplay(windowID, number: number, follow: follow, model: &model))
     }
-    guard let source = model.rows.focused.index(showing: windowID) else {
-      throw Self.notOnAWorkspace
-    }
-    guard let index = model.rows.focused.index(of: target) else {
+    guard let index = model.rows.focused.index(ofNumber: number) else {
       throw outOfRange(target, in: model.rows)
     }
     guard index != source else {
@@ -279,6 +302,9 @@ struct WorkspaceController {
   }
 
   static let notOnAWorkspace = Refusal.error("the focused window is not on a workspace")
+
+  private static let workspaceScope = Refusal.error(
+    "--within workspace goes with window focus, not with a workspace command")
 
   private func isOnOtherDisplay(_ number: Int, in rows: DisplayRows) -> Bool {
     guard let location = rows.location(ofNumber: number) else { return false }

@@ -11,6 +11,8 @@ disabled_rules:
   - closure_parameter_position
   - opening_brace
   - trailing_comma
+  # Replaced by todo_names_an_issue, which allows a TODO that names its open issue.
+  - todo
 
 # One type per file, named after it, so the file tree is an index of the types. A private helper
 # type is nested in the type that uses it. Tests/.swiftlint.yml turns both off for the test suites,
@@ -111,4 +113,19 @@ custom_rules:
     regex: "\\b(WindowManager|WindowMover|mover|windowSystem|WindowSystem|pointer|animator|Interaction)\\b"
     match_kinds: [identifier, typeidentifier]
     message: "A controller returns effects; it never reaches the manager, the mover, the window system, the pointer or the running interaction (devdocs/architecture.md)."
+    severity: error
+  # A comment states its reason. Open work names its issue in one form, so a search for the issue
+  # finds it; anything else about an issue belongs in the commit and the pull request
+  # (devdocs/coding-guidelines.md).
+  todo_names_an_issue:
+    name: "A TODO names its issue"
+    regex: "\\b(TODO|FIXME)\\b(?!\\(github\\.com/dhansmair/erwin/issues/\\d+\\): )"
+    match_kinds: [comment, doccomment]
+    message: "Write `// TODO(github.com/dhansmair/erwin/issues/<n>): what is left`, for an open issue."
+    severity: error
+  no_issue_numbers_in_comments:
+    name: "No issue numbers in comments"
+    regex: "\\(#\\d+|#\\d+\\)|\\b(issue|issues|PR|pull request) #\\d+"
+    match_kinds: [comment, doccomment]
+    message: "Say the reason, not the issue number; open work is a `TODO(github.com/dhansmair/erwin/issues/<n>): …`."
     severity: error

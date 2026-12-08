@@ -240,8 +240,7 @@ package enum CommandLineParser {
     let command = "window focus"
     let step = try parseStep(arguments, for: command, options: focusOptions)
     if let target = TabTarget(rawValue: step.target) {
-      try checkStepping(step, steps: false, for: command)
-      return Invocation(request: .focusTab(target))
+      return Invocation(request: .focusTab(target, within: step.scope))
     }
     guard let target = ListTarget(rawValue: step.target) else {
       throw CommandLineError.usage(

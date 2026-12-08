@@ -47,7 +47,7 @@ a window without tabs counts as one tab. Bind `erwin window focus next` and `pre
 from window to window, skipping the tabs. With several displays, add `--within all` to the `prev`
 and `next` bindings of `workspace focus` and `window move-to-workspace` to step on from one
 display's workspaces to the next display's, and `--within display` or `all` to `window focus` to
-walk on past the workspace's last window ([commands](commands.md#window-focus)). Cmd+Shift+Q logs you out in macOS; bound here, it closes
+walk on past the workspace's last window; on `next-tab` and `prev-tab`, it walks on past the last tab ([commands](commands.md#window-focus)). Cmd+Shift+Q logs you out in macOS; bound here, it closes
 the window instead.
 
 ## skhd

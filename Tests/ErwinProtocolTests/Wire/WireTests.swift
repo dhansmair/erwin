@@ -31,6 +31,7 @@ struct WireTests {
   /// either: the two sides of a version change still understand each other.
   @Test(arguments: [
     (#"{"focus":{"_0":"next"}}"#, Request.focus(.next)),
+    (#"{"focusTab":{"_0":"next-tab"}}"#, .focusTab(.next)),
     (#"{"workspace":{"_0":{"next":{}}}}"#, .workspace(.next)),
     (
       #"{"moveToWorkspace":{"_0":{"prev":{}},"follow":true}}"#,

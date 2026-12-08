@@ -25,8 +25,9 @@ package enum Request: Codable, Equatable, Sendable {
   /// still decodes, and one that leaves it out is sent as before.
   case focus(ListTarget, within: StepScope? = nil)
   /// Shows the tab beside the shown one in the focused window's tab group, or past the group's
-  /// last or first tab, focuses the next or previous window.
-  case focusTab(TabTarget)
+  /// last or first tab, focuses the next or previous window, reaching as far as `within` (the
+  /// workspace when it is `nil`, optional for the same reason as on `focus`).
+  case focusTab(TabTarget, within: StepScope? = nil)
   case swap(ListTarget)
   /// Moves the focused window from the stack into the master section of `tall`.
   case promote

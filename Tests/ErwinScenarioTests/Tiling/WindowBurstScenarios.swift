@@ -9,7 +9,7 @@ import Testing
 /// Windows change one after another, each with its own event, before the apps report erwind's
 /// moves. A window that one change moves and the next puts back would stay where the first put
 /// it, if the second compared against frames from before the first: the app's late report of
-/// that move is a move, not a list change, and triggers no reconcile (#121).
+/// that move is a move, not a list change, and triggers no reconcile.
 ///
 /// Here window 3 closes and window 4 opens, as a splash screen giving way to the app's window.
 /// Window 2, the focused one, grows into the closed one's slot and gives it back to the new one.

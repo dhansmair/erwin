@@ -75,7 +75,7 @@ extension TabTrace {
 
   /// Finder: the shown tab moved to a new window (to the display's top left), then Merge All
   /// Windows (no notification), then another app in front and Finder again: the merge is seen as
-  /// Finder comes back. The group keeps its slot (#151).
+  /// Finder comes back. The group keeps its slot.
   static let finderTabMovedOutThenMerged = TabTrace(
     name: "Finder: a tab moved out, then merged back (macOS 27)",
     start: AppState(

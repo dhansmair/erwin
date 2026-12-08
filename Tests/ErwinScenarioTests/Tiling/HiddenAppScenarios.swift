@@ -6,7 +6,7 @@ import Testing
 @testable import ErwinServer
 
 /// Hiding an app takes its windows out of the layout and they come back where they were, across
-/// workspaces: nothing else tells a hidden window from a shown one (#116).
+/// workspaces: nothing else tells a hidden window from a shown one.
 @Suite("Tiling: a hidden app")
 @MainActor
 struct HiddenAppScenarios {

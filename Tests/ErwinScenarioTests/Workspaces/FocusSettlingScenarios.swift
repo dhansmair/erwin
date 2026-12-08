@@ -5,8 +5,7 @@ import Testing
 @testable import ErwinServer
 
 /// An app with windows on two displays can focus the one it remembers on its way to the one asked
-/// for, so a focus on a parked window only brings its workspace into view once it has lasted
-/// (#87).
+/// for, so a focus on a parked window only brings its workspace into view once it has lasted.
 @Suite("Workspaces: focus settling on a parked window")
 @MainActor
 struct FocusSettlingScenarios {

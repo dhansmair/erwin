@@ -10,7 +10,7 @@ extension TabTrace {
   ]
 
   /// Terminal: a window's first tab, 36 points taller at the same top (on macOS 26 its top moved
-  /// up, #146).
+  /// up).
   static let terminalFirstTab = TabTrace(
     name: "Terminal: the first tab (macOS 27)",
     start: AppState(
@@ -73,7 +73,7 @@ extension TabTrace {
     ],
     expected: Outcome(shown: [2], replaced: [.init(old: 1, new: 2)]))
 
-  /// Terminal: Move Tab to New Window from a group of three. The group keeps its slot (#151).
+  /// Terminal: Move Tab to New Window from a group of three. The group keeps its slot.
   static let terminalTabMovedOut = TabTrace(
     name: "Terminal: a tab moved out (macOS 27)",
     start: AppState(

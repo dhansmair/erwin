@@ -180,7 +180,7 @@ struct AppTabs {
   /// Whether a read that worked comes up short, to be tried again after `readRetryDelay`: it
   /// doesn't list a window first seen in the burst that became main or has the focus, which the
   /// app may list a moment later (Finder, Ghostty and TextEdit notify of a new tab or the next one
-  /// before listing it; #153). A tab opened in the background is neither, and never listed. After
+  /// before listing it). A tab opened in the background is neither, and never listed. After
   /// `readAttempts` such a window is taken as it is.
   private mutating func isShort(listed now: Set<WindowID>) -> Bool {
     guard groups.isMissingAWindowInFront(listed: now), failedReads + 1 < Self.readAttempts else {

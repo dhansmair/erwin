@@ -6,7 +6,7 @@ import Testing
 
 /// An app with windows on two displays can end on the one it remembers after erwind asks for the
 /// other, and no focus event follows. erwind asks once more instead of bringing the remembered
-/// window's workspace into view (#87).
+/// window's workspace into view.
 @Suite("Workspaces: an app ending on the window it remembers")
 @MainActor
 struct FocusEndsOnRememberedScenarios {

@@ -6,7 +6,7 @@ import Testing
 @testable import ErwinServer
 
 /// When the window holding the focus goes away, macOS picks the next one, even on a parked
-/// workspace. The user didn't ask for that window, so its workspace stays parked (#12).
+/// workspace. The user didn't ask for that window, so its workspace stays parked.
 @Suite("Workspaces: the focus macOS picks after a close")
 @MainActor
 struct FocusAfterCloseScenarios {
@@ -63,7 +63,7 @@ struct FocusAfterCloseScenarios {
     #expect(scenario.shown == [1, 5])
   }
 
-  /// erwind focuses 2 at the close (#126), so its focus is erwind's own and ends the wait.
+  /// erwind focuses 2 at the close, so its focus is erwind's own and ends the wait.
   @Test func aNewerFocusInViewEndsTheWait() async {
     let scenario = await twoDisplays()
     let focusCalls = scenario.windowSystem.focusCalls
@@ -138,7 +138,7 @@ struct FocusAfterCloseScenarios {
     #expect(scenario.focusedDisplay == 2)
   }
 
-  /// erwind focuses 2 at the close (#126); macOS's own focus of it is then its echo.
+  /// erwind focuses 2 at the close; macOS's own focus of it is then its echo.
   @Test func aSiblingOnTheSameDisplayIsFocusedOnce() async {
     let scenario = await twoDisplays()
     let focusCalls = scenario.windowSystem.focusCalls

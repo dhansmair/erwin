@@ -80,7 +80,7 @@ extension TabTrace {
     expected: Outcome(shown: [2], replaced: [.init(old: 1, new: 2)]))
 
   /// TextEdit: Move Tab to New Window, the moved tab 29 points below the group. The group keeps its
-  /// slot (#151).
+  /// slot.
   static let textEditTabMovedOut = TabTrace(
     name: "TextEdit: a tab moved out (macOS 27)",
     start: AppState(

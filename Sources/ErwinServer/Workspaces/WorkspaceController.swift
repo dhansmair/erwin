@@ -138,7 +138,7 @@ struct WorkspaceController {
         target.index > model.rows.focused.currentIndex ? .next : .prev
       effects += show(target.index, direction: direction, model: &model)
     }
-    // The windows left behind close the gap (#242); a reconcile of the target display would cut
+    // The windows left behind close the gap; a reconcile of the target display would cut
     // its slide short.
     effects.append(slides ? .reconcile(displays: [leftDisplay]) : .reconcile())
     if follow || wasOnScreen { effects.append(.focusCurrentWorkspace) }

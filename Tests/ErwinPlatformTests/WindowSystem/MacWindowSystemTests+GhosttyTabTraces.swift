@@ -69,7 +69,7 @@ extension TabTrace {
     ],
     expected: Outcome(shown: [2], replaced: [.init(old: 1, new: 2)]))
 
-  /// Ghostty: Move Tab to New Window from a group of three. The group keeps its slot (#151).
+  /// Ghostty: Move Tab to New Window from a group of three. The group keeps its slot.
   static let ghosttyTabMovedOut = TabTrace(
     name: "Ghostty: a tab moved out (macOS 27)",
     start: AppState(

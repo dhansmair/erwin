@@ -400,7 +400,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   rows, display after display, not the numbers, so a workspace moved to another display is
   reached where it now is. `window focus` past a workspace's last window skips empty workspaces and
   enters the next at its first window (`prev`: the last), so the walk has one fixed order and `prev`
-  undoes `next`; with tabs walked, it crosses after the last tab.
+  undoes `next`; with tabs walked, it crosses after the last tab. `next-tab` and `prev-tab` take
+  the flag too, whatever `focus.tabs` says: they always walk tabs, so they step like `next` and
+  `prev` with tabs walked, and the two ways of walking tabs agree (#248).
 - **`displays.<n>.workspaces`** lists a display's workspaces; a display without a list gets
   `workspaces.count`, numbered on from the previous display.
 - **Display numbers**: the one with the menu bar is 1, the others follow left to right, then top

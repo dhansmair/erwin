@@ -11,6 +11,7 @@ struct WireCommandsTests {
     .retile,
     .tiling(.on), .tiling(.off), .tiling(.toggle),
     .focus(.next), .focus(.prev), .focus(.main), .focus(.next, within: .all),
+    .focusTab(.next, within: .all),
     .swap(.next), .swap(.prev), .swap(.main),
     .layout(.set(.tall)), .layout(.set(.full)), .layout(.next),
     .ratio(0.05), .ratio(-0.05),

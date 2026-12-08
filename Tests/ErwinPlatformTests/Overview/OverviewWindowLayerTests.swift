@@ -151,7 +151,7 @@ struct OverviewWindowLayerTests {
     #expect(drawn.layer.animation(forKey: "fade") == nil)
   }
 
-  /// A late outline is a still picture that couldn't be taken (#219).
+  /// A late outline is a still picture that couldn't be taken.
   @Test(arguments: [false, true])
   func aLiveWindowKeepsItsFramesOverALateStillPicture(isOutline: Bool) throws {
     let drawn = OverviewWindowLayer(Self.window, in: Self.card, content: .waiting)

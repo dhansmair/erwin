@@ -4,7 +4,7 @@ import Testing
 @testable import ErwinServer
 
 /// A workspace that comes into view because the focus moved says so in the log, so a switch
-/// nobody asked for can be traced to the window that took the focus (#71).
+/// nobody asked for can be traced to the window that took the focus.
 @Suite("Workspaces: the log of a focus-driven switch")
 @MainActor
 struct FocusSwitchLogScenarios {

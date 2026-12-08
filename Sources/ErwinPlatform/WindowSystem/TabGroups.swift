@@ -11,7 +11,7 @@ import ErwinCore
 /// destroyed meanwhile until it is settled, once the notifications already waiting are in. What
 /// a settle concludes depends only on what the app lists then and what was tracked and destroyed
 /// before, never on which notifications came or in which order: an app may send a burst's
-/// notifications apart, and a settle may fall anywhere between them (#153).
+/// notifications apart, and a settle may fall anywhere between them.
 struct TabGroups {
   enum Change: Equatable {
     /// `new` is shown where `old` was and takes its place; `old` is a hidden tab, gone, or (when
@@ -289,7 +289,7 @@ struct TabGroups {
   /// always may, a window first seen only if it shows a tab group (a new tab, or a tab of a group
   /// open since before erwind started), or is the last tab left as the shown one closed: then the
   /// closed one was destroyed in the burst, or showed a tab group and has the very frame, its close
-  /// still to come (#157); a window leaving full screen leaves a window of its frame behind too.
+  /// still to come; a window leaving full screen leaves a window of its frame behind too.
   /// A hidden tab takes the place of the one window that left since the last read if none is
   /// where it opens.
   private func takingPlace(

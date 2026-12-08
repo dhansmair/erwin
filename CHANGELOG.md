@@ -3,6 +3,35 @@
 erwin follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
 change commands, the config file and the socket protocol; the entry says how.
 
+## 0.9.0 (2026-12-08)
+
+`prev` and `next` can reach past the workspace or the display, a config file that can't be read
+says so in a macOS notification, and two fixes. Commands, the config file and the socket protocol
+stay compatible: `--within` and `notifications.enabled` are new, and without `--within` every
+command steps as before.
+
+- `--within workspace|display|all` says how far `prev` and `next` reach (#238). `window focus
+  next|prev` (default `workspace`) goes on with `display` past the last window to the next
+  workspace of the display that has a window, which slides into view, and with `all` on across
+  displays; empty workspaces are skipped. `workspace focus next|prev` and `window
+  move-to-workspace next|prev` (default `display`) go on with `all` to the next display's
+  workspaces, display after display, so a window can be stepped onto another display. With
+  `focus.tabs = "within"` the walk crosses after the last tab, and `window focus
+  next-tab|prev-tab` take `--within` too (#248).
+- A config file that can't be read, at the start or on `config reload`, posts a macOS
+  notification saying so; a click opens the file, and a fixed reload takes it away. Only when
+  erwin runs as `Erwin.app`; macOS asks for the permission at the first one.
+  `notifications.enabled = false` turns them off.
+- `window move-to-workspace <n> --follow` to a workspace not on screen on another display no
+  longer leaves a gap on the workspace the window left: its windows are tiled again (#242).
+- With `focus.tabs = "within"`, a walk onto another workspace no longer selects a tab in a group
+  whose window didn't get the focus (#244).
+- The documentation moved onto the site, https://dhansmair.github.io/erwin/docs/, with a menu,
+  search, and animations of the layouts and features.
+- Known issues: an erwind older than its `erwin` ignores `--within` instead of refusing it
+  (#245); `window move-to-workspace prev|next` counts from the workspace on screen, not the
+  window's own as the docs say, which differ only when the focused window is parked (#246).
+
 ## 0.8.0 (2026-12-07)
 
 The overview grows: live pictures, outlines that need no permission, workspaces on several

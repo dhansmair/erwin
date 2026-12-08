@@ -52,14 +52,43 @@ struct TabFocusWithinScenarios {
     #expect(windowSystem.selectTabCalls == [FakeWindowSystem.TabSelection(WindowID(4), 2)])
   }
 
-  @Test func withinAllTheLastTabOfTheDisplayGoesOnToTheNextDisplay() async {
+  @Test func withinAGroupTheScopeChangesNothing() async {
     let scenario = await scenario()
+    let windowSystem = scenario.harness.windowSystem
+    await scenario.focus(2)
+    windowSystem.tabs[WindowID(2)] = TabPosition(index: 0, count: 2)
+    windowSystem.clearRecordedCalls()
+    #expect(await scenario.command("window focus next-tab --within display") == .ok)
+    #expect(scenario.shown == [1, 5])
+    #expect(windowSystem.selectTabCalls == [FakeWindowSystem.TabSelection(WindowID(2), 1)])
+  }
+
+  @Test func withinAllTheLastTabOfTheDisplayGoesOnToTheNextDisplayAtItsFirstTab() async {
+    let scenario = await scenario()
+    let windowSystem = scenario.harness.windowSystem
     await scenario.command("workspace focus 3")
     await scenario.focus(4)
-    scenario.harness.windowSystem.tabs[WindowID(4)] = TabPosition(index: 1, count: 2)
+    windowSystem.tabs[WindowID(4)] = TabPosition(index: 1, count: 2)
+    windowSystem.tabs[WindowID(5)] = TabPosition(index: 1, count: 2)
+    windowSystem.clearRecordedCalls()
     #expect(await scenario.command("window focus next-tab --within all") == .ok)
     #expect(scenario.shown == [3, 5])
     #expect(scenario.focusedDisplay == 2)
-    #expect(scenario.focused == 5)
+    #expect(windowSystem.focusCalls.last == WindowID(5))
+    #expect(windowSystem.selectTabCalls == [FakeWindowSystem.TabSelection(WindowID(5), 0)])
+  }
+
+  @Test func withinAllTheFirstTabOfTheFirstDisplayGoesBackToTheLastDisplayAtItsLastTab() async {
+    let scenario = await scenario()
+    let windowSystem = scenario.harness.windowSystem
+    await scenario.focus(1)
+    windowSystem.tabs[WindowID(1)] = TabPosition(index: 0, count: 2)
+    windowSystem.tabs[WindowID(5)] = TabPosition(index: 0, count: 3)
+    windowSystem.clearRecordedCalls()
+    #expect(await scenario.command("window focus prev-tab --within all") == .ok)
+    #expect(scenario.shown == [1, 5])
+    #expect(scenario.focusedDisplay == 2)
+    #expect(windowSystem.focusCalls.last == WindowID(5))
+    #expect(windowSystem.selectTabCalls == [FakeWindowSystem.TabSelection(WindowID(5), 2)])
   }
 }

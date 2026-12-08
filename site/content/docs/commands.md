@@ -380,7 +380,7 @@ erwin config reload
 
 Reads the config file again and applies it, dropping what `config set` changed. Windows on the current workspace move to their new frames at once; the other workspaces use the new settings when you switch to them. With tiling off, nothing moves until you turn it back on.
 
-Prints `reloaded <path>`. If the file has an error, `erwin config reload` prints it with its line number, exits with status 1, and the current settings stay, `config set` changes included. If there is no file, the defaults apply.
+Prints `reloaded <path>`. If the file has an error, `erwin config reload` prints it with its line number, exits with status 1, and the current settings stay, `config set` changes included. erwin also posts the error as a [notification](troubleshooting.md#notifications). If there is no file, the defaults apply.
 
 ## config edit
 

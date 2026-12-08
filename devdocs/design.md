@@ -530,6 +530,16 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
 
 Choosing a layout shows its name in the middle of the focused display for 0.75 s, since the menu bar's symbol is easy to miss. macOS has no public element for this (the volume and brightness overlays are private), so `MacLayoutNotice` is a borderless non-activating panel, click-through, with the HUD blur material at 60% opacity, a bright edge, a highlight along the top and a shadow: compared on a real display with `NSGlassEffectView` in its styles and tints and with the other blur materials and opacities, it read best, and it needs no check of the macOS version. It is a port of its own, like the gap cursor: `LayoutController` decides, an effect carries the name and the display's visible area, and the show and fade timing stay in the platform as a matter of looks. Setting the layout a workspace already has shows it too: it answers "which layout is this?". Workspace switches show nothing. `layouts.notice = false` turns it off.
 
+## Failure notices
+
+Commands are bound to keys through skhd, Karabiner or Raycast, which throw away what `erwin` prints, and the log is read only once something looks off; so a failure the user should act on (a config file that can't be read) went unseen. erwin posts those as macOS notifications.
+
+- **Notification Center, not a panel of erwin's own.** A notification stays in Notification Center until read, macOS lets the user turn it off or change how it shows, and a click can open what to fix (the config file, else the log). It needs a bundle: `UNUserNotificationCenter` raises an exception in a bare `erwind`, so only `Erwin.app` makes a `MacNotifier`, and a bare `erwind` logs `notice skipped` (its terminal shows the error anyway).
+- **A port of its own** (`Notifier`), like the layout notice: the manager decides what to post (`notify`, one entry point), `MacNotifier` only posts and carries out a click.
+- **One kind of failure, one key.** A notice replaces the one with its key still on screen. `NoticeGate` (ErwinCore, pure) holds back the same notice (key and text) posted less than 10 s ago, so a reload repeated on a broken file, or a hotkey held on a failing command, posts once, while another error of the kind goes out at once. When the failure is over (the file is read), its notice is withdrawn and the gate forgets the key. The gate compares offsets on the manager's clock, so the scenario tests step it.
+- **`notifications.enabled` can't hold back a broken file's notice:** erwind starts with the defaults then, where it is on. Reading that one key from a file that doesn't parse wasn't worth it.
+- **What notifies:** a config file that can't be read, at the start (where erwind uses the defaults) or on `config reload` (where the current settings stay). Command errors from a hotkey, permission and input problems, and erwind not running come next (plan in `plans/notifications.md`). `notifications.enabled = false` turns them off.
+
 ## Overview
 
 `erwin overview show` shows every display's row of workspaces as cards, each with its windows in miniature, like Mission Control but keeping erwin's workspaces.

@@ -85,6 +85,10 @@ command = ""   # what the menu's Open config and `erwin config edit` outside a
 [log]
 level = "warning"   # what goes to ~/.erwin/erwin.log: "debug", "info", "warning" or "error"
 
+[notifications]
+enabled = true   # a macOS notification when something fails that you'd otherwise not see,
+                 # such as a config that can't be read; only when erwin runs as Erwin.app
+
 # [apps."com.microsoft.teams2"]          # Microsoft Teams
 # workspace = 1
 #

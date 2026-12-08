@@ -134,6 +134,12 @@ erwin's items are among them when the menu bar is full: turn off an item you don
 (`indicators.text.enabled` or `indicators.map.enabled`, or another app's), or hold Command and
 drag erwin's item further right.
 
+## Notifications
+
+When the config file can't be read, at the start or on `erwin config reload`, erwin posts a macOS notification that says why, so the error doesn't go unseen when the command ran from a hotkey. Clicking it opens the config file. The same error within 10 seconds isn't posted again; another error is. Once the file is read again, the notification goes away.
+
+erwin posts them only when it runs as `Erwin.app`: a bare `erwind` in a terminal writes the error to its log and terminal instead. macOS asks for the permission at the first one, as a notification of its own: choose Allow there. Closing it with its × counts as Don't Allow, and macOS doesn't ask again; turn them on, or change how they show, in System Settings > Notifications > Erwin. To turn them off in erwin, set `notifications.enabled = false`; a file erwin can't read can't turn them off, so its error is posted all the same.
+
 ## `erwin overview` shows outlines, or asks for the Screen Recording permission
 
 The overview shows pictures of your windows, which macOS allows only with the Screen Recording permission; without it, it shows each window as an outline with its app's icon, and asks for the permission. For pictures, turn it on in System Settings > Privacy & Security > Screen & System Audio Recording for the app that has erwin's Accessibility permission: `Erwin.app`, or the terminal that runs `erwind` (see [Permissions](getting-started.md#permissions)), then run the command again. macOS may ask to quit and reopen that app first; for `Erwin.app`, `erwin restart` does it. Nothing else in erwin needs the permission. To keep the outlines and stop being asked, set `overview.pictures = "outlines"`.

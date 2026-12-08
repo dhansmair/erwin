@@ -382,6 +382,20 @@ from a terminal that held Accessibility itself:
 - **Launched with `open`, erwind's stderr goes nowhere**, so nothing reached `~/.erwin/erwin.log`,
   which `erwin start` fills by redirecting stderr. A bundled erwind has to open its log itself.
 
+## Notifications
+
+Measured 2026-12-08 on macOS 27.2, with a development `Erwin.app` (its own bundle ID, signed with a
+self-made identity, `LSUIElement`) posting through `UNUserNotificationCenter`:
+
+- **The first `requestAuthorization` shows a prompt as a notification**, "<app name> Notifications",
+  with Allow and Don't Allow behind it. It doesn't block: the notice asked for isn't shown.
+- **Closing that prompt with its × counts as Don't Allow.** macOS doesn't ask again: each later
+  `requestAuthorization` throws `UNError.notificationsNotAllowed` ("Notifications are not allowed
+  for this application") until the app is turned on in System Settings > Notifications.
+- **Once allowed, a notice shows as a banner** with the app's icon (a blank one for an app without
+  an icon), the title and subtitle, and a click reaches the delegate's `didReceive` with the app
+  in the background.
+
 ## Menu bar
 
 Measured 2026-12-04 on macOS 27.2, with a probe app's status item (an image 152 points wide,

@@ -114,8 +114,12 @@ let manager = WindowManager(
   gapCursor: MacGapCursor(),
   layoutNotice: MacLayoutNotice(),
   overviewPresenter: MacOverviewPresenter(),
+  // Notification Center raises an exception in a process that isn't an app.
+  notifier: Bundle.main.bundleURL.pathExtension == "app"
+    ? MacNotifier { opening in openFromNotice(opening) } : nil,
   restoring: handedOver
 )
+manager.configAtStart(configLoad)
 // The binary's modification time at launch lets `erwin status` notice a rebuild since.
 let executablePath =
   Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? CommandLine.arguments[0]
@@ -162,6 +166,17 @@ func openConfigFile() -> Response {
   } catch {
     warn("config opening failed - \(configSource.path) - \(error.localizedDescription)")
     return .error("cannot open \(configSource.path): \(error.localizedDescription)")
+  }
+}
+
+/// A click on a failure notice.
+@MainActor
+func openFromNotice(_ opening: Notice.Opening) {
+  switch opening {
+  case .config:
+    if case .error(let message) = openConfigFile() { warn("notice opening failed - \(message)") }
+  case .log:
+    NSWorkspace.shared.open(URL(fileURLWithPath: Paths.logPath()))
   }
 }
 

@@ -49,6 +49,9 @@ struct ConfigDocumentTests {
     [log]
     level = "debug"
 
+    [notifications]
+    enabled = false
+
     [mouse]
     follow-interval = 0
     focus-follows = true

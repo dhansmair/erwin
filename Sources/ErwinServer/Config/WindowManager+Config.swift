@@ -29,6 +29,9 @@ extension WindowManager {
     do {
       loaded = try configSource.read()
     } catch {
+      notify(
+        .configBroken(
+          path: configSource.path, error: "\(error)", consequence: "The current settings stay."))
       return .error("\(configSource.path): \(error) (the current settings stay)")
     }
     configChanges = []

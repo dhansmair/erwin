@@ -23,6 +23,8 @@ struct Scenario {
   let gapCursor = FakeGapCursor()
   let layoutNotice = FakeLayoutNotice()
   let overview = FakeOverviewPresenter()
+  /// The notifications erwind posted.
+  let notifier = FakeNotifier()
   /// The menu bar items: what erwind last showed in them.
   let indicator = FakeIndicator()
   let clock = TestClock()
@@ -73,7 +75,7 @@ struct Scenario {
         ? Animator(duration: slide, frameInterval: frameInterval, clock: clock) : .snap,
       config: config, configFile: configFile,
       pointer: pointer, stacking: stacking, gapCursor: gapCursor, layoutNotice: layoutNotice,
-      overviewPresenter: overview,
+      overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
       restoring: saved)
@@ -102,7 +104,7 @@ struct Scenario {
         ? Animator(duration: slide, frameInterval: frameInterval, clock: clock) : .snap,
       config: config, configFile: configFile,
       pointer: pointer, stacking: stacking, gapCursor: gapCursor, layoutNotice: layoutNotice,
-      overviewPresenter: overview,
+      overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
       clearRecordedCalls: false)
@@ -121,7 +123,7 @@ struct Scenario {
     harness = ManagerHarness(
       windows: windows, displays: displays, gate: gate, config: config,
       pointer: pointer, stacking: stacking, gapCursor: gapCursor, layoutNotice: layoutNotice,
-      overviewPresenter: overview,
+      overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
       restoring: saved, clearRecordedCalls: false)

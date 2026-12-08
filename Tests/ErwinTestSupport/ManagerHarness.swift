@@ -31,6 +31,7 @@ package struct ManagerHarness {
     gapCursor: FakeGapCursor? = nil,
     layoutNotice: FakeLayoutNotice? = nil,
     overviewPresenter: FakeOverviewPresenter? = nil,
+    notifier: FakeNotifier? = nil,
     indicator: FakeIndicator? = nil,
     clock: any Clock<Duration> = ContinuousClock(),
     restoring saved: SavedState? = nil,
@@ -45,7 +46,7 @@ package struct ManagerHarness {
       animator: animator, config: config,
       configSource: configFile?.source, indicator: indicator, pointer: pointer, stacking: stacking,
       gapCursor: gapCursor, layoutNotice: layoutNotice, overviewPresenter: overviewPresenter,
-      clock: clock,
+      notifier: notifier, clock: clock,
       logOutput: logOutput, restoring: saved)
     manager.startIfPermitted()
     if clearRecordedCalls { windowSystem.clearRecordedCalls() }

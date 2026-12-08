@@ -5,8 +5,8 @@ extension TilingController {
   /// `focus.floating = "skip"`: `window focus next` and `prev` go by the tiled windows only.
   private var skipsFloating: Bool { context.config.focus.floating == .skip }
 
-  /// `scope` past `.workspace`, the walk goes on to the next workspace with a window past the
-  /// last one, as `windowStep` decides.
+  /// With a `scope` wider than the workspace, the walk goes on past its last window to the next
+  /// workspace with one, as `DisplayRows.windowStep` decides.
   func focus(_ target: ListTarget, within scope: StepScope = .workspace, model: inout Model)
     throws(Refusal) -> Decision
   {

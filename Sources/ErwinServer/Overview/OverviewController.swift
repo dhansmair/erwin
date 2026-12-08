@@ -106,9 +106,11 @@ struct OverviewController {
   /// with the overview, for Esc and the numbers, until it closes and hands them to the current
   /// workspace.
   func switchWorkspace(
-    _ target: WorkspaceTarget, selection: inout OverviewSelection, model: inout Model
+    _ target: WorkspaceTarget, within scope: StepScope = .display,
+    selection: inout OverviewSelection, model: inout Model
   ) throws(Refusal) -> Decision {
-    let switching = try switchBehind(target, handingKeysBack: false, model: &model)
+    let switching = try switchBehind(
+      target, within: scope, handingKeysBack: false, model: &model)
     return Decision(
       switching.summary, effects: switching.effects + [showCurrent(&selection, model: model)])
   }
@@ -237,10 +239,11 @@ struct OverviewController {
   /// The windows jump to their places behind the overview, which shows the switch. The current
   /// workspace gets the keys only `handingKeysBack`: until the overview closes, they are its.
   private func switchBehind(
-    _ target: WorkspaceTarget, handingKeysBack: Bool, model: inout Model
+    _ target: WorkspaceTarget, within scope: StepScope = .display, handingKeysBack: Bool,
+    model: inout Model
   ) throws(Refusal) -> Decision {
     let switching = try WorkspaceController(context: context).switchWorkspace(
-      target, instantly: true, model: &model)
+      target, within: scope, instantly: true, model: &model)
     let effects = switching.effects.filter { $0 != .focusCurrentWorkspace }
     return Decision(
       switching.summary, effects: effects + (handingKeysBack ? [.focusCurrentWorkspace] : []))

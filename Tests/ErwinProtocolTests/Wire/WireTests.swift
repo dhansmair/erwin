@@ -14,7 +14,7 @@ struct WireTests {
 
   @Test(arguments: [
     Request.reload, .status, .list, .retile, .workspace(.prev), .workspace(.next),
-    .workspace(.number(3)),
+    .workspace(.number(3)), .workspace(.next, within: .all),
     .moveToWorkspace(.number(2), follow: true), .moveToWorkspace(.next, follow: false),
     .moveToWorkspace(.prev, follow: true, within: .all),
     .display(.prev), .display(.next), .display(.number(2)),

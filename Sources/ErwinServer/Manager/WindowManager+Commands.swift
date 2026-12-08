@@ -128,10 +128,10 @@ extension WindowManager {
   package func switchWorkspace(
     _ target: WorkspaceTarget, within scope: StepScope = .display
   ) -> Response {
-    if isShowingOverview { return switchWorkspaceInOverview(target) }
+    if isShowingOverview { return switchWorkspaceInOverview(target, within: scope) }
     if let failure = beginCommand() { return failure }
     return respond { () throws(Refusal) in
-      try workspaceController.switchWorkspace(target, model: &model)
+      try workspaceController.switchWorkspace(target, within: scope, model: &model)
     }
   }
 

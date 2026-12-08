@@ -133,7 +133,8 @@ struct CommandLineParserTests {
       window move-to-display prev|next|<n> [--follow]
                                      send the focused window to another display
 
-      workspace focus prev|next|<n>  switch to another workspace (prev and next wrap)
+      workspace focus prev|next|<n> [--within display|all]
+                                     switch to another workspace (prev and next wrap)
       workspace move-to-display prev|next|<n>
                                      move the current workspace to another display
       workspace retile               put every tiled window back into its slot

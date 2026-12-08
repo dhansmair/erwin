@@ -38,6 +38,8 @@ struct CommandLineParserTilingTests {
     (["workspace", "focus", "prev"], Request.workspace(.prev)),
     (["workspace", "focus", "next"], Request.workspace(.next)),
     (["workspace", "focus", "3"], Request.workspace(.number(3))),
+    (["workspace", "focus", "next", "--within", "all"], Request.workspace(.next, within: .all)),
+    (["workspace", "focus", "--within", "display", "prev"], Request.workspace(.prev)),
     (["window", "move-to-workspace", "next"], Request.moveToWorkspace(.next, follow: false)),
     (
       ["window", "move-to-workspace", "2", "--follow"],
@@ -116,10 +118,25 @@ struct CommandLineParserTilingTests {
     (["tiling"], "tiling takes exactly one argument: on|off|toggle"),
     (["tiling", "maybe"], "unknown tiling argument 'maybe' (use on|off|toggle)"),
     (["workspace", "retile", "now"], "workspace retile takes no arguments"),
-    (["workspace", "focus"], "workspace focus takes exactly one argument: prev|next|<n>"),
+    (
+      ["workspace", "focus"],
+      "workspace focus takes one target (prev|next|<n>) and optionally --within"
+    ),
     (
       ["workspace", "focus", "prev", "next"],
-      "workspace focus takes exactly one argument: prev|next|<n>"
+      "workspace focus takes one target (prev|next|<n>) and optionally --within"
+    ),
+    (
+      ["workspace", "focus", "next", "--follow"],
+      "workspace focus takes one target (prev|next|<n>) and optionally --within"
+    ),
+    (
+      ["workspace", "focus", "next", "--within", "workspace"],
+      "unknown workspace focus --within 'workspace' (use display|all)"
+    ),
+    (
+      ["workspace", "focus", "3", "--within", "all"],
+      "workspace focus takes --within only with prev and next, not '3'"
     ),
     (
       ["workspace", "focus", "0"],

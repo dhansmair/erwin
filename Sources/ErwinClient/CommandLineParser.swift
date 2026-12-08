@@ -194,6 +194,17 @@ package enum CommandLineParser {
   private static let moveToWorkspaceOptions = StepOptions(
     targets: workspaceTargets, takesFollow: true, scopes: [.display, .all], defaultScope: .display)
 
+  private static let workspaceFocusOptions = StepOptions(
+    targets: workspaceTargets, scopes: [.display, .all], defaultScope: .display)
+
+  private static func parseWorkspaceFocus(_ arguments: [String]) throws -> Invocation {
+    let command = "workspace focus"
+    let step = try parseStep(arguments, for: command, options: workspaceFocusOptions)
+    let target = try parseTarget(step.target, for: command)
+    try checkStepping(step, steps: target == .prev || target == .next, for: command)
+    return Invocation(request: .workspace(target, within: step.scope))
+  }
+
   private static func parseMoveToWorkspace(_ arguments: [String]) throws -> Invocation {
     let command = "window move-to-workspace"
     let step = try parseStep(arguments, for: command, options: moveToWorkspaceOptions)
@@ -293,15 +304,8 @@ extension CommandLineParser {
 
   private static let workspaceCommands = [
     CommandSpec(
-      name: "workspace focus", arguments: workspaceTargets,
-      summary: "switch to another workspace (prev and next wrap)"
-    ) { arguments in
-      let command = "workspace focus"
-      guard arguments.count == 1 else {
-        throw CommandLineError.usage("\(command) takes exactly one argument: \(workspaceTargets)")
-      }
-      return Invocation(request: .workspace(try parseTarget(arguments[0], for: command)))
-    },
+      name: "workspace focus", arguments: workspaceFocusOptions.usage,
+      summary: "switch to another workspace (prev and next wrap)", parse: parseWorkspaceFocus),
     CommandSpec(
       name: "workspace move-to-display", arguments: displayTargets,
       summary: "move the current workspace to another display"

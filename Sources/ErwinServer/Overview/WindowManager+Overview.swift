@@ -6,11 +6,14 @@ import ErwinProtocol
 extension WindowManager {
   /// `workspace focus` while the overview is shown moves the current workspace in it rather than
   /// closing it.
-  func switchWorkspaceInOverview(_ target: WorkspaceTarget) -> Response {
+  func switchWorkspaceInOverview(
+    _ target: WorkspaceTarget, within scope: StepScope = .display
+  ) -> Response {
     if let failure = beginCommand(keepingOverview: true) { return failure }
     guard var selection = overviewSelection else { return .error("the overview isn't shown") }
     let response = respond { () throws(Refusal) in
-      try overviewController.switchWorkspace(target, selection: &selection, model: &model)
+      try overviewController.switchWorkspace(
+        target, within: scope, selection: &selection, model: &model)
     }
     if isShowingOverview { overviewSelection = selection }
     return response

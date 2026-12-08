@@ -7,23 +7,30 @@ struct WorkspaceController {
   let context: ControllerContext
 
   /// The target's windows slide in while the current ones slide out and park, then focus goes
-  /// to the target's focused window (none if it is empty). `prev` and `next` stay on the focused
-  /// display; a number on another display goes there, which then becomes the focused display.
-  /// `instantly`, they jump instead, for a switch something else already shows moving (the
-  /// overview zooming into the target's card).
+  /// to the target's focused window (none if it is empty). `prev` and `next` reach as far as
+  /// `scope`; a workspace on another display is shown there, and that display becomes the
+  /// focused one. `instantly`, they jump instead, for a switch something else already shows
+  /// moving (the overview zooming into the target's card).
   func switchWorkspace(
-    _ target: WorkspaceTarget, instantly: Bool = false, model: inout Model
+    _ target: WorkspaceTarget, within scope: StepScope = .display, instantly: Bool = false,
+    model: inout Model
   ) throws(Refusal) -> Decision {
-    var changedDisplay = false
-    if case .number(let number) = target { changedDisplay = model.focusDisplay(holding: number) }
-    guard let index = model.rows.focused.index(of: target) else {
+    let current = model.rows.focused.number(at: model.rows.focused.currentIndex)
+    guard let number = model.rows.number(of: target, within: scope, from: current) else {
       throw outOfRange(target, in: model.rows)
     }
-    let summary = "workspace \(model.rows.focused.number(at: index))"
-    guard index != model.rows.focused.currentIndex else {
+    let changedDisplay = model.focusDisplay(holding: number)
+    guard let index = model.rows.focused.index(ofNumber: number) else {
+      throw outOfRange(target, in: model.rows)
+    }
+    let summary = "workspace \(number)"
+    let shown = model.rows.focused.currentIndex
+    guard index != shown else {
       return Decision(summary, effects: changedDisplay ? [.focusCurrentWorkspace] : [])
     }
-    let direction = target.direction(from: model.rows.focused.currentIndex, to: index)
+    // On another display, which way the row moves follows where the workspace is in it.
+    let direction: ScrollDirection =
+      changedDisplay ? (index > shown ? .next : .prev) : target.direction(from: shown, to: index)
     let effects = show(index, direction: direction, instantly: instantly, model: &model)
     return Decision(summary, effects: effects + [.focusCurrentWorkspace])
   }

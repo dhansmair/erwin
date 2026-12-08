@@ -81,4 +81,32 @@ struct WindowFocusWithinScenarios {
     #expect(windowSystem.focusCalls.last == WindowID(3))
     #expect(windowSystem.selectTabCalls == [FakeWindowSystem.TabSelection(WindowID(3), 0)])
   }
+
+  /// A group whose window can't be focused keeps its tab, as within a workspace (#244): a tab
+  /// selected in a window behind would switch silently.
+  @Test func withTabsAGroupThatCantBeFocusedKeepsItsTab() async {
+    let scenario = await scenario(config: Config(focus: Config.Focus(tabs: .within)))
+    let windowSystem = scenario.harness.windowSystem
+    await scenario.focus(2)
+    windowSystem.tabs[WindowID(3)] = TabPosition(index: 1, count: 2)
+    windowSystem.failingFocus = [WindowID(3)]
+    windowSystem.clearRecordedCalls()
+
+    #expect(
+      await scenario.command("window focus next --within display")
+        == .error("cannot focus window 3: fake refusal"))
+    #expect(windowSystem.selectTabCalls.isEmpty)
+  }
+
+  /// A window that can't be focused is an error when the walk crosses, as within a workspace.
+  @Test func aWindowEnteredThatCantBeFocusedIsAnError() async {
+    let scenario = await scenario()
+    await scenario.focus(2)
+    scenario.harness.windowSystem.failingFocus = [WindowID(3)]
+
+    #expect(
+      await scenario.command("window focus next --within display")
+        == .error("cannot focus window 3: fake refusal"))
+    #expect(scenario.shown == [3, 5], "the workspace still comes into view")
+  }
 }

@@ -23,25 +23,31 @@ struct WorkspaceController {
     return try show(number: number, going: target, instantly: instantly, model: &model)
   }
 
-  /// Shows workspace `number`, reached by stepping with `target`: `prev` and `next` slide their
-  /// way on the focused display even when they wrap.
+  /// Shows workspace `number`, reached by stepping with `target`, and focuses it.
   func show(
     number: Int, going target: WorkspaceTarget, instantly: Bool = false, model: inout Model
   ) throws(Refusal) -> Decision {
+    let view = try bringIntoView(number, going: target, instantly: instantly, model: &model)
+    let focus: [Effect] = view.hasChanged ? [.focusCurrentWorkspace] : []
+    return Decision("workspace \(number)", effects: view.effects + focus)
+  }
+
+  /// Brings workspace `number` into view, focusing nothing: `prev` and `next` slide their way on
+  /// the focused display even when they wrap. `hasChanged` when the focused display or the
+  /// workspace shown on it changed.
+  func bringIntoView(
+    _ number: Int, going target: WorkspaceTarget, instantly: Bool = false, model: inout Model
+  ) throws(Refusal) -> (effects: [Effect], hasChanged: Bool) {
     let changedDisplay = model.focusDisplay(holding: number)
     guard let index = model.rows.focused.index(ofNumber: number) else {
       throw outOfRange(target, in: model.rows)
     }
-    let summary = "workspace \(number)"
     let shown = model.rows.focused.currentIndex
-    guard index != shown else {
-      return Decision(summary, effects: changedDisplay ? [.focusCurrentWorkspace] : [])
-    }
+    guard index != shown else { return ([], changedDisplay) }
     // On another display, which way the row moves follows where the workspace is in it.
     let direction: ScrollDirection =
       changedDisplay ? (index > shown ? .next : .prev) : target.direction(from: shown, to: index)
-    let effects = show(index, direction: direction, instantly: instantly, model: &model)
-    return Decision(summary, effects: effects + [.focusCurrentWorkspace])
+    return (show(index, direction: direction, instantly: instantly, model: &model), true)
   }
 
   /// The focused window goes to another workspace, where it becomes that workspace's focused

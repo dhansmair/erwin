@@ -2,7 +2,7 @@
 /// picked it. Within the close memory (`isAfterClose`), erwind has handed the focus to the window
 /// that took the closed one's place (`handedTo`, or none on a workspace left empty), and another
 /// window on a workspace goes back to it, even one the user picked in that moment: the rule is the
-/// same with every app (#126). A focus on another display goes back whatever window it is on, as
+/// same with every app. A focus on another display goes back whatever window it is on, as
 /// macOS picks across displays and what the user types next belongs on theirs. On the same
 /// display, a window on no workspace, or a pick after a hide or a quit, is left to macOS.
 package enum FocusAfterCloseVerdict: Equatable, Sendable {

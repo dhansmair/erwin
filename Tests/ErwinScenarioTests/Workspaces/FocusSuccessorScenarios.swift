@@ -6,7 +6,7 @@ import Testing
 @testable import ErwinServer
 
 /// When the focused window closes, the window that takes its place in the list gets the focus,
-/// whatever the app picks (#126).
+/// whatever the app picks.
 @Suite("Workspaces: the focus after a close goes to the window that takes its place")
 @MainActor
 struct FocusSuccessorScenarios {

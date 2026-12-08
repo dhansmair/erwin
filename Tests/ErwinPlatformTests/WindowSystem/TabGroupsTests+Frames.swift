@@ -59,7 +59,7 @@ struct TabGroupsFramesTests {
   }
 
   /// Without a tab bar, only the very frame of a window that left, which showed a tab group, makes
-  /// a window first seen a tab: the last one left of a group whose shown tab is closing (#157).
+  /// a window first seen a tab: the last one left of a group whose shown tab is closing.
   @Test func aWindowFirstSeenWithoutTabsInTheFrameOfAGroupThatLeftTakesItsPlace() {
     var tabs = TabGroups(listing: tabListing([1: 2]))
     tabs.mainChanged(to: WindowID(6))

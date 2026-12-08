@@ -5,7 +5,7 @@ import Testing
 
 @testable import ErwinServer
 
-/// The overview stacks each card's windows as the window server stacks the windows (#228).
+/// The overview stacks each card's windows as the window server stacks the windows.
 @Suite("Overview: the stacking")
 @MainActor
 struct OverviewStackingScenarios {

@@ -183,7 +183,7 @@ struct WindowEventInterpreterTests {
     #expect(intents == [.closed(WindowID(2)), .listsMayHaveChanged])
   }
 
-  /// An expectation from long ago (#11) says nothing about this close.
+  /// An expectation from long ago says nothing about this close.
   @Test func aStaleExpectedWindowClosingWhileACloseIsRememberedIsJustAClose() {
     var interpreter = WindowEventInterpreter()
     interpreter.expectFocus(of: WindowID(9))

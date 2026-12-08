@@ -8,7 +8,7 @@ import Testing
 
 /// Native tab sequences recorded on real apps, replayed with each burst settled at every point it
 /// can be split at. An app's notifications arrive apart as often as together (a millisecond each
-/// in Finder on macOS 27, #153), so what erwind makes of a burst must not depend on where a settle
+/// in Finder on macOS 27), so what erwind makes of a burst must not depend on where a settle
 /// falls in it.
 @Suite("MacWindowSystem: recorded tab traces")
 @MainActor
@@ -114,7 +114,7 @@ struct TabTrace: Sendable, CustomTestStringConvertible {
 
     /// The app part way from `before` to `after`: its new windows already there, but its list,
     /// tab counts, frames and focus still those of before, as an app may notify of a window it
-    /// doesn't list yet (Finder, #153). Its closed windows are there until it shows `after`.
+    /// doesn't list yet (Finder). Its closed windows are there until it shows `after`.
     static func changing(from before: AppState, to after: AppState) -> AppState {
       let windows = before.listed + before.hidden + after.listed + after.hidden
       var seen = Set(before.listed)

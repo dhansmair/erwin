@@ -21,7 +21,7 @@ struct TabGroupScenarios {
     #expect(scenario.harness.windowSystem.moves.isEmpty)
   }
 
-  /// Terminal's first tab opens taller than its window, its top moved up (#146).
+  /// Terminal's first tab opens taller than its window, its top moved up.
   @Test func aTabShownTallerThanTheWindowIsPutBackInItsSlot() async {
     let scenario = await Scenario(workspaces: [1: [1, 2, 3]])
     await scenario.focus(3)

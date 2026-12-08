@@ -49,7 +49,7 @@ struct TilingController {
   }
 
   /// Another tab of a group, shown in `old`'s place, takes its slot. Only it moves, and only if
-  /// it opened off the slot (Terminal's first tab opens taller, #146) and nothing moves it yet.
+  /// it opened off the slot (Terminal's first tab opens taller) and nothing moves it yet.
   func replace(_ old: WindowID, with new: WindowID, model: inout Model) -> [Effect] {
     model.replace(old, with: new)
     guard context.isTiling(model), !context.movingWindows.contains(new),

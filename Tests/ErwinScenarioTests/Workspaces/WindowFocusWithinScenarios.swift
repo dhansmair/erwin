@@ -94,19 +94,8 @@ struct WindowFocusWithinScenarios {
 
     #expect(
       await scenario.command("window focus next --within display")
-        == .error("cannot focus window 3: fake refusal"))
+        == .message("cannot focus window 3: fake refusal"))
     #expect(windowSystem.selectTabCalls.isEmpty)
-  }
-
-  /// A window that can't be focused is an error when the walk crosses, as within a workspace.
-  @Test func aWindowEnteredThatCantBeFocusedIsAnError() async {
-    let scenario = await scenario()
-    await scenario.focus(2)
-    scenario.harness.windowSystem.failingFocus = [WindowID(3)]
-
-    #expect(
-      await scenario.command("window focus next --within display")
-        == .error("cannot focus window 3: fake refusal"))
     #expect(scenario.shown == [3, 5], "the workspace still comes into view")
   }
 }

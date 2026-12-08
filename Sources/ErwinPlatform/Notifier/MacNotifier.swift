@@ -40,6 +40,9 @@ package final class MacNotifier: NSObject, Notifier {
           return
         }
         try await center.add(request)
+      } catch UNError.notificationsNotAllowed {
+        // How macOS answers once the user turned them off, or closed its prompt (measured).
+        Self.log.info("notice skipped - \(notice.key) - notifications aren't allowed")
       } catch {
         Self.log.warning("notice posting failed - \(notice.key) - \(error.localizedDescription)")
       }

@@ -138,7 +138,7 @@ drag erwin's item further right.
 
 When the config file can't be read, at the start or on `erwin config reload`, erwin posts a macOS notification that says why, so the error doesn't go unseen when the command ran from a hotkey. Clicking it opens the config file. The same error within 10 seconds isn't posted again; another error is. Once the file is read again, the notification goes away.
 
-erwin posts them only when it runs as `Erwin.app`: a bare `erwind` in a terminal writes the error to its log and terminal instead. macOS asks for the permission at the first one; to change it later, or how they show, open System Settings > Notifications > Erwin. To turn them off in erwin, set `notifications.enabled = false`; a file erwin can't read can't turn them off, so its error is posted all the same.
+erwin posts them only when it runs as `Erwin.app`: a bare `erwind` in a terminal writes the error to its log and terminal instead. macOS asks for the permission at the first one, as a notification of its own: choose Allow there. Closing it with its × counts as Don't Allow, and macOS doesn't ask again; turn them on, or change how they show, in System Settings > Notifications > Erwin. To turn them off in erwin, set `notifications.enabled = false`; a file erwin can't read can't turn them off, so its error is posted all the same.
 
 ## `erwin overview` shows outlines, or asks for the Screen Recording permission
 

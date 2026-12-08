@@ -146,6 +146,12 @@ One display unless the action says otherwise.
 | | NOTICE-POINTER | While it shows, `debug at` at its middle, and a click there | The window beneath is on top, grab and focus as without the notice, and the click reaches that window | Only the window server shows what is under the pointer | `MacWindowStacking` |
 | | NOTICE-OFF | `config set layouts.notice false`, then `layout next` | No notice | Scenario tests cover the decision; this checks the file's setting end to end | `LayoutController` |
 
+## Failure notices
+
+| Manual | Id | Action | Expected | Why | Logic in |
+|---|---|---|---|---|---|
+| yes | NOTIFY-CONFIG | From `Erwin.app`: an unknown key in `erwin.toml`, then `config reload` (the first time macOS asks: allow); another unknown key and `config reload`; a click on the notification; the file fixed and `config reload`; the file broken again and `erwin restart` | Each broken reload posts **erwin / Config not loaded** with the file and the error; a click opens the config file in the editor; the fixed reload takes the notification away; at the start it says *Using the defaults*. A bare `erwind` logs `notice skipped` instead | Notification Center's prompt, banners and clicks are macOS's | `NoticePoster`, `MacNotifier` |
+
 ## Overview
 
 | Manual | Id | Action | Expected | Why | Logic in |

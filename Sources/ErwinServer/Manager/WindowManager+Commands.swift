@@ -20,7 +20,7 @@ extension WindowManager {
     switch request {
     case .retile: retile()
     case .focus(let target, let scope): focus(target, within: scope ?? .workspace)
-    case .focusTab(let target): focus(target)
+    case .focusTab(let target, let scope): focus(target, within: scope ?? .workspace)
     case .swap(let target): swap(target)
     case .promote: promote()
     case .demote: demote()

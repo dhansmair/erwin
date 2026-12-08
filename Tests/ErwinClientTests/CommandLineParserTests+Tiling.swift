@@ -14,6 +14,11 @@ struct CommandLineParserTilingTests {
     (["window", "focus", "master"], Request.focus(.main)),
     (["window", "focus", "next-tab"], Request.focusTab(.next)),
     (["window", "focus", "prev-tab"], Request.focusTab(.prev)),
+    (
+      ["window", "focus", "next-tab", "--within", "display"],
+      Request.focusTab(.next, within: .display)
+    ),
+    (["window", "focus", "--within", "all", "prev-tab"], Request.focusTab(.prev, within: .all)),
     (["window", "focus", "next", "--within", "display"], Request.focus(.next, within: .display)),
     (["window", "focus", "--within", "all", "prev"], Request.focus(.prev, within: .all)),
     (
@@ -101,10 +106,6 @@ struct CommandLineParserTilingTests {
     (
       ["window", "focus", "master", "--within", "all"],
       "window focus takes --within only with prev and next, not 'master'"
-    ),
-    (
-      ["window", "focus", "next-tab", "--within", "all"],
-      "window focus takes --within only with prev and next, not 'next-tab'"
     ),
     (
       ["window", "focus", "next", "--within", "everywhere"],

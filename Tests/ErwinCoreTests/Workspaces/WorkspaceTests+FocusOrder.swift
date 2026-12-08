@@ -107,4 +107,35 @@ struct WorkspaceFocusOrderTests {
     #expect(workspace.windowToEnter(.next, from: nil, skippingFloating: false) == WindowID(2))
     #expect(workspace.windowToEnter(.next, from: nil, skippingFloating: true) == WindowID(3))
   }
+
+  @Test(arguments: [
+    (ListTarget.next, UInt32(3), true), (.next, 2, false), (.prev, 1, true), (.prev, 2, false),
+    (.main, 1, false),
+  ])
+  func theWalkWrapsFromItsEnds(target: ListTarget, from: UInt32, wraps: Bool) {
+    var workspace = floating2()
+    workspace.setFocus(WindowID(from))
+    #expect(workspace.wraps(target, skippingFloating: false) == wraps)
+  }
+
+  @Test func skippingFloatingTheLastTiledWindowWraps() {
+    var workspace = makeWorkspace(1, 2, 3, focus: 1)
+    workspace.float(WindowID(3))
+    workspace.setFocus(WindowID(2))
+    #expect(workspace.wraps(.next, skippingFloating: true))
+    #expect(!workspace.wraps(.next, skippingFloating: false))
+  }
+
+  @Test func aWalkEntersAtTheFirstWindowGoingNextAndTheLastGoingPrev() {
+    let workspace = floating2(focus: 2)
+    #expect(workspace.entryWindow(.next, skippingFloating: false) == WindowID(1))
+    #expect(workspace.entryWindow(.prev, skippingFloating: false) == WindowID(3))
+    #expect(workspace.entryWindow(.main, skippingFloating: false) == nil)
+  }
+
+  @Test func anEmptyWorkspaceHasNoEntryAndNoWrap() {
+    let workspace = Workspace()
+    #expect(workspace.entryWindow(.next, skippingFloating: false) == nil)
+    #expect(!workspace.wraps(.next, skippingFloating: false))
+  }
 }

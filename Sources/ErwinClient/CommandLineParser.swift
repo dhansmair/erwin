@@ -233,16 +233,22 @@ package enum CommandLineParser {
     return (others[0], follow)
   }
 
+  private static let focusOptions = StepOptions(
+    targets: focusTargets, scopes: StepScope.allCases, defaultScope: .workspace)
+
   private static func parseFocus(_ arguments: [String]) throws -> Invocation {
-    guard arguments.count == 1, let name = arguments.first else {
-      throw CommandLineError.usage("window focus takes exactly one argument: \(focusTargets)")
+    let command = "window focus"
+    let step = try parseStep(arguments, for: command, options: focusOptions)
+    if let target = TabTarget(rawValue: step.target) {
+      try checkStepping(step, steps: false, for: command)
+      return Invocation(request: .focusTab(target))
     }
-    if let target = TabTarget(rawValue: name) { return Invocation(request: .focusTab(target)) }
-    guard let target = ListTarget(rawValue: name) else {
+    guard let target = ListTarget(rawValue: step.target) else {
       throw CommandLineError.usage(
-        "unknown window focus argument '\(name)' (use \(focusTargets))")
+        "unknown window focus argument '\(step.target)' (use \(focusTargets))")
     }
-    return Invocation(request: .focus(target))
+    try checkStepping(step, steps: target != .main, for: command)
+    return Invocation(request: .focus(target, within: step.scope))
   }
 
   private static func parseChoice<Choice: CaseIterable & RawRepresentable>(
@@ -274,7 +280,7 @@ extension CommandLineParser {
       }
     },
     CommandSpec(
-      name: "window focus", arguments: focusTargets,
+      name: "window focus", arguments: focusOptions.usage,
       summary: "move focus within the tiling list, or to another tab", parse: parseFocus),
     CommandSpec(
       name: "window swap", arguments: choices(ListTarget.allCases),

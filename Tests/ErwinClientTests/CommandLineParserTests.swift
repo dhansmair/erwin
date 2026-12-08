@@ -119,7 +119,7 @@ struct CommandLineParserTests {
       overview show|hide|toggle      show every display's workspaces with their windows, or hide them
 
       window list [--json]           show the windows erwind is tracking
-      window focus next|prev|master|next-tab|prev-tab
+      window focus next|prev|master|next-tab|prev-tab [--within workspace|display|all]
                                      move focus within the tiling list, or to another tab
       window swap next|prev|master   swap the focused window with another slot
       window promote                 move the focused window into the master section

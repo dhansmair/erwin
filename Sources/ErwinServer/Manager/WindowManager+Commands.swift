@@ -54,16 +54,22 @@ extension WindowManager {
   }
 
   package func focus(_ target: ListTarget, within scope: StepScope = .workspace) -> Response {
-    if let tabTarget = tilingController.tabTarget(standingFor: target) { return focus(tabTarget) }
+    if let tabTarget = tilingController.tabTarget(standingFor: target) {
+      return focus(tabTarget, within: scope)
+    }
     if let failure = beginCommand() { return failure }
-    return respond { () throws(Refusal) in try tilingController.focus(target, model: &model) }
+    return respond { () throws(Refusal) in
+      try tilingController.focus(target, within: scope, model: &model)
+    }
   }
 
-  package func focus(_ target: TabTarget) -> Response {
+  package func focus(_ target: TabTarget, within scope: StepScope = .workspace) -> Response {
     if let failure = beginCommand() { return failure }
-    let tabs = tilingController.tabs(for: target, model: model) { windowSystem.tabs(of: $0) }
+    let tabs = tilingController.tabs(for: target, within: scope, model: model) {
+      windowSystem.tabs(of: $0)
+    }
     return respond { () throws(Refusal) in
-      try tilingController.focus(target, tabs: tabs, model: &model)
+      try tilingController.focus(target, within: scope, tabs: tabs, model: &model)
     }
   }
 

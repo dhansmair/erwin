@@ -12,6 +12,78 @@ struct DisplayRowsStepsTests {
     DisplayRows(keys: keys ?? [laptop, external], configured: [[1, 2, 3, 4], [5, 6, 7, 8]])
   }
 
+  /// `rows()` with windows: `windows[n]` on workspace `n`, the focus on the first of each, and
+  /// workspace `shown` on screen on its display, which is the focused one.
+  private func rows(windows: [Int: [UInt32]], shown: Int) -> DisplayRows {
+    var rows = rows()
+    for (number, ids) in windows {
+      guard let location = rows.location(ofNumber: number) else { continue }
+      rows[location.position][location.index].sync(eligible: ids.map(WindowID.init))
+      if let first = ids.first { rows[location.position].setFocus(WindowID(first)) }
+    }
+    if let location = rows.location(ofNumber: shown) {
+      rows[location.position].select(location.index)
+      rows.focus(rows.keys[location.position])
+    }
+    return rows
+  }
+
+  @Test(arguments: [StepScope.display, .all])
+  func aWalkThatDoesNotWrapStaysInTheWorkspace(scope: StepScope) {
+    let rows = rows(windows: [2: [1, 2], 3: [3]], shown: 2)
+    #expect(rows.windowStep(.next, within: scope, skippingFloating: false) == .inWorkspace)
+  }
+
+  @Test func withinAWorkspaceTheWalkWraps() {
+    var rows = rows(windows: [2: [1, 2], 3: [3]], shown: 2)
+    rows[0].setFocus(WindowID(2))
+    #expect(rows.windowStep(.next, within: .workspace, skippingFloating: false) == .inWorkspace)
+  }
+
+  @Test func pastTheLastWindowItEntersTheNextWorkspaceAtItsFirst() {
+    var rows = rows(windows: [2: [1, 2], 3: [3, 4]], shown: 2)
+    rows[0].setFocus(WindowID(2))
+    #expect(
+      rows.windowStep(.next, within: .display, skippingFloating: false)
+        == .onWorkspace(number: 3, window: WindowID(3)))
+  }
+
+  @Test func beforeTheFirstWindowItEntersThePreviousWorkspaceAtItsLast() {
+    let rows = rows(windows: [2: [1, 2], 3: [3, 4]], shown: 3)
+    #expect(
+      rows.windowStep(.prev, within: .display, skippingFloating: false)
+        == .onWorkspace(number: 2, window: WindowID(2)))
+  }
+
+  @Test func emptyWorkspacesAreSkipped() {
+    let rows = rows(windows: [1: [1], 4: [4]], shown: 1)
+    #expect(
+      rows.windowStep(.next, within: .display, skippingFloating: false)
+        == .onWorkspace(number: 4, window: WindowID(4)))
+  }
+
+  @Test func withinAllItGoesOnToTheNextDisplay() {
+    let rows = rows(windows: [4: [1], 6: [6]], shown: 4)
+    #expect(
+      rows.windowStep(.next, within: .display, skippingFloating: false) == .inWorkspace,
+      "workspace 4 is the laptop's only one with a window")
+    #expect(
+      rows.windowStep(.next, within: .all, skippingFloating: false)
+        == .onWorkspace(number: 6, window: WindowID(6)))
+  }
+
+  @Test func fromAnEmptyWorkspaceItGoesOnAtOnce() {
+    let rows = rows(windows: [3: [3]], shown: 1)
+    #expect(
+      rows.windowStep(.next, within: .display, skippingFloating: false)
+        == .onWorkspace(number: 3, window: WindowID(3)))
+  }
+
+  @Test func theFirstWindowNeverLeavesTheWorkspace() {
+    let rows = rows(windows: [3: [3]], shown: 1)
+    #expect(rows.windowStep(.main, within: .all, skippingFloating: false) == .inWorkspace)
+  }
+
   @Test(arguments: [
     (2, WorkspaceTarget.next, 3), (2, .prev, 1),
     (4, .next, 1), (1, .prev, 4),

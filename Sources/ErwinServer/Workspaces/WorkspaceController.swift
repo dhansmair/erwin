@@ -19,6 +19,14 @@ struct WorkspaceController {
     guard let number = model.rows.number(of: target, within: scope, from: current) else {
       throw outOfRange(target, in: model.rows)
     }
+    return try show(number: number, going: target, instantly: instantly, model: &model)
+  }
+
+  /// Shows workspace `number`, reached by stepping with `target`: `prev` and `next` slide their
+  /// way on the focused display even when they wrap.
+  func show(
+    number: Int, going target: WorkspaceTarget, instantly: Bool = false, model: inout Model
+  ) throws(Refusal) -> Decision {
     let changedDisplay = model.focusDisplay(holding: number)
     guard let index = model.rows.focused.index(ofNumber: number) else {
       throw outOfRange(target, in: model.rows)

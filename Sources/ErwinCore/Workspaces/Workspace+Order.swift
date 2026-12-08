@@ -25,6 +25,29 @@ extension Workspace {
     }
   }
 
+  /// Whether `next` or `prev` would wrap around: it starts at the last window of the walk, or the
+  /// first.
+  package func wraps(_ target: ListTarget, skippingFloating: Bool) -> Bool {
+    let order = focusOrder(skippingFloating: skippingFloating)
+    guard let origin = walkOrigin(in: order).flatMap(order.firstIndex) else { return false }
+    switch target {
+    case .next: return origin == order.count - 1
+    case .prev: return origin == 0
+    case .main: return false
+    }
+  }
+
+  /// Where a walk coming from another workspace enters this one: `next` at its first window,
+  /// `prev` at its last.
+  package func entryWindow(_ target: ListTarget, skippingFloating: Bool) -> WindowID? {
+    let order = focusOrder(skippingFloating: skippingFloating)
+    switch target {
+    case .next: return order.first
+    case .prev: return order.last
+    case .main: return nil
+    }
+  }
+
   /// The window `next` and `prev` count from: the last focused one, or the tiled one focused
   /// before it when the floating one is skipped.
   private func walkOrigin(in order: [WindowID]) -> WindowID? {

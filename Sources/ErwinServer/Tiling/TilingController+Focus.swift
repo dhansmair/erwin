@@ -5,7 +5,15 @@ extension TilingController {
   /// `focus.floating = "skip"`: `window focus next` and `prev` go by the tiled windows only.
   private var skipsFloating: Bool { context.config.focus.floating == .skip }
 
-  func focus(_ target: ListTarget, model: inout Model) throws(Refusal) -> Decision {
+  /// `scope` past `.workspace`, the walk goes on to the next workspace with a window past the
+  /// last one, as `windowStep` decides.
+  func focus(_ target: ListTarget, within scope: StepScope = .workspace, model: inout Model)
+    throws(Refusal) -> Decision
+  {
+    if case .onWorkspace(let number, let window) = step(target, within: scope, model: model) {
+      return try WorkspaceController(context: context).enter(
+        window, onWorkspace: number, going: target, model: &model)
+    }
     let before = context.viewSnapshot(of: model.rows)
     guard
       let windowID = model.rows.focused.current.focus(target, skippingFloating: skipsFloating)
@@ -17,6 +25,19 @@ extension TilingController {
 
   private var noWindow: Refusal { .error("no window to focus") }
 
+  private func step(_ target: ListTarget, within scope: StepScope, model: Model) -> WindowStep {
+    model.rows.windowStep(target, within: scope, skippingFloating: skipsFloating)
+  }
+
+  /// Where a tab walk goes on to another workspace: past the last tab of the last window.
+  private func step(
+    _ target: TabTarget, within scope: StepScope, tabs: [WindowID: TabPosition], model: Model
+  ) -> WindowStep {
+    let shown = model.rows.focused.current.lastFocused.flatMap { tabs[$0] }
+    guard Workspace.leavesGroup(target, showing: shown) else { return .inWorkspace }
+    return step(target.listTarget, within: scope, model: model)
+  }
+
   /// What `window focus next` or `prev` does instead when `focus.tabs` walks tabs.
   func tabTarget(standingFor target: ListTarget) -> TabTarget? {
     guard context.config.focus.tabs == .within else { return nil }
@@ -27,12 +48,17 @@ extension TilingController {
   /// window in front's, and the window the focus moves to's if it leaves that group. An app may
   /// not answer, so it is asked only when needed.
   func tabs(
-    for target: TabTarget, model: Model, read: (WindowID) -> TabPosition?
+    for target: TabTarget, within scope: StepScope = .workspace, model: Model,
+    read: (WindowID) -> TabPosition?
   ) -> [WindowID: TabPosition] {
     let workspace = model.rows.focused.current
     var tabs: [WindowID: TabPosition] = [:]
     let front = workspace.lastFocused
     if let front { tabs[front] = read(front) }
+    if case .onWorkspace(_, let window) = step(target, within: scope, tabs: tabs, model: model) {
+      tabs[window] = read(window)
+      return tabs
+    }
     let entered = workspace.windowToEnter(
       target, from: front.flatMap { tabs[$0] }, skippingFloating: skipsFloating)
     if let entered, entered != front { tabs[entered] = read(entered) }
@@ -43,9 +69,19 @@ extension TilingController {
   /// front for the keys to reach the tab; past the group's last or first tab, focuses the next
   /// or previous window, as `focus(_: ListTarget)` does, and shows its first or last tab. A tab
   /// is selected after the focus, as a press on a window behind would switch it silently.
-  func focus(_ target: TabTarget, tabs: [WindowID: TabPosition], model: inout Model)
-    throws(Refusal) -> Decision
-  {
+  func focus(
+    _ target: TabTarget, within scope: StepScope = .workspace, tabs: [WindowID: TabPosition],
+    model: inout Model
+  ) throws(Refusal) -> Decision {
+    if case .onWorkspace(let number, let window) = step(
+      target, within: scope, tabs: tabs, model: model)
+    {
+      let entered = try WorkspaceController(context: context).enter(
+        window, onWorkspace: number, going: target.listTarget, model: &model)
+      let tab = tabs[window].flatMap { Workspace.tabEntered(target, showing: $0) }
+      return Decision(
+        effects: entered.effects + (tab.map { [.selectTab($0, group: window)] } ?? []))
+    }
     let before = context.viewSnapshot(of: model.rows)
     switch model.rows.focused.current.focus(target, tabs: tabs, skippingFloating: skipsFloating) {
     case nil:

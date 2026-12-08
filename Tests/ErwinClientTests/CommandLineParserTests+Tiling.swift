@@ -14,6 +14,9 @@ struct CommandLineParserTilingTests {
     (["window", "focus", "master"], Request.focus(.main)),
     (["window", "focus", "next-tab"], Request.focusTab(.next)),
     (["window", "focus", "prev-tab"], Request.focusTab(.prev)),
+    (["window", "focus", "next", "--within", "display"], Request.focus(.next, within: .display)),
+    (["window", "focus", "--within", "all", "prev"], Request.focus(.prev, within: .all)),
+    (["window", "focus", "next", "--within", "workspace"], Request.focus(.next)),
     (["window", "swap", "next"], Request.swap(.next)),
     (["window", "swap", "prev"], Request.swap(.prev)),
     (["window", "swap", "master"], Request.swap(.main)),
@@ -78,15 +81,29 @@ struct CommandLineParserTilingTests {
   }
 
   @Test(arguments: [
-    (["window", "focus"], "window focus takes exactly one argument: \(focusTargets)"),
+    (
+      ["window", "focus"], "window focus takes one target (\(focusTargets)) and optionally --within"
+    ),
     (["window", "focus", "left"], "unknown window focus argument 'left' (use \(focusTargets))"),
     (
       ["window", "focus", "next", "prev"],
-      "window focus takes exactly one argument: \(focusTargets)"
+      "window focus takes one target (\(focusTargets)) and optionally --within"
     ),
     (
       ["window", "focus", "next-tab", "x"],
-      "window focus takes exactly one argument: \(focusTargets)"
+      "window focus takes one target (\(focusTargets)) and optionally --within"
+    ),
+    (
+      ["window", "focus", "master", "--within", "all"],
+      "window focus takes --within only with prev and next, not 'master'"
+    ),
+    (
+      ["window", "focus", "next-tab", "--within", "all"],
+      "window focus takes --within only with prev and next, not 'next-tab'"
+    ),
+    (
+      ["window", "focus", "next", "--within", "everywhere"],
+      "unknown window focus --within 'everywhere' (use workspace|display|all)"
     ),
     (["window", "swap"], "window swap takes exactly one argument: next|prev|master"),
     (["window", "swap", "up"], "unknown window swap argument 'up' (use next|prev|master)"),

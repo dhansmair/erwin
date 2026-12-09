@@ -308,6 +308,19 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   `next` moves the current windows out to the left while the next workspace's come in from the
   right. Every window moves by the same offset, its x kept within `Parking.allowedX`.
   `move-to-workspace` without `--follow` slides only the moved window out, towards its workspace.
+- **With `--follow`, the moved window is carried, ahead of the slide.** It stays on screen and
+  travels straight to its slot on the target workspace, resizing on the way, in the first 60% of
+  the slide and easing out (fast, then settling); the workspaces slide underneath from 20% to the
+  end. With the window sliding in with its new workspace, or moving in step with the page, it
+  seemed to stay where it was while everything else moved. Each track has its own span and pace
+  (`Track.span`, `Track.Pace`) for this.
+- **A carry takes over a slide still under way.** Every other command first finishes a running
+  slide, and the windows jump to where it was taking them. A move that carries its window
+  (`WorkspaceController.carries`) lets the slide run, and its own slide starts each window from
+  where the running one last put it (`Slide.frames`, `SlidePlan.takeOver`), so a window moved
+  there and back turns around. The windows the new slide doesn't move go where the old one was
+  taking them. Only for a carry: a workspace switch during a slide still finishes it first.
+  Where a floated window caught on its way is isn't remembered as where it floats.
 - **Nothing slides onto another display.** On a display with a neighbour beside it, switches are
   instant. Making only the windows that would cross jump was tried and looked worse than switching
   instantly.

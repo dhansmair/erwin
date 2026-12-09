@@ -6,9 +6,10 @@ extension WindowManager {
   /// its final state) and forgets any mouse drag, then checks that tiling can run. Windows still
   /// on their way to another display are let go: a move the app refused is never reported, and
   /// the window then belongs where it is. `keepingOverview`, a command the overview shows (a
-  /// workspace switch) leaves it open.
-  func beginCommand(keepingOverview: Bool = false) -> Response? {
-    endInteraction(keepingOverview: keepingOverview)
+  /// workspace switch) leaves it open; `keepingSlide`, a command that takes over a slide in
+  /// progress lets it run until it does.
+  func beginCommand(keepingOverview: Bool = false, keepingSlide: Bool = false) -> Response? {
+    endInteraction(keepingOverview: keepingOverview, keepingSlide: keepingSlide)
     parkedFocus.cancel()
     mover.letGoOfCrossings()
     guard state == .running else { return .error(Self.permissionMessage) }
@@ -144,7 +145,8 @@ extension WindowManager {
   package func moveToWorkspace(
     _ target: WorkspaceTarget, follow: Bool, within scope: StepScope = .display
   ) -> Response {
-    if let failure = beginCommand() { return failure }
+    let carries = workspaceController.carries(target, follow: follow, within: scope, model: model)
+    if let failure = beginCommand(keepingSlide: carries) { return failure }
     return respond { () throws(Refusal) in
       try workspaceController.moveToWorkspace(
         target, follow: follow, within: scope, model: &model)

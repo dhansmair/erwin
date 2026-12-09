@@ -53,17 +53,8 @@ struct WorkspaceController {
     _ target: WorkspaceTarget, follow: Bool, within scope: StepScope = .display,
     model: inout Model
   ) throws(Refusal) -> Decision {
-    guard let windowID = context.registry.focusedID, model.rows.location(showing: windowID) != nil
-    else { throw Self.notOnAWorkspace }
-    guard scope != .workspace else { throw Self.workspaceScope }
-    model.focusDisplay(of: windowID, in: context)
-    guard let source = model.rows.focused.index(showing: windowID) else {
-      throw Self.notOnAWorkspace
-    }
-    let shown = model.rows.focused.number(at: model.rows.focused.currentIndex)
-    guard let number = model.rows.number(of: target, within: scope, from: shown) else {
-      throw outOfRange(target, in: model.rows)
-    }
+    let found = try destination(of: target, within: scope, model: &model)
+    let (windowID, source, number) = (found.windowID, found.source, found.number)
     if isOnOtherDisplay(number, in: model.rows) {
       return Decision(
         "moved to workspace \(number)",
@@ -78,12 +69,17 @@ struct WorkspaceController {
     let current = model.rows.focused.currentIndex
     let direction = target.direction(from: source, to: index)
     let slots = context.focusedSlots(in: model.rows)
+    let carried =
+      context.slideFrames[windowID].map { Placement(id: windowID, frame: $0) }
+      ?? context.currentPlacements(of: [windowID]).first
     // Where a floated window is now, not where it was when its workspace last left the screen.
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
     model.rows.focused.move(windowID, to: index)
     var effects: [Effect]
     if follow && index != current {
-      effects = show(index, direction: direction, model: &model) + [.focusCurrentWorkspace]
+      effects =
+        show(index, direction: direction, carrying: carried, model: &model)
+        + [.focusCurrentWorkspace]
     } else if source == current {
       effects = sendOff(windowID, towards: direction, leaving: slots, rows: model.rows)
       effects.append(.focusCurrentWorkspace)
@@ -320,5 +316,52 @@ struct WorkspaceController {
     guard let first = numbers.first, let last = numbers.last else { return "none" }
     if numbers.count > 1, last - first == numbers.count - 1 { return "\(first) to \(last)" }
     return numbers.map(String.init).joined(separator: ", ")
+  }
+}
+
+/// Where `moveToWorkspace` sends the focused window, and whether it carries it there.
+extension WorkspaceController {
+  /// The focused window, the index of its workspace on its display (which becomes the focused
+  /// one), and the number of the workspace a target names from there.
+  struct MoveDestination {
+    let windowID: WindowID
+    let source: Int
+    let number: Int
+  }
+
+  func destination(
+    of target: WorkspaceTarget, within scope: StepScope, model: inout Model
+  ) throws(Refusal) -> MoveDestination {
+    guard let windowID = context.registry.focusedID, model.rows.location(showing: windowID) != nil
+    else { throw Self.notOnAWorkspace }
+    guard scope != .workspace else { throw Self.workspaceScope }
+    model.focusDisplay(of: windowID, in: context)
+    guard let source = model.rows.focused.index(showing: windowID) else {
+      throw Self.notOnAWorkspace
+    }
+    let shown = model.rows.focused.number(at: model.rows.focused.currentIndex)
+    guard let number = model.rows.number(of: target, within: scope, from: shown) else {
+      throw outOfRange(target, in: model.rows)
+    }
+    return MoveDestination(windowID: windowID, source: source, number: number)
+  }
+
+  /// Whether `moveToWorkspace` would carry the window to another workspace of its display, ahead
+  /// of the slide there, so a slide under way can go on until that one takes it over.
+  func carries(
+    _ target: WorkspaceTarget, follow: Bool, within scope: StepScope, model: Model
+  ) -> Bool {
+    guard follow else { return false }
+    var model = model
+    let found: MoveDestination
+    do {
+      found = try destination(of: target, within: scope, model: &model)
+    } catch {
+      return false  // `moveToWorkspace` reports it.
+    }
+    guard !isOnOtherDisplay(found.number, in: model.rows),
+      let index = model.rows.focused.index(ofNumber: found.number)
+    else { return false }
+    return index != found.source && index != model.rows.focused.currentIndex
   }
 }

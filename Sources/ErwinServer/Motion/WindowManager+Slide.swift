@@ -15,7 +15,11 @@ extension WindowManager {
   /// logged.
   @discardableResult
   func animate(_ animation: Transition) -> Int {
-    endSlideOrSwipe()
+    if animation.takesOver {
+      takeOverSlide(for: animation)
+    } else {
+      endSlideOrSwipe()
+    }
     let animator = animation.duration.map(animator.over) ?? animator
     guard animator.stepCount > 0, !animation.tracks.isEmpty else { return place(animation.finals) }
     let failures = place(animation.start)
@@ -25,6 +29,7 @@ extension WindowManager {
       let frameStarted: () -> Void = { self?.mover.frameStarted() }
       let move: (WindowID, CGPoint, CGSize?) -> Void = { windowID, origin, size in
         self?.nudge(windowID, to: origin, size: size)
+        self?.slideStepped(windowID, to: origin, size: size)
       }
       let isComplete =
         animation.startProgress == 0 && animation.endProgress == 1
@@ -34,7 +39,7 @@ extension WindowManager {
           minimumDuration: animation.minimumDuration, frameStarted: frameStarted, move: move)
       if isComplete { self?.completeSlide(id) }
     }
-    slide = Slide(id: id, task: task, finals: animation.finals)
+    slide = Slide(id: id, task: task, finals: animation.finals, frames: animation.startFrames)
     return failures
   }
 
@@ -44,6 +49,22 @@ extension WindowManager {
     slide = nil
     running.task.cancel()
     place(running.finals)
+  }
+
+  /// Stops the slide under way for `animation`, which takes over its windows from where they are;
+  /// those it doesn't move go where the slide was taking them.
+  private func takeOverSlide(for animation: Transition) {
+    abandonSwipe()
+    guard let running = slide else { return }
+    slide = nil
+    running.task.cancel()
+    let moving = Set(animation.finals.map(\.id))
+    place(running.finals.filter { !moving.contains($0.id) })
+  }
+
+  private func slideStepped(_ windowID: WindowID, to origin: CGPoint, size: CGSize?) {
+    guard let frame = slide?.frames[windowID] else { return }
+    slide?.frames[windowID] = CGRect(origin: origin, size: size ?? frame.size)
   }
 
   /// Stops a slide and leaves the windows wherever they are.

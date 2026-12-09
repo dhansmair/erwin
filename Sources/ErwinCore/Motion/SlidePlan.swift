@@ -65,6 +65,39 @@ package struct SlidePlan: Equatable, Sendable {
     }
   }
 
+  /// The part of the slide in which a carried window travels to its slot, and the part in which
+  /// the workspaces slide underneath it: the window starts at once and arrives early, the
+  /// workspaces start a little later and arrive last, so the two motions read apart. With both
+  /// moving together, the window seemed to stay where it was.
+  package static let carriedSpan = 0.0...0.6
+  package static let pageSpan = 0.2...1.0
+
+  /// `window`, an entering one that is on screen already (`frame` as it is now), travels from
+  /// there straight to its slot, resizing on the way, instead of sliding in with its workspace.
+  /// Nothing changes on a display where the slide jumps.
+  package mutating func carry(_ window: Placement) {
+    guard let slot = finals.first(where: { $0.id == window.id }),
+      tracks.contains(where: { $0.id == window.id })
+    else { return }
+    let sizes =
+      window.frame.size == slot.frame.size
+      ? nil : Track.Sizes(start: window.frame.size, end: slot.frame.size)
+    let carried = Track(
+      id: window.id, start: window.frame.origin, end: slot.frame.origin, sizes: sizes,
+      span: Self.carriedSpan, pace: .easeOut)
+    tracks = tracks.filter { $0.id != window.id }.map { $0.during(Self.pageSpan) } + [carried]
+    start.removeAll { $0.id == window.id }
+  }
+
+  /// Takes over from a slide still under way: each window it was moving starts from `frames`,
+  /// where that slide last put it, instead of from where this plan would start it.
+  package mutating func takeOver(from frames: [WindowID: CGRect]) {
+    guard !frames.isEmpty else { return }
+    tracks = tracks.map { track in frames[track.id].map(track.starting(from:)) ?? track }
+    let moving = Set(tracks.map(\.id))
+    start.removeAll { frames[$0.id] != nil && moving.contains($0.id) }
+  }
+
   /// The windows taking part, sliding or jumping.
   package var windows: Set<WindowID> {
     Set(finals.map(\.id))

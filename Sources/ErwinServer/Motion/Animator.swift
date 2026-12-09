@@ -54,8 +54,7 @@ package struct Animator {
     let clock = clock  // Swift opens the existential from a local, not from the stored property.
     return await run(tracks, over: duration, timedBy: clock, frameStarted: frameStarted) {
       track, fraction in
-      move(
-        track.id, track.position(at: fraction), track.size(at: fraction, easing: Easing.easeInOut))
+      move(track.id, track.position(at: fraction), track.size(at: fraction))
     }
   }
 

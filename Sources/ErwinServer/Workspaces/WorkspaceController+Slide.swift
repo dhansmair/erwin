@@ -4,13 +4,18 @@ import ErwinCore
 extension WorkspaceController {
   /// Makes the workspace at `index` of the focused display current: the current windows slide
   /// out sideways by the width of the visible frame and park, the target's slide in from the
-  /// other side, or `instantly` jump there. Focus stays where it is: a command focuses the
-  /// workspace afterwards.
+  /// other side, or `instantly` jump there. A `carried` window (its frame as it is now), already
+  /// on the target workspace, travels to its slot there instead, ahead of the others; that slide
+  /// takes over from one under way, from where it has the windows. Focus stays where it is: a
+  /// command focuses the workspace afterwards.
   func show(
-    _ index: Int, direction: ScrollDirection, instantly: Bool = false, model: inout Model
+    _ index: Int, direction: ScrollDirection, instantly: Bool = false,
+    carrying carried: Placement? = nil, model: inout Model
   ) -> [Effect] {
-    var effects = context.endInteractionEffects(model)
-    let context = context.endingInteraction
+    let takesOver =
+      carried != nil && !instantly && !context.slideFrames.isEmpty && context.dragSession == nil
+    var effects = takesOver ? [] : context.endInteractionEffects(model)
+    let context = takesOver ? context : context.endingInteraction
     // Sync before switching, never after: the target's windows are parked, and a parked frame
     // can overlap a neighbouring display more than this one, which would drop them.
     effects += SyncController(context: context).sync(model: &model).effects
@@ -19,9 +24,12 @@ extension WorkspaceController {
       model.rows.focused.select(index)
       return effects
     }
-    let plan = slidePlan(to: index, direction: direction, on: display, rows: model.rows)
+    var plan = slidePlan(to: index, direction: direction, on: display, rows: model.rows)
+    if let carried { plan.carry(carried) }
+    if takesOver { plan.takeOver(from: context.slideFrames) }
     model.rows.focused.select(index)
     var transition = plan.transition
+    transition.takesOver = takesOver
     if instantly { transition.duration = .zero }
     effects.append(.animate(transition))
     return effects

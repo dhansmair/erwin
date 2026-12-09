@@ -101,6 +101,12 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 | `swap`, `retile` | 250 ms each (configurable) |
 | `drop` | 0 ms, at once (configurable) |
 | `drag-preview` | 200 ms (configurable) |
+| A window carried by `move-to-workspace --follow` | the first 60% of the slide, easing out |
+| The workspaces underneath a carried window | from 20% of the slide to its end |
+
+The carry's two spans were picked by eye: the window must reach its slot clearly before the
+workspaces stop, and they must start a little after it, or the two motions read as one
+(`SlidePlan.carriedSpan`, `SlidePlan.pageSpan`).
 
 ## Slow or unresponsive apps
 

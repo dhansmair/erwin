@@ -164,6 +164,20 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   is a document; one without a close or minimize button isn't, nor is one without full screen
   whose size can't be set (a popup). The subrole alone misleads both ways, and so does a missing
   full screen button alone, since some documents only zoom (`macos-behaviour.md`, Window kinds).
+- **A window moved back takes the place it left.** A workspace remembers where each tiled window
+  sent away from it was (`Departures`), as if it had left a placeholder in the list, and a window
+  moved back by command takes it; otherwise it goes in after the focused window, as a new one
+  does. Moved there and back, a window ends where it started: after the focused window, it
+  crept one place further back on every round trip, since the window focused once it left is
+  the one after it. The placeholders sit between the windows there now, each after the window
+  it came after, so windows joining, swaps and layout changes need no bookkeeping. Remembering
+  a window's two neighbours went wrong once two windows were away at once. A window that left
+  `tall`'s master section comes back into it, and the section grows back, whatever the layout
+  meanwhile, as leaving it shrank it whatever the layout. A placeholder goes when its window is
+  in the list again, however it came back; a closed window is forgotten as a placeholder and as
+  the window one comes after, with the rest erwind forgets of a closed window (a window id can
+  be used again); a tab shown in a window's place takes over both. Not kept across a restart;
+  an unplugged display's workspaces move whole, so their windows keep their places.
 - **Tiling reacts to commands and to windows appearing, disappearing or becoming un/tileable**
   (minimized, fullscreen), not to every move. A move by hand is handled as a mouse resize or a
   move by drag, otherwise the window snaps back on release.

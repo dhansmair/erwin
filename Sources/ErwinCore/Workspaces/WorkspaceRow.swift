@@ -94,9 +94,10 @@ package struct WorkspaceRow: Equatable, Sendable {
   }
 
   /// Moves a window from its workspace to the one at `index`, where it becomes focused (see
-  /// `Workspace.receive`): a tiled one goes in after the focused window, keeping its strip size
-  /// (a `quarter` arrives as `half`), a floating one last, still floating. Returns false if the
-  /// window is on no workspace, already on that one, or the index is out of range.
+  /// `Workspace.receive`): a tiled one goes back to where it was sent away from, or in after the
+  /// focused window, keeping its strip size (a `quarter` arrives as `half`), a floating one last,
+  /// still floating. Returns false if the window is on no workspace, already on that one, or the
+  /// index is out of range.
   @discardableResult
   package mutating func move(_ windowID: WindowID, to index: Int) -> Bool {
     guard indices.contains(index), let source = self.index(showing: windowID), source != index
@@ -105,7 +106,7 @@ package struct WorkspaceRow: Equatable, Sendable {
     }
     let workspace = workspaces[source]
     workspaces[index].receive(windowID, from: workspace)
-    workspaces[source].remove(windowID)
+    workspaces[source].sendAway(windowID)
     return true
   }
 

@@ -268,6 +268,8 @@ Sends the focused window to another workspace, where it becomes the focused wind
 
 `next` and `prev` count from the window's workspace and reach as far as `--within` says: `display`, the default, wraps around the display's row; `all` goes on along every display's row, display after display, so past the last workspace of a display comes the first of the next display, and past the last display the first workspace of display 1. A window sent to another display's workspace goes there as with a number: it takes its slot at once if that workspace is on screen, or parks there; with `--follow`, that display gets the focus.
 
+A tiled window goes in after the window focused on the target workspace, or, if it was sent away from that workspace before, back to the place it left: moved there and back, it ends where it started, even if windows joined, left or were reordered meanwhile. The same goes for `window move-to-display` and for a window dragged to another workspace and moved back by command.
+
 A floated window goes on floating: it goes last in the target workspace's list and comes back where it floated when that workspace is shown (on another display, to the same place there). A window on no workspace, such as a dialog, can't be moved.
 
 ## window move-to-display
@@ -277,7 +279,7 @@ erwin window move-to-display 2
 erwin window move-to-display next --follow
 ```
 
-Sends the focused window to the workspace on screen on another display. It goes in after the window focused there, takes its slot at once and becomes that workspace's focused window; the windows it leaves re-tile. Without `--follow` the focus stays on the window's old display (on the window that last had focus there, or none if the workspace is now empty); with `--follow` the focus goes along with the window. `next` and `prev` count from the window's display and wrap. To send a window to a workspace that isn't on screen, use `window move-to-workspace` with its number.
+Sends the focused window to the workspace on screen on another display. It goes in after the window focused there (or back to its place, if it was sent away from that workspace before: see [`window move-to-workspace`](#window-move-to-workspace)), takes its slot at once and becomes that workspace's focused window; the windows it leaves re-tile. Without `--follow` the focus stays on the window's old display (on the window that last had focus there, or none if the workspace is now empty); with `--follow` the focus goes along with the window. `next` and `prev` count from the window's display and wrap. To send a window to a workspace that isn't on screen, use `window move-to-workspace` with its number.
 
 A floated window goes on floating, last in that workspace's list, and moves to the same place on the other display (as far as it fits there). A window on no workspace, such as a dialog, can't be moved.
 

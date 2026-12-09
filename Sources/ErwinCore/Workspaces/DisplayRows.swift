@@ -236,10 +236,10 @@ package struct DisplayRows: Equatable, Sendable {
   }
 
   /// Moves a window from its workspace to the one numbered `number`, on any display, where it
-  /// becomes focused (see `Workspace.receive`): a tiled one goes in after the focused window,
-  /// keeping its strip size (a `quarter` arrives as `half`), a floating one last, still floating.
-  /// Returns false if the window is on no workspace, already on that one, or there is no such
-  /// workspace.
+  /// becomes focused (see `Workspace.receive`): a tiled one goes back to where it was sent away
+  /// from, or in after the focused window, keeping its strip size (a `quarter` arrives as
+  /// `half`), a floating one last, still floating. Returns false if the window is on no
+  /// workspace, already on that one, or there is no such workspace.
   @discardableResult
   package mutating func moveWindow(_ windowID: WindowID, toNumber number: Int) -> Bool {
     guard let source = location(showing: windowID), let target = location(ofNumber: number),
@@ -250,7 +250,7 @@ package struct DisplayRows: Equatable, Sendable {
     }
     let workspace = entries[source.position].row[source.index]
     entries[target.position].row[target.index].receive(windowID, from: workspace)
-    entries[source.position].row[source.index].remove(windowID)
+    entries[source.position].row[source.index].sendAway(windowID)
     return true
   }
 
@@ -264,7 +264,7 @@ package struct DisplayRows: Equatable, Sendable {
     guard let source = location(of: windowID), let destination = location(ofNumber: number),
       source.position != destination.position || source.index != destination.index
     else { return false }
-    entries[source.position].row[source.index].remove(windowID)
+    entries[source.position].row[source.index].sendAway(windowID)
     entries[destination.position].row[destination.index].arrive(windowID, at: place)
     entries[destination.position].row[destination.index].setFocus(windowID)
     return true

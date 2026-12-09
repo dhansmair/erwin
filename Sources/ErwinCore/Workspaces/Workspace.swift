@@ -8,6 +8,7 @@ package struct Workspace: Equatable, Sendable {
   private var flags: [WindowID: MemberFlags] = [:]
   /// Where each floating member was when its workspace last left the screen: where it comes back.
   private var floatingFrames: [WindowID: CGRect] = [:]
+  private var departures = Departures()
   /// The members without a flag, in order: what the layout places. Stored, so the layouts and
   /// each frame of a slide read it without work; `refreshWindows()` keeps it in step.
   package private(set) var windows: [WindowID] = []
@@ -340,5 +341,33 @@ package struct Workspace: Equatable, Sendable {
   private var insertionIndex: Int {
     let afterFocused = focusedIndex.map { $0 + 1 } ?? windows.count
     return layout == .tall ? max(afterFocused, mainSectionCount) : afterFocused
+  }
+}
+
+/// Windows sent away and moved back.
+extension Workspace {
+  /// Adds a window that comes back: to the place it was sent away from, if it was sent from
+  /// here, else as `insert` does.
+  @discardableResult
+  package mutating func insertReturning(_ windowID: WindowID) -> Bool {
+    guard !holds(windowID) else { return false }
+    guard let index = departures.returnIndex(of: windowID, among: windows) else {
+      return insert(windowID)
+    }
+    place(windowID, atSlotIndex: index)
+    refitView()
+    return true
+  }
+
+  /// Removes a window sent to another workspace; a tiled one leaves its place behind, to come
+  /// back to (`insertReturning`).
+  @discardableResult
+  package mutating func sendAway(_ windowID: WindowID) -> Bool {
+    if tiles(windowID) { departures.leave(windowID, from: windows) }
+    return remove(windowID)
+  }
+
+  package mutating func forgetDepartures(keepingOnly open: Set<WindowID>) {
+    departures.forget(keepingOnly: open)
   }
 }

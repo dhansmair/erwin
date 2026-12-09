@@ -66,7 +66,11 @@ struct RestartScenarios {
       seen: [WindowID(1), WindowID(2), WindowID(3)])
     _ = harness.manager.handOver()
     let successor = harness.successor(saved: old)
-    #expect(successor.manager.workspaces == row)
+    // Compared as saved: where windows were sent away from isn't handed over.
+    let taken = SavedState(
+      row: successor.manager.workspaces, floated: [], tilingEnabled: true, originalFrames: [:],
+      seen: [WindowID(1), WindowID(2), WindowID(3)])
+    #expect(taken == old)
     #expect(successor.windowSystem.moves.isEmpty)
   }
 

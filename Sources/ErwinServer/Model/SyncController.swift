@@ -68,8 +68,7 @@ struct SyncController {
         .restingPlacements(on: changedElsewhere)
       outcome.effects.append(.place(context.moves(toward: placements)))
     }
-    model.bookkeeping.seen.formUnion(model.rows.allWindows)
-    keepFloating(leaving: floatingBefore, model: &model)
+    remember(floatingBefore: floatingBefore, model: &model)
     outcome.focusedArrival = followFocus(
       wasUnlisted: isFocusUnlisted == true, arrivals: Set(syncs.flatMap(\.arrivals)),
       model: &model)
@@ -89,12 +88,16 @@ struct SyncController {
       focusedDisplay: model.rows.focusedKey, mouseLocation: context.mouseLocation)
   }
 
-  /// A floating window that left every workspace (minimized, say) stays floated on none, until
-  /// the next sync finds it a workspace again.
-  private func keepFloating(leaving floatingBefore: Set<WindowID>, model: inout Model) {
+  /// What is remembered about the windows follows the lists: every window on a workspace has
+  /// been seen; a floating window that left every workspace (minimized, say) stays floated on
+  /// none, until the next sync finds it a workspace again; a closed window leaves no place to
+  /// come back to.
+  private func remember(floatingBefore: Set<WindowID>, model: inout Model) {
     let open = Set(context.registry.windows.map(\.id))
+    model.bookkeeping.seen.formUnion(model.rows.allWindows)
     model.bookkeeping.floated.formUnion(floatingBefore.intersection(open))
     model.bookkeeping.floated.subtract(model.rows.allWindows)
+    model.rows.forgetDepartures(keepingOnly: open)
   }
 
   /// Puts windows a previous erwind handed over that appeared only now back where they were.

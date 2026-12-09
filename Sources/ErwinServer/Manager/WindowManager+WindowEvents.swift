@@ -47,6 +47,7 @@ extension WindowManager {
     if drag?.windowID == windowID { endDrag() }
     forgetMovePreview()
     bookkeeping.forget(windowID)
+    rows.forgetDeparture(of: windowID)
     mover.forget(windowID)
   }
 

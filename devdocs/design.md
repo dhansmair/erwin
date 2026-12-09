@@ -171,9 +171,13 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   crept one place further back on every round trip, since the window focused once it left is
   the one after it. The placeholders sit between the windows there now, each after the window
   it came after, so windows joining, swaps and layout changes need no bookkeeping. Remembering
-  a window's two neighbours went wrong once two windows were away at once. A placeholder goes
-  when its window comes back or closes (a window id can be used again). Not kept across a
-  restart; an unplugged display's workspaces move whole, so their windows keep their places.
+  a window's two neighbours went wrong once two windows were away at once. A window that left
+  `tall`'s master section comes back into it, and the section grows back, whatever the layout
+  meanwhile, as leaving it shrank it whatever the layout. A placeholder goes when its window is
+  in the list again, however it came back; a closed window is forgotten as a placeholder and as
+  the window one comes after, with the rest erwind forgets of a closed window (a window id can
+  be used again); a tab shown in a window's place takes over both. Not kept across a restart;
+  an unplugged display's workspaces move whole, so their windows keep their places.
 - **Tiling reacts to commands and to windows appearing, disappearing or becoming un/tileable**
   (minimized, fullscreen), not to every move. A move by hand is handled as a mouse resize or a
   move by drag, otherwise the window snaps back on release.

@@ -95,9 +95,51 @@ struct WorkspaceReturnTests {
   @Test func aClosedWindowIsForgotten() {
     var workspace = makeWorkspace(1, 2, 3, focus: 3)
     send(2, from: &workspace)
-    workspace.forgetDepartures(keepingOnly: Set(ids(1, 3)))
+    workspace.forgetDeparture(of: WindowID(2))
     bring(2, to: &workspace)
     #expect(workspace.windows == ids(1, 3, 2), "a new window with the old id goes in as new")
+  }
+
+  @Test func aClosedWindowIsNoLongerTheOneAPlaceComesAfter() {
+    var workspace = makeWorkspace(1, 2, 3, focus: 3)
+    send(2, from: &workspace)
+    workspace.remove(WindowID(1))
+    workspace.forgetDeparture(of: WindowID(1))
+    workspace.insert(WindowID(1))
+    bring(2, to: &workspace)
+    #expect(workspace.windows == ids(2, 3, 1), "before 3, not after the new window 1")
+  }
+
+  @Test func aWindowBackAnotherWayLeavesNoPlaceBehind() {
+    var workspace = makeWorkspace(1, 2, 3, focus: 3)
+    send(2, from: &workspace)
+    workspace.arrive(WindowID(2), at: ListPlace(index: 0))
+    workspace.remove(WindowID(2))
+    bring(2, to: &workspace)
+    #expect(workspace.windows == ids(1, 3, 2), "in after the focused window")
+  }
+
+  @Test(arguments: [false, true])
+  func aWindowFromTheMainSectionComesBackIntoIt(switchingLayout: Bool) {
+    var workspace = makeWorkspace(1, 2, 3, 4, focus: 4)
+    workspace.update(\.tall) { state, _ in state = TallLayoutState(mainCount: 2) }
+    for _ in 1...3 {
+      send(1, from: &workspace)
+      if switchingLayout { workspace.layout = .grid }
+      bring(1, to: &workspace)
+      if switchingLayout { workspace.layout = .tall }
+    }
+    #expect(workspace.windows == ids(1, 2, 3, 4))
+    #expect(workspace.mainSectionCount == 2)
+  }
+
+  @Test func aWindowFromTheStackLeavesTheMainSectionAsItIs() {
+    var workspace = makeWorkspace(1, 2, 3, 4, focus: 4)
+    workspace.update(\.tall) { state, _ in state = TallLayoutState(mainCount: 2) }
+    send(3, from: &workspace)
+    bring(3, to: &workspace)
+    #expect(workspace.windows == ids(1, 2, 3, 4))
+    #expect(workspace.mainSectionCount == 2)
   }
 
   @Test func aFloatingWindowSentAwayLeavesNoPlace() {

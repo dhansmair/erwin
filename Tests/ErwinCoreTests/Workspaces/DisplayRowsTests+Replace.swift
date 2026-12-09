@@ -41,4 +41,24 @@ struct DisplayRowsReplaceTests {
     #expect(rows[0][0].members == ids(1, 4))
     #expect(rows[1][0].members.isEmpty)
   }
+
+  @Test func aWindowAwaySwitchingTabsComesBackToItsPlace() {
+    var rows = rows()
+    rows[0][0].insert(WindowID(5))
+    rows[0][0].setFocus(WindowID(5))
+    rows.moveWindow(WindowID(1), toNumber: 3)
+    rows.replace(WindowID(1), with: WindowID(9))
+    rows.moveWindow(WindowID(9), toNumber: 1)
+    #expect(rows[0][0].windows == ids(9, 2, 5))
+  }
+
+  @Test func aWindowAPlaceComesAfterSwitchingTabsKeepsIt() {
+    var rows = rows()
+    rows[0][0].insert(WindowID(5))
+    rows.moveWindow(WindowID(2), toNumber: 3)
+    rows.replace(WindowID(1), with: WindowID(9))
+    rows[0][0].setFocus(WindowID(5))
+    rows.moveWindow(WindowID(2), toNumber: 1)
+    #expect(rows[0][0].windows == ids(9, 2, 5))
+  }
 }

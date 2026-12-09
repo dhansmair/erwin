@@ -216,6 +216,7 @@ package struct Workspace: Equatable, Sendable {
     _ windowID: WindowID, flagged memberFlags: MemberFlags, before follower: WindowID?
   ) {
     guard !holds(windowID), !memberFlags.isEmpty else { return }
+    departures.joined(windowID)
     flags[windowID] = memberFlags
     members.insert(windowID, at: follower.flatMap(members.firstIndex) ?? members.count)
   }
@@ -240,6 +241,7 @@ package struct Workspace: Equatable, Sendable {
   /// Puts a new member where it takes the slot at `index`: right after the tiled window before
   /// it, so a flagged member stays before the window it came before.
   private mutating func place(_ windowID: WindowID, atSlotIndex index: Int) {
+    departures.joined(windowID)
     let position = index == 0 ? 0 : (members.firstIndex(of: windows[index - 1]) ?? -1) + 1
     members.insert(windowID, at: position)
     refreshWindows()
@@ -344,30 +346,44 @@ package struct Workspace: Equatable, Sendable {
   }
 }
 
-/// Windows sent away and moved back.
+/// Windows sent away and moved back. Here rather than in a file of its own, so `departures` can
+/// stay private to `Workspace`.
 extension Workspace {
   /// Adds a window that comes back: to the place it was sent away from, if it was sent from
-  /// here, else as `insert` does.
+  /// here, and into `tall`'s master section if it left it; else as `insert` does.
   @discardableResult
   package mutating func insertReturning(_ windowID: WindowID) -> Bool {
     guard !holds(windowID) else { return false }
-    guard let index = departures.returnIndex(of: windowID, among: windows) else {
+    guard let returning = departures.returnPlace(of: windowID, among: windows) else {
       return insert(windowID)
     }
-    place(windowID, atSlotIndex: index)
+    let count = count
+    place(windowID, atSlotIndex: returning.index)
+    if returning.isInMainSection {
+      update(\.tall) { state, _ in state.growMainSection(of: count) }
+    }
     refitView()
     return true
   }
 
   /// Removes a window sent to another workspace; a tiled one leaves its place behind, to come
-  /// back to (`insertReturning`).
+  /// back to (`insertReturning`). Leaving `tall`'s master section shrinks it whatever the layout
+  /// (`TallLayoutState.remove`), so the return grows it back whatever the layout.
   @discardableResult
   package mutating func sendAway(_ windowID: WindowID) -> Bool {
-    if tiles(windowID) { departures.leave(windowID, from: windows) }
+    if let index = windows.firstIndex(of: windowID) {
+      departures.leave(
+        windowID, from: windows,
+        isInMainSection: index < layoutStates.tall.mainCount(for: windows.count))
+    }
     return remove(windowID)
   }
 
-  package mutating func forgetDepartures(keepingOnly open: Set<WindowID>) {
-    departures.forget(keepingOnly: open)
+  package mutating func forgetDeparture(of windowID: WindowID) {
+    departures.forget(windowID)
+  }
+
+  package mutating func replaceInDepartures(_ old: WindowID, with new: WindowID) {
+    departures.replace(old, with: new)
   }
 }

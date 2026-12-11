@@ -73,6 +73,19 @@ let bootedAt = BootTime.current()
 if bootedAt == nil {
   warn("boot time reading failed - a state file is only read just after a restart")
 }
+// A start that died while applying the file would die again on it.
+let restoreGuard = MacRestoreGuard(path: Paths.restoreMarkerPath(socketPath: socketPath))
+let restoreWasInterrupted = restoreGuard.wasInterrupted
+if restoreWasInterrupted {
+  do {
+    if FileManager.default.fileExists(atPath: statePath) {
+      try FileManager.default.removeItem(atPath: statePath)
+    }
+  } catch {
+    warn("state removing failed - \(statePath) - \(error.localizedDescription)")
+  }
+  restoreGuard.restoreFinished()
+}
 var handedOver: SavedState?
 do {
   handedOver = try SavedState.read(from: statePath, bootedAt: bootedAt)
@@ -119,9 +132,11 @@ let manager = WindowManager(
   // Notification Center raises an exception in a process that isn't an app.
   notifier: Bundle.main.bundleURL.pathExtension == "app"
     ? MacNotifier { opening in openFromNotice(opening) } : nil,
-  restoring: handedOver
+  restoring: handedOver,
+  restoreGuard: restoreGuard
 )
 manager.configAtStart(configLoad)
+if restoreWasInterrupted { manager.restoreWasInterrupted() }
 // The binary's modification time at launch lets `erwin status` notice a rebuild since.
 let executablePath =
   Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? CommandLine.arguments[0]

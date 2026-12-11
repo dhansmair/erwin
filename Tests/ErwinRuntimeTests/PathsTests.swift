@@ -35,6 +35,11 @@ struct PathsTests {
     #expect(Paths.statePath(socketPath: socketPath) == expected)
   }
 
+  @Test func theRestoreMarkerSitsNextToTheStateFile() {
+    #expect(
+      Paths.restoreMarkerPath(socketPath: "/tmp/odd") == "/tmp/odd.state.json.restoring")
+  }
+
   @Test(arguments: [[:], ["ERWIN_CONFIG": ""]])
   func configDefaultsToDotConfig(environment: [String: String]) {
     #expect(

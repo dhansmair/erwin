@@ -119,6 +119,7 @@ package final class WindowManager {
   var shownSnapshot: IndicatorSnapshot?
   /// The workspaces a previous erwind handed over, applied once windows are tracked.
   var pendingRestore: SavedState?
+  let restoreGuard: (any RestoreGuard)?
 
   package init(
     windowSystem: any WindowSystem,
@@ -137,7 +138,8 @@ package final class WindowManager {
     notifier: (any Notifier)? = nil,
     clock: any Clock<Duration> = ContinuousClock(),
     logOutput: LogOutput = .shared,
-    restoring saved: SavedState? = nil
+    restoring saved: SavedState? = nil,
+    restoreGuard: (any RestoreGuard)? = nil
   ) {
     self.windowSystem = windowSystem
     log = ErwinLog(category: "manager", output: logOutput)
@@ -165,6 +167,7 @@ package final class WindowManager {
     focusRequest = RecentFocusRequest(
       remembering: WorkspaceController.focusRequestMemory, clock: clock)
     pendingRestore = saved
+    self.restoreGuard = restoreGuard
     model = Model(
       rows: DisplayRows(
         keys: DisplayArrangement.ordered(displays.displays).map(\.key),
@@ -194,6 +197,7 @@ package final class WindowManager {
     startOverview()
     startDisplays()
     registry.replaceAll(windowSystem.snapshot())
+    if pendingRestore != nil { restoreGuard?.restoreStarting() }
     let restored = restorePending()
     bookkeeping.foundAtStart = Set(registry.windows.map(\.id))
     state = .running
@@ -207,6 +211,7 @@ package final class WindowManager {
       reconcileWindows()
       parkHandedOverWindows()
     }
+    if restored { restoreGuard?.restoreFinished() }
     if let focusedID = registry.focusedID {
       model.focusDisplay(of: focusedID, in: context)
       model.recordFocus(focusedID)

@@ -25,6 +25,7 @@ struct Scenario {
   let overview = FakeOverviewPresenter()
   /// The notifications erwind posted.
   let notifier = FakeNotifier()
+  let restoreGuard = FakeRestoreGuard()
   /// The menu bar items: what erwind last showed in them.
   let indicator = FakeIndicator()
   let clock = TestClock()
@@ -126,7 +127,7 @@ struct Scenario {
       overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
-      restoring: saved, clearRecordedCalls: false)
+      restoring: saved, restoreGuard: restoreGuard, clearRecordedCalls: false)
     await runUntilQuiet()
   }
 

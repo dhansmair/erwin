@@ -33,6 +33,13 @@ extension WindowManager {
         registry.windows.map { ($0.id, $0.processID) }, uniquingKeysWith: { first, _ in first }))
   }
 
+  /// The last start died while it applied the state file, which erwind's start then dropped: the
+  /// user is told why the workspaces didn't come back.
+  package func restoreWasInterrupted() {
+    log.warning("state dropped - the last start stopped while restoring it; starting afresh")
+    notify(.restoreInterrupted)
+  }
+
   /// Forgets every window and goes back to waiting for permission, leaving windows alone.
   func tearDown() {
     pump?.cancel()

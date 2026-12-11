@@ -5,7 +5,8 @@ import AppKit
 import ApplicationServices
 
 /// One window taking part in the replay.
-private struct Mover {
+struct Mover {
+  let id: CGWindowID
   let element: AXUIElement
   /// Where the window was before the replay; it goes back there at the end.
   let start: CGPoint
@@ -15,7 +16,7 @@ private struct Mover {
 }
 
 /// Where windows of hidden workspaces rest: just past the right or the left edge of the display.
-private enum ParkingEdge: String {
+enum ParkingEdge: String {
   case right, left
 
   func parked(_ mover: Mover, on display: Display) -> CGPoint {
@@ -28,7 +29,7 @@ private enum ParkingEdge: String {
 }
 
 /// The options of `slide`: the display to slide on and the edge its windows park at.
-private struct SlideOptions {
+struct SlideOptions {
   var display = 1
   var edge = ParkingEdge.right
 
@@ -50,6 +51,39 @@ private struct SlideOptions {
   }
 }
 
+/// The arguments `slide` and `snapshot-slide` share: timing, the display, and the windows.
+struct SlideSetup {
+  let seconds: Double
+  let rounds: Int
+  let display: Display
+  let options: SlideOptions
+  let outgoing: [Mover]
+  let incoming: [Mover]
+
+  init(parsing given: [String], syntax: String) throws(UsageError) {
+    var arguments = given
+    options = try SlideOptions(taking: &arguments)
+    guard arguments.count >= 3, let seconds = Double(arguments[0]), let rounds = Int(arguments[1])
+    else { throw UsageError(syntax) }
+    self.seconds = seconds
+    self.rounds = rounds
+    guard let display = Display(number: options.display) else {
+      throw UsageError("no display \(options.display) (see `displays`)")
+    }
+    self.display = display
+    let windows = Accessibility.windows()
+    outgoing = try arguments[2].split(separator: ",").map { field throws(UsageError) in
+      try mover(String(field), slot: nil, in: windows)
+    }
+    incoming = try arguments.dropFirst(3).map { field throws(UsageError) in
+      let parts = field.split(separator: "@")
+      let slot = parts.count == 2 ? point(String(parts[1])) : nil
+      guard let slot else { throw UsageError("\(field): expected <id>@<x>,<y>") }
+      return try mover(String(parts[0]), slot: slot, in: windows)
+    }
+  }
+}
+
 /// `slide <seconds> <rounds> <out-ids> <in-id@x,y>... [--display <n>] [--park left|right]`: the
 /// `out` windows (comma-separated ids, at their current positions) slide out to the left while the
 /// `in` windows come in from the right edge into the given slots; then it all reverses. Between
@@ -59,23 +93,11 @@ private struct SlideOptions {
 func slide(_ given: [String]) throws(UsageError) {
   let syntax =
     "slide <seconds> <rounds> <out-ids> <in-id@x,y>... [--display <n>] [--park left|right]"
-  var arguments = given
-  let options = try SlideOptions(taking: &arguments)
-  guard arguments.count >= 3, let seconds = Double(arguments[0]), let rounds = Int(arguments[1])
-  else { throw UsageError(syntax) }
-  guard let display = Display(number: options.display) else {
-    throw UsageError("no display \(options.display) (see `displays`)")
-  }
-  let windows = Accessibility.windows()
-  let outgoing = try arguments[2].split(separator: ",").map { field throws(UsageError) in
-    try mover(String(field), slot: nil, in: windows)
-  }
-  let incoming = try arguments.dropFirst(3).map { field throws(UsageError) in
-    let parts = field.split(separator: "@")
-    let slot = parts.count == 2 ? point(String(parts[1])) : nil
-    guard let slot else { throw UsageError("\(field): expected <id>@<x>,<y>") }
-    return try mover(String(parts[0]), slot: slot, in: windows)
-  }
+  let setup = try SlideSetup(parsing: given, syntax: syntax)
+  let (seconds, rounds, display, options) = (
+    setup.seconds, setup.rounds, setup.display, setup.options
+  )
+  let (outgoing, incoming) = (setup.outgoing, setup.incoming)
 
   print("display \(display.number), parking at the \(options.edge.rawValue) edge")
   park(incoming, at: options.edge, on: display)
@@ -106,7 +128,7 @@ func slide(_ given: [String]) throws(UsageError) {
 }
 
 /// Puts the windows at their parking spot, as erwind does once a slide ends.
-private func park(_ movers: [Mover], at edge: ParkingEdge, on display: Display) {
+func park(_ movers: [Mover], at edge: ParkingEdge, on display: Display) {
   for mover in movers {
     Accessibility.setOrigin(edge.parked(mover, on: display), of: mover.element)
   }
@@ -114,7 +136,7 @@ private func park(_ movers: [Mover], at edge: ParkingEdge, on display: Display) 
 
 /// Prints any window whose size macOS changed during the replay, such as one that crossed onto a
 /// display with another height or scale.
-private func report(_ movers: [Mover]) {
+func report(_ movers: [Mover]) {
   for mover in movers {
     guard let size = Accessibility.size(of: mover.element) else { continue }
     let note =
@@ -123,16 +145,17 @@ private func report(_ movers: [Mover]) {
   }
 }
 
-private func mover(
+func mover(
   _ field: String, slot: CGPoint?, in windows: [CGWindowID: AXUIElement]
 ) throws(UsageError) -> Mover {
   guard let windowID = CGWindowID(field), let element = windows[windowID],
     let origin = Accessibility.origin(of: element), let size = Accessibility.size(of: element)
   else { throw UsageError("no window \(field) (see `erwin window list`)") }
-  return Mover(element: element, start: origin, slot: slot ?? origin, width: size.width)
+  return Mover(
+    id: windowID, element: element, start: origin, slot: slot ?? origin, width: size.width)
 }
 
-private func point(_ text: String) -> CGPoint? {
+func point(_ text: String) -> CGPoint? {
   let parts = text.split(separator: ",").map(String.init)
   guard parts.count == 2 else { return nil }
   return point(x: parts[0], y: parts[1])

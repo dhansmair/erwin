@@ -283,6 +283,9 @@ let usage = """
                                   what each write of a frame really does, then put it back
     slide <seconds> <rounds> <out-ids> <in-id@x,y>... [--display <n>] [--park left|right]
                                   replay a workspace slide on real windows, then restore them
+    snapshot-slide <seconds> <rounds> <out-ids> <in-id@x,y>... [--display <n>] [--park left|right]
+                                  [--fade <ms>] [--alpha <a>] [--never-lift]
+                                  the same replay as pictures on a panel (needs Screen Recording)
     gestures <seconds>            log trackpad touches from an event tap and a global monitor
     display-events <seconds> [settle]
                                   log display changes, and the displays and windows after each
@@ -308,6 +311,7 @@ do {
   case "positions": try positions(Array(arguments.dropFirst()))
   case "resize": try resize(Array(arguments.dropFirst()))
   case "slide": try slide(Array(arguments.dropFirst()))
+  case "snapshot-slide": try snapshotSlide(Array(arguments.dropFirst()))
   case "gestures": try gestures(Array(arguments.dropFirst()))
   case "display-events": try displayEvents(Array(arguments.dropFirst()))
   case "pointer": try pointer(Array(arguments.dropFirst()))

@@ -134,6 +134,7 @@ struct WorkspaceController {
       model.rows.focused.index(showing: windowID) == model.rows.focused.currentIndex
     let leftDisplay = model.rows.focusedKey
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
+    let start = carryStart(of: windowID, to: number, in: model.rows)
     guard model.rows.moveWindow(windowID, toNumber: number),
       let target = model.rows.location(ofNumber: number)
     else {
@@ -142,6 +143,11 @@ struct WorkspaceController {
       return nil
     }
     let isOnScreen = target.index == model.rows[target.position].currentIndex
+    let focus: [Effect] = follow || wasOnScreen ? [.focusCurrentWorkspace] : []
+    if isOnScreen, let carry = carryAcross(windowID, from: start, rows: model.rows) {
+      if follow { model.focusDisplay(holding: number) }
+      return [.animate(carry)] + focus
+    }
     var effects: [Effect] = isOnScreen ? [] : [context.parking([windowID], in: model.rows)]
     let slides = follow && !isOnScreen
     if follow { model.focusDisplay(holding: number) }
@@ -153,8 +159,7 @@ struct WorkspaceController {
     // The windows left behind close the gap; a reconcile of the target display would cut
     // its slide short.
     effects.append(slides ? .reconcile(displays: [leftDisplay]) : .reconcile())
-    if follow || wasOnScreen { effects.append(.focusCurrentWorkspace) }
-    return effects
+    return effects + focus
   }
 
   /// How long a focus on a parked window must last before its workspace comes into view. An app

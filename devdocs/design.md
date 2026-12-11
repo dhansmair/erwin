@@ -329,7 +329,11 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   floats.
 - **Nothing slides onto another display.** On a display with a neighbour beside it, switches are
   instant. Making only the windows that would cross jump was tried and looked worse than switching
-  instantly.
+  instantly. The one exception is a window carried there: sent to the workspace on screen on
+  another display, it travels across into its slot, landing last (`CarryTiming`), while the
+  display it goes to makes room and the one it left closes the gap, over `animations.retile`
+  (`Transition(carrying:)`). Only that window crosses; workspaces never do. A floated window and
+  a scrolling layout on either display still jump.
 - **Focus.** Focusing a parked window (cmd-tab, a click on the Dock) switches to its workspace.
   It switches only once that focus has lasted 60 ms: an app with windows on two displays can
   report the window it remembers on the way to the one asked for, and no order of the focus calls

@@ -88,4 +88,21 @@ struct TransitionCarryTests {
       duration: .milliseconds(250))
     #expect(carry.startFrames[WindowID(3)] == window)
   }
+
+  @Test func theDisplayLeftClosesTheGapBeforeTheWindowLands() throws {
+    var transition = Transition(tracks: [], finals: [])
+    let before = [
+      Placement(id: WindowID(1), frame: Self.aboveTop),
+      Placement(id: WindowID(5), frame: Self.above),
+    ]
+    let after = [
+      Placement(id: WindowID(1), frame: Self.above),
+      Placement(id: WindowID(5), frame: Self.above),
+    ]
+    transition.closeGap(from: before, to: after)
+    let track = try #require(transition.tracks.first)
+    #expect(transition.tracks.map(\.id) == [WindowID(1)], "5 is in its slot already")
+    #expect(track.span == CarryTiming.others)
+    #expect(transition.finals == [after[0]])
+  }
 }

@@ -73,7 +73,7 @@ package final class WindowManager {
       } else if interaction.isIdle != oldValue.isIdle {
         refreshGapCursor()
       }
-      if interaction.isIdle && !oldValue.isIdle { scheduleStateSavingPutOff() }
+      if interaction.isIdle && !oldValue.isIdle { scheduleStateSaving() }
     }
   }
   var slideCount = 0

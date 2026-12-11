@@ -51,6 +51,27 @@ struct StateSavingScenarios {
     clock.advance(by: StateSaving.delay)
     await settle()
     #expect(store.saved.count == writes)
+    harness.screenLock.isLocked = false
+    clock.advance(by: StateSaving.delay)
+    await settle()
+    #expect(store.saved.count == writes + 1, "the write follows the unlock")
+  }
+
+  @Test func aWriteThatFailedIsNotTakenForWritten() async {
+    let scenario = await Scenario(openAtStart: spread([1, 2]), savesState: true)
+    scenario.stateStore.isWritable = false
+    await scenario.command("layout set full")
+    scenario.stateStore.isWritable = true
+    let writes = scenario.stateStore.saved.count
+    await scenario.command("layout set full")
+    #expect(scenario.stateStore.saved.count == writes + 1)
+  }
+
+  @Test func aStopWritesEvenWhatWasWrittenBefore() async {
+    let scenario = await Scenario(openAtStart: spread([1, 2]), savesState: true)
+    let writes = scenario.stateStore.saved.count
+    await scenario.stop()
+    #expect(scenario.stateStore.saved.count == writes + 1, "the file says when erwind stopped")
   }
 
   @Test func anErwindWaitingForPermissionWritesNothing() async {

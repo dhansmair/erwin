@@ -796,9 +796,10 @@ Commands are bound to keys through skhd, Karabiner or Raycast, which throw away 
   format) and exits without moving anything; the next one matches windows by `CGWindowID` and
   carries on. erwind also writes it while it runs (`StateSaving`): 2 s after a change to the
   model, so a burst of changes makes one write; put off while a slide, swipe, drag or the overview
-  moves windows away from where the model puts them; skipped when nothing changed, and while the
-  screen is locked, when macOS lists no windows. A crash or
-  `kill -9` then loses only the last two seconds. `stop` and Quit write the same file before
+  moves windows away from where the model puts them; skipped when nothing changed since the last write
+  that succeeded; and while the screen is locked, when macOS lists no windows, retried every 2 s.
+  A crash or `kill -9` then loses the last two seconds, or a drag or the overview under way. A
+  stop and a hand-over write whatever the last write was, so the file says when. `stop` and Quit write the same file before
   putting the windows back, and an erwind
   still waiting for permission writes back the state it was handed, so no detour between two
   erwinds (a grant not seen, a stop and a start, a quit) loses the workspaces. The file is never

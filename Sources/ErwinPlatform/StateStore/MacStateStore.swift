@@ -15,15 +15,17 @@ package final class MacStateStore: StateStore {
     self.bootSession = bootSession
   }
 
-  package func save(_ state: SavedState) {
+  package func save(_ state: SavedState) -> Bool {
     var stamped = state
     stamped.writtenAt = Date()
     stamped.bootSession = bootSession
     do {
       try stamped.write(to: path)
+      return true
     } catch {
       Self.log.warning(
         "state saving failed - \(error); the next start will tile the windows afresh")
+      return false
     }
   }
 }

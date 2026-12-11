@@ -12,7 +12,7 @@ struct MacStateStoreTests {
     defer { try? FileManager.default.removeItem(atPath: path) }
     let state = SavedState(
       row: WorkspaceRow(count: 2), floated: [], tilingEnabled: true, originalFrames: [:])
-    MacStateStore(path: path, bootSession: "boot-a").save(state)
+    #expect(MacStateStore(path: path, bootSession: "boot-a").save(state))
     let read = try #require(try SavedState.read(from: path, bootSession: "boot-a"))
     #expect(read.bootSession == "boot-a")
     #expect(read.writtenAt != nil)

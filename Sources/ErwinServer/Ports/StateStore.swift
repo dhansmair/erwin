@@ -4,5 +4,6 @@ import ErwinCore
 /// (`ErwinPlatform.MacStateStore`); tests use a fake.
 @MainActor
 package protocol StateStore: AnyObject {
-  func save(_ state: SavedState)
+  /// Returns whether it was kept.
+  func save(_ state: SavedState) -> Bool
 }

@@ -125,6 +125,10 @@ private func pieces(_ moves: [Move], content: SCShareableContent) -> [Piece] {
     }
   })
   print("  pictures taken in \(ContinuousClock.now - started)")
+  for index in moves.indices where sizes[index] == nil || pictures[index] == nil {
+    let why = sizes[index] == nil ? "no size" : "no picture (not shareable or capture failed)"
+    print("  window \(ids[index]) SKIPPED: \(why)")
+  }
   return moves.indices.compactMap { index in
     guard let size = sizes[index], let image = pictures[index] else { return nil }
     let move = moves[index]

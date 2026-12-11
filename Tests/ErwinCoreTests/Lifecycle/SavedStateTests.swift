@@ -151,6 +151,50 @@ struct SavedStateTests {
     }
   }
 
+  /// A file written in the same boot is read however old it is; one from another boot is
+  /// refused, since its window IDs name other windows.
+  @Test(arguments: [
+    (0.0, true), (SavedState.bootTimeDrift, true), (-SavedState.bootTimeDrift, true),
+    (SavedState.bootTimeDrift + 1, false), (-3_600.0, false),
+  ])
+  func aFileIsReadInTheBootItWasWrittenIn(bootTimeMoved: TimeInterval, isRead: Bool) throws {
+    let path = NSTemporaryDirectory() + "erwin-state-\(UUID().uuidString).json"
+    defer { try? FileManager.default.removeItem(atPath: path) }
+    var state = saved(arrangement())
+    let bootedAt = Date(timeIntervalSinceReferenceDate: 1_000_000)
+    state.bootedAt = bootedAt
+    state.writtenAt = bootedAt.addingTimeInterval(600)
+    try state.write(to: path)
+    let now = bootedAt.addingTimeInterval(30 * 86_400)
+    let current = bootedAt.addingTimeInterval(bootTimeMoved)
+    if isRead {
+      #expect(try SavedState.read(from: path, bootedAt: current, now: now) == state)
+    } else {
+      #expect(throws: SavedStateError.otherBoot(path: path, bootedAt: bootedAt)) {
+        try SavedState.read(from: path, bootedAt: current, now: now)
+      }
+    }
+  }
+
+  /// An older erwind's hand-over doesn't say its boot, and neither does a file read when the
+  /// boot time can't be had: the age decides.
+  @Test(arguments: [(true, false), (false, true)])
+  func withoutBothBootTimesTheAgeDecides(fileSaysBoot: Bool, bootIsKnown: Bool) throws {
+    let path = NSTemporaryDirectory() + "erwin-state-\(UUID().uuidString).json"
+    defer { try? FileManager.default.removeItem(atPath: path) }
+    var state = saved(arrangement())
+    let writtenAt = Date(timeIntervalSinceReferenceDate: 1_000_000)
+    state.writtenAt = writtenAt
+    if fileSaysBoot { state.bootedAt = writtenAt.addingTimeInterval(-600) }
+    try state.write(to: path)
+    let bootedAt = bootIsKnown ? writtenAt.addingTimeInterval(-600) : nil
+    let late = writtenAt.addingTimeInterval(SavedState.maximumAge + 1)
+    #expect(throws: SavedStateError.stale(path: path, writtenAt: writtenAt)) {
+      try SavedState.read(from: path, bootedAt: bootedAt, now: late)
+    }
+    #expect(try SavedState.read(from: path, bootedAt: bootedAt, now: writtenAt) == state)
+  }
+
   @Test func aFileFromBefore010HasNoTimeAndIsRead() throws {
     let path = NSTemporaryDirectory() + "erwin-state-\(UUID().uuidString).json"
     defer { try? FileManager.default.removeItem(atPath: path) }

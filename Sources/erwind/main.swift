@@ -69,9 +69,13 @@ application.setActivationPolicy(.accessory)
 
 // An erwind that restarted left its workspaces here, with the windows where it left them; carry on
 // from them instead of tiling everything onto the first workspace.
+let bootedAt = BootTime.current()
+if bootedAt == nil {
+  warn("boot time reading failed - a state file is only read just after a restart")
+}
 var handedOver: SavedState?
 do {
-  handedOver = try SavedState.read(from: statePath)
+  handedOver = try SavedState.read(from: statePath, bootedAt: bootedAt)
   if handedOver != nil { announce("state handed over - \(statePath)") }
 } catch {
   warn("state reading failed - \(error); starting afresh")
@@ -224,6 +228,7 @@ let permissionPoll = Task { @MainActor in
 func handOver(puttingWindowsBack: Bool) {
   guard var saved = manager.handOver(puttingWindowsBack: puttingWindowsBack) else { return }
   saved.writtenAt = Date()
+  saved.bootedAt = bootedAt
   do {
     try saved.write(to: statePath)
   } catch {

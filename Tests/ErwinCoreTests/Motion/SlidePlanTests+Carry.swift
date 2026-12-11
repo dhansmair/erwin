@@ -60,7 +60,7 @@ struct SlidePlanCarryTests {
   @Test func takingOverStartsEachWindowWhereTheSlideUnderWayHasIt() throws {
     var plan = plan()
     let midway = CGRect(x: 400, y: 38, width: 870, height: 1131)
-    plan.takeOver(from: [waiting.id: midway])
+    plan.takeOver(from: [waiting.id: midway], finishing: [], on: display)
     let track = try #require(plan.tracks.first { $0.id == waiting.id })
     #expect(track.start == midway.origin)
     #expect(track.end == waiting.frame.origin)
@@ -73,9 +73,30 @@ struct SlidePlanCarryTests {
   @Test func takingOverAtAnotherSizeResizesOnTheWay() throws {
     var plan = plan()
     let midway = CGRect(x: 930, y: 38, width: 870, height: 800)
-    plan.takeOver(from: [carriedNow.id: midway])
+    plan.takeOver(from: [carriedNow.id: midway], finishing: [], on: display)
     let track = try #require(plan.tracks.first { $0.id == carriedNow.id })
     #expect(track.sizes == Track.Sizes(start: midway.size, end: carriedSlot.frame.size))
     #expect(track.pace == .easeOut)
+  }
+
+  @Test func takingOverAWaitingWindowAtAnotherSizeResizesItToItsSlot() throws {
+    var plan = plan()
+    let midway = CGRect(x: 400, y: 38, width: 600, height: 700)
+    plan.takeOver(from: [waiting.id: midway], finishing: [], on: display)
+    let track = try #require(plan.tracks.first { $0.id == waiting.id })
+    #expect(track.sizes == Track.Sizes(start: midway.size, end: waiting.frame.size))
+  }
+
+  @Test func theSlideTakenOverFinishesItsOtherWindowsWithThePage() throws {
+    var plan = plan()
+    let other = WindowID(9)
+    let midway = CGRect(x: -300, y: 38, width: 870, height: 1131)
+    let parked = Placement(id: other, frame: Parking.frame(for: midway, on: display))
+    plan.takeOver(from: [other: midway], finishing: [parked], on: display)
+    let track = try #require(plan.tracks.first { $0.id == other })
+    #expect(track.start == midway.origin)
+    #expect(track.end == parked.frame.origin)
+    #expect(track.span == SlidePlan.pageSpan)
+    #expect(plan.finals.contains(parked))
   }
 }

@@ -13,7 +13,7 @@ extension WorkspaceController {
     carrying carried: Placement? = nil, model: inout Model
   ) -> [Effect] {
     let takesOver =
-      carried != nil && !instantly && !context.slideFrames.isEmpty && context.dragSession == nil
+      carried != nil && !instantly && context.slideUnderWay != nil && context.dragSession == nil
     var effects = takesOver ? [] : context.endInteractionEffects(model)
     let context = takesOver ? context : context.endingInteraction
     // Sync before switching, never after: the target's windows are parked, and a parked frame
@@ -26,10 +26,13 @@ extension WorkspaceController {
     }
     var plan = slidePlan(to: index, direction: direction, on: display, rows: model.rows)
     if let carried { plan.carry(carried) }
-    if takesOver { plan.takeOver(from: context.slideFrames) }
+    if takesOver, let running = context.slideUnderWay {
+      plan.takeOver(from: running.frames, finishing: running.finals, on: display)
+    }
     model.rows.focused.select(index)
     var transition = plan.transition
     transition.takesOver = takesOver
+    transition.canBeTakenOver = !instantly
     if instantly { transition.duration = .zero }
     effects.append(.animate(transition))
     return effects

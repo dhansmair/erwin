@@ -98,6 +98,60 @@ struct CarryToWorkspaceAnimationScenarios {
     #expect(scenario.frame(of: 2) == floated)
   }
 
+  /// The other order: workspace 2 shows windows 1, 2 and 3, and 3 goes to workspace 1, which
+  /// holds 4 and comes in from the left; moved back while 4 is on its way in, 4 goes out again
+  /// to the left, all the way, from where it is.
+  @Test func aMoveBackTheOtherWayTakesTheWindowsOutFromWhereTheyAre() async throws {
+    let scenario = await Scenario(workspaces: [1: [4], 2: [1, 2, 3]], animates: true)
+    await scenario.command("workspace focus 2")
+    await scenario.focus(3)
+    await scenario.start("window move-to-workspace prev --follow")
+    await scenario.wait(.milliseconds(150))
+    let midway = try #require(scenario.windowSystem.nudges.last { $0.id == WindowID(4) }?.origin)
+    scenario.windowSystem.clearRecordedCalls()
+    await scenario.command("window move-to-workspace next --follow")
+
+    let out = scenario.windowSystem.nudges.filter { $0.id == WindowID(4) }.map(\.origin.x)
+    let visible = FakeDisplays.main.visibleFrame
+    #expect(out.first.map { abs($0 - midway.x) < 200 } == true, "from where it was")
+    #expect(out.allSatisfy { $0 <= midway.x }, "only further out to the left")
+    #expect(out.last.map { $0 < visible.minX } == true, "out of sight before it parks")
+    #expect(scenario.isParked(4))
+    #expect(scenario.list(2) == [1, 2, 3])
+  }
+
+  /// A swap's retile under way is finished first, as before any command: only a workspace slide
+  /// is taken over. Windows 2 and 3 trade places, and 2 is sent on before they are done.
+  @Test func aSwapUnderWayIsFinishedFirst() async {
+    let scenario = await scenario()
+    await scenario.focus(2)
+    await scenario.start("window swap next")
+    await scenario.wait(.milliseconds(60))
+    scenario.windowSystem.clearRecordedCalls()
+    await scenario.command("window move-to-workspace next --follow")
+
+    #expect(
+      scenario.windowSystem.moves.contains {
+        $0.id == WindowID(3) && $0.frame == scenario.rect(.rightTop)
+      }, "the swap put 3 in its slot")
+  }
+
+  /// Window 3 is carried on to workspace 3 (holding 5) while the slide to workspace 2 is under
+  /// way: workspace 1's windows, still partly in sight, finish their way out with the page.
+  @Test func aCarryOnwardLetsTheWindowsLeftBehindFinishSlidingOut() async {
+    let scenario = await Scenario(workspaces: [1: [1, 2, 3], 2: [4], 3: [5]], animates: true)
+    await scenario.focus(3)
+    await scenario.start("window move-to-workspace next --follow")
+    await scenario.wait(.milliseconds(120))
+    scenario.windowSystem.clearRecordedCalls()
+    await scenario.command("window move-to-workspace next --follow")
+
+    #expect(
+      scenario.windowSystem.nudges.contains { $0.id == WindowID(1) }, "it goes on sliding out")
+    #expect(scenario.isParked(1))
+    #expect(scenario.list(3) == [5, 3])
+  }
+
   @Test func besideADisplayToTheRightEverythingJumps() async {
     let scenario = await scenario(displays: [FakeDisplays.main, FakeDisplays.right])
     await scenario.command("window move-to-workspace next --follow")

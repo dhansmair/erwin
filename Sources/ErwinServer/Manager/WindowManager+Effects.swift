@@ -7,7 +7,7 @@ extension WindowManager {
     ControllerContext(
       registry: registry, displays: connectedDisplays, config: config, log: log,
       isRunning: state == .running, movingWindows: animatingWindows,
-      slideFrames: slide?.frames ?? [:],
+      slideUnderWay: slide.flatMap { $0.canBeTakenOver ? $0.snapshot : nil },
       dragSession: drag?.session, crossingWindows: mover.crossing,
       isSettling: displaySettling.isPending, slideDuration: animator.duration,
       isPrimaryButtonDown: pointer?.isPrimaryButtonDown ?? false,

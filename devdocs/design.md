@@ -317,10 +317,13 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
 - **A carry takes over a slide still under way.** Every other command first finishes a running
   slide, and the windows jump to where it was taking them. A move that carries its window
   (`WorkspaceController.carries`) lets the slide run, and its own slide starts each window from
-  where the running one last put it (`Slide.frames`, `SlidePlan.takeOver`), so a window moved
-  there and back turns around. The windows the new slide doesn't move go where the old one was
-  taking them. Only for a carry: a workspace switch during a slide still finishes it first.
-  Where a floated window caught on its way is isn't remembered as where it floats.
+  where the running one last put it (`RunningTransition.frames`, `SlidePlan.takeOver`), so a
+  window moved there and back turns around. The old slide's other windows (a workspace carried
+  past) go on to where it was taking them, from where they are, with the page. Only a carry
+  takes over, and only a workspace slide is taken over: a workspace switch during a slide, or a
+  carry during a swap's or a drop's animation or a released swipe, finishes it first, as any
+  command does. Where a floated window caught on its way is isn't remembered as where it
+  floats.
 - **Nothing slides onto another display.** On a display with a neighbour beside it, switches are
   instant. Making only the windows that would cross jump was tried and looked worse than switching
   instantly.

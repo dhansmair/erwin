@@ -38,15 +38,14 @@ package struct Track: Equatable, Sendable {
     self.pace = pace
   }
 
-  /// This track, moving only in `span` of the animation.
   package func during(_ span: ClosedRange<Double>) -> Track {
     Track(id: id, start: start, end: end, allowedX: allowedX, sizes: sizes, span: span, pace: pace)
   }
 
-  /// This track, starting from `frame` instead, at its size.
-  package func starting(from frame: CGRect) -> Track {
-    let endSize = sizes?.end ?? frame.size
-    return Track(
+  /// A window that keeps its size along a track says nothing of what that size is, so the size at
+  /// the end comes with the new start.
+  package func starting(from frame: CGRect, endingAt endSize: CGSize) -> Track {
+    Track(
       id: id, start: frame.origin, end: end, allowedX: allowedX,
       sizes: endSize == frame.size ? nil : Sizes(start: frame.size, end: endSize),
       span: span, pace: pace)

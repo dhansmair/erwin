@@ -24,8 +24,8 @@ struct ControllerContext {
   var isRunning = true
   /// Sliding now, or that a swipe may move.
   var movingWindows: Set<WindowID> = []
-  /// Where a slide under way last put each window it moves.
-  var slideFrames: [WindowID: CGRect] = [:]
+  /// A workspace slide under way, which a carry may take over from where it has the windows.
+  var slideUnderWay: TransitionSnapshot?
   var dragSession: DragSession?
   /// Sent to another display, their move not reported back yet (see `WindowMover.crossing`).
   var crossingWindows: Set<WindowID> = []
@@ -56,7 +56,7 @@ struct ControllerContext {
   var endingInteraction: ControllerContext {
     var context = self
     context.movingWindows = []
-    context.slideFrames = [:]
+    context.slideUnderWay = nil
     context.dragSession = nil
     return context
   }
@@ -87,7 +87,7 @@ struct ControllerContext {
   /// so where it was remembered stays.
   func rowsRememberingFloatingFrames(_ rows: DisplayRows) -> DisplayRows {
     TilingSnapshot(rows: rows, displays: displays, gaps: gaps)
-      .rowsRememberingFloatingFrames { slideFrames[$0] == nil ? frame(of: $0) : nil }
+      .rowsRememberingFloatingFrames { slideUnderWay?.frames[$0] == nil ? frame(of: $0) : nil }
   }
 
   /// The slots of the focused display's current workspace.

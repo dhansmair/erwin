@@ -145,11 +145,17 @@ extension WindowManager {
   package func moveToWorkspace(
     _ target: WorkspaceTarget, follow: Bool, within scope: StepScope = .display
   ) -> Response {
-    let carries = workspaceController.carries(target, follow: follow, within: scope, model: model)
+    let destination = Result { () throws(Refusal) in
+      try workspaceController.destination(of: target, within: scope, model: model)
+    }
+    let carries =
+      switch destination {
+      case .success(let found): workspaceController.carries(to: found, follow: follow)
+      case .failure: false
+      }
     if let failure = beginCommand(keepingSlide: carries) { return failure }
     return respond { () throws(Refusal) in
-      try workspaceController.moveToWorkspace(
-        target, follow: follow, within: scope, model: &model)
+      try workspaceController.moveToWorkspace(destination.get(), follow: follow, model: &model)
     }
   }
 

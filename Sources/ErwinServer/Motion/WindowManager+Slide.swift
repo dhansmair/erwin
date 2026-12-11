@@ -26,7 +26,8 @@ extension WindowManager {
     slideCount += 1
     let id = slideCount
     let running = RunningTransition(
-      id: id, finals: animation.finals, frames: animation.startFrames)
+      id: id, finals: animation.finals, frames: animation.startFrames,
+      canBeTakenOver: animation.canBeTakenOver)
     let task = Task { [weak self, weak running] in
       let frameStarted: () -> Void = { self?.mover.frameStarted() }
       let move: (WindowID, CGPoint, CGSize?) -> Void = { windowID, origin, size in
@@ -54,8 +55,8 @@ extension WindowManager {
     place(running.finals)
   }
 
-  /// Stops the slide under way for `animation`, which takes over its windows from where they are;
-  /// those it doesn't move go where the slide was taking them.
+  /// Stops the slide under way for `animation`, which takes over its windows from where they are.
+  /// It moves them all; any it doesn't go where the slide was taking them.
   private func takeOverSlide(for animation: Transition) {
     abandonSwipe()
     guard let running = slide else { return }

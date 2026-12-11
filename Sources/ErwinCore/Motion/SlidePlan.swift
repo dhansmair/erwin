@@ -13,6 +13,8 @@ package struct SlidePlan: Equatable, Sendable {
   /// Where every window goes back to if the target doesn't come into view after all: the current
   /// windows to where they were, the incoming ones to their parked frames.
   package private(set) var returns: [Placement] = []
+  /// The window carried ahead of the others, if any.
+  private var carried: WindowID?
 
   /// The windows on screen now (`leaving`, with their current frames) slide out towards
   /// `direction` and park; the target's windows (`entering`, in their slots) come in from the
@@ -87,15 +89,37 @@ package struct SlidePlan: Equatable, Sendable {
       span: Self.carriedSpan, pace: .easeOut)
     tracks = tracks.filter { $0.id != window.id }.map { $0.during(Self.pageSpan) } + [carried]
     start.removeAll { $0.id == window.id }
+    self.carried = window.id
   }
 
-  /// Takes over from a slide still under way: each window it was moving starts from `frames`,
-  /// where that slide last put it, instead of from where this plan would start it.
-  package mutating func takeOver(from frames: [WindowID: CGRect]) {
-    guard !frames.isEmpty else { return }
-    tracks = tracks.map { track in frames[track.id].map(track.starting(from:)) ?? track }
+  /// Takes over from a slide still under way, which put each of its windows last at `frames`
+  /// and was taking them to `finals`: each window this plan moves starts from there instead of
+  /// from where this plan would start it, and the slide's other windows go on to where it was
+  /// taking them, from where they are, with the page.
+  package mutating func takeOver(
+    from frames: [WindowID: CGRect], finishing finals: [Placement], on display: DisplayInfo
+  ) {
+    let ends = Dictionary(
+      self.finals.map { ($0.id, $0.frame.size) }, uniquingKeysWith: { first, _ in first })
+    tracks = tracks.map { track in
+      guard let frame = frames[track.id], let size = ends[track.id] else { return track }
+      return track.starting(from: frame, endingAt: size)
+    }
     let moving = Set(tracks.map(\.id))
     start.removeAll { frames[$0.id] != nil && moving.contains($0.id) }
+    let ownWindows = windows
+    for final in finals where !ownWindows.contains(final.id) {
+      guard let frame = frames[final.id] else { continue }
+      let track = Track(
+        id: final.id, start: frame.origin, end: final.frame.origin,
+        allowedX: Parking.allowedX(width: final.frame.width, on: display),
+        sizes: frame.size == final.frame.size
+          ? nil : Track.Sizes(start: frame.size, end: final.frame.size),
+        span: carried == nil ? 0...1 : Self.pageSpan)
+      tracks.append(track)
+      self.finals.append(final)
+      returns.append(final)
+    }
   }
 
   /// The windows taking part, sliding or jumping.

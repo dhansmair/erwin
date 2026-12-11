@@ -46,11 +46,20 @@ struct TrackTests {
     let move = Track(
       id: WindowID(1), start: .zero, end: CGPoint(x: 100, y: 0), span: 0...0.6, pace: .easeOut)
     let frame = CGRect(x: 40, y: 10, width: 300, height: 200)
-    let taken = move.starting(from: frame)
+    let taken = move.starting(from: frame, endingAt: frame.size)
     #expect(taken.start == frame.origin)
     #expect(taken.end == move.end)
     #expect(taken.span == move.span)
     #expect(taken.pace == move.pace)
-    #expect(taken.sizes == nil, "no size to go to: it keeps its own")
+    #expect(taken.sizes == nil)
+  }
+
+  @Test func startingElsewhereAtAnotherSizeResizesOnTheWay() {
+    let move = Track(id: WindowID(1), start: .zero, end: CGPoint(x: 100, y: 0))
+    let frame = CGRect(x: 40, y: 10, width: 300, height: 200)
+    let slot = CGSize(width: 400, height: 500)
+    #expect(
+      move.starting(from: frame, endingAt: slot).sizes
+        == Track.Sizes(start: frame.size, end: slot))
   }
 }

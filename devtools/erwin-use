@@ -25,6 +25,16 @@ install_folder() {
   esac
 }
 
+# The checkout to build first, if the install is one: `make check` and the pre-commit hook build
+# erwind but not Erwin.app, which `erwin restart` then refuses as older than its erwind.
+checkout_of() {
+  case "$1" in
+    brew | local) ;;
+    main) main_checkout ;;
+    *) if [[ -f "$1/Package.swift" ]]; then echo "$1"; fi ;;
+  esac
+}
+
 show() {
   if [[ -L "$link" ]]; then
     echo "active: $(readlink "$link")"
@@ -46,6 +56,10 @@ if [[ $# -eq 0 ]]; then
 fi
 [[ "$1" != -* ]] || usage
 
+checkout="$(checkout_of "$1")"
+if [[ -n "$checkout" ]]; then
+  "$(dirname "$0")/quiet" make -C "$checkout" build
+fi
 folder="$(install_folder "$1")"
 if [[ ! -x "$folder/erwin" || ! -x "$folder/erwind" ]]; then
   echo "erwin-use: no erwin and erwind in $folder" >&2

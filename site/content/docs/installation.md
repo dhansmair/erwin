@@ -110,8 +110,8 @@ With several installs (Homebrew, `make install`, a checkout), `devtools/erwin-us
 ```bash
 devtools/erwin-use brew      # the Homebrew install
 devtools/erwin-use local     # what make install copied to ~/.local/bin
-devtools/erwin-use main      # the main checkout's .build/debug
-devtools/erwin-use ../other  # another checkout, or a folder holding erwin and erwind
+devtools/erwin-use main      # the main checkout's .build/debug, built first
+devtools/erwin-use ../other  # another checkout, built first, or a folder holding erwin and erwind
 devtools/erwin-use           # which is active, and what runs
 ```
 

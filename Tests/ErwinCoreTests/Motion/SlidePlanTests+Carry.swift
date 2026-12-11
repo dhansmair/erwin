@@ -36,7 +36,7 @@ struct SlidePlanCarryTests {
     #expect(track.start == carriedNow.frame.origin)
     #expect(track.end == carriedSlot.frame.origin)
     #expect(track.sizes == Track.Sizes(start: carriedNow.frame.size, end: carriedSlot.frame.size))
-    #expect(track.span == SlidePlan.carriedSpan)
+    #expect(track.span == CarryTiming.window)
     #expect(track.pace == .easeOut)
     #expect(!plan().start.contains { $0.id == carriedNow.id }, "it doesn't wait parked")
     #expect(plan().finals.contains(carriedSlot))
@@ -45,9 +45,9 @@ struct SlidePlanCarryTests {
   @Test func theWorkspacesSlideFirstAndTheWindowLandsLast() {
     let pages = plan().tracks.filter { $0.id != carriedNow.id }
     #expect(pages.count == 2)
-    #expect(pages.allSatisfy { $0.span == SlidePlan.pageSpan && $0.pace == .easeInOut })
-    #expect(SlidePlan.pageSpan.lowerBound < SlidePlan.carriedSpan.lowerBound)
-    #expect(SlidePlan.pageSpan.upperBound < SlidePlan.carriedSpan.upperBound)
+    #expect(pages.allSatisfy { $0.span == CarryTiming.others && $0.pace == .easeInOut })
+    #expect(CarryTiming.others.lowerBound < CarryTiming.window.lowerBound)
+    #expect(CarryTiming.others.upperBound < CarryTiming.window.upperBound)
   }
 
   @Test func besideANeighbourNothingChanges() {
@@ -64,7 +64,7 @@ struct SlidePlanCarryTests {
     let track = try #require(plan.tracks.first { $0.id == waiting.id })
     #expect(track.start == midway.origin)
     #expect(track.end == waiting.frame.origin)
-    #expect(track.span == SlidePlan.pageSpan)
+    #expect(track.span == CarryTiming.others)
     #expect(!plan.start.contains { $0.id == waiting.id }, "it doesn't jump to its parked start")
     #expect(
       plan.tracks.first { $0.id == staying.id } == self.plan().tracks.first { $0.id == staying.id })
@@ -96,7 +96,7 @@ struct SlidePlanCarryTests {
     let track = try #require(plan.tracks.first { $0.id == other })
     #expect(track.start == midway.origin)
     #expect(track.end == parked.frame.origin)
-    #expect(track.span == SlidePlan.pageSpan)
+    #expect(track.span == CarryTiming.others)
     #expect(plan.finals.contains(parked))
   }
 }

@@ -107,7 +107,7 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 The carry's two spans were picked by eye on real windows: the workspaces start first and the
 window lands last, in the gap the new workspace brings in. The other way round (the window from
 0 to 60%, the workspaces from 20%) was tried first and read worse: the window reached its slot
-while the old workspace was still in view (`SlidePlan.carriedSpan`, `SlidePlan.pageSpan`).
+while the old workspace was still in view (`CarryTiming`).
 
 ## Slow or unresponsive apps
 

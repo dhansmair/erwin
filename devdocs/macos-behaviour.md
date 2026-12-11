@@ -217,6 +217,28 @@ window of its own ([#114](https://github.com/dhansmair/erwin/issues/114)).
   back) a write takes 6–10 ms (14–16 ms with more windows), and a resize gets 2–4 times as many
   steps. A drag's longest gap also counts the time the pointer rested, so it says little.
 
+## Window IDs
+
+Measured on 2026-12-11 in a macOS 26.6 VM (`macos-vm.md`), reading `CGWindowListCopyWindowInfo`
+(`kCGWindowNumber`, the owner's pid), `kern.boottime` and the audit session id (`getaudit_addr`)
+through `tart exec`. These decide when a saved `WindowID` still names the same window.
+
+- **Within one boot, a window ID is never handed out twice.** Fifteen windows of one app, each
+  opened and closed in turn, got IDs that only went up (1110 to 1125); quitting and reopening the
+  app gave it a new pid and higher IDs again.
+- **Logging out and in keeps counting.** The boot time and the WindowServer process stayed, the
+  audit session id and loginwindow's pid changed, and every window of the new login had a higher
+  ID than any before (lowest 1142, against a highest of 1130 before logging out). A saved ID then
+  names no window, rather than another one.
+- **A reboot starts again from the bottom.** The IDs began at 2 (the highest was 53 after the
+  login), well inside the range the boot before had used, and pids fell in the same range as
+  before too (an app reopened after the reboot had pid 555, where the same app had had 513), so
+  the same ID with the same pid can name an unrelated window. The boot time changed; the audit
+  session id was the same as the first login's of the boot before (100002), so it doesn't tell
+  boots apart.
+- So the boot time alone tells whether saved window IDs can be trusted. Whether a WindowServer
+  restart without a reboot (a crash) starts the IDs again wasn't measured.
+
 ## Displays that change
 
 - **Display ids and UUIDs stay the same** across unplugging and replugging, clamshell mode, sleep

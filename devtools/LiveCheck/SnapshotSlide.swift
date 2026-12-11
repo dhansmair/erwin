@@ -80,7 +80,7 @@ func snapshotSlide(_ given: [String]) throws(UsageError) {
 
   print("display \(display.number), parking at the \(edge.rawValue) edge")
   park(setup.incoming, at: edge, on: display)
-  guard let content = wait(for: { try? await SCShareableContent.current }) else {
+  guard let content = freshList() else {
     throw UsageError("ScreenCaptureKit gave no list of windows")
   }
   let wallpaper = wait(for: { await desktop(of: display, in: content) })
@@ -94,12 +94,10 @@ func snapshotSlide(_ given: [String]) throws(UsageError) {
   let cover = Cover(display: display, wallpaper: wallpaper, options: extra)
   for round in 1...max(1, setup.rounds) {
     print("round \(round): out to the left, in from the right")
-    cover.slide(
-      pieces(setup.moves(leaving: true), content: content), by: -width, over: setup.seconds)
+    cover.slide(setup.moves(leaving: true), by: -width, over: setup.seconds)
     usleep(1_500_000)
     print("round \(round): back")
-    cover.slide(
-      pieces(setup.moves(leaving: false), content: content), by: width, over: setup.seconds)
+    cover.slide(setup.moves(leaving: false), by: width, over: setup.seconds)
     if round < setup.rounds { sleep(1) }
   }
   report(all)
@@ -109,8 +107,9 @@ func snapshotSlide(_ given: [String]) throws(UsageError) {
 
 /// Takes each window's picture where it is now, all at once, and prints how long that took.
 @MainActor
-private func pieces(_ moves: [Move], content: SCShareableContent) -> [Piece] {
+private func pieces(_ moves: [Move]) -> [Piece] {
   let started = ContinuousClock.now
+  guard let content = freshList() else { return [] }
   let sizes = moves.map { Accessibility.size(of: $0.mover.element) }
   let ids = moves.map(\.mover.id)
   let pictures: [CGImage?] = wait(for: {
@@ -125,6 +124,11 @@ private func pieces(_ moves: [Move], content: SCShareableContent) -> [Piece] {
     }
   })
   print("  pictures taken in \(ContinuousClock.now - started)")
+  for index in moves.indices {
+    if let image = pictures[index] {
+      print("  window \(ids[index]): \(pictureSummary(image))")
+    }
+  }
   for index in moves.indices where sizes[index] == nil || pictures[index] == nil {
     let why = sizes[index] == nil ? "no size" : "no picture (not shareable or capture failed)"
     print("  window \(ids[index]) SKIPPED: \(why)")
@@ -136,6 +140,14 @@ private func pieces(_ moves: [Move], content: SCShareableContent) -> [Piece] {
       mover: move.mover, picture: image, size: size,
       from: CGPoint(x: move.fromX, y: move.mover.slot.y), finalOrigin: move.final)
   }
+}
+
+/// ScreenCaptureKit's windows and displays now, the off-screen windows too, as erwind asks.
+@MainActor
+private func freshList() -> SCShareableContent? {
+  wait(for: {
+    try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+  })
 }
 
 /// One window's picture at `size`, without its shadow.
@@ -220,31 +232,32 @@ private final class Cover {
     panel.contentView?.layer?.masksToBounds = true
   }
 
-  /// Puts the pieces on the panel, moves the real windows while it covers them, slides the
-  /// pictures by `delta` over `seconds`, then lifts the panel.
-  func slide(_ pieces: [Piece], by delta: CGFloat, over seconds: Double) {
+  /// Takes the pictures of the windows that are on screen, puts the panel up, moves every real
+  /// window to where it ends up under the panel, takes the pictures of the windows that arrive
+  /// (a window off screen draws nothing, so it can only be taken once it is on screen), slides
+  /// them all by `delta` over `seconds`, then lifts the panel.
+  func slide(
+    _ moves: (staying: [Move], arriving: [Move]), by delta: CGFloat, over seconds: Double
+  ) {
     let started = ContinuousClock.now
-    let layers = show(pieces)
+    var layers = show(pieces(moves.staying))
     // Whatever else happens, the panel doesn't stay.
-    let safety = Timer.scheduledTimer(withTimeInterval: seconds + 1, repeats: false) { _ in
+    let safety = Timer.scheduledTimer(withTimeInterval: seconds + 3, repeats: false) { _ in
       MainActor.assumeIsolated {
         print("  safety timer: lifting")
         self.panel.orderOut(nil)
       }
     }
     print("  panel up after \(ContinuousClock.now - started)")
+    for move in moves.staying + moves.arriving {
+      Accessibility.setOrigin(move.final, of: move.mover.element)
+    }
+    layers += add(pieces(moves.arriving))
+    print("  windows moved, arriving ones taken, after \(ContinuousClock.now - started)")
 
     var finished = false
     animate(layers, by: delta, over: seconds) { finished = true }
     let begun = ContinuousClock.now
-    print("  animating after \(begun - started)")
-
-    // The panel covers the windows: they jump while the pictures slide.
-    for piece in pieces {
-      Accessibility.setOrigin(piece.finalOrigin, of: piece.mover.element)
-    }
-    print("  windows moved in \(ContinuousClock.now - begun)")
-
     let deadline = Date(timeIntervalSinceNow: seconds + 1)
     while !finished && Date() < deadline {
       RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.005))
@@ -261,15 +274,23 @@ private final class Cover {
 
   /// Lays the wallpaper and the pieces on the panel and orders it front; the layers of the pieces.
   private func show(_ pieces: [Piece]) -> [CALayer] {
-    guard let root = panel.contentView?.layer else { return [] }
-    root.sublayers = nil
-    if let wallpaper {
+    panel.contentView?.layer?.sublayers = nil
+    if let wallpaper, let root = panel.contentView?.layer {
       let layer = CALayer()
       layer.contents = wallpaper
       layer.frame = local(display.frame)
       root.addSublayer(layer)
     }
-    let layers = pieces.map { piece in
+    let layers = add(pieces)
+    panel.alphaValue = options.alpha
+    panel.orderFrontRegardless()
+    CATransaction.flush()
+    return layers
+  }
+
+  private func add(_ pieces: [Piece]) -> [CALayer] {
+    guard let root = panel.contentView?.layer else { return [] }
+    return pieces.map { piece in
       let layer = CALayer()
       layer.contents = piece.picture
       layer.frame = local(CGRect(origin: piece.from, size: piece.size))
@@ -277,10 +298,6 @@ private final class Cover {
       root.addSublayer(layer)
       return layer
     }
-    panel.alphaValue = options.alpha
-    panel.orderFrontRegardless()
-    CATransaction.flush()
-    return layers
   }
 
   private func animate(
@@ -323,14 +340,43 @@ private final class Cover {
 }
 
 extension SlideSetup {
-  /// What a slide takes pictures of: leaving, the `out` windows go to the parking spot and the
-  /// `in` ones come into their slots from the right; going back, the other way round.
-  fileprivate func moves(leaving: Bool) -> [Move] {
+  /// What a slide takes pictures of. Leaving, the `out` windows stay on the panel where they are
+  /// and are then parked, and the `in` ones come into their slots from the right; going back,
+  /// the other way round.
+  fileprivate func moves(leaving: Bool) -> (staying: [Move], arriving: [Move]) {
     let width = display.visible.width
     let edge = options.edge
     let (staying, arriving) = leaving ? (outgoing, incoming) : (incoming, outgoing)
     let arrivingX: (Mover) -> CGFloat = { leaving ? $0.slot.x + width : $0.slot.x - width }
-    return staying.map { Move(mover: $0, fromX: $0.slot.x, final: edge.parked($0, on: display)) }
-      + arriving.map { Move(mover: $0, fromX: arrivingX($0), final: $0.slot) }
+    return (
+      staying.map { Move(mover: $0, fromX: $0.slot.x, final: edge.parked($0, on: display)) },
+      arriving.map { Move(mover: $0, fromX: arrivingX($0), final: $0.slot) }
+    )
   }
+}
+
+/// What a picture holds, from a 32 by 32 sample: its pixels, how much is fully transparent, and
+/// how many different colours there are. A picture of a window that wasn't drawn is flat.
+private func pictureSummary(_ image: CGImage) -> String {
+  let side = 32
+  var pixels = [UInt8](repeating: 0, count: side * side * 4)
+  let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+    guard
+      let context = CGContext(
+        data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
+        bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    else { return false }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+    return true
+  }
+  guard drawn else { return "\(image.width)x\(image.height), unreadable" }
+  var colours = Set<[UInt8]>()
+  var empty = 0
+  for index in stride(from: 0, to: pixels.count, by: 4) {
+    colours.insert(Array(pixels[index..<index + 4]))
+    if pixels[index + 3] == 0 { empty += 1 }
+  }
+  let percent = empty * 100 / (side * side)
+  return "\(image.width)x\(image.height) px, \(percent)% clear, \(colours.count) colours"
 }

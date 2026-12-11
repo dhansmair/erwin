@@ -56,8 +56,6 @@ package struct Config: Equatable, Sendable {
 
     /// How many workspaces a display's row has.
     package var count: Int
-    /// Whether each workspace switch briefly shows "Workspace <n>" in the middle of the display
-    /// (`notice` in the file).
     package var showsNotice: Bool
 
     package init(count: Int = WorkspaceRow.defaultCount, showsNotice: Bool = false) {

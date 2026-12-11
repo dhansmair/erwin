@@ -111,7 +111,6 @@ struct ControllerContext {
     displays.first { $0.key == key }
   }
 
-  /// Shows `text` in the middle of the display `key`, if it is connected.
   func screenNotice(_ text: String, on key: DisplayKey) -> [Effect] {
     guard let display = display(for: key) else {
       log.info("screen notice skipped - \(text) - the display is not connected")

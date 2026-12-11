@@ -50,7 +50,6 @@ struct SwipeController {
       break
     case .workspace(let index):
       model.rows.focused.select(index)
-      effects += WorkspaceController(context: context).workspaceNotice(in: model.rows)
       focusMoves = true
     case .view(let firstVisible):
       focusMoves = model.rows.focused.current.scroll(toFirstVisible: firstVisible)

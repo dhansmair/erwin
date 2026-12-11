@@ -42,7 +42,10 @@ package final class WindowManager {
   let log: ErwinLog
 
   var model: Model {
-    didSet { updateIndicator() }
+    didSet {
+      updateIndicator()
+      announceWorkspace(since: oldValue.rows)
+    }
   }
   var rows: DisplayRows {
     get { model.rows }
@@ -72,6 +75,8 @@ package final class WindowManager {
     }
   }
   var slideCount = 0
+  /// The overview closing into a card shows the switch itself, after its interaction has ended.
+  var holdsWorkspaceNotice = false
   let animator: Animator
   let windowSystem: any WindowSystem
   let displays: any DisplayProvider

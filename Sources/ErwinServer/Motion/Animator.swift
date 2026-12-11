@@ -52,10 +52,11 @@ package struct Animator {
     move: (WindowID, CGPoint, CGSize?) -> Void
   ) async -> Bool {
     let clock = clock  // Swift opens the existential from a local, not from the stored property.
-    let spans = Spans(tracks: tracks)
     return await run(tracks, over: duration, timedBy: clock, frameStarted: frameStarted) {
-      index, track, fraction in
-      guard spans.isMoving(index, at: fraction) else { return }
+      track, fraction in
+      // Before its span the window waits where it is: asking for that again only costs the app a
+      // layout. After it, it is put at its end on each frame, so a missed step is made up.
+      guard fraction >= track.span.lowerBound else { return }
       move(track.id, track.position(at: fraction), track.size(at: fraction))
     }
   }
@@ -76,7 +77,7 @@ package struct Animator {
     let share = start == end ? .zero : max(duration * abs(end - start), minimumDuration)
     guard share > .zero else { return !Task.isCancelled }
     return await run(tracks, over: share, timedBy: clock, frameStarted: frameStarted) {
-      _, track, fraction in
+      track, fraction in
       let progress = start + (end - start) * Easing.easeOut(fraction)
       move(
         track.id, track.position(at: progress, easing: Easing.linear),
@@ -89,7 +90,7 @@ package struct Animator {
     over duration: Duration,
     timedBy clock: some Clock<Duration>,
     frameStarted: () -> Void,
-    step: (Int, Track, Double) -> Void
+    step: (Track, Double) -> Void
   ) async -> Bool {
     let start = clock.now
     var deadline = start
@@ -107,37 +108,10 @@ package struct Animator {
       let fraction = start.duration(to: clock.now) / duration
       guard fraction < 1 else { break }
       frameStarted()
-      for (index, track) in tracks.enumerated() {
-        step(index, track, fraction)
+      for track in tracks {
+        step(track, fraction)
       }
     }
     return !Task.isCancelled
-  }
-
-  /// Which tracks move on a frame, by their spans. Before its span a window waits where it is:
-  /// asking for that again only costs the app a layout. After it, it is put at its end on every
-  /// frame, so a step the app missed is made up. A window with a next track (a carry's leg up to
-  /// the border) stops the moment that one starts: the window would get both.
-  private struct Spans {
-    let tracks: [Track]
-    /// For each track, where the next track of its window starts, if it has one.
-    private let handovers: [Double?]
-
-    init(tracks: [Track]) {
-      self.tracks = tracks
-      handovers = tracks.indices.map { index in
-        tracks.indices
-          .filter { other in
-            other != index && tracks[other].id == tracks[index].id
-              && tracks[other].span.lowerBound >= tracks[index].span.upperBound
-          }
-          .map { tracks[$0].span.lowerBound }.min()
-      }
-    }
-
-    func isMoving(_ index: Int, at fraction: Double) -> Bool {
-      guard fraction >= tracks[index].span.lowerBound else { return false }
-      return handovers[index].map { fraction < $0 } ?? true
-    }
   }
 }

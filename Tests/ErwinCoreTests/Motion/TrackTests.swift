@@ -62,4 +62,31 @@ struct TrackTests {
       move.starting(from: frame, endingAt: slot).sizes
         == Track.Sizes(start: frame.size, end: slot))
   }
+
+  /// From (0, -500) at 400 × 300 on a display above to (0, 100) at 400 × 500 on one below,
+  /// jumping halfway from (0, -300) to (0, 0) at 400 × 300.
+  private var jumping: Track {
+    Track(
+      id: WindowID(1), start: CGPoint(x: 0, y: -500), end: CGPoint(x: 0, y: 100),
+      sizes: Track.Sizes(
+        start: CGSize(width: 400, height: 300), end: CGSize(width: 400, height: 500)),
+      jump: Track.Jump(
+        exit: CGRect(x: 0, y: -300, width: 400, height: 300),
+        entry: CGRect(x: 0, y: 0, width: 400, height: 300), share: 0.5))
+  }
+
+  @Test(arguments: stride(from: 0.0, through: 1.0, by: 0.05).map { $0 })
+  func aWindowWithAJumpIsNeverAcrossTheBorder(progress: Double) {
+    let origin = jumping.position(at: progress, easing: Easing.linear)
+    let size = jumping.size(at: progress, easing: Easing.linear) ?? .zero
+    let frame = CGRect(origin: origin, size: size)
+    #expect(frame.maxY <= 0 || frame.minY >= 0)
+  }
+
+  @Test func itJumpsFromTheExitToTheEntryWhereTheWayDivides() {
+    #expect(jumping.position(at: 0.49, easing: Easing.linear).y < 0)
+    #expect(jumping.position(at: 0.5, easing: Easing.linear) == CGPoint(x: 0, y: 0))
+    #expect(jumping.position(at: 1, easing: Easing.linear) == CGPoint(x: 0, y: 100))
+    #expect(jumping.size(at: 1, easing: Easing.linear) == CGSize(width: 400, height: 500))
+  }
 }

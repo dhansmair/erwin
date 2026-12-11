@@ -19,6 +19,8 @@ package struct Track: Equatable, Sendable {
   /// times and speeds.
   package let span: ClosedRange<Double>
   package let pace: Pace
+  /// For a window carried onto another display, where it jumps across the border.
+  package let jump: Jump?
 
   package init(
     id: WindowID,
@@ -27,7 +29,8 @@ package struct Track: Equatable, Sendable {
     allowedX: ClosedRange<CGFloat> = -CGFloat.infinity...CGFloat.infinity,
     sizes: Sizes? = nil,
     span: ClosedRange<Double> = 0...1,
-    pace: Pace = .easeInOut
+    pace: Pace = .easeInOut,
+    jump: Jump? = nil
   ) {
     self.id = id
     self.start = start
@@ -36,10 +39,13 @@ package struct Track: Equatable, Sendable {
     self.sizes = sizes
     self.span = span
     self.pace = pace
+    self.jump = jump
   }
 
   package func during(_ span: ClosedRange<Double>) -> Track {
-    Track(id: id, start: start, end: end, allowedX: allowedX, sizes: sizes, span: span, pace: pace)
+    Track(
+      id: id, start: start, end: end, allowedX: allowedX, sizes: sizes, span: span, pace: pace,
+      jump: jump)
   }
 
   /// A window that keeps its size along a track says nothing of what that size is, so the size at
@@ -48,7 +54,7 @@ package struct Track: Equatable, Sendable {
     Track(
       id: id, start: frame.origin, end: end, allowedX: allowedX,
       sizes: endSize == frame.size ? nil : Sizes(start: frame.size, end: endSize),
-      span: span, pace: pace)
+      span: span, pace: pace, jump: jump)
   }
 
   /// A window leaving the display from `frame`, in the direction the view scrolls.
@@ -88,21 +94,39 @@ package struct Track: Equatable, Sendable {
   /// The position at `progress` with another easing; `Easing.linear` keeps the window exactly
   /// in step with whatever drives the progress, such as fingers on the trackpad.
   package func position(at progress: Double, easing: (Double) -> Double) -> CGPoint {
-    let eased = easing(local(progress))
-    let along = (start.x + (end.x - start.x) * eased).rounded()
+    let leg = leg(at: easing(local(progress)))
+    let along = (leg.start.minX + (leg.end.minX - leg.start.minX) * leg.along).rounded()
     return CGPoint(
       x: CGFloat(along).clamped(to: allowedX),
-      y: (start.y + (end.y - start.y) * eased).rounded())
+      y: (leg.start.minY + (leg.end.minY - leg.start.minY) * leg.along).rounded())
   }
 
   /// The size at `progress`, eased like the position and rounded to whole points; `nil` for a
   /// window that keeps its size.
   package func size(at progress: Double, easing: (Double) -> Double) -> CGSize? {
-    guard let sizes else { return nil }
-    let eased = easing(local(progress))
+    guard sizes != nil else { return nil }
+    let leg = leg(at: easing(local(progress)))
     return CGSize(
-      width: (sizes.start.width + (sizes.end.width - sizes.start.width) * eased).rounded(),
-      height: (sizes.start.height + (sizes.end.height - sizes.start.height) * eased).rounded())
+      width: (leg.start.width + (leg.end.width - leg.start.width) * leg.along).rounded(),
+      height: (leg.start.height + (leg.end.height - leg.start.height) * leg.along).rounded())
+  }
+
+  /// Which part of the way the window is on, `eased` along all of it: the whole way, or with a
+  /// jump, up to the exit or on from the entry.
+  private func leg(at eased: Double) -> Leg {
+    let first = CGRect(origin: start, size: sizes?.start ?? .zero)
+    let last = CGRect(origin: end, size: sizes?.end ?? .zero)
+    guard let jump else { return Leg(start: first, end: last, along: eased) }
+    if eased < jump.share { return Leg(start: first, end: jump.exit, along: eased / jump.share) }
+    let rest = jump.share < 1 ? (eased - jump.share) / (1 - jump.share) : 1
+    return Leg(start: jump.entry, end: last, along: rest)
+  }
+
+  /// A part of a window's way, and how far along it the window is.
+  private struct Leg {
+    let start: CGRect
+    let end: CGRect
+    let along: Double
   }
 
   /// The animation's `progress` as progress along `span`.

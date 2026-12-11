@@ -32,25 +32,23 @@ struct TransitionCarryTests {
     ],
     duration: .milliseconds(250))
 
-  private var legs: [Track] { carry.tracks.filter { $0.id == WindowID(3) } }
+  private var carried: Track? { carry.tracks.first { $0.id == WindowID(3) } }
 
-  @Test func theWindowGoesToTheBorderSpeedingUpThenFromItIntoItsSlotEasingOut() throws {
-    #expect(legs.count == 2)
-    let (toBorder, fromBorder) = (try #require(legs.first), try #require(legs.last))
+  @Test func theWindowGoesOnOneTrackThatJumpsAtTheBorder() throws {
+    let track = try #require(carried)
+    let jump = try #require(track.jump)
     let crossing = BorderCrossing(
       from: Self.aboveBottom, on: Self.upper, to: Self.belowRight, on: Self.lower)
-    #expect(toBorder.start == Self.aboveBottom.origin && toBorder.end == crossing.exit.origin)
-    #expect(fromBorder.start == crossing.entry.origin && fromBorder.end == Self.belowRight.origin)
-    #expect(toBorder.pace == .easeIn && fromBorder.pace == .easeOut)
-    #expect(toBorder.span.lowerBound == CarryTiming.window.lowerBound)
-    #expect(toBorder.span.upperBound == fromBorder.span.lowerBound, "it jumps between the two")
-    #expect(fromBorder.span.upperBound == CarryTiming.window.upperBound)
+    #expect(carry.tracks.filter { $0.id == WindowID(3) }.count == 1)
+    #expect(track.start == Self.aboveBottom.origin && track.end == Self.belowRight.origin)
+    #expect(jump.exit == crossing.exit && jump.entry == crossing.entry)
+    #expect(track.span == CarryTiming.window && track.pace == .easeInOut)
   }
 
-  @Test func neitherLegReachesPastItsDisplay() {
-    let (exit, entry) = (legs[0].end, legs[1].start)
-    #expect(Self.above.contains(CGRect(origin: exit, size: CGSize(width: 500, height: 300))))
-    #expect(Self.below.contains(CGRect(origin: entry, size: CGSize(width: 500, height: 300))))
+  @Test func eachSideOfTheJumpStaysOnItsDisplay() throws {
+    let jump = try #require(carried?.jump)
+    #expect(Self.above.contains(jump.exit))
+    #expect(Self.below.contains(jump.entry))
   }
 
   @Test func bothDisplaysRetileFirst() {
@@ -69,15 +67,13 @@ struct TransitionCarryTests {
     #expect(carry.startFrames[WindowID(3)] == Self.aboveBottom)
   }
 
-  @Test func evenIntoASlotJustPastTheBorderBothLegsTakeTime() throws {
+  @Test func evenIntoASlotJustPastTheBorderItJumpsWellBeforeTheEnd() throws {
     let justBelow = CGRect(x: 0, y: 0, width: 1000, height: 300)
     let carry = Transition(
       carrying: Placement(id: WindowID(3), frame: Self.aboveTop), from: Self.upper,
       into: justBelow, on: Self.lower, retiling: [], to: [], duration: .milliseconds(250))
-    let legs = carry.tracks.filter { $0.id == WindowID(3) }
-    let shortest = (CarryTiming.window.upperBound - CarryTiming.window.lowerBound) * 0.25
-    #expect(legs.count == 2)
-    #expect(legs.allSatisfy { $0.span.upperBound - $0.span.lowerBound >= shortest - 1e-9 })
+    let jump = try #require(carry.tracks.first?.jump)
+    #expect(CarryTiming.jump.contains(jump.share))
   }
 
   /// The window already has the size it crosses at (as wide as its slot, as tall as the display

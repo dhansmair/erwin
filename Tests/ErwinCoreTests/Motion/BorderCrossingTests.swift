@@ -56,4 +56,11 @@ struct BorderCrossingTests {
     // 170 points down to the bottom edge, then from the top edge straight into the slot.
     #expect(crossing.share == 1)
   }
+
+  @Test func aDisplayMeetingItAtACornerCountsAsBeside() {
+    let target = Self.other(at: CGPoint(x: 1000, y: -800))
+    let slot = CGRect(x: 1200, y: -500, width: 400, height: 300)
+    let crossing = BorderCrossing(from: Self.window, on: Self.home, to: slot, on: target)
+    #expect(crossing.entry.minX == target.visibleFrame.minX, "it enters from the side, not below")
+  }
 }

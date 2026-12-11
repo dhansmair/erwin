@@ -18,9 +18,9 @@ package struct BorderCrossing: Equatable, Sendable {
   {
     let leaving = source.visibleFrame
     let arriving = target.visibleFrame
+    // The slot fits the display it is on; the display left may be smaller.
     let size = CGSize(
-      width: min(slot.width, leaving.width, arriving.width),
-      height: min(slot.height, leaving.height, arriving.height))
+      width: min(slot.width, leaving.width), height: min(slot.height, leaving.height))
     let side = Side(of: target.frame, from: source.frame)
     exit = Self.edge(side, of: leaving, size: size, near: slot.origin)
     entry = Self.edge(side.opposite, of: arriving, size: size, near: slot.origin)
@@ -54,12 +54,14 @@ package struct BorderCrossing: Equatable, Sendable {
     case above, below, left, right
 
     /// The side the display at `target` lies on from the one at `source`: the one it lies
-    /// furthest out past, so a display set off diagonally counts by its larger offset.
+    /// furthest out past, so a display set off diagonally counts by its larger offset. On a tie
+    /// (displays meeting at a corner) a side beside it wins.
     init(of target: CGRect, from source: CGRect) {
       let past: [(Side, CGFloat)] = [
-        (.above, source.minY - target.maxY), (.below, target.minY - source.maxY),
         (.left, source.minX - target.maxX), (.right, target.minX - source.maxX),
+        (.above, source.minY - target.maxY), (.below, target.minY - source.maxY),
       ]
+      // `max(by:)` keeps the first of equal ones.
       self = past.max { $0.1 < $1.1 }?.0 ?? .right
     }
 

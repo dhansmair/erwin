@@ -104,4 +104,18 @@ struct CarryToAnotherDisplayAnimationScenarios {
     #expect(scenario.windowSystem.nudges.allSatisfy { $0.id != WindowID(4) })
     #expect(scenario.list(5).contains(4))
   }
+
+  /// Window 1 landed off its slot (an app that sized itself) and keeps its slot through the move:
+  /// it is put back into it with the others, as the jump's reconcile did.
+  @Test func aWindowOutOfItsSlotIsPutBackIntoIt() async {
+    let scenario = await scenario()
+    let off = CGRect(x: 300, y: 200, width: 600, height: 500)
+    scenario.windowSystem.offLandings[WindowID(1)] = off
+    await scenario.command("workspace retile")
+    #expect(scenario.frame(of: 1) == off)
+    await scenario.focus(2)
+    await scenario.command("window move-to-workspace 5")
+
+    #expect(scenario.frame(of: 1) == scenario.rect(.leftHalf))
+  }
 }

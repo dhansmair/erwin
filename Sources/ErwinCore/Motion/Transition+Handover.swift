@@ -16,13 +16,12 @@ extension Transition {
     self.init(retiling: current, to: targets, duration: duration)
   }
 
-  /// Where each window taking part starts, at the size it has there: for a window with several
-  /// tracks (a carry across displays), where the first one starts.
+  /// Where each window taking part starts, at the size it has there.
   package var startFrames: [WindowID: CGRect] {
     let sizes = Dictionary(
       finals.map { ($0.id, $0.frame.size) }, uniquingKeysWith: { first, _ in first })
     var frames: [WindowID: CGRect] = [:]
-    for track in tracks where frames[track.id] == nil {
+    for track in tracks {
       guard let size = track.sizes?.start ?? sizes[track.id] else { continue }
       frames[track.id] = CGRect(origin: track.start, size: size)
     }

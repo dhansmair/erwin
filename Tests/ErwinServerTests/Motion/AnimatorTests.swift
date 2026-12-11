@@ -134,17 +134,6 @@ struct AnimatorTests {
     return frames
   }
 
-  @Test func aWindowOnTwoLegsIsMovedOnceAFrame() async {
-    // 10 ms frames over 100 ms: a frame falls on the jump itself.
-    let toBorder = Track(
-      id: WindowID(1), start: .zero, end: CGPoint(x: 400, y: 0), span: 0...0.5)
-    let fromBorder = Track(
-      id: WindowID(1), start: CGPoint(x: 600, y: 0), end: CGPoint(x: 1000, y: 0), span: 0.5...1)
-    let frames = await frames(of: [toBorder, fromBorder])
-    #expect(frames.allSatisfy { frame in frame.count { $0.id == WindowID(1) } <= 1 })
-    #expect(frames.contains { $0.contains { $0.x > 600 } }, "it goes on past the border")
-  }
-
   @Test func aPartWayRunMovesEveryTrackWhateverItsSpan() async {
     var steps: [CGFloat] = []
     let animator = animator

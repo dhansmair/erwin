@@ -10,21 +10,15 @@ Windows are controlled through the macOS Accessibility API (no SIP changes). Wor
 
 **Terms:** a *display* is a physical screen; a *workspace* is one page of a display's row of workspaces. Don't use "monitor" for a screen, in code or docs (AppKit's event monitor API keeps its name). `site/content/docs/concepts.md` defines the user-facing terms.
 
-Where things are written down:
-- `CHANGELOG.md`: what each release changed; `devdocs/strip-layout.md`: the state of the strip layout, which is experimental (its bugs and open questions are issues labelled `strip`).
-- `devdocs/architecture.md`: the target architecture (the layers from input to effects, ErwinCore's bounded contexts and which way their dependencies point, the rules), with a diagram, and how far the code is from it. Read it before adding a type, a folder or a dependency between parts.
-- `devdocs/workflow.md`: the rarer steps of the pull request workflow (restacking a stacked PR, CI on demand).
-- `devdocs/design.md`: the design decisions and why. Add a decision when it is made.
-- `devdocs/macos-behaviour.md`: what macOS was measured to do (parking limits, display changes, event taps). Record new measurements there.
-- `devdocs/macos-vm.md`: running erwin in a macOS VM (setup with `devtools/vm-setup`, input from the host, `tart exec`) and what was measured there.
-- `devdocs/testing-strategy.md`: the three layers of tests (unit, scenario, end to end) and where a new test goes. Read it before writing a test.
-- `devdocs/testing-catalogue.md`: the end-to-end catalogue, what to run on real windows before every release; `devdocs/test-runs/` holds each run.
-- GitHub issues are the only list of bugs, limitations and what isn't built, labelled `bug`, `limitation`, `enhancement`, `question`, `unchecked` and `strip` (`gh issue list --label bug`, `gh issue view <n>`). No page in the repository lists them, so there is nothing to keep in step: a new one gets an issue with a label, and a commit that fixes one says `Fixes #<n>`. A limit that will stay, a fact of the design, goes in the documentation (`site/content/docs/limitations.md`).
-- `devdocs/focus.md`: what focus should do and which real situations each rule exists for, each with its test. Read it before changing how erwin reacts to a focus.
-- `devdocs/delays-and-heuristics.md`: every timer and rule of thumb, why it is there and what it is based on. Update it when one changes.
-- `devdocs/REFACTORING.md`: the ranked refactoring and performance backlog.
-- `site/content/docs/`: the user documentation, published on the site: `features.md`, `installation.md`, `getting-started.md`, `layouts.md`, `configuration.md`, `keybindings.md`, `commands.md` (the command reference), `concepts.md`, `troubleshooting.md` and `limitations.md`, in that order in the menu (`weight` in each page's front matter). `docs/erwin.toml` is the sample config, built into erwind. Keep them in step when behaviour, settings or commands change. Users meet one erwin: they read "erwin", and `erwind` only where the two programs must be told apart (the process, its binary or version, a bare `erwind` in a terminal, the app holding the permission). Links between the pages are relative (`commands.md#status`), and the build fails on one to a page that doesn't exist (not on a missing anchor); links from the README and elsewhere use the page's full URL (`https://dhansmair.github.io/erwin/docs/<page>/`).
-- `plans/`: the plan for each piece of work still to do, git-ignored (local working notes, not published); delete a plan once its work is done and its lasting decisions are in `devdocs/design.md`. Keep plans there, not in `~/.claude`.
+Where things are written down (read the one that matches your change before you start):
+- `devdocs/architecture.md`: the layers, ErwinCore's bounded contexts, the dependency rules. Read before adding a type, a folder or a dependency between parts.
+- `devdocs/design.md`: design decisions and why; add one when it is made. `devdocs/macos-behaviour.md`: what macOS was measured to do; record new measurements there. `devdocs/macos-vm.md`: the macOS VM.
+- `devdocs/testing-strategy.md`: the test layers and where a test goes; `devdocs/testing-catalogue.md`: the end-to-end catalogue run before each release (`devdocs/test-runs/`).
+- `devdocs/focus.md`: what focus should do and why; read before changing how erwin reacts to a focus. `devdocs/delays-and-heuristics.md`: every timer and rule of thumb; update when one changes.
+- `devdocs/workflow.md`: the full PR workflow, parallel agents, tooling notes (pre-commit, CI, SwiftLint, running by hand). `devdocs/REFACTORING.md`: the refactoring backlog. `devdocs/strip-layout.md`: the experimental strip layout. `CHANGELOG.md`: what each release changed.
+- GitHub issues are the only list of bugs, limitations and what isn't built (labels `bug`, `limitation`, `enhancement`, `question`, `unchecked`, `strip`). A new one gets an issue; a fixing commit says `Fixes #<n>`. A limit that will stay goes in `site/content/docs/limitations.md`.
+- `site/content/docs/`: the user documentation (features, installation, getting-started, layouts, configuration, keybindings, commands, concepts, troubleshooting, limitations). Keep it in step when behaviour, settings or commands change; `docs/erwin.toml` is the sample config built into erwind. Users meet one erwin: say `erwind` only where the two programs must be told apart. Links between pages are relative (`commands.md#status`); links from the README use the full URL (`https://dhansmair.github.io/erwin/docs/<page>/`).
+- `plans/`: git-ignored plans for work still to do; delete a plan once done and put its lasting decisions in `devdocs/design.md`.
 
 ## Layout
 
@@ -54,20 +48,15 @@ make test-scenario FILTER=WorkspaceSwitch   # only the tests whose name matches;
 make install   # release build, copied to ~/.local/bin (site/content/docs/installation.md)
 make format    # swift format over the whole tree, in place
 make lint      # swift format lint and swiftlint (with TOOLCHAIN_DIR set) over the whole tree
-make check     # lint and test: what the pre-commit hook checks
+make check     # lint and test, quiet (a line per step, the failing lines on error; VERBOSE=1 for everything)
 devtools/erwin-use [brew|local|main|<folder>]   # which install `erwin` is, and restart erwind from it
 ```
 
+- Running the pieces by hand, `erwind` tiling on permission, pre-commit, CI, SwiftLint install and the `timeout` workaround: `devdocs/workflow.md` ("Tooling notes").
 - **Use `make test`.** The Makefile adds the flags the Command Line Tools need for Swift Testing and its macro plugin; `plugin for module 'TestingMacros' not found` means they were missing. A Claude Code hook (`.claude/hooks/guard-swift-test.sh`) refuses a bare `swift test`; for a few tests, pass `FILTER`.
-- **Run the pieces by hand:** `.build/debug/erwin start` (log in `~/.erwin/erwin.log`), then `.build/debug/erwin window list`. After `make build`, run `erwin restart`: a running `erwind` keeps the old code. Restart keeps every window where it is; `stop` puts windows back. `ERWIN_SOCKET=/tmp/x.sock` uses another socket.
 - **Accessibility permission** goes to `Erwin.app`, or to the terminal that runs a bare `erwind`; which build runs which is in `site/content/docs/installation.md` and `commands.md` (start, stop, restart). **Never suggest switching off or removing that grant while `erwind` runs**: macOS can then stop all input until a forced restart (`devdocs/macos-behaviour.md`, "Events and taps"). Say `erwin stop` first.
-- **`erwind` tiles your windows as soon as it has permission.** Stopping it puts every window back; a crash or `kill -9` leaves other workspaces' windows parked until the next `erwin start`. `erwin tiling off` leaves windows alone.
 - **Use `main`, not `master`, in Swift identifiers.** SwiftLint's `inclusive_language` rule rejects `master`. The CLI and wire format still say `master` (`ListTarget.main = "master"`).
-- macOS has no `timeout`. To bound a command that might hang, use `perl -e 'alarm N; exec @ARGV' <command>`.
-- **Install SwiftLint with `devtools/install-swiftlint`**, not Homebrew: it puts CI's version, the portable build, in `~/.local/bin`, while Homebrew's formula needs a full Xcode where it has no bottle (a new macOS). Without full Xcode, plain `swiftlint` crashes looking for sourcekitd; `make lint` and the pre-commit hook set `TOOLCHAIN_DIR=/Library/Developer/CommandLineTools`.
 - **swift-format owns layout.** Where SwiftLint rejects what the formatter produces, turn that check off in `.swiftlint.yml`; don't write the code around it. SwiftLint keeps what a formatter can't check. Its complexity limit (10) and 5-parameter limit apply: group parameters into a struct rather than splitting logic arbitrarily. A Claude Code hook (`.claude/hooks/format-and-lint-swift.sh`) formats each Swift file after an edit and lints it as the pre-commit hook will, so a file or type grown past the length limits shows at the edit, while the change is still small to move.
-- **Pre-commit** (`.pre-commit-config.yaml`) is installed in `.git/hooks`. Every commit is checked for conflict markers. One that touches Swift files also formats them, then runs format lint, SwiftLint and the tests, and is blocked at the first that fails. A commit blocked by formatting leaves the formatted files in the working tree: stage them and commit again. Don't bypass it with `--no-verify`.
-- **CI** (`.github/workflows/check.yml`) runs `make check` on a macOS runner only when asked: on a PR labelled `run-check`, or by hand (`gh workflow run check --ref <branch>`). Otherwise `check` is skipped, which counts as passed. Why, and the SwiftLint pin it uses: `devdocs/workflow.md`.
 
 ## Design principles
 
@@ -94,11 +83,7 @@ These guide every change: modularity, abstraction, grouping what belongs togethe
 
 ## Testing notes
 
-- **Socket tests** have pitfalls of their own (blocking reads, the buffer, the path length): `devdocs/testing-strategy.md`.
-- **Test at the lowest layer where the bug could show** (`devdocs/testing-strategy.md`): a unit test for one decision, a scenario test (`Scenario`) for a behaviour seen from outside the server, real windows only for what macOS decides.
-- The raw Accessibility and `NSWorkspace` calls can't be unit tested (they need a live GUI and permission), so they sit behind `AXClient` and `WorkspaceClient`, dumb one-to-one seams: test the window system above them against `FakeAXClient` and `FakeWorkspaceClient` (`Tests/ErwinPlatformTests/WindowSystem/`), and what macOS itself does with the catalogue in `devdocs/testing-catalogue.md`.
-- **Scenario tests start from a `Scenario`** (`Tests/ErwinScenarioTests/Scenario.swift`): a context, an input, what the user sees. A test that needs what a `Scenario` can't give (the permission loop that erwind's main runs, a state file from an older erwind, no pointer input) says why and builds the manager with `ManagerHarness`, as the server's unit tests that need a manager do (`Tests/ErwinTestSupport/`, with the fakes, `settle()` and the list and frame helpers; it is a plain target, so it can't import Testing, and its declarations are `package`). Don't copy setup into a suite. `settle()` must stay `@MainActor`: a nonisolated version yields off the main actor and never lets the manager's event pump run.
-- **Check real windows with the `live-check` skill** (`devtools/live-check`): window stacking, the menu bar item, where macOS really puts a window, and a replay of the slide. Use it after changing anything that moves windows, and to run the rows of `devdocs/testing-catalogue.md`.
+Test at the lowest layer where the bug could show: a unit test for one decision, a scenario test (`Scenario`) for a behaviour seen from outside the server, real windows only for what macOS decides. Read `devdocs/testing-strategy.md` before writing a test (scenario setup, `ManagerHarness`, socket-test pitfalls, `settle()` must stay `@MainActor`). Check real windows with the `live-check` skill after changing anything that moves windows.
 
 ## Working mode
 
@@ -122,26 +107,17 @@ A fix built on a guessed cause gets in the way once the real cause turns up, and
 
 ## Pull requests
 
-- **Work on a branch in a worktree:** `devtools/worktree <kind>/<name>`, with `fix/`, `feature/`, `refactor/` or `docs/` as the kind. It makes the branch from `main` in `../erwin-<name>`, copies the main checkout's `local.mk` (git-ignored) into it and builds once. Without `local.mk`'s `SIGN_ID`, `make build` there makes no signed `Erwin.app`, and an `erwind` restarted from that build needs the Accessibility permission again. Without the first build, the pre-commit hook builds `erwind` but not `Erwin.app`, and `devtools/erwin-use` refuses the app as older than its `erwind`. The main checkout stays on `main`, so no other agent and not the maintainer is moved to another branch.
-- **Keep a PR small and focused:** one fix, one feature slice or one backlog item. A feature too big for one review lands in several PRs, each working on its own. Merge `main` into the branch when it moves.
-- **Open it as a draft early** (`gh pr create --draft`), so parallel work can see it. Mark it ready once `make check` passes, the review pass is done (see "Review a feature once it works"), and, for anything that moves windows, the check on real windows has passed or the description says it hasn't (see Fixing a bug); it then waits for review. Ask for CI (`run-check`) when a fresh checkout is worth it: a change to the build, the Makefile, `Package.swift` or the toolchain, or a commit the hook didn't check.
-- **The description carries the reasoning:** the problem; for a fix, the cause and its evidence; where the change sits in the architecture, and why there; the tests; what was checked on real windows and what wasn't. The reviewer shouldn't have to rebuild it from the commits.
-- **Review it yourself first:** run the `code-review` skill on the branch and deal with what it finds before asking for a review. Run it with the PR number (`code-review medium <n>`): from the main checkout, which stays on `main`, it would review the last commit on `main` instead.
-- **PRs are squash merged, so don't rewrite a branch for tidiness.** The squash leaves one commit on `main`, so a branch keeps its commits as they came, detours included. The PR's title and description become that commit's story; put `Fixes #<n>` in the description.
-- **Restack a stacked PR by rebasing, once the PR below it is squash merged**, not by merging `main`: the steps are in `devdocs/workflow.md`. It is the one case for a force-push; `.claude/settings.json` asks before each one.
-- **One outward action per Bash call.** Run each push and each `gh` write in a call of its own, apart from local work: a permission check that blocks one refuses the whole command, and the local steps with it.
-- **Push with the branch named**, from the worktree: `git push -u origin <kind>/<name>` (later `git push origin <kind>/<name>`). `.claude/settings.json` allows exactly these for the four kinds, so they run without asking; a bare `git push`, or `git -C <path> push`, matches no rule and asks.
-- **Only the maintainer merges code,** with "Squash and merge". The agent stops at a ready PR. A documentation-only PR the agent opens ready (not as a draft), checks its diff for personal details, and merges itself (its `check` is skipped unless asked for, which counts as passed): `gh pr merge <n> --squash --delete-branch`, then the steps below. `Fixes #<n>` closes the issue on merge. **Wait until the merge is complete before cleaning up:** `gh pr merge` can refuse (a check not yet reported) without failing loudly, so check that `gh pr view <n> --json state` says `MERGED` and that the change is on `main` after `git pull`, and only then remove the worktree and the branch; deleting the branch of an unmerged PR closes it. After the merge: `git pull` in the main checkout, then `make build` and `erwin restart` there, so the `erwin` on the PATH and the running `erwind` are `main`'s; then remove the worktree and the branch, locally and on GitHub.
+Every change reaches `main` through a PR, from a branch in a worktree (`devtools/worktree <kind>/<name>`, kind `fix/`, `feature/`, `refactor/` or `docs/`). The full workflow, with the steps for review, push, merge and cleanup, is in `devdocs/workflow.md` ("Pull requests in full"); read it before opening or merging one. The rules that matter every time:
+
+- Keep a PR small and focused; open it as a draft early (`gh pr create --draft`); mark it ready once `make check` and the review pass pass.
+- The description carries the reasoning (problem, cause and evidence, where it sits in the architecture, tests, what was checked on real windows). Put `Fixes #<n>` in it.
+- Run the `code-review` skill with the PR number before asking for review: `low` for small follow-ups, `medium` at the end of a feature.
+- One outward action (push, `gh` write) per Bash call. Push with the branch named: `git push -u origin <kind>/<name>`.
+- Only the maintainer merges code ("Squash and merge"). A documentation-only PR the agent merges itself.
 
 ## Parallel agents
 
-Two agents often work in this repository at once (for example one on a feature, one on the refactoring backlog), sharing one machine, one checkout of `main` and one running `erwind`. What has worked:
-
-- **Claim before starting.** Before working on a `devdocs/REFACTORING.md` item or a feature, check the open PRs (`gh pr list`) and `plans/` for overlap, and say which files the two pieces of work share. Claim the work by opening its draft PR, titled after the item.
-- **Each agent works in its own worktree** (see Pull requests). Two agents in one checkout get in each other's way: the pre-commit hook stashes the other agent's unstaged edits while it checks (and a write meanwhile can make the stash pop conflict), it compiles the other agent's untracked files, and edits to the same file get mixed into one commit. Never switch the main checkout to another branch: that changes files under whoever works there.
-- **Builds in a worktree don't update the `erwin` on the PATH**, which is usually the main checkout's `.build/debug/erwin`. Don't remove a worktree while its agent may still be running in it. If the running `erwind` was started from a worktree, `make build` and `erwin restart` from the main checkout before removing it: its binary lives in the worktree. After a PR merges, the other agent rebases and re-reads the files that changed before editing them.
-- **A squash merge gives new hashes.** After a PR is squash merged, `git branch -d <name>` may say the branch is "not fully merged" although every commit is there. Check with `git diff <name> main` before using `-D`.
-- **One `erwind` at a time.** `erwin restart` starts the `erwind` next to the `erwin` you run, so a restart from a worktree replaces the shared one (and a restart from `main` replaces the worktree's). An older build can't read a state file that names a newer layout and starts afresh, which can leave windows parked: go back with `erwin stop` from the newer build, then `erwin start` from the older one. The same goes for a newer state file version. Agree before restarting `erwind` for a live check.
+Two agents often work here at once, sharing one machine, one `main` checkout and one running `erwind`. Claim work by opening its draft PR (check `gh pr list` and `plans/` first), work in your own worktree, never switch the main checkout's branch, and agree before restarting `erwind` for a live check. Details: `devdocs/workflow.md` ("Parallel agents").
 
 ## Agentic engineering
 

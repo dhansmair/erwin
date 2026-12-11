@@ -127,6 +127,35 @@ struct TilingSnapshotTests {
     #expect(placement.frame.maxY <= target.visibleFrame.maxY)
   }
 
+  /// A floating window sent to the workspace on screen on another display rests at the same
+  /// place there.
+  @Test func aFloatingWindowFromAnotherDisplayRestsWhereItFloatsThere() throws {
+    var rows = rows
+    var source = Workspace()
+    source.append(WindowID(8))
+    source.float(WindowID(8))
+    let floated = CGRect(x: 200, y: 150, width: 300, height: 200)
+    source.rememberFloatingFrames([Placement(id: WindowID(8), frame: floated)])
+    rows[1][0].receive(WindowID(8), from: source)
+    let snapshot = TilingSnapshot(
+      rows: rows, displays: DisplayArrangement.sided([laptop, external]), gaps: gaps)
+    let target = try #require(snapshot.display(at: 1))
+    #expect(
+      snapshot.restingFrame(of: WindowID(8), from: floated)
+        == DisplayGeometry.frame(floated, carriedFrom: laptop, to: target))
+  }
+
+  @Test func aTiledWindowRestsInItsSlotAndOneOnAParkedWorkspaceAtItsParkingSpot() {
+    let snapshot = snapshot()
+    let frame = CGRect(x: 200, y: 150, width: 300, height: 200)
+    #expect(
+      snapshot.restingFrame(of: WindowID(1), from: frame) == snapshot.slot(of: WindowID(1))?.frame)
+    #expect(
+      snapshot.restingFrame(of: WindowID(3), from: frame)
+        == snapshot.parkingPlacement(of: WindowID(3), from: frame)?.frame)
+    #expect(snapshot.restingFrame(of: WindowID(9), from: frame) == nil, "on no workspace")
+  }
+
   @Test func aParkedFloatingWindowOfACurrentWorkspaceComesBackWhereItFloated() {
     var rows = rows
     rows[0][0].sync(eligible: ids(1, 2, 8))

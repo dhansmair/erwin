@@ -96,17 +96,6 @@ package struct SlidePlan: Equatable, Sendable {
     self.carried = window.id
   }
 
-  /// The windows of another display (`before`, where they are) going to their slots there
-  /// (`after`), with the page: the display a carried window left closing the gap. Those whose
-  /// frame stays take no part.
-  package mutating func retile(_ before: [Placement], to after: [Placement]) {
-    let closing = Transition(retiling: before, to: after, duration: .zero)
-    let span = carried == nil ? 0...1 : CarryTiming.others
-    tracks += closing.tracks.map { $0.during(span) }
-    finals += closing.finals
-    returns += closing.finals
-  }
-
   /// Takes over from a slide still under way, which put each of its windows last at `frames`
   /// and was taking them to `finals`: each window this plan moves starts from there instead of
   /// from where this plan would start it, and the slide's other windows go on to where it was

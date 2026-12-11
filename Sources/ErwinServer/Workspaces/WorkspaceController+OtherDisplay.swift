@@ -15,8 +15,12 @@ extension WorkspaceController {
     let leftDisplay = model.rows.focusedKey
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
     let start = carryStart(of: windowID, to: number, wasOnScreen: wasOnScreen, in: model.rows)
+    let isShown = model.rows.location(ofNumber: number).map {
+      $0.index == model.rows[$0.position].currentIndex
+    }
     let along =
-      follow ? slideCarry(of: windowID, to: number, wasOnScreen: wasOnScreen, in: model.rows) : nil
+      follow && isShown == false
+      ? slideCarry(of: windowID, to: number, wasOnScreen: wasOnScreen, in: model.rows) : nil
     guard model.rows.moveWindow(windowID, toNumber: number),
       let target = model.rows.location(ofNumber: number)
     else {

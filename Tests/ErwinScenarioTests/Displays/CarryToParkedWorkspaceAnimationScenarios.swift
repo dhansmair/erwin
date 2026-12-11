@@ -14,10 +14,12 @@ import Testing
 @Suite("Several displays: following a window to a workspace not shown there carries it")
 @MainActor
 struct CarryToParkedWorkspaceAnimationScenarios {
-  private func scenario(beside: Bool = false) async -> Scenario {
+  private func scenario(beside: Bool = false, retile: Int = 250) async -> Scenario {
+    var config = Config()
+    config.animations.retile = retile
     let scenario = await Scenario(
       displays: [FakeDisplays.main, beside ? FakeDisplays.right : FakeDisplays.secondary],
-      workspaces: [1: [1, 2, 3], 5: [11], 6: [12]], animates: true)
+      workspaces: [1: [1, 2, 3], 5: [11], 6: [12]], config: config, animates: true)
     await scenario.focus(2)
     scenario.windowSystem.clearRecordedCalls()
     return scenario
@@ -60,6 +62,16 @@ struct CarryToParkedWorkspaceAnimationScenarios {
     #expect(steps(of: 2, in: scenario).isEmpty)
     #expect(steps(of: 3, in: scenario).isEmpty, "the laptop re-tiles at once, as before")
     #expect(FakeDisplays.right.visibleFrame.contains(scenario.frame(of: 2) ?? .zero))
+    #expect(scenario.frame(of: 3) == scenario.rect(.rightHalf))
+  }
+
+  @Test func withRetilingAtOnceTheWindowGoesThereAtOnce() async {
+    let scenario = await scenario(retile: 0)
+    await scenario.command("window move-to-workspace 6 --follow")
+
+    #expect(steps(of: 2, in: scenario).isEmpty)
+    #expect(steps(of: 3, in: scenario).isEmpty)
+    #expect(FakeDisplays.secondary.visibleFrame.contains(scenario.frame(of: 2) ?? .zero))
     #expect(scenario.frame(of: 3) == scenario.rect(.rightHalf))
   }
 }

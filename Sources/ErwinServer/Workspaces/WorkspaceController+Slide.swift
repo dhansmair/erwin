@@ -13,8 +13,10 @@ extension WorkspaceController {
     _ index: Int, direction: ScrollDirection, instantly: Bool = false,
     carrying carried: SlideCarry? = nil, model: inout Model
   ) -> [Effect] {
+    // Only a carry on one display takes over: a slide under way elsewhere was finished first.
     let takesOver =
-      carried != nil && !instantly && context.slideUnderWay != nil && context.dragSession == nil
+      carried != nil && carried?.source == nil && !instantly && context.slideUnderWay != nil
+      && context.dragSession == nil
     var effects = takesOver ? [] : context.endInteractionEffects(model)
     let context = takesOver ? context : context.endingInteraction
     // Sync before switching, never after: the target's windows are parked, and a parked frame
@@ -26,18 +28,17 @@ extension WorkspaceController {
       return effects
     }
     var plan = slidePlan(to: index, direction: direction, on: display, rows: model.rows)
-    if let carried {
-      plan.carry(carried.window, from: carried.source, on: display)
-      if let source = carried.source {
-        plan.retile(
-          carried.left, to: context.tiling(of: model.rows).restingPlacements(on: [source.key]))
-      }
-    }
+    if let carried { plan.carry(carried.window, from: carried.source, on: display) }
     if takesOver, let running = context.slideUnderWay {
       plan.takeOver(from: running.frames, finishing: running.finals, on: display)
     }
     model.rows.focused.select(index)
     var transition = plan.transition
+    if let source = carried?.source {
+      // Read after the sync, so a window it added or dropped there is part of it.
+      let slots = context.tiling(of: model.rows).restingPlacements(on: [source.key])
+      transition.closeGap(from: context.currentPlacements(of: slots.map(\.id)), to: slots)
+    }
     transition.takesOver = takesOver
     transition.canBeTakenOver = !instantly
     if instantly { transition.duration = .zero }

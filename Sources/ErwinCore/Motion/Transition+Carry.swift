@@ -18,4 +18,13 @@ extension Transition {
       tracks: others.tracks.map { $0.during(CarryTiming.others) } + [carried],
       finals: others.finals + [Placement(id: window.id, frame: slot)], duration: duration)
   }
+
+  /// The windows of the display a carried window left, from where they are (`before`) to their
+  /// slots (`after`), closing the gap before the window lands (`CarryTiming.others`). Those
+  /// already in their slots take no part.
+  package mutating func closeGap(from before: [Placement], to after: [Placement]) {
+    let closing = Transition(retiling: before, to: after, duration: .zero)
+    tracks += closing.tracks.map { $0.during(CarryTiming.others) }
+    finals += closing.finals
+  }
 }

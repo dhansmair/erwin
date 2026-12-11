@@ -1,10 +1,13 @@
 import ErwinCore
 
-/// A window a workspace slide carries into its slot, over the page: where it is, and, coming
-/// from another display, that display and the windows left there, where they are, to close the
-/// gap with the page.
+/// A window a workspace slide carries into its slot, over the page: where it is, and the display
+/// it comes from, if another, whose windows then close the gap with the page.
 struct SlideCarry {
   let window: Placement
-  var source: DisplayInfo?
-  var left: [Placement] = []
+  let source: DisplayInfo?
+
+  init(window: Placement, from source: DisplayInfo? = nil) {
+    self.window = window
+    self.source = source
+  }
 }

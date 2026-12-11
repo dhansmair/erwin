@@ -298,6 +298,8 @@ Switches to another workspace. The current windows slide out and are parked, the
 
 Focusing a parked window yourself, for example with Cmd-Tab, also switches to its workspace, a floated one too.
 
+With `workspaces.notice = true`, each switch briefly shows the workspace's number ("Workspace 3") in the middle of the display, so a switch where nothing moves, between two empty workspaces or with the only window moved along, still shows.
+
 ## workspace move-to-display
 
 ```bash

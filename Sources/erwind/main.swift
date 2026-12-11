@@ -112,7 +112,7 @@ let manager = WindowManager(
   pointer: MacPointerInput(),
   stacking: MacWindowStacking(),
   gapCursor: MacGapCursor(),
-  layoutNotice: MacLayoutNotice(),
+  screenNotice: MacScreenNotice(),
   overviewPresenter: MacOverviewPresenter(),
   // Notification Center raises an exception in a process that isn't an app.
   notifier: Bundle.main.bundleURL.pathExtension == "app"

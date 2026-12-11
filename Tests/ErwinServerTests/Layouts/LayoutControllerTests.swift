@@ -33,7 +33,7 @@ struct LayoutControllerTests {
     #expect(decision.summary == "layout grid")
     #expect(
       decision.effects == [
-        .reconcile(), .showLayoutNotice(.grid, over: Self.display.visibleFrame),
+        .reconcile(), .showScreenNotice("grid", over: Self.display.visibleFrame),
       ])
   }
 

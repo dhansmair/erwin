@@ -40,19 +40,19 @@ extension WindowManager {
         setbacks.actionFailure = selectTab(index, of: group)
       case .findMissedWindows:
         windowSystem.trackUntrackedWindows()
-      case .showLayoutNotice, .showOverview, .hideOverview, .stepOverview, .askForScreenRecording:
+      case .showScreenNotice, .showOverview, .hideOverview, .stepOverview, .askForScreenRecording:
         setbacks.actionFailure = present(effect) ?? setbacks.actionFailure
       }
     }
     return setbacks
   }
 
-  /// What erwind shows on screen itself: the layout notice and the overview. Returns why it
+  /// What erwind shows on screen itself: the screen notice and the overview. Returns why it
   /// couldn't.
   private func present(_ effect: Effect) -> String? {
     switch effect {
-    case .showLayoutNotice(let layout, let area):
-      layoutNotice?.show(layout.rawValue, in: area)
+    case .showScreenNotice(let text, let area):
+      screenNotice?.show(text, in: area)
     case .showOverview(let scene):
       return showOverview(scene)
     case .hideOverview(let number):
@@ -85,7 +85,7 @@ extension WindowManager {
     case .restoreOriginalFrames(let windowIDs): restoreOriginalFrames(of: windowIDs)
     case .focus, .focusCurrentWorkspace, .endSlideOrSwipe, .forgetDrag, .releaseCrossings,
       .applyPointerSettings, .rememberOriginalFrames, .close, .findMissedWindows,
-      .showLayoutNotice, .showOverview, .askForScreenRecording, .hideOverview, .stepOverview,
+      .showScreenNotice, .showOverview, .askForScreenRecording, .hideOverview, .stepOverview,
       .selectTab:
       0
     }
@@ -104,7 +104,7 @@ extension WindowManager {
     case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate, .preview,
       .restoreOriginalFrames,
       .endSlideOrSwipe, .forgetDrag, .releaseCrossings, .applyPointerSettings,
-      .rememberOriginalFrames, .close, .findMissedWindows, .showLayoutNotice, .showOverview,
+      .rememberOriginalFrames, .close, .findMissedWindows, .showScreenNotice, .showOverview,
       .askForScreenRecording,
       .hideOverview, .stepOverview, .selectTab:
       break
@@ -120,7 +120,7 @@ extension WindowManager {
     case .applyPointerSettings: applyPointerSettings()
     case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate, .preview,
       .restoreOriginalFrames,
-      .focus, .focusCurrentWorkspace, .close, .findMissedWindows, .showLayoutNotice, .showOverview,
+      .focus, .focusCurrentWorkspace, .close, .findMissedWindows, .showScreenNotice, .showOverview,
       .askForScreenRecording,
       .hideOverview, .stepOverview, .selectTab:
       break

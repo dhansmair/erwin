@@ -340,7 +340,8 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   at once. Such a carry never takes over a slide under way: one elsewhere is finished first.
   Without `--follow`, a window sent to a workspace not on screen there travels across to its
   parking spot past that display's free edge (`carryAcross` with the parking frame as its end),
-  and that display goes on showing what it shows.
+  and that display goes on showing what it shows; not to a display with one beside it, where
+  it would cross all of it, as with `--follow` there it goes at once.
   Only that window crosses; workspaces never do. A floated window and
   a scrolling layout on either display still jump. It crosses the border in one jump
   (`BorderCrossing`): up to the edge of its display facing the other one, then from the

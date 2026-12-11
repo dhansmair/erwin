@@ -4,32 +4,38 @@ import ErwinCore
 extension WorkspaceController {
   /// What a carry of `windowID` to workspace `number` on another display starts from, read
   /// before the window changes display, if it is carried at all (`carriedWindow`) and that
-  /// display's workspace on screen doesn't scroll. `nil` otherwise, before anything is read for
+  /// workspace doesn't scroll: into its slot there if the workspace is `shown`, else to its
+  /// parking spot there, unless that display has a display beside it (whose switches are
+  /// instant, so the window would cross all of it). `nil` otherwise, before anything is read for
   /// it.
   func carryStart(
-    of windowID: WindowID, to number: Int, wasOnScreen: Bool, in rows: DisplayRows
+    of windowID: WindowID, to number: Int, shown: Bool, wasOnScreen: Bool, in rows: DisplayRows
   ) -> CarryStart? {
-    guard let target = rows.location(ofNumber: number), !rows[target.position].current.scrolls,
+    guard let target = rows.location(ofNumber: number),
+      !rows[target.position][target.index].scrolls,
       let arriving = context.display(for: rows.keys[target.position]),
+      shown || arriving.neighbours.isEmpty,
       let carried = carriedWindow(windowID, wasOnScreen: wasOnScreen, in: rows)
     else { return nil }
     let tiled = context.tiling(of: rows).restingPlacements(on: [carried.source.key, arriving.key])
     return CarryStart(
       source: carried.source, target: arriving,
       others: context.currentPlacements(of: tiled.map(\.id)), window: carried.window,
-      duration: .milliseconds(context.config.animations.retile))
+      duration: .milliseconds(context.config.animations.retile), parks: !shown)
   }
 
   /// The window travels across, landing last, while the display it left closes the gap: into its
   /// slot on a workspace on screen there, which makes room, or to its parking spot there past
-  /// that display's free edge, its workspace not on screen. `nil` if it has neither.
+  /// that display's free edge, its workspace not on screen (`start.parks`). `nil` if it has no
+  /// such end.
   func carryAcross(_ windowID: WindowID, from start: CarryStart, rows: DisplayRows) -> Transition? {
     let tiling = context.tiling(of: rows)
     let slots = tiling.restingPlacements(on: start.displays)
-    guard
-      let end = slots.first(where: { $0.id == windowID })?.frame
-        ?? tiling.parkingPlacement(of: windowID, from: start.window.frame)?.frame
-    else { return nil }
+    let end =
+      start.parks
+      ? tiling.parkingPlacement(of: windowID, from: start.window.frame)?.frame
+      : slots.first(where: { $0.id == windowID })?.frame
+    guard let end else { return nil }
     return Transition(
       carrying: start.window, from: start.source, into: end, on: start.target,
       retiling: start.others, to: slots, duration: start.duration)

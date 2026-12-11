@@ -15,12 +15,19 @@ extension WorkspaceController {
       model.rows.focused.index(showing: windowID) == model.rows.focused.currentIndex
     let leftDisplay = model.rows.focusedKey
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
-    let start = carryStart(of: windowID, to: number, wasOnScreen: wasOnScreen, in: model.rows)
-    let isShown = model.rows.location(ofNumber: number).map {
+    let isOnScreen = model.rows.location(ofNumber: number).map {
       $0.index == model.rows[$0.position].currentIndex
     }
+    // To a workspace not on screen, `follow` brings it over the slide; else it travels to park.
+    let slidesInto = follow && isOnScreen == false
+    let start =
+      slidesInto || isOnScreen == nil
+      ? nil
+      : carryStart(
+        of: windowID, to: number, shown: isOnScreen == true, wasOnScreen: wasOnScreen,
+        in: model.rows)
     let along =
-      follow && isShown == false
+      slidesInto
       ? slideCarry(of: windowID, to: number, wasOnScreen: wasOnScreen, in: model.rows) : nil
     guard model.rows.moveWindow(windowID, toNumber: number),
       let target = model.rows.location(ofNumber: number)
@@ -29,27 +36,23 @@ extension WorkspaceController {
         "window moving failed - \(context.name(of: windowID)) - not moved to workspace \(number)")
       return nil
     }
-    let isOnScreen = target.index == model.rows[target.position].currentIndex
     let focus: [Effect] = follow || wasOnScreen ? [.focusCurrentWorkspace] : []
-    // With `follow` to a workspace not on screen, the window comes over its slide instead.
-    if let start, isOnScreen || !follow,
-      let carry = carryAcross(windowID, from: start, rows: model.rows)
-    {
+    if let start, let carry = carryAcross(windowID, from: start, rows: model.rows) {
       if follow { model.focusDisplay(holding: number) }
       return [.animate(carry)] + focus
     }
-    let slides = follow && !isOnScreen
     if follow { model.focusDisplay(holding: number) }
     let direction: ScrollDirection =
       target.index > model.rows.focused.currentIndex ? .next : .prev
-    if slides, let along {
+    if slidesInto, let along {
       return show(target.index, direction: direction, carrying: along, model: &model) + focus
     }
-    var effects: [Effect] = isOnScreen ? [] : [context.parking([windowID], in: model.rows)]
-    if slides { effects += show(target.index, direction: direction, model: &model) }
+    var effects: [Effect] =
+      isOnScreen == true ? [] : [context.parking([windowID], in: model.rows)]
+    if slidesInto { effects += show(target.index, direction: direction, model: &model) }
     // The windows left behind close the gap; a reconcile of the target display would cut
     // its slide short.
-    effects.append(slides ? .reconcile(displays: [leftDisplay]) : .reconcile())
+    effects.append(slidesInto ? .reconcile(displays: [leftDisplay]) : .reconcile())
     return effects + focus
   }
 }

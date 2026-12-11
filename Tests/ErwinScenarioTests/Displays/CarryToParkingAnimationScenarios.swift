@@ -15,11 +15,11 @@ import Testing
 @Suite("Several displays: a window sent to a workspace not shown there travels to park")
 @MainActor
 struct CarryToParkingAnimationScenarios {
-  private func scenario(retile: Int = 250) async -> Scenario {
+  private func scenario(retile: Int = 250, beside: Bool = false) async -> Scenario {
     var config = Config()
     config.animations.retile = retile
     let scenario = await Scenario(
-      displays: [FakeDisplays.main, FakeDisplays.secondary],
+      displays: [FakeDisplays.main, beside ? FakeDisplays.right : FakeDisplays.secondary],
       workspaces: [1: [1, 2, 3], 5: [11], 6: [12]], config: config, animates: true)
     await scenario.focus(2)
     scenario.windowSystem.clearRecordedCalls()
@@ -49,6 +49,7 @@ struct CarryToParkingAnimationScenarios {
 
     #expect(!steps(of: 3, in: scenario).isEmpty, "the laptop closes the gap as it goes")
     #expect(scenario.frame(of: 3) == scenario.rect(.rightHalf))
+    #expect(steps(of: 11, in: scenario).isEmpty)
     #expect(scenario.windowSystem.nudges.allSatisfy { $0.id != WindowID(11) })
     #expect(!scenario.isParked(11) && scenario.isParked(12))
     #expect(scenario.focusedDisplay == 1)
@@ -61,5 +62,26 @@ struct CarryToParkingAnimationScenarios {
     #expect(steps(of: 2, in: scenario).isEmpty)
     #expect(scenario.isParked(2))
     #expect(scenario.frame(of: 3) == scenario.rect(.rightHalf))
+  }
+
+  @Test func toAWorkspaceThatScrollsItParksThereAtOnce() async {
+    let scenario = await scenario()
+    await scenario.command("workspace focus 6")
+    await scenario.command("layout set strip")
+    await scenario.command("workspace focus 5")
+    await scenario.focus(2)
+    scenario.windowSystem.clearRecordedCalls()
+    await scenario.command("window move-to-workspace 6")
+
+    #expect(steps(of: 2, in: scenario).isEmpty)
+    #expect(scenario.isParked(2))
+  }
+
+  @Test func besideTheOtherDisplayItParksThereAtOnce() async {
+    let scenario = await scenario(beside: true)
+    await scenario.command("window move-to-workspace 6")
+
+    #expect(steps(of: 2, in: scenario).isEmpty)
+    #expect(scenario.isParked(2))
   }
 }

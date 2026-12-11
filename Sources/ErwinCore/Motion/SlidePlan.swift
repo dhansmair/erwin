@@ -67,15 +67,6 @@ package struct SlidePlan: Equatable, Sendable {
     }
   }
 
-  /// The part of the slide in which a carried window travels to its slot, and the part in which
-  /// the workspaces slide underneath it. The workspaces start at once, the window waits a little,
-  /// as if lifted while the old workspace slides away under it, and lands last, in the gap the
-  /// new workspace brought in: where it goes, then why, then the window going there. With the
-  /// window first, it reached its slot while the old workspace was still in view; with both
-  /// moving together, it seemed to stay where it was.
-  package static let carriedSpan = 0.2...1.0
-  package static let pageSpan = 0.0...0.85
-
   /// `window`, an entering one that is on screen already (`frame` as it is now), travels from
   /// there straight to its slot, resizing on the way, instead of sliding in with its workspace.
   /// Nothing changes on a display where the slide jumps.
@@ -88,8 +79,8 @@ package struct SlidePlan: Equatable, Sendable {
       ? nil : Track.Sizes(start: window.frame.size, end: slot.frame.size)
     let carried = Track(
       id: window.id, start: window.frame.origin, end: slot.frame.origin, sizes: sizes,
-      span: Self.carriedSpan, pace: .easeOut)
-    tracks = tracks.filter { $0.id != window.id }.map { $0.during(Self.pageSpan) } + [carried]
+      span: CarryTiming.window, pace: .easeOut)
+    tracks = tracks.filter { $0.id != window.id }.map { $0.during(CarryTiming.others) } + [carried]
     start.removeAll { $0.id == window.id }
     self.carried = window.id
   }
@@ -117,7 +108,7 @@ package struct SlidePlan: Equatable, Sendable {
         allowedX: Parking.allowedX(width: final.frame.width, on: display),
         sizes: frame.size == final.frame.size
           ? nil : Track.Sizes(start: frame.size, end: final.frame.size),
-        span: carried == nil ? 0...1 : Self.pageSpan)
+        span: carried == nil ? 0...1 : CarryTiming.others)
       tracks.append(track)
       self.finals.append(final)
       returns.append(final)

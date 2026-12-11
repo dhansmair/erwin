@@ -63,13 +63,18 @@ struct ControllerContext {
 
   /// Each window to its parking spot on its workspace's display, keeping its size.
   func parking(_ windowIDs: [WindowID], in rows: DisplayRows) -> Effect {
-    let tiling = TilingSnapshot(rows: rows, displays: displays, gaps: gaps)
+    let tiling = tiling(of: rows)
     return .place(
       windowIDs.compactMap { windowID in
         registry.window(withID: windowID).flatMap {
           tiling.parkingPlacement(of: windowID, from: $0.frame)
         }
       })
+  }
+
+  /// The displays' slots and parking spots, for `rows`.
+  func tiling(of rows: DisplayRows) -> TilingSnapshot {
+    TilingSnapshot(rows: rows, displays: displays, gaps: gaps)
   }
 
   /// `#<id> (<app>)`, for the log.
@@ -91,14 +96,14 @@ struct ControllerContext {
   /// workspaces leaves the screen. A window a slide under way is moving is somewhere on its way,
   /// so where it was remembered stays.
   func rowsRememberingFloatingFrames(_ rows: DisplayRows) -> DisplayRows {
-    TilingSnapshot(rows: rows, displays: displays, gaps: gaps)
+    tiling(of: rows)
       .rowsRememberingFloatingFrames { slideUnderWay?.frames[$0] == nil ? frame(of: $0) : nil }
   }
 
   /// The slots of the focused display's current workspace.
   func focusedSlots(in rows: DisplayRows) -> [Placement] {
     guard let position = rows.position(of: rows.focusedKey) else { return [] }
-    let tiling = TilingSnapshot(rows: rows, displays: displays, gaps: gaps)
+    let tiling = tiling(of: rows)
     return tiling.restingPlacements(at: position)
   }
 

@@ -103,28 +103,62 @@ struct AnimatorTests {
     #expect(isDone)
   }
 
-  @Test func aTrackIsntMovedBeforeItsSpan() async {
-    var moved: [WindowID] = []
-    let animator = animator
+  @Test func aTrackWaitsBeforeItsSpanAndStaysAtItsEndAfterIt() async {
     let waiting = Track(
       id: WindowID(2), start: .zero, end: CGPoint(x: 1000, y: 0), span: 0.5...1)
-    let tracks = [track, waiting]
+    let early = Track(id: WindowID(3), start: .zero, end: CGPoint(x: 1000, y: 0), span: 0...0.2)
+    let frames = await frames(of: [track, waiting, early])
+    #expect(frames.prefix(4).allSatisfy { !$0.contains { $0.id == WindowID(2) } })
+    #expect(frames.contains { $0.contains { $0.id == WindowID(2) } })
+    // Past a fifth, the early one is put at its end on every frame, so a missed step is made up.
+    let afterItsSpan = frames.dropFirst(2).map { $0.filter { $0.id == WindowID(3) } }
+    #expect(afterItsSpan.allSatisfy { $0.count == 1 && $0[0].x == 1000 })
+  }
+
+  /// Runs `tracks` to the end a frame at a time, recording each frame's moves.
+  private func frames(of tracks: [Track]) async -> [[(id: WindowID, x: CGFloat)]] {
+    var frames: [[(id: WindowID, x: CGFloat)]] = []
+    let animator = animator
     let task = Task { @MainActor in
-      await animator.run(tracks, move: { windowID, _, _ in moved.append(windowID) })
+      await animator.run(
+        tracks, frameStarted: { frames.append([]) },
+        move: { windowID, origin, _ in frames[frames.count - 1].append((windowID, origin.x)) })
     }
     await Task.yield()
     while !clock.hasSleepers { await Task.yield() }
-    for _ in 0..<3 {
-      clock.advance(by: .milliseconds(10))
-      for _ in 0..<5 { await Task.yield() }
-    }
-    #expect(!moved.isEmpty)
-    #expect(!moved.contains(WindowID(2)), "a third of the way in, it waits for half")
     while clock.hasSleepers {
       clock.advance(by: .milliseconds(10))
       for _ in 0..<5 { await Task.yield() }
     }
     _ = await task.value
-    #expect(moved.contains(WindowID(2)))
+    return frames
+  }
+
+  @Test func aPartWayRunMovesEveryTrackWhateverItsSpan() async {
+    var steps: [CGFloat] = []
+    let animator = animator
+    let late = Track(
+      id: WindowID(1), start: .zero, end: CGPoint(x: 1000, y: 0), span: 0.5...0.9)
+    let task = Task { @MainActor in
+      await animator.run(
+        [late], from: 0.5, to: 1, move: { _, origin, _ in steps.append(origin.x) })
+    }
+    await Task.yield()
+    while !clock.hasSleepers { await Task.yield() }
+    clock.advance(by: .milliseconds(10))
+    for _ in 0..<5 { await Task.yield() }
+    #expect(!steps.isEmpty, "a released swipe's slide is under way at once")
+    while clock.hasSleepers {
+      clock.advance(by: .milliseconds(10))
+      for _ in 0..<5 { await Task.yield() }
+    }
+    _ = await task.value
+  }
+
+  @Test func aTrackWithAnEmptySpanJumpsToItsEndThere() async {
+    let instant = Track(
+      id: WindowID(1), start: .zero, end: CGPoint(x: 1000, y: 0), span: 0.5...0.5)
+    let frames = await frames(of: [instant])
+    #expect(frames.last?.last?.x == 1000)
   }
 }

@@ -26,6 +26,24 @@ macOS version and the setup described in general terms.
   gives the frame asked for, so `WindowMover` writes it again when a crossing window didn't land.
 - **A window that crosses onto a shorter display is cut to that display's height** and keeps that
   size when it comes back. Another reason nothing slides onto a neighbouring display.
+- **A window moved step by step across the border between displays one above the other snaps
+  to the display holding more of it.** Once most of it is on that display, macOS puts it below
+  that display's menu bar and cuts it to the visible height; the next step, asking for a
+  position above the menu bar again, is followed, and the window jumps back and forth. Going
+  down from an external display above onto the built-in one, it snapped to y = 39 with the
+  height cut to the visible 1071 three times in one move, jumping 100 to 300 points each time;
+  going up, it dropped back onto the built-in display for one frame (about 460 points), and
+  once jumped to the top of the external display. Every final frame was right. Measured
+  2026-12-11 on macOS 27.2.1, displays with separate Spaces, a taller external display above
+  the built-in one, a Finder window carried across over 1000 ms, its frame read from the window
+  server every 5 ms. A carry that crosses such a border can't be smooth: the crossing jumps by
+  about half the window's height whatever the timing.
+- **Carried with one jump at the border (`BorderCrossing`), the window jumps once each way**, and
+  going up no frame straddles the border. Going down from a display it fills, it still reaches
+  past the border by up to 80 points for about a third of a second before the jump: it starts
+  with its bottom edge 6 points above its display's, where macOS doesn't shrink it (the next
+  note), so it moves down at its full height until the height follows. No jumping
+  back and forth; accepted. Measured 2026-12-11 on macOS 27.2.1, the same setup.
 - **A window that reaches past the bottom of its display onto the display below is clamped when it
   shrinks to just above that edge.** With the bottom edge asked for within about 25 points above
   the display's (23 points clamped, 33 not), macOS puts it 63 points onto the display below

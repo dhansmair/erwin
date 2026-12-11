@@ -329,7 +329,25 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   floats.
 - **Nothing slides onto another display.** On a display with a neighbour beside it, switches are
   instant. Making only the windows that would cross jump was tried and looked worse than switching
-  instantly.
+  instantly. The one exception is a window carried there: sent to the workspace on screen on
+  another display, it travels across into its slot, landing last (`CarryTiming`), while the
+  display it goes to makes room and the one it left closes the gap, over `animations.retile`
+  (`Transition(carrying:)`). Only that window crosses; workspaces never do. A floated window and
+  a scrolling layout on either display still jump. It crosses the border in one jump
+  (`BorderCrossing`): up to the edge of its display facing the other one, then from the
+  matching edge of the other display into its slot. It jumps where its way divides, though
+  never so near either end that a leg vanishes (`CarryTiming.jump`). Only a window that is on
+  screen and tiled is carried, and the others start from where they are, so one out of its slot
+  goes back into it, as a reconcile would put it. Moved across step by step, it jumped back and
+  forth several times (measured, `macos-behaviour.md`): macOS puts a window straddling the
+  border below the menu bar of the display holding more of it.
+- **A jump is part of the track.** The carried window's way is one `Track` with a `Jump` in it:
+  `position(at:)` and `size(at:)` give a frame on one side of it or the other, never across,
+  for whoever reads the track (the animator, a swipe, a run part of the way). Two tracks for one
+  window, tried first, needed a rule in every reader (the animator moving only one of them a
+  frame, `startFrames` taking the first) and still went wrong where a reader had none. A track
+  waits before its span, and after it is put at its end on each frame, so a step the app missed
+  is made up.
 - **Focus.** Focusing a parked window (cmd-tab, a click on the Dock) switches to its workspace.
   It switches only once that focus has lasted 60 ms: an app with windows on two displays can
   report the window it remembers on the way to the one asked for, and no order of the focus calls

@@ -10,7 +10,7 @@ These come from how erwin works and from what macOS allows, and are not expected
 - **Parked windows show as a thin column at the edge of the display**, as macOS keeps every window at least one point on screen. With the Dock on the left, windows parked at the left edge show a 56-point strip beside the Dock.
 - **On a display with another display beside it, switching workspaces is instant** rather than a slide, so no window passes over the other display. The middle display of three has no free edge, and its parked windows lie on a neighbour.
 - **Displays are numbered by position**, so a different display in the same place gets the same workspaces.
-- **A crash or `kill -9` leaves windows parked** until the next `erwin start`, which puts them back on the workspaces erwin wrote down at the last stop or restart; what changed since is lost.
+- **A crash or `kill -9` leaves windows parked** until the next `erwin start`, which puts them back on their workspaces; what changed in the last two seconds before the crash is lost, or since a drag began or the overview opened, if one was under way.
 - **After the Mac restarts, erwin starts afresh**: macOS numbers the windows anew, so the workspaces written down before name other windows.
 - **Native fullscreen windows, windows on other macOS Spaces and menu bar apps** are left alone.
 - **erwin notices a window leaving or rejoining its app's list only when it reads that app's windows**: after a tab change, the app's focus changing while it has two windows or more, and, in an app with tab groups, a window opening or closing. While one of an app's windows is away, any focus change or window opening in that app reads them. A window that goes to another Space without any of these keeps its slot until then.

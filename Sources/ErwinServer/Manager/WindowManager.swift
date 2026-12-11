@@ -45,6 +45,7 @@ package final class WindowManager {
     didSet {
       updateIndicator()
       announceWorkspace(since: oldValue.rows)
+      scheduleStateSaving()
     }
   }
   var rows: DisplayRows {
@@ -72,6 +73,7 @@ package final class WindowManager {
       } else if interaction.isIdle != oldValue.isIdle {
         refreshGapCursor()
       }
+      if interaction.isIdle && !oldValue.isIdle { scheduleStateSaving() }
     }
   }
   var slideCount = 0
@@ -120,6 +122,7 @@ package final class WindowManager {
   /// The workspaces a previous erwind handed over, applied once windows are tracked.
   var pendingRestore: SavedState?
   let restoreGuard: (any RestoreGuard)?
+  let stateSaving: StateSaving
   /// Waits for the windows of a restore that appear late before the restore counts as done.
   let restoreSettling: Debounce
 
@@ -141,7 +144,8 @@ package final class WindowManager {
     clock: any Clock<Duration> = ContinuousClock(),
     logOutput: LogOutput = .shared,
     restoring saved: SavedState? = nil,
-    restoreGuard: (any RestoreGuard)? = nil
+    restoreGuard: (any RestoreGuard)? = nil,
+    stateStore: (any StateStore)? = nil
   ) {
     self.windowSystem = windowSystem
     log = ErwinLog(category: "manager", output: logOutput)
@@ -170,6 +174,7 @@ package final class WindowManager {
       remembering: WorkspaceController.focusRequestMemory, clock: clock)
     pendingRestore = saved
     self.restoreGuard = restoreGuard
+    stateSaving = StateSaving(store: stateStore, clock: clock)
     restoreSettling = Debounce(clock: clock)
     model = Model(
       rows: DisplayRows(
@@ -280,13 +285,14 @@ package final class WindowManager {
 
   /// Puts every window back where it was before erwind first moved it (parked windows included),
   /// then stops observing. A window that can't be restored is logged and doesn't stop the rest.
-  /// Returns the workspaces as they were, which the next start carries on from (`arrangement()`).
+  /// Keeps the workspaces as they were for the next start (`arrangement()`), and returns them.
   @discardableResult
   package func stop() -> SavedState? {
     hideOverview(into: nil)
     cancelSlide()
     forgetSwipe()
     let saved = arrangement()
+    if let saved { stateSaving.save(saved) }
     if state == .running { restoreOriginalFrames(of: registry.windows.map(\.id)) }
     tearDown()
     return saved

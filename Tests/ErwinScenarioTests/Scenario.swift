@@ -26,6 +26,11 @@ struct Scenario {
   /// The notifications erwind posted.
   let notifier = FakeNotifier()
   let restoreGuard = FakeRestoreGuard()
+  let stateStore = FakeStateStore()
+  /// Whether erwind writes its workspaces down (into `stateStore`). Off unless asked for: a write
+  /// is due 2 s after a change, and running the clock frame by frame to it doubles the suite's
+  /// time, while writing only reads the model.
+  let savesState: Bool
   /// The menu bar items: what erwind last showed in them.
   let indicator = FakeIndicator()
   let clock = TestClock()
@@ -57,6 +62,7 @@ struct Scenario {
     frameInterval: Duration = Animator.defaultFrameInterval
   ) async {
     self.frameInterval = frameInterval
+    savesState = false
     self.gate = gate
     self.displays = FakeDisplays(displays: displays)
     // Displays of its own: a manager consumes its displays' changes, so the probe must not see
@@ -94,9 +100,11 @@ struct Scenario {
     gate: FakeGate = FakeGate(isTrusted: true),
     animates: Bool = false,
     slide: Duration = Animator.defaultDuration,
-    frameInterval: Duration = Animator.defaultFrameInterval
+    frameInterval: Duration = Animator.defaultFrameInterval,
+    savesState: Bool = false
   ) async {
     self.frameInterval = frameInterval
+    self.savesState = savesState
     self.gate = gate
     self.displays = FakeDisplays(displays: displays)
     harness = ManagerHarness(
@@ -108,7 +116,7 @@ struct Scenario {
       overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
-      clearRecordedCalls: false)
+      stateStore: savesState ? stateStore : nil, clearRecordedCalls: false)
     await runUntilQuiet()
   }
 
@@ -119,6 +127,7 @@ struct Scenario {
     gate: FakeGate
   ) async {
     frameInterval = previous.frameInterval
+    savesState = previous.savesState
     self.gate = gate
     displays = FakeDisplays(displays: previous.displays.displays)
     harness = ManagerHarness(
@@ -127,7 +136,8 @@ struct Scenario {
       overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
-      restoring: saved, restoreGuard: restoreGuard, clearRecordedCalls: false)
+      restoring: saved, restoreGuard: restoreGuard, stateStore: savesState ? stateStore : nil,
+      clearRecordedCalls: false)
     await runUntilQuiet()
   }
 

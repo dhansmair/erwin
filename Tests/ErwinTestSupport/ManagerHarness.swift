@@ -36,6 +36,7 @@ package struct ManagerHarness {
     clock: any Clock<Duration> = ContinuousClock(),
     restoring saved: SavedState? = nil,
     restoreGuard: FakeRestoreGuard? = nil,
+    stateStore: FakeStateStore? = nil,
     clearRecordedCalls: Bool = true
   ) {
     windowSystem = FakeWindowSystem(windows: windows)
@@ -48,7 +49,8 @@ package struct ManagerHarness {
       configSource: configFile?.source, indicator: indicator, pointer: pointer, stacking: stacking,
       gapCursor: gapCursor, screenNotice: screenNotice, overviewPresenter: overviewPresenter,
       notifier: notifier, clock: clock,
-      logOutput: logOutput, restoring: saved, restoreGuard: restoreGuard)
+      logOutput: logOutput, restoring: saved, restoreGuard: restoreGuard,
+      stateStore: stateStore)
     manager.startIfPermitted()
     if clearRecordedCalls { windowSystem.clearRecordedCalls() }
   }

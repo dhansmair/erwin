@@ -128,7 +128,8 @@ let manager = WindowManager(
   notifier: Bundle.main.bundleURL.pathExtension == "app"
     ? MacNotifier { opening in openFromNotice(opening) } : nil,
   restoring: handedOver,
-  restoreGuard: restoreGuard
+  restoreGuard: restoreGuard,
+  stateStore: MacStateStore(path: statePath, bootSession: bootSession)
 )
 manager.configAtStart(configLoad)
 if restoreWasInterrupted { manager.restoreWasInterrupted() }
@@ -216,20 +217,6 @@ let permissionPoll = Task { @MainActor in
   }
 }
 
-/// Writes the workspaces down for the next erwind. If the file can't be written, the next erwind
-/// tiles the windows afresh.
-@MainActor
-func keep(_ saved: SavedState?) {
-  guard var saved else { return }
-  saved.writtenAt = Date()
-  saved.bootSession = bootSession
-  do {
-    try saved.write(to: statePath)
-  } catch {
-    warn("state saving failed - \(error); the next erwind will tile the windows afresh")
-  }
-}
-
 /// Shuts down cleanly, writing the workspaces down for the next start: `manager.stop()` puts every
 /// window (parked ones included) back where it was before erwind moved it, and the socket file
 /// doesn't linger. Handing over (`erwin restart`) leaves the windows in place instead, or puts them
@@ -237,8 +224,11 @@ func keep(_ saved: SavedState?) {
 @MainActor
 func shutDown(handingOver: Bool, puttingWindowsBack: Bool = false) {
   permissionPoll.cancel()
-  keep(
-    handingOver ? manager.handOver(puttingWindowsBack: puttingWindowsBack) : manager.stop())
+  if handingOver {
+    _ = manager.handOver(puttingWindowsBack: puttingWindowsBack)
+  } else {
+    manager.stop()
+  }
   server.stop()
   exit(0)
 }

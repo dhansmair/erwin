@@ -17,11 +17,7 @@ struct LayoutController {
 
   private func notice(of layout: LayoutKind, in rows: DisplayRows) -> [Effect] {
     guard context.config.layouts.showsNotice else { return [] }
-    guard let display = context.display(for: rows.focusedKey) else {
-      context.log.info("layout notice skipped - the focused display is not connected")
-      return []
-    }
-    return [.showLayoutNotice(layout, over: display.visibleFrame)]
+    return context.screenNotice(layout.rawValue, on: rows.focusedKey)
   }
 
   func adjustRatio(by delta: Double, model: inout Model) throws(Refusal) -> Decision {

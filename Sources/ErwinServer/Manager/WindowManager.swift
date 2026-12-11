@@ -90,7 +90,7 @@ package final class WindowManager {
   let stacking: (any WindowStacking)?
   /// The resize cursor over the gap under the pointer, or `nil` when there is none to show.
   let gapHover: GapHover?
-  let layoutNotice: (any LayoutNotice)?
+  let screenNotice: (any ScreenNotice)?
   let notices: NoticePoster
   /// The overview of every display's workspaces, or `nil` when erwind has none.
   let overviewPresenter: (any OverviewPresenter)?
@@ -127,7 +127,7 @@ package final class WindowManager {
     pointer: (any PointerInput)? = nil,
     stacking: (any WindowStacking)? = nil,
     gapCursor: (any GapCursor)? = nil,
-    layoutNotice: (any LayoutNotice)? = nil,
+    screenNotice: (any ScreenNotice)? = nil,
     overviewPresenter: (any OverviewPresenter)? = nil,
     notifier: (any Notifier)? = nil,
     clock: any Clock<Duration> = ContinuousClock(),
@@ -149,7 +149,7 @@ package final class WindowManager {
     self.pointer = pointer
     self.stacking = stacking
     gapHover = gapCursor.map(GapHover.init(cursor:))
-    self.layoutNotice = layoutNotice
+    self.screenNotice = screenNotice
     self.overviewPresenter = overviewPresenter
     self.clock = clock
     notices = NoticePoster(notifier: notifier, clock: clock, log: log)

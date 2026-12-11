@@ -7,7 +7,7 @@ import ErwinCore
 /// the overview, or ends its swipe closing it.
 enum Interaction {
   case idle
-  case sliding(Slide)
+  case sliding(RunningTransition)
   case swiping(Swipe)
   case dragging(Drag)
   /// With the card the pointer selected, and the sideways swipe moving the current workspace's
@@ -54,7 +54,7 @@ enum Interaction {
 /// only if it is the one running. Callers end the running interaction first (`endInteraction`),
 /// so replacing one is a bug, and logged.
 extension WindowManager {
-  var slide: Slide? {
+  var slide: RunningTransition? {
     get {
       if case .sliding(let running) = interaction { running } else { nil }
     }

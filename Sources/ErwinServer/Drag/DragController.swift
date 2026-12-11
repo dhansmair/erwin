@@ -111,7 +111,8 @@ struct DragController {
   /// would start them a step back: they are put in place at once, as in a scrolling layout, whose
   /// view moves.
   func drop(
-    at location: CGPoint, session: inout DragSession, preview: DragPreview?, model: inout Model
+    at location: CGPoint, session: inout DragSession, preview: TransitionSnapshot?,
+    model: inout Model
   ) -> [Effect] {
     let windowID = session.windowID
     guard canFollow(session, model) else {
@@ -160,7 +161,7 @@ struct DragController {
   /// with the modifier where the pointer took it (the registry hears of either only later), any
   /// other where the registry has it.
   private func whereKnown(
-    after session: DragSession, at location: CGPoint, preview: DragPreview?
+    after session: DragSession, at location: CGPoint, preview: TransitionSnapshot?
   ) -> (WindowID) -> CGRect? {
     let grabbed = session.grab.flatMap { grab in
       grab.kind == .move ? grab.frame(movedTo: location) : nil

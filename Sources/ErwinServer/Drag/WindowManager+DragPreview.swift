@@ -11,7 +11,7 @@ extension WindowManager {
     // Each move of the pointer asks again; while the target stays the same there is nothing new.
     guard !placements.isEmpty else { return 0 }
     let running = drag?.preview
-    running?.task.cancel()
+    running?.stop()
     drag?.preview = nil
     let registry = registry
     let frame: (WindowID) -> CGRect? = { running?.frames[$0] ?? registry.window(withID: $0)?.frame }
@@ -24,26 +24,28 @@ extension WindowManager {
       return unplaced + place(transition.finals)
     }
     drag?.previewCount += 1
-    let id = drag?.previewCount ?? 0
-    let task = Task { [weak self] in
-      let frameStarted: () -> Void = { self?.mover.frameStarted() }
-      let move: (WindowID, CGPoint, CGSize?) -> Void = { windowID, origin, size in
-        self?.stepPreview(windowID, to: origin, size: size)
-      }
-      let isComplete = await animator.run(
-        transition.tracks, frameStarted: frameStarted, move: move)
-      if isComplete { self?.completePreview(id) }
-    }
-    drag?.preview = DragPreview(
-      id: id, task: task, finals: transition.finals, frames: transition.startFrames)
+    let preview = RunningTransition(
+      id: drag?.previewCount ?? 0, finals: transition.finals, frames: transition.startFrames)
+    preview.attach(
+      Task { [weak self, weak preview] in
+        let frameStarted: () -> Void = { self?.mover.frameStarted() }
+        let move: (WindowID, CGPoint, CGSize?) -> Void = { windowID, origin, size in
+          guard let preview else { return }
+          self?.stepPreview(preview, windowID, to: origin, size: size)
+        }
+        let isComplete = await animator.run(
+          transition.tracks, frameStarted: frameStarted, move: move)
+        if isComplete, let preview { self?.completePreview(preview.id) }
+      })
+    drag?.preview = preview
     return 0
   }
 
   /// Stops the preview and leaves its windows where they are, for whoever takes them over.
-  func stopPreview() -> DragPreview? {
+  func stopPreview() -> RunningTransition? {
     guard let running = drag?.preview else { return nil }
     drag?.preview = nil
-    running.task.cancel()
+    running.stop()
     return running
   }
 
@@ -51,14 +53,16 @@ extension WindowManager {
   func finishPreview() {
     guard let running = drag?.preview else { return }
     drag?.preview = nil
-    running.task.cancel()
+    running.stop()
     place(running.finals)
   }
 
-  private func stepPreview(_ windowID: WindowID, to origin: CGPoint, size: CGSize?) {
-    guard let frame = drag?.preview?.frames[windowID] else { return }
+  /// A step of a preview that is still the drag's: one taken over has stopped moving windows.
+  private func stepPreview(
+    _ preview: RunningTransition, _ windowID: WindowID, to origin: CGPoint, size: CGSize?
+  ) {
+    guard drag?.preview === preview, preview.step(windowID, to: origin, size: size) else { return }
     nudge(windowID, to: origin, size: size)
-    drag?.preview?.frames[windowID] = CGRect(origin: origin, size: size ?? frame.size)
   }
 
   private func completePreview(_ id: Int) {

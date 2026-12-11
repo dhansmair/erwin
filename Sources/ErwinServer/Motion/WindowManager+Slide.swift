@@ -25,11 +25,13 @@ extension WindowManager {
     let failures = place(animation.start)
     slideCount += 1
     let id = slideCount
-    let task = Task { [weak self] in
+    let running = RunningTransition(
+      id: id, finals: animation.finals, frames: animation.startFrames)
+    let task = Task { [weak self, weak running] in
       let frameStarted: () -> Void = { self?.mover.frameStarted() }
       let move: (WindowID, CGPoint, CGSize?) -> Void = { windowID, origin, size in
         self?.nudge(windowID, to: origin, size: size)
-        self?.slideStepped(windowID, to: origin, size: size)
+        running?.step(windowID, to: origin, size: size)
       }
       let isComplete =
         animation.startProgress == 0 && animation.endProgress == 1
@@ -39,7 +41,8 @@ extension WindowManager {
           minimumDuration: animation.minimumDuration, frameStarted: frameStarted, move: move)
       if isComplete { self?.completeSlide(id) }
     }
-    slide = Slide(id: id, task: task, finals: animation.finals, frames: animation.startFrames)
+    running.attach(task)
+    slide = running
     return failures
   }
 
@@ -47,7 +50,7 @@ extension WindowManager {
   func finishSlide() {
     guard let running = slide else { return }
     slide = nil
-    running.task.cancel()
+    running.stop()
     place(running.finals)
   }
 
@@ -57,19 +60,14 @@ extension WindowManager {
     abandonSwipe()
     guard let running = slide else { return }
     slide = nil
-    running.task.cancel()
+    running.stop()
     let moving = Set(animation.finals.map(\.id))
     place(running.finals.filter { !moving.contains($0.id) })
   }
 
-  private func slideStepped(_ windowID: WindowID, to origin: CGPoint, size: CGSize?) {
-    guard let frame = slide?.frames[windowID] else { return }
-    slide?.frames[windowID] = CGRect(origin: origin, size: size ?? frame.size)
-  }
-
   /// Stops a slide and leaves the windows wherever they are.
   func cancelSlide() {
-    slide?.task.cancel()
+    slide?.stop()
     slide = nil
   }
 

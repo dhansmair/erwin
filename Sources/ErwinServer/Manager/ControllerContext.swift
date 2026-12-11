@@ -72,6 +72,11 @@ struct ControllerContext {
       })
   }
 
+  /// `#<id> (<app>)`, for the log.
+  func name(of windowID: WindowID) -> String {
+    WindowInfo.logName(windowID, registry.window(withID: windowID))
+  }
+
   func frame(of windowID: WindowID) -> CGRect? {
     registry.window(withID: windowID)?.frame
   }

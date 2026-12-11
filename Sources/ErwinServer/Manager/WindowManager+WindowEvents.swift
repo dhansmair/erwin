@@ -12,9 +12,24 @@ extension WindowManager {
     registry.apply(event)
     let focusLeftBefore = interpreter.previousFocused
     for intent in interpreter.intents(for: event, known: known, displays: displays.displays) {
+      logLeaving(intent, known: known)
       apply(intent)
     }
     noteFocusLeft(since: focusLeftBefore)
+  }
+
+  /// A window that leaves erwind's lists, named from `known`: the event's window as the registry
+  /// knew it before the event, since it has forgotten it by now. One it never knew says nothing.
+  private func logLeaving(_ intent: WindowEventInterpreter.Intent, known: WindowInfo?) {
+    guard known != nil else { return }
+    switch intent {
+    case .closed(let windowID):
+      log.info("window closed - \(WindowInfo.logName(windowID, known))")
+    case .tabbed(let windowID):
+      log.info("window became a tab - \(WindowInfo.logName(windowID, known))")
+    case .moved, .listsMayHaveChanged, .focused, .closedWithFocus, .replaced:
+      break
+    }
   }
 
   private func apply(_ intent: WindowEventInterpreter.Intent) {

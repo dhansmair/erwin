@@ -43,7 +43,8 @@ struct DragController {
       guard !window.frame.isClose(to: slot.frame) else { return nil }
       step = Step(session: DragSession(windowID: window.id, startFrame: previous ?? slot.frame))
       model.rows.focus(model.rows.entries[position].key)
-      context.log.info("window dragging started - \(named(window.id)) - on display \(position + 1)")
+      context.log.info(
+        "window dragging started - \(context.name(of: window.id)) - on display \(position + 1)")
     }
     // Over another display, a window can change size on its own (another scale, terminals
     // snapping to cells): that is still a move, not a resize.
@@ -51,7 +52,7 @@ struct DragController {
       !isOverAnotherDisplay(window, than: position, in: model.rows)
     else { return step }
     if !step.session.isResize {
-      context.log.info("window resizing started - \(named(window.id)) - by its edges")
+      context.log.info("window resizing started - \(context.name(of: window.id)) - by its edges")
     }
     step.session.isResize = true
     step.pendingFrame = window.frame
@@ -116,7 +117,8 @@ struct DragController {
   ) -> [Effect] {
     let windowID = session.windowID
     guard canFollow(session, model) else {
-      context.log.info("window dropped - \(named(windowID)) - on its own display; not tiling it")
+      context.log.info(
+        "window dropped - \(context.name(of: windowID)) - on its own display; not tiling it")
       return [.place(preview?.finals ?? [])] + endingEffects(&session, model: model)
     }
     let frame = context.registry.window(withID: windowID)?.frame
@@ -137,12 +139,12 @@ struct DragController {
   ) {
     switch drop {
     case .arrive(let arrival):
-      context.log.info(
-        "window dropped - \(named(windowID)) - on display \(arrival.position + 1) at "
-          + "\(Int(location.x)),\(Int(location.y))")
       let row = model.rows[arrival.position]
-      model.rows.dropWindow(
-        windowID, toNumber: row.number(at: row.currentIndex), at: arrival.place)
+      let number = row.number(at: row.currentIndex)
+      context.log.info(
+        "window dropped - \(context.name(of: windowID)) - onto workspace \(number) on display "
+          + "\(arrival.position + 1) at \(Int(location.x)),\(Int(location.y))")
+      model.rows.dropWindow(windowID, toNumber: number, at: arrival.place)
       model.rows.focus(model.rows.entries[arrival.position].key)
     case .resize(let position, let frame):
       logDroppedOnItsOwnDisplay(windowID)
@@ -227,7 +229,7 @@ struct DragController {
       model.rows.focus(model.rows.entries[position].key)
     }
     context.log.info(
-      "window \(kind == .move ? "moving" : "resizing") started - \(named(windowID)) - "
+      "window \(kind == .move ? "moving" : "resizing") started - \(context.name(of: windowID)) - "
         + "with the modifier")
     return (session, [.focus(windowID)])
   }
@@ -251,7 +253,8 @@ struct DragController {
     session.isResize = true
     session.grab = ModifierGrab(
       kind: .gap, start: start, frame: slot.frame, edges: gap.edge, isFloated: false)
-    context.log.info("window resizing started - \(named(gap.windowID)) - by the gap beside it")
+    context.log.info(
+      "window resizing started - \(context.name(of: gap.windowID)) - by the gap beside it")
     return session
   }
 
@@ -291,14 +294,12 @@ struct DragController {
   }
 
   private func logDroppedOnItsOwnDisplay(_ windowID: WindowID) {
-    context.log.info("window dropped - \(named(windowID)) - on its own display; tiling it")
+    context.log.info(
+      "window dropped - \(context.name(of: windowID)) - on its own display; tiling it")
   }
 
   private func tiling(_ rows: DisplayRows) -> TilingSnapshot {
     TilingSnapshot(rows: rows, displays: context.displays, gaps: context.gaps)
   }
 
-  private func named(_ windowID: WindowID) -> String {
-    WindowInfo.logName(windowID, context.registry.window(withID: windowID))
-  }
 }

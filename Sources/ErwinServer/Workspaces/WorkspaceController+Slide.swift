@@ -13,10 +13,8 @@ extension WorkspaceController {
     _ index: Int, direction: ScrollDirection, instantly: Bool = false,
     carrying carried: SlideCarry? = nil, model: inout Model
   ) -> [Effect] {
-    // Only a carry on one display takes over: a slide under way elsewhere was finished first.
-    let takesOver =
-      carried != nil && carried?.source == nil && !instantly && context.slideUnderWay != nil
-      && context.dragSession == nil
+    // A slide is still under way only if the command kept it for this carry (`takesOverSlide`).
+    let takesOver = carried != nil && !instantly && context.slideUnderWay != nil
     var effects = takesOver ? [] : context.endInteractionEffects(model)
     let context = takesOver ? context : context.endingInteraction
     // Sync before switching, never after: the target's windows are parked, and a parked frame

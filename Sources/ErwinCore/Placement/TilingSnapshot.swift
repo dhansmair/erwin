@@ -99,19 +99,17 @@ package struct TilingSnapshot: Sendable {
       || DisplayGeometry.display(containing: frame, in: displays)?.key != display.key
   }
 
-  /// Where `windowID`, floating on a display's current workspace, floats there, now at `frame`:
-  /// where it was when that workspace last left the screen, or `frame`, carried over if that is on
-  /// another display (it was sent to the workspace there). `nil` if it doesn't float on a current
-  /// workspace, or its display isn't connected.
-  package func floatingFrame(of windowID: WindowID, from frame: CGRect) -> CGRect? {
+  /// Where `windowID` rests, now at `frame`: on a display's current workspace, in its slot or
+  /// where it floats there; on a parked one, at its parking spot (`parkingPlacement`). `nil` if
+  /// it isn't on a workspace, its display isn't connected, or it has no place in view.
+  package func restingFrame(of windowID: WindowID, from frame: CGRect) -> CGRect? {
     guard let location = rows.location(holding: windowID),
-      location.index == rows[location.position].currentIndex,
       let display = display(at: location.position)
     else { return nil }
-    let workspace = rows[location.position].current
-    guard workspace.isFloating(windowID) else { return nil }
-    return workspace.floatingFrameComingBack(
-      windowID, onto: display, among: displays, current: frame)
+    guard location.index == rows[location.position].currentIndex else {
+      return parkingPlacement(of: windowID, from: frame)?.frame
+    }
+    return frameInView(of: windowID, on: rows[location.position].current, display, from: frame)
   }
 
   /// The rows, with each display's current workspace remembering where its floating windows
@@ -153,11 +151,22 @@ package struct TilingSnapshot: Sendable {
     else { return nil }
     let workspace = rows[location.position][location.index]
     let resting =
-      workspace.placements(on: display, gaps: gaps).first { $0.id == windowID }?.frame
-      ?? (workspace.isFloating(windowID)
-        ? workspace.floatingFrameComingBack(
-          windowID, onto: display, among: displays, current: frame) ?? frame
-        : CGRect(origin: display.visibleFrame.origin, size: frame.size))
+      frameInView(of: windowID, on: workspace, display, from: frame)
+      ?? CGRect(origin: display.visibleFrame.origin, size: frame.size)
     return Placement(id: windowID, frame: Parking.frame(for: resting, on: display))
+  }
+
+  /// Where `windowID` is with `workspace` in view on `display`, now at `frame`: its slot, or where
+  /// it floats, carried over from another display if `frame` is there. `nil` if it has neither.
+  private func frameInView(
+    of windowID: WindowID, on workspace: Workspace, _ display: DisplayInfo, from frame: CGRect
+  ) -> CGRect? {
+    if let slot = workspace.placements(on: display, gaps: gaps).first(where: { $0.id == windowID })
+    {
+      return slot.frame
+    }
+    guard workspace.isFloating(windowID) else { return nil }
+    return workspace.floatingFrameComingBack(
+      windowID, onto: display, among: displays, current: frame)
   }
 }

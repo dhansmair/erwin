@@ -268,12 +268,14 @@ package final class WindowManager {
 
   /// Puts every window back where it was before erwind first moved it (parked windows included),
   /// then stops observing. A window that can't be restored is logged and doesn't stop the rest.
-  package func stop() {
+  /// Returns the workspaces as they were, which the next start carries on from.
+  @discardableResult
+  package func stop() -> SavedState? {
     hideOverview(into: nil)
-    cancelSlide()
-    forgetSwipe()
+    let saved = arrangement()
     if state == .running { restoreOriginalFrames(of: registry.windows.map(\.id)) }
     tearDown()
+    return saved
   }
 
   /// Whether erwind can reach the windows, for `erwin status`: before it tracks them, why it

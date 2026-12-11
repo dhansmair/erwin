@@ -287,6 +287,16 @@ struct Scenario {
       after: self, saved: saved, windows: windows, config: config, gate: gate)
   }
 
+  /// `erwin stop`, then `erwin start`: this erwind puts every window back and writes its
+  /// workspaces down, and the next one, behind `gate`, carries on from them. Read the next one's
+  /// view from the scenario returned.
+  func stopAndStart(gate: FakeGate = FakeGate(isTrusted: true)) async -> Scenario {
+    let saved = harness.manager.stop()
+    await harness.settle()
+    return await Scenario(
+      after: self, saved: saved, windows: windowSystem.windows, config: Config(), gate: gate)
+  }
+
   /// The user grants Accessibility permission, and erwind, which was waiting for it, starts.
   func grantPermission() async {
     gate.isTrusted = true

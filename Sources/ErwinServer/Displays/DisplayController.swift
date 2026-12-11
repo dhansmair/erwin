@@ -33,13 +33,15 @@ struct DisplayController {
     guard position != source.position else { throw .message("already on display \(position + 1)") }
     let row = model.rows[position]
     let number = row.number(at: row.currentIndex)
-    context.log.info(
-      "window moving to display - \(WindowInfo.logName(windowID, context.registry.window(withID: windowID))) - "
-        + "from \(source.position + 1) to \(position + 1), onto workspace \(number)"
-        + (follow ? ", following" : ""))
     let effects = WorkspaceController(context: context).moveToOtherDisplay(
       windowID, number: number, follow: follow, model: &model)
-    return Decision("moved to display \(position + 1)", effects: effects)
+    if effects != nil {
+      context.log.info(
+        "window moving to display - \(context.name(of: windowID)) - "
+          + "from \(source.position + 1) to \(position + 1), onto workspace \(number)"
+          + (follow ? ", following" : ""))
+    }
+    return Decision("moved to display \(position + 1)", effects: effects ?? [])
   }
 
   /// Moves the focused display's current workspace, with its windows, to another display, where

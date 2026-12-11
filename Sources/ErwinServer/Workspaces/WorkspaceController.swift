@@ -63,16 +63,21 @@ struct WorkspaceController {
   ) throws(Refusal) -> Decision {
     let (windowID, source, number) = (destination.windowID, destination.source, destination.number)
     model.focusDisplay(of: windowID, in: context)
-    context.log.info(
-      "window moving to workspace - \(name(of: windowID)) - "
-        + "from \(model.rows.focused.number(at: source)) to \(number)\(follow ? ", following" : "")"
-    )
+    let from = model.rows.focused.number(at: source)
+    let following = follow ? ", following" : ""
     guard let index = destination.index else {
-      return Decision(
-        "moved to workspace \(number)",
-        effects: moveToOtherDisplay(windowID, number: number, follow: follow, model: &model))
+      let effects = moveToOtherDisplay(windowID, number: number, follow: follow, model: &model)
+      if effects != nil, let target = model.rows.location(ofNumber: number) {
+        context.log.info(
+          "window moving to workspace - \(context.name(of: windowID)) - "
+            + "from \(from) to \(number) on display \(target.position + 1)\(following)")
+      }
+      return Decision("moved to workspace \(number)", effects: effects ?? [])
     }
     guard index != source else { throw .message("already on workspace \(number)") }
+    context.log.info(
+      "window moving to workspace - \(context.name(of: windowID)) - "
+        + "from \(from) to \(number)\(following)")
     let current = destination.shown
     let direction = destination.target.direction(from: source, to: index)
     let slots = context.focusedSlots(in: model.rows)
@@ -120,16 +125,22 @@ struct WorkspaceController {
   /// there, the window takes its slot at once, or a floated one goes to the same place there;
   /// otherwise it parks on that display. With `follow`, that display becomes the focused one and
   /// shows the workspace.
+  /// `nil` if the window couldn't be moved: the rows don't hold it, or no workspace has that
+  /// number.
   func moveToOtherDisplay(
     _ windowID: WindowID, number: Int, follow: Bool, model: inout Model
-  ) -> [Effect] {
+  ) -> [Effect]? {
     let wasOnScreen =
       model.rows.focused.index(showing: windowID) == model.rows.focused.currentIndex
     let leftDisplay = model.rows.focusedKey
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
     guard model.rows.moveWindow(windowID, toNumber: number),
       let target = model.rows.location(ofNumber: number)
-    else { return [] }
+    else {
+      context.log.warning(
+        "window moving failed - \(context.name(of: windowID)) - not moved to workspace \(number)")
+      return nil
+    }
     let isOnScreen = target.index == model.rows[target.position].currentIndex
     var effects: [Effect] = isOnScreen ? [] : [context.parking([windowID], in: model.rows)]
     let slides = follow && !isOnScreen
@@ -189,25 +200,22 @@ struct WorkspaceController {
     switch verdict {
     case .askAgain(let wanted):
       context.log.info(
-        "window focus asked again - \(name(of: wanted)) - the focus ended on \(name(of: windowID))")
+        "window focus asked again - \(context.name(of: wanted)) - the focus ended on \(context.name(of: windowID))"
+      )
       return SettledFocus(effects: [.focus(wanted)], asksAgain: true)
     case .follow:
       if isParked, let unmet {
         context.log.info(
-          "window focus not held - \(name(of: unmet.window)) - "
-            + "the focus stayed on \(name(of: windowID))")
+          "window focus not held - \(context.name(of: unmet.window)) - "
+            + "the focus stayed on \(context.name(of: windowID))")
       }
       return SettledFocus(
         effects: focusChanged(to: windowID, isEcho: false, model: &model), asksAgain: false)
     case .decline:
       context.log.info(
-        "window focus not followed - \(name(of: windowID)) - the focused window went away")
+        "window focus not followed - \(context.name(of: windowID)) - the focused window went away")
       return SettledFocus(effects: [.focusCurrentWorkspace], asksAgain: false)
     }
-  }
-
-  private func name(of windowID: WindowID) -> String {
-    WindowInfo.logName(windowID, context.registry.window(withID: windowID))
   }
 
   /// A focus on `windowID`, which needs no wait: it isn't parked, or it is erwind's own. After a
@@ -233,7 +241,7 @@ struct WorkspaceController {
       return focusChanged(to: windowID, isEcho: isEcho, model: &model)
     }
     context.log.info(
-      "window focus not followed - \(name(of: windowID)) - the focused window went away")
+      "window focus not followed - \(context.name(of: windowID)) - the focused window went away")
     model.focusDisplay(at: closedOn)
     return [.focusCurrentWorkspace]
   }

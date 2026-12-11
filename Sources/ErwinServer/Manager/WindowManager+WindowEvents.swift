@@ -12,13 +12,27 @@ extension WindowManager {
     registry.apply(event)
     let focusLeftBefore = interpreter.previousFocused
     for intent in interpreter.intents(for: event, known: known, displays: displays.displays) {
-      apply(intent, known: known)
+      logLeaving(intent, known: known)
+      apply(intent)
     }
     noteFocusLeft(since: focusLeftBefore)
   }
 
-  /// `known` is the event's window as it was before the event, while the registry still knew it.
-  private func apply(_ intent: WindowEventInterpreter.Intent, known: WindowInfo?) {
+  /// A window that leaves erwind's lists, named from `known`: the event's window as the registry
+  /// knew it before the event, since it has forgotten it by now. One it never knew says nothing.
+  private func logLeaving(_ intent: WindowEventInterpreter.Intent, known: WindowInfo?) {
+    guard known != nil else { return }
+    switch intent {
+    case .closed(let windowID):
+      log.info("window closed - \(WindowInfo.logName(windowID, known))")
+    case .tabbed(let windowID):
+      log.info("window became a tab - \(WindowInfo.logName(windowID, known))")
+    case .moved, .listsMayHaveChanged, .focused, .closedWithFocus, .replaced:
+      break
+    }
+  }
+
+  private func apply(_ intent: WindowEventInterpreter.Intent) {
     switch intent {
     case .moved(let window, let previous):
       followDrag(of: window, from: previous)
@@ -30,11 +44,7 @@ extension WindowManager {
         "window focused - \(named(windowID)) - "
           + (isEcho ? "erwind's own focus coming back" : "not erwind's own"))
       followFocus(to: windowID, isEcho: isEcho, from: previous)
-    case .closed(let windowID):
-      log.info(
-        "window closed - \(WindowInfo.logName(windowID, known?.id == windowID ? known : nil))")
-      forget(windowID)
-    case .tabbed(let windowID):
+    case .closed(let windowID), .tabbed(let windowID):
       forget(windowID)
     case .closedWithFocus(let closed):
       focusedWindowClosed(closed)

@@ -13,7 +13,7 @@ extension WindowManager {
   /// grant, which may not have it yet and couldn't move parked windows until then.
   package func handOver(puttingWindowsBack: Bool = false) -> SavedState? {
     let saved = arrangement()
-    saved.map { stateStore?.save($0) }
+    saved.map { stateSaving.save($0) }
     if state == .running && puttingWindowsBack {
       restoreOriginalFrames(of: registry.windows.map(\.id))
     }
@@ -26,9 +26,14 @@ extension WindowManager {
   func arrangement() -> SavedState? {
     guard state == .running else { return pendingRestore }
     endSlideOrSwipe()
-    rows = context.rowsRememberingFloatingFrames(rows)
-    return SavedState(
-      rows: rows, floated: bookkeeping.floated, tilingEnabled: tilingEnabled,
+    return snapshot()
+  }
+
+  /// The workspaces as they are, with the floating windows' frames as they are on screen.
+  func snapshot() -> SavedState {
+    SavedState(
+      rows: context.rowsRememberingFloatingFrames(rows), floated: bookkeeping.floated,
+      tilingEnabled: tilingEnabled,
       originalFrames: mover.originalFrames, seen: bookkeeping.seen,
       processIDs: Dictionary(
         registry.windows.map { ($0.id, $0.processID) }, uniquingKeysWith: { first, _ in first }))
@@ -47,6 +52,7 @@ extension WindowManager {
 
   /// Forgets every window and goes back to waiting for permission, leaving windows alone.
   func tearDown() {
+    stateSaving.cancel()
     if restoreSettling.isPending {
       restoreSettling.cancel()
       restoreGuard?.restoreFinished()

@@ -45,6 +45,7 @@ package final class WindowManager {
     didSet {
       updateIndicator()
       announceWorkspace(since: oldValue.rows)
+      scheduleStateSaving()
     }
   }
   var rows: DisplayRows {
@@ -72,6 +73,7 @@ package final class WindowManager {
       } else if interaction.isIdle != oldValue.isIdle {
         refreshGapCursor()
       }
+      if interaction.isIdle && !oldValue.isIdle { scheduleStateSavingPutOff() }
     }
   }
   var slideCount = 0
@@ -120,7 +122,7 @@ package final class WindowManager {
   /// The workspaces a previous erwind handed over, applied once windows are tracked.
   var pendingRestore: SavedState?
   let restoreGuard: (any RestoreGuard)?
-  let stateStore: (any StateStore)?
+  let stateSaving: StateSaving
   /// Waits for the windows of a restore that appear late before the restore counts as done.
   let restoreSettling: Debounce
 
@@ -172,7 +174,7 @@ package final class WindowManager {
       remembering: WorkspaceController.focusRequestMemory, clock: clock)
     pendingRestore = saved
     self.restoreGuard = restoreGuard
-    self.stateStore = stateStore
+    stateSaving = StateSaving(store: stateStore, clock: clock)
     restoreSettling = Debounce(clock: clock)
     model = Model(
       rows: DisplayRows(
@@ -290,7 +292,7 @@ package final class WindowManager {
     cancelSlide()
     forgetSwipe()
     let saved = arrangement()
-    saved.map { stateStore?.save($0) }
+    saved.map { stateSaving.save($0) }
     if state == .running { restoreOriginalFrames(of: registry.windows.map(\.id)) }
     tearDown()
     return saved

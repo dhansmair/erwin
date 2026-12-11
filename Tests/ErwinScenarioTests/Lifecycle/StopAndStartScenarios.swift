@@ -11,7 +11,7 @@ struct StopAndStartScenarios {
   /// Windows 1 and 2 on workspace 1 in the full layout, window 3 on workspace 2, and workspace 1
   /// on screen.
   private func arranged() async -> Scenario {
-    let scenario = await Scenario(openAtStart: spread([1, 2, 3]))
+    let scenario = await Scenario(openAtStart: spread([1, 2, 3]), savesState: true)
     await scenario.focus(3)
     await scenario.command("window move-to-workspace next")
     await scenario.command("layout set full")

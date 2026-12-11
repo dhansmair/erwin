@@ -36,16 +36,22 @@ package enum DisplayGeometry {
     }
   }
 
-  /// `frame` on `source` moved to `target`, shrunk to fit its visible frame, keeping its place
-  /// in the room around it there: against an edge it stays against that edge, centred it stays
-  /// centred, wherever the two displays differ in size. Along a side it filled on `source`, it had
-  /// no place in that room, and is centred.
+  /// `frame` on `source` moved to `target`, keeping its share of the display and its place in
+  /// the room around it there: against an edge it stays against that edge, centred it stays
+  /// centred. Its size scales by how much larger or smaller the target's visible area is, the same
+  /// on both sides, so it keeps its shape and comes back to its size on the way back; then it is
+  /// shrunk to fit. Along a side it filled on `source`, it had no place in that room, and is
+  /// centred.
   package static func frame(
     _ frame: CGRect, carriedFrom source: DisplayInfo, to target: DisplayInfo
   ) -> CGRect {
     let from = source.visibleFrame
     let area = target.visibleFrame
-    let size = CGSize(width: min(frame.width, area.width), height: min(frame.height, area.height))
+    let scale =
+      from.isEmpty ? 1 : ((area.width * area.height) / (from.width * from.height)).squareRoot()
+    let size = CGSize(
+      width: min((frame.width * scale).rounded(), area.width),
+      height: min((frame.height * scale).rounded(), area.height))
     let across = share(frame.minX - from.minX, of: from.width - frame.width)
     let down = share(frame.minY - from.minY, of: from.height - frame.height)
     return CGRect(

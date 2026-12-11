@@ -70,46 +70,51 @@ struct DisplayGeometryTests {
     #expect(DisplayGeometry.display(containing: .zero, in: []) == nil)
   }
 
-  /// A 1000 × 575 visible frame below the menu bar, carried to a smaller display above it.
+  /// A 1000 × 575 visible frame below the menu bar, carried to a display above it with four
+  /// times its area and the same shape: a window there is twice as wide and twice as tall.
   private let carrySource = DisplayInfo(
     id: 1, frame: CGRect(x: 0, y: 0, width: 1000, height: 600),
     visibleFrame: CGRect(x: 0, y: 25, width: 1000, height: 575))
   private let carryTarget = DisplayInfo(
-    id: 2, frame: CGRect(x: 1000, y: -400, width: 800, height: 400),
-    visibleFrame: CGRect(x: 1000, y: -400, width: 800, height: 400))
+    id: 2, frame: CGRect(x: 1000, y: -1150, width: 2000, height: 1150),
+    visibleFrame: CGRect(x: 1000, y: -1150, width: 2000, height: 1150))
 
-  /// A 300 × 200 window has 700 × 375 points of room around it on the source and 500 × 200 on
-  /// the target: it keeps its share of that room on each side.
+  /// A 300 × 200 window has 700 × 375 points of room around it on the source; doubled, it has
+  /// 1400 × 750 on the target, and keeps its share of that room on each side.
   @Test(arguments: [
-    (CGPoint(x: 0, y: 25), CGPoint(x: 1000, y: -400), "top left stays top left"),
-    (CGPoint(x: 700, y: 400), CGPoint(x: 1500, y: -200), "bottom right stays bottom right"),
-    (CGPoint(x: 350, y: 212.5), CGPoint(x: 1250, y: -300), "centred stays centred"),
-    (CGPoint(x: 70, y: 100), CGPoint(x: 1050, y: -360), "a tenth and a fifth in"),
+    (CGPoint(x: 0, y: 25), CGPoint(x: 1000, y: -1150), "top left stays top left"),
+    (CGPoint(x: 700, y: 400), CGPoint(x: 2400, y: -400), "bottom right stays bottom right"),
+    (CGPoint(x: 350, y: 212.5), CGPoint(x: 1700, y: -775), "centred stays centred"),
+    (CGPoint(x: 70, y: 100), CGPoint(x: 1140, y: -1000), "a tenth and a fifth in"),
   ])
-  func aFrameCarriedToAnotherDisplayKeepsItsPlaceInTheRoomAroundIt(
+  func aFrameCarriedToAnotherDisplayKeepsItsPlaceAndItsShareOfTheDisplay(
     from origin: CGPoint, to expected: CGPoint, comment: String
   ) {
     let carried = DisplayGeometry.frame(
       CGRect(origin: origin, size: CGSize(width: 300, height: 200)), carriedFrom: carrySource,
       to: carryTarget)
-    #expect(carried == CGRect(origin: expected, size: CGSize(width: 300, height: 200)))
+    #expect(carried == CGRect(origin: expected, size: CGSize(width: 600, height: 400)))
   }
 
-  /// Too tall for the target, it is shrunk to fit; filling the source's height, it had no room to
-  /// place it by and is centred, here on a target it fills too.
-  @Test func aFrameTooLargeForTheTargetIsShrunkToFit() {
-    let carried = DisplayGeometry.frame(
-      CGRect(x: 600, y: 25, width: 400, height: 575), carriedFrom: carrySource, to: carryTarget)
-    #expect(carried == CGRect(x: 1400, y: -400, width: 400, height: 400))
+  @Test func aFrameCarriedThereAndBackIsWhereItWas() {
+    let frame = CGRect(x: 70, y: 100, width: 300, height: 200)
+    let there = DisplayGeometry.frame(frame, carriedFrom: carrySource, to: carryTarget)
+    #expect(DisplayGeometry.frame(there, carriedFrom: carryTarget, to: carrySource) == frame)
   }
 
-  @Test func aFrameThatFilledTheSourceIsCentredOnALargerTarget() {
-    let larger = DisplayInfo(
-      id: 2, frame: CGRect(x: 1000, y: -800, width: 1600, height: 800),
-      visibleFrame: CGRect(x: 1000, y: -800, width: 1600, height: 800))
-    let carried = DisplayGeometry.frame(
-      CGRect(x: 0, y: 25, width: 1000, height: 575), carriedFrom: carrySource, to: larger)
-    #expect(carried == CGRect(x: 1300, y: -688, width: 1000, height: 575))
+  /// A display of four times the area but wider and less tall: scaled, the window is cut to its
+  /// height. Along a side it filled on the source, it had no place in the room there, and is
+  /// centred.
+  @Test func aFrameTooLargeOnceScaledIsShrunkToFit() {
+    let wide = DisplayInfo(
+      id: 2, frame: CGRect(x: 1000, y: -1000, width: 2300, height: 1000),
+      visibleFrame: CGRect(x: 1000, y: -1000, width: 2300, height: 1000))
+    let filling = DisplayGeometry.frame(
+      CGRect(x: 0, y: 25, width: 1000, height: 575), carriedFrom: carrySource, to: wide)
+    #expect(filling == CGRect(x: 1150, y: -1000, width: 2000, height: 1000))
+    let centred = DisplayGeometry.frame(
+      CGRect(x: 350, y: 25, width: 300, height: 575), carriedFrom: carrySource, to: wide)
+    #expect(centred == CGRect(x: 1850, y: -1000, width: 600, height: 1000))
   }
 
   @Test func appKitRectUndoesAxRect() {

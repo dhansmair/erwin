@@ -54,7 +54,7 @@ make test-scenario FILTER=WorkspaceSwitch   # only the tests whose name matches;
 make install   # release build, copied to ~/.local/bin (site/content/docs/installation.md)
 make format    # swift format over the whole tree, in place
 make lint      # swift format lint and swiftlint (with TOOLCHAIN_DIR set) over the whole tree
-make check     # lint and test: what the pre-commit hook checks
+make check     # lint and test, quiet (a line per step, the failing lines on error; VERBOSE=1 for everything)
 devtools/erwin-use [brew|local|main|<folder>]   # which install `erwin` is, and restart erwind from it
 ```
 

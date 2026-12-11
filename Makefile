@@ -61,7 +61,12 @@ lint:
 	devtools/check-test-paths
 
 # Everything the pre-commit hook checks, over the whole tree.
-check: lint test
+# Quiet by default, since the output is read by agents and costs tokens: a line per step, and the
+# failing lines when one fails. `make check VERBOSE=1` shows everything.
+QUIET := $(if $(VERBOSE),,devtools/quiet)
+check:
+	@$(QUIET) $(MAKE) --no-print-directory lint
+	@$(QUIET) $(MAKE) --no-print-directory test
 
 # The products only: ErwinTestSupport imports ErwinServer with @testable, which a release build
 # doesn't allow.

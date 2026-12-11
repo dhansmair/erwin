@@ -173,17 +173,12 @@ package struct SavedState: Codable, Equatable, Sendable {
   /// files from before late windows were taken over.
   package var apps: [WindowApp]?
 
-  /// When the Mac booted, as the erwind that wrote the file saw it. Window IDs never repeat
-  /// within a boot and start again after a reboot (`macos-behaviour.md`, Window IDs), so the file
-  /// names the same windows only in the same boot. Missing in files from before it was saved.
-  package var bootedAt: Date?
+  /// The boot the file was written in. Window IDs never repeat within a boot and start again
+  /// after a reboot (`macos-behaviour.md`, Window IDs), so the file names the same windows only in
+  /// the same boot. Missing in files from before it was saved.
+  package var bootSession: String?
 
-  /// How far two readings of the boot time may differ and still be the same boot: macOS derives
-  /// it from the clock and the uptime, so it moves when the clock is set. A reboot puts it
-  /// minutes later at least.
-  package static let bootTimeDrift: TimeInterval = 30
-
-  /// How old a file without `bootedAt` may be when it is read. Only an older erwind's hand-over
+  /// How old a file without `bootSession` may be when it is read. Only an older erwind's hand-over
   /// writes one, which takes seconds; an older file may be from another boot, where its window
   /// IDs name unrelated windows.
   package static let maximumAge: TimeInterval = 60
@@ -306,11 +301,11 @@ package struct SavedState: Codable, Equatable, Sendable {
   }
 
   /// Reads the state at `path`: `nil` if there is no file, an error if it can't be used or was
-  /// written in another boot than the one at `bootedAt`. A file that doesn't say its boot is
+  /// written in another boot than `bootSession`. A file that doesn't say its boot is
   /// refused when written more than `maximumAge` before `now`, and so is any file when the boot
   /// time isn't known.
   package static func read(
-    from path: String, bootedAt: Date? = nil, now: Date = Date()
+    from path: String, bootSession: String? = nil, now: Date = Date()
   ) throws(SavedStateError) -> SavedState? {
     guard FileManager.default.fileExists(atPath: path) else { return nil }
     let state: SavedState
@@ -323,10 +318,8 @@ package struct SavedState: Codable, Equatable, Sendable {
     guard readableVersions.contains(state.version) else {
       throw .unknownVersion(path: path, version: state.version)
     }
-    if let saved = state.bootedAt, let bootedAt {
-      guard abs(saved.timeIntervalSince(bootedAt)) <= bootTimeDrift else {
-        throw .otherBoot(path: path, bootedAt: saved)
-      }
+    if let saved = state.bootSession, let bootSession {
+      guard saved == bootSession else { throw .otherBoot(path: path) }
     } else if let writtenAt = state.writtenAt, now.timeIntervalSince(writtenAt) > maximumAge {
       throw .stale(path: path, writtenAt: writtenAt)
     }

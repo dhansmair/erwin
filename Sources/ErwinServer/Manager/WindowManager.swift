@@ -120,6 +120,8 @@ package final class WindowManager {
   /// The workspaces a previous erwind handed over, applied once windows are tracked.
   var pendingRestore: SavedState?
   let restoreGuard: (any RestoreGuard)?
+  /// Waits for the windows of a restore that appear late before the restore counts as done.
+  let restoreSettling: Debounce
 
   package init(
     windowSystem: any WindowSystem,
@@ -168,6 +170,7 @@ package final class WindowManager {
       remembering: WorkspaceController.focusRequestMemory, clock: clock)
     pendingRestore = saved
     self.restoreGuard = restoreGuard
+    restoreSettling = Debounce(clock: clock)
     model = Model(
       rows: DisplayRows(
         keys: DisplayArrangement.ordered(displays.displays).map(\.key),
@@ -211,7 +214,11 @@ package final class WindowManager {
       reconcileWindows()
       parkHandedOverWindows()
     }
-    if restored { restoreGuard?.restoreFinished() }
+    if restored {
+      restoreSettling.restart(after: Self.restoreSettlingTime) { [weak self] in
+        self?.restoreGuard?.restoreFinished()
+      }
+    }
     if let focusedID = registry.focusedID {
       model.focusDisplay(of: focusedID, in: context)
       model.recordFocus(focusedID)
@@ -277,6 +284,8 @@ package final class WindowManager {
   @discardableResult
   package func stop() -> SavedState? {
     hideOverview(into: nil)
+    cancelSlide()
+    forgetSwipe()
     let saved = arrangement()
     if state == .running { restoreOriginalFrames(of: registry.windows.map(\.id)) }
     tearDown()

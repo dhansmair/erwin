@@ -40,8 +40,16 @@ extension WindowManager {
     notify(.restoreInterrupted)
   }
 
+  /// How long after a restore its late windows may still crash erwind: an app's windows that
+  /// answer late come within the attach retries (3 s).
+  static let restoreSettlingTime: Duration = .seconds(5)
+
   /// Forgets every window and goes back to waiting for permission, leaving windows alone.
   func tearDown() {
+    if restoreSettling.isPending {
+      restoreSettling.cancel()
+      restoreGuard?.restoreFinished()
+    }
     pump?.cancel()
     pump = nil
     pointerPump?.cancel()

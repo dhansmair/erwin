@@ -2,34 +2,55 @@ import ErwinRuntime
 import ErwinServer
 import Foundation
 
-/// The mark is an empty file at `path`, there while a start applies the state file.
+/// The mark is an empty file at `markerPath`, there while a start applies the state file at
+/// `statePath`.
 @MainActor
 package final class MacRestoreGuard: RestoreGuard {
   private static let log = ErwinLog(category: "manager")
-  private let path: String
+  private let markerPath: String
+  private let statePath: String
 
-  package init(path: String) {
-    self.path = path
+  package init(markerPath: String, statePath: String) {
+    self.markerPath = markerPath
+    self.statePath = statePath
   }
 
-  /// Whether the last start died while it applied the state file.
-  package var wasInterrupted: Bool { FileManager.default.fileExists(atPath: path) }
+  /// Whether the last start died while it applied the state file. If so, the file is removed
+  /// and so is the mark; a file that can't be removed keeps the mark, so the next start doesn't
+  /// read it either.
+  package func dropStateIfInterrupted() -> Bool {
+    guard isMarked else { return false }
+    do {
+      if FileManager.default.fileExists(atPath: statePath) {
+        try FileManager.default.removeItem(atPath: statePath)
+      }
+    } catch {
+      Self.log.warning(
+        "state removing failed - \(statePath) - \(error.localizedDescription); "
+          + "it stays unread while \(markerPath) is there")
+      return true
+    }
+    restoreFinished()
+    return true
+  }
 
   package func restoreStarting() {
-    if !FileManager.default.createFile(atPath: path, contents: Data()) {
+    if !FileManager.default.createFile(atPath: markerPath, contents: Data()) {
       Self.log.warning(
-        "restore marking failed - \(path) - a crash while restoring won't be noticed")
+        "restore marking failed - \(markerPath) - a crash while restoring won't be noticed")
     }
   }
 
   package func restoreFinished() {
-    guard wasInterrupted else { return }
+    guard isMarked else { return }
     do {
-      try FileManager.default.removeItem(atPath: path)
+      try FileManager.default.removeItem(atPath: markerPath)
     } catch {
       Self.log.warning(
-        "restore unmarking failed - \(path) - \(error.localizedDescription); "
+        "restore unmarking failed - \(markerPath) - \(error.localizedDescription); "
           + "the next start will drop the state file")
     }
   }
+
+  private var isMarked: Bool { FileManager.default.fileExists(atPath: markerPath) }
 }

@@ -69,27 +69,22 @@ application.setActivationPolicy(.accessory)
 
 // The erwind before this one left its workspaces here when it stopped; carry on from them instead
 // of tiling everything onto the first workspace.
-let bootedAt = BootTime.current()
-if bootedAt == nil {
-  warn("boot time reading failed - a state file is only read just after a restart")
+let bootSession = BootSession.current()
+if bootSession == nil {
+  warn("boot session reading failed - a state file is only read just after a restart")
 }
 // A start that died while applying the file would die again on it.
-let restoreGuard = MacRestoreGuard(path: Paths.restoreMarkerPath(socketPath: socketPath))
-let restoreWasInterrupted = restoreGuard.wasInterrupted
-if restoreWasInterrupted {
-  do {
-    if FileManager.default.fileExists(atPath: statePath) {
-      try FileManager.default.removeItem(atPath: statePath)
-    }
-  } catch {
-    warn("state removing failed - \(statePath) - \(error.localizedDescription)")
-  }
-  restoreGuard.restoreFinished()
-}
+let restoreGuard = MacRestoreGuard(
+  markerPath: Paths.restoreMarkerPath(socketPath: socketPath), statePath: statePath)
+let restoreWasInterrupted = restoreGuard.dropStateIfInterrupted()
 var handedOver: SavedState?
 do {
-  handedOver = try SavedState.read(from: statePath, bootedAt: bootedAt)
+  if !restoreWasInterrupted {
+    handedOver = try SavedState.read(from: statePath, bootSession: bootSession)
+  }
   if handedOver != nil { announce("state handed over - \(statePath)") }
+} catch .otherBoot {
+  announce("state reading skipped - \(statePath) is from before the Mac last started")
 } catch {
   warn("state reading failed - \(error); starting afresh")
 }
@@ -227,7 +222,7 @@ let permissionPoll = Task { @MainActor in
 func keep(_ saved: SavedState?) {
   guard var saved else { return }
   saved.writtenAt = Date()
-  saved.bootedAt = bootedAt
+  saved.bootSession = bootSession
   do {
     try saved.write(to: statePath)
   } catch {

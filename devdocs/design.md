@@ -781,12 +781,14 @@ Commands are bound to keys through skhd, Karabiner or Raycast, which throw away 
   carries on. `stop` and Quit write the same file before putting the windows back, and an erwind
   still waiting for permission writes back the state it was handed, so no detour between two
   erwinds (a grant not seen, a stop and a start, a quit) loses the workspaces. The file is never
-  removed: it holds in the boot it was written in, which it names (`SavedState.bootedAt`), since
+  removed: it holds in the boot it was written in, which it names (`SavedState.bootSession`,
+  `kern.bootsessionuuid`, which unlike the boot time doesn't move with the clock), since
   window IDs never repeat within a boot and start again after a reboot (`macos-behaviour.md`,
   Window IDs). A file without a boot time is an older erwind's hand-over, read for a minute. A
-  start marks the time it spends applying the file (`RestoreGuard`): a start that finds the mark
-  removes the file and posts a notice, since a state that crashed erwind would crash every start
-  after it. A window not there yet (its app answers late, or the screen is locked and macOS
+  start marks the time it spends applying the file (`RestoreGuard`), until its late windows have
+  had time to appear: a start that finds the mark removes the file and posts a notice, since a
+  state that crashed erwind would crash every start after it. A file that can't be removed keeps
+  the mark, so it stays unread. A window not there yet (its app answers late, or the screen is locked and macOS
   shows no windows) gets its workspace, its place in the order, its float and its original frame
   back when it appears (`LateHandOver`), if it is the same app's: the file names each window's
   process ID, which a restart doesn't change. `status` warns when the binary on disk is newer

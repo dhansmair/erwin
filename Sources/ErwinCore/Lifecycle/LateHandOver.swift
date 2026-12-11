@@ -68,7 +68,6 @@ package struct LateHandOver: Equatable, Sendable {
 
   package var isEmpty: Bool { expected.isEmpty }
 
-  /// The windows it waits for.
   package var count: Int { expected.count }
 
   /// Puts the windows of `windows` that it waits for back: one floated on no workspace into

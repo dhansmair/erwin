@@ -82,7 +82,7 @@ If a `Erwin.app` sits in the same folder as `erwin` (Homebrew and `make install`
 
 Restarting with `erwin restart` is different: the old `erwind` writes its workspaces to the same file but leaves every window where it is. The new `erwind` carries on from that file, so nothing moves and every window stays on its workspace. Windows closed in between are left out; windows opened in between join the current workspace, or their app's assigned workspace.
 
-If a start stops while it is putting the workspaces back, the next one drops the file and starts afresh, and a notification says so. To start afresh yourself, run `erwin stop`, remove `~/.erwin/erwin.state.json`, then `erwin start`.
+If a start stops while it is putting the workspaces back, the next one drops the file and starts afresh, and a notification says so. To start afresh yourself, run `erwin stop`, remove `~/.erwin/erwin.state.json` (next to the socket, if `ERWIN_SOCKET` moves it), then `erwin start`.
 
 **After a rebuild** the running `erwind` is still the old version, and a newer `erwin` may send it commands it doesn't know (`unknown request: erwind is probably older than erwin`). `erwin status` warns when the `erwind` binary has changed since it started. Run `erwin restart`.
 

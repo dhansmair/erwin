@@ -102,3 +102,11 @@ judged differently each time, so every layer aims to run without one. A row on r
 automated (`devtools/e2e`: commands, AppleScript, posted keys and mouse events) unless macOS
 gives no way to post the input or read the result back; a manual row is marked as such, and its
 action says what the person does. When a way is found, the row becomes automated.
+
+## Working notes for tests
+
+- **Socket tests** have pitfalls of their own (blocking reads, the buffer, the path length): `devdocs/testing-strategy.md`.
+- **Test at the lowest layer where the bug could show** (`devdocs/testing-strategy.md`): a unit test for one decision, a scenario test (`Scenario`) for a behaviour seen from outside the server, real windows only for what macOS decides.
+- The raw Accessibility and `NSWorkspace` calls can't be unit tested (they need a live GUI and permission), so they sit behind `AXClient` and `WorkspaceClient`, dumb one-to-one seams: test the window system above them against `FakeAXClient` and `FakeWorkspaceClient` (`Tests/ErwinPlatformTests/WindowSystem/`), and what macOS itself does with the catalogue in `devdocs/testing-catalogue.md`.
+- **Scenario tests start from a `Scenario`** (`Tests/ErwinScenarioTests/Scenario.swift`): a context, an input, what the user sees. A test that needs what a `Scenario` can't give (the permission loop that erwind's main runs, a state file from an older erwind, no pointer input) says why and builds the manager with `ManagerHarness`, as the server's unit tests that need a manager do (`Tests/ErwinTestSupport/`, with the fakes, `settle()` and the list and frame helpers; it is a plain target, so it can't import Testing, and its declarations are `package`). Don't copy setup into a suite. `settle()` must stay `@MainActor`: a nonisolated version yields off the main actor and never lets the manager's event pump run.
+- **Check real windows with the `live-check` skill** (`devtools/live-check`): window stacking, the menu bar item, where macOS really puts a window, and a replay of the slide. Use it after changing anything that moves windows, and to run the rows of `devdocs/testing-catalogue.md`.

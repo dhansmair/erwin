@@ -70,19 +70,46 @@ struct DisplayGeometryTests {
     #expect(DisplayGeometry.display(containing: .zero, in: []) == nil)
   }
 
-  @Test func aFrameCarriedToAnotherDisplayKeepsItsOffset() {
-    let source = DisplayInfo(
-      id: 1, frame: CGRect(x: 0, y: 0, width: 1000, height: 600),
-      visibleFrame: CGRect(x: 0, y: 25, width: 1000, height: 575))
-    let target = DisplayInfo(
-      id: 2, frame: CGRect(x: 1000, y: -400, width: 800, height: 400),
-      visibleFrame: CGRect(x: 1000, y: -400, width: 800, height: 400))
+  /// A 1000 × 575 visible frame below the menu bar, carried to a smaller display above it.
+  private let carrySource = DisplayInfo(
+    id: 1, frame: CGRect(x: 0, y: 0, width: 1000, height: 600),
+    visibleFrame: CGRect(x: 0, y: 25, width: 1000, height: 575))
+  private let carryTarget = DisplayInfo(
+    id: 2, frame: CGRect(x: 1000, y: -400, width: 800, height: 400),
+    visibleFrame: CGRect(x: 1000, y: -400, width: 800, height: 400))
+
+  /// A 300 × 200 window has 700 × 375 points of room around it on the source and 500 × 200 on
+  /// the target: it keeps its share of that room on each side.
+  @Test(arguments: [
+    (CGPoint(x: 0, y: 25), CGPoint(x: 1000, y: -400), "top left stays top left"),
+    (CGPoint(x: 700, y: 400), CGPoint(x: 1500, y: -200), "bottom right stays bottom right"),
+    (CGPoint(x: 350, y: 212.5), CGPoint(x: 1250, y: -300), "centred stays centred"),
+    (CGPoint(x: 70, y: 100), CGPoint(x: 1050, y: -360), "a tenth and a fifth in"),
+  ])
+  func aFrameCarriedToAnotherDisplayKeepsItsPlaceInTheRoomAroundIt(
+    from origin: CGPoint, to expected: CGPoint, comment: String
+  ) {
     let carried = DisplayGeometry.frame(
-      CGRect(x: 100, y: 125, width: 300, height: 200), carriedFrom: source, to: target)
-    #expect(carried == CGRect(x: 1100, y: -300, width: 300, height: 200))
-    let tooLarge = DisplayGeometry.frame(
-      CGRect(x: 600, y: 25, width: 400, height: 575), carriedFrom: source, to: target)
-    #expect(tooLarge == CGRect(x: 1400, y: -400, width: 400, height: 400))
+      CGRect(origin: origin, size: CGSize(width: 300, height: 200)), carriedFrom: carrySource,
+      to: carryTarget)
+    #expect(carried == CGRect(origin: expected, size: CGSize(width: 300, height: 200)))
+  }
+
+  /// Too tall for the target, it is shrunk to fit; filling the source's height, it had no room to
+  /// place it by and is centred, here on a target it fills too.
+  @Test func aFrameTooLargeForTheTargetIsShrunkToFit() {
+    let carried = DisplayGeometry.frame(
+      CGRect(x: 600, y: 25, width: 400, height: 575), carriedFrom: carrySource, to: carryTarget)
+    #expect(carried == CGRect(x: 1400, y: -400, width: 400, height: 400))
+  }
+
+  @Test func aFrameThatFilledTheSourceIsCentredOnALargerTarget() {
+    let larger = DisplayInfo(
+      id: 2, frame: CGRect(x: 1000, y: -800, width: 1600, height: 800),
+      visibleFrame: CGRect(x: 1000, y: -800, width: 1600, height: 800))
+    let carried = DisplayGeometry.frame(
+      CGRect(x: 0, y: 25, width: 1000, height: 575), carriedFrom: carrySource, to: larger)
+    #expect(carried == CGRect(x: 1300, y: -688, width: 1000, height: 575))
   }
 
   @Test func appKitRectUndoesAxRect() {

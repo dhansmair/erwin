@@ -344,7 +344,10 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   it would cross all of it, as with `--follow` there it goes at once.
   Only that window crosses; workspaces never do. A floated window is carried the same way, to
   where it floats there (`TilingSnapshot.floatingFrame`: the same place, carried over) instead
-  of into a slot; on one display, with `--follow`, it floats at the same place on the target and
+  of into a slot. The same place is relative to the display (`DisplayGeometry.frame(carriedFrom:
+  to:)`): the window keeps its share of the room around it, so one centred on a small display
+  lands centred on a large one, and one against an edge stays against it; the same offset from
+  the top left put a centred window off centre on a display of another size; on one display, with `--follow`, it floats at the same place on the target and
   so stays put while the page slides underneath. A scrolling layout on either display still
   jumps. It crosses the border in one jump
   (`BorderCrossing`): up to the edge of its display facing the other one, then from the

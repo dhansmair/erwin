@@ -36,19 +36,27 @@ package enum DisplayGeometry {
     }
   }
 
-  /// `frame` on `source` moved to `target`, at the same offset from the top left of the visible
-  /// frame, then shrunk and moved as little as it takes to lie within the target's visible frame.
+  /// `frame` on `source` moved to `target`, shrunk to fit its visible frame, keeping its place
+  /// in the room around it there: against an edge it stays against that edge, centred it stays
+  /// centred, wherever the two displays differ in size. Along a side it filled on `source`, it had
+  /// no place in that room, and is centred.
   package static func frame(
     _ frame: CGRect, carriedFrom source: DisplayInfo, to target: DisplayInfo
   ) -> CGRect {
+    let from = source.visibleFrame
     let area = target.visibleFrame
     let size = CGSize(width: min(frame.width, area.width), height: min(frame.height, area.height))
-    let left = area.minX + frame.minX - source.visibleFrame.minX
-    let top = area.minY + frame.minY - source.visibleFrame.minY
+    let across = share(frame.minX - from.minX, of: from.width - frame.width)
+    let down = share(frame.minY - from.minY, of: from.height - frame.height)
     return CGRect(
-      x: left.clamped(to: area.minX...area.maxX - size.width),
-      y: top.clamped(to: area.minY...area.maxY - size.height), width: size.width,
+      x: (area.minX + across * (area.width - size.width)).rounded(),
+      y: (area.minY + down * (area.height - size.height)).rounded(), width: size.width,
       height: size.height)
+  }
+
+  /// How far into `room` an `offset` lies, from 0 to 1; a half when there is no room.
+  private static func share(_ offset: CGFloat, of room: CGFloat) -> CGFloat {
+    room > 0 ? (offset / room).clamped(to: 0...1) : 0.5
   }
 
   private static func distance(from first: CGRect, to second: CGRect) -> CGFloat {

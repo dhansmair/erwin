@@ -88,7 +88,9 @@ struct WorkspaceController {
     var effects: [Effect]
     if follow && index != current {
       effects =
-        show(index, direction: direction, carrying: carried, model: &model)
+        show(
+          index, direction: direction, carrying: carried.map { SlideCarry(window: $0) },
+          model: &model)
         + [.focusCurrentWorkspace]
     } else if source == current {
       effects = sendOff(windowID, towards: direction, leaving: slots, rows: model.rows)
@@ -119,47 +121,6 @@ struct WorkspaceController {
       tracks: departure.tracks + retile.tracks, finals: departure.finals + retile.finals,
       duration: duration)
     return [.animate(together)]
-  }
-
-  /// Sends a window to workspace `number` on another display. If that workspace is on screen
-  /// there, the window takes its slot at once, or a floated one goes to the same place there;
-  /// otherwise it parks on that display. With `follow`, that display becomes the focused one and
-  /// shows the workspace.
-  /// `nil` if the window couldn't be moved: the rows don't hold it, or no workspace has that
-  /// number.
-  func moveToOtherDisplay(
-    _ windowID: WindowID, number: Int, follow: Bool, model: inout Model
-  ) -> [Effect]? {
-    let wasOnScreen =
-      model.rows.focused.index(showing: windowID) == model.rows.focused.currentIndex
-    let leftDisplay = model.rows.focusedKey
-    model.rows = context.rowsRememberingFloatingFrames(model.rows)
-    let start = carryStart(of: windowID, to: number, wasOnScreen: wasOnScreen, in: model.rows)
-    guard model.rows.moveWindow(windowID, toNumber: number),
-      let target = model.rows.location(ofNumber: number)
-    else {
-      context.log.warning(
-        "window moving failed - \(context.name(of: windowID)) - not moved to workspace \(number)")
-      return nil
-    }
-    let isOnScreen = target.index == model.rows[target.position].currentIndex
-    let focus: [Effect] = follow || wasOnScreen ? [.focusCurrentWorkspace] : []
-    if let start, let carry = carryAcross(windowID, from: start, rows: model.rows) {
-      if follow { model.focusDisplay(holding: number) }
-      return [.animate(carry)] + focus
-    }
-    var effects: [Effect] = isOnScreen ? [] : [context.parking([windowID], in: model.rows)]
-    let slides = follow && !isOnScreen
-    if follow { model.focusDisplay(holding: number) }
-    if slides {
-      let direction: ScrollDirection =
-        target.index > model.rows.focused.currentIndex ? .next : .prev
-      effects += show(target.index, direction: direction, model: &model)
-    }
-    // The windows left behind close the gap; a reconcile of the target display would cut
-    // its slide short.
-    effects.append(slides ? .reconcile(displays: [leftDisplay]) : .reconcile())
-    return effects + focus
   }
 
   /// How long a focus on a parked window must last before its workspace comes into view. An app

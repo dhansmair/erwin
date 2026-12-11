@@ -4,16 +4,19 @@ import ErwinCore
 extension WorkspaceController {
   /// Makes the workspace at `index` of the focused display current: the current windows slide
   /// out sideways by the width of the visible frame and park, the target's slide in from the
-  /// other side, or `instantly` jump there. A `carried` window (its frame as it is now), already
-  /// on the target workspace, travels to its slot there instead, over the others; that slide
-  /// takes over from one under way, from where it has the windows. Focus stays where it is: a
-  /// command focuses the workspace afterwards.
+  /// other side, or `instantly` jump there. A `carried` window, already on the target workspace,
+  /// travels to its slot there instead, over the others, from another display across the border,
+  /// while the display it left closes the gap; that slide takes over from one under way, from
+  /// where it has the windows. Focus stays where it is: a command focuses the workspace
+  /// afterwards.
   func show(
     _ index: Int, direction: ScrollDirection, instantly: Bool = false,
-    carrying carried: Placement? = nil, model: inout Model
+    carrying carried: SlideCarry? = nil, model: inout Model
   ) -> [Effect] {
+    // Only a carry on one display takes over: a slide under way elsewhere was finished first.
     let takesOver =
-      carried != nil && !instantly && context.slideUnderWay != nil && context.dragSession == nil
+      carried != nil && carried?.source == nil && !instantly && context.slideUnderWay != nil
+      && context.dragSession == nil
     var effects = takesOver ? [] : context.endInteractionEffects(model)
     let context = takesOver ? context : context.endingInteraction
     // Sync before switching, never after: the target's windows are parked, and a parked frame
@@ -25,12 +28,17 @@ extension WorkspaceController {
       return effects
     }
     var plan = slidePlan(to: index, direction: direction, on: display, rows: model.rows)
-    if let carried { plan.carry(carried) }
+    if let carried { plan.carry(carried.window, from: carried.source, on: display) }
     if takesOver, let running = context.slideUnderWay {
       plan.takeOver(from: running.frames, finishing: running.finals, on: display)
     }
     model.rows.focused.select(index)
     var transition = plan.transition
+    if let source = carried?.source {
+      // Read after the sync, so a window it added or dropped there is part of it.
+      let slots = context.tiling(of: model.rows).restingPlacements(on: [source.key])
+      transition.closeGap(from: context.currentPlacements(of: slots.map(\.id)), to: slots)
+    }
     transition.takesOver = takesOver
     transition.canBeTakenOver = !instantly
     if instantly { transition.duration = .zero }

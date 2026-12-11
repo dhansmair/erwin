@@ -15,16 +15,24 @@ extension WindowManager {
   /// logged.
   @discardableResult
   func animate(_ animation: Transition) -> Int {
-    endSlideOrSwipe()
+    if animation.takesOver {
+      takeOverSlide(for: animation)
+    } else {
+      endSlideOrSwipe()
+    }
     let animator = animation.duration.map(animator.over) ?? animator
     guard animator.stepCount > 0, !animation.tracks.isEmpty else { return place(animation.finals) }
     let failures = place(animation.start)
     slideCount += 1
     let id = slideCount
-    let task = Task { [weak self] in
+    let running = RunningTransition(
+      id: id, finals: animation.finals, frames: animation.startFrames,
+      canBeTakenOver: animation.canBeTakenOver)
+    let task = Task { [weak self, weak running] in
       let frameStarted: () -> Void = { self?.mover.frameStarted() }
       let move: (WindowID, CGPoint, CGSize?) -> Void = { windowID, origin, size in
         self?.nudge(windowID, to: origin, size: size)
+        running?.step(windowID, to: origin, size: size)
       }
       let isComplete =
         animation.startProgress == 0 && animation.endProgress == 1
@@ -34,7 +42,8 @@ extension WindowManager {
           minimumDuration: animation.minimumDuration, frameStarted: frameStarted, move: move)
       if isComplete { self?.completeSlide(id) }
     }
-    slide = Slide(id: id, task: task, finals: animation.finals)
+    running.attach(task)
+    slide = running
     return failures
   }
 
@@ -42,13 +51,24 @@ extension WindowManager {
   func finishSlide() {
     guard let running = slide else { return }
     slide = nil
-    running.task.cancel()
+    running.stop()
     place(running.finals)
+  }
+
+  /// Stops the slide under way for `animation`, which takes over its windows from where they are.
+  /// It moves them all; any it doesn't go where the slide was taking them.
+  private func takeOverSlide(for animation: Transition) {
+    abandonSwipe()
+    guard let running = slide else { return }
+    slide = nil
+    running.stop()
+    let moving = Set(animation.finals.map(\.id))
+    place(running.finals.filter { !moving.contains($0.id) })
   }
 
   /// Stops a slide and leaves the windows wherever they are.
   func cancelSlide() {
-    slide?.task.cancel()
+    slide?.stop()
     slide = nil
   }
 

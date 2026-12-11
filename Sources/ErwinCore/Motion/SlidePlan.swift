@@ -13,6 +13,8 @@ package struct SlidePlan: Equatable, Sendable {
   /// Where every window goes back to if the target doesn't come into view after all: the current
   /// windows to where they were, the incoming ones to their parked frames.
   package private(set) var returns: [Placement] = []
+  /// The window carried over the slide, if any.
+  private var carried: WindowID?
 
   /// The windows on screen now (`leaving`, with their current frames) slide out towards
   /// `direction` and park; the target's windows (`entering`, in their slots) come in from the
@@ -62,6 +64,63 @@ package struct SlidePlan: Equatable, Sendable {
     for window in windows {
       finals.append(Placement(id: window.id, frame: Parking.frame(for: window.frame, on: display)))
       returns.append(window)
+    }
+  }
+
+  /// The part of the slide in which a carried window travels to its slot, and the part in which
+  /// the workspaces slide underneath it. The workspaces start at once, the window waits a little,
+  /// as if lifted while the old workspace slides away under it, and lands last, in the gap the
+  /// new workspace brought in: where it goes, then why, then the window going there. With the
+  /// window first, it reached its slot while the old workspace was still in view; with both
+  /// moving together, it seemed to stay where it was.
+  package static let carriedSpan = 0.2...1.0
+  package static let pageSpan = 0.0...0.85
+
+  /// `window`, an entering one that is on screen already (`frame` as it is now), travels from
+  /// there straight to its slot, resizing on the way, instead of sliding in with its workspace.
+  /// Nothing changes on a display where the slide jumps.
+  package mutating func carry(_ window: Placement) {
+    guard let slot = finals.first(where: { $0.id == window.id }),
+      tracks.contains(where: { $0.id == window.id })
+    else { return }
+    let sizes =
+      window.frame.size == slot.frame.size
+      ? nil : Track.Sizes(start: window.frame.size, end: slot.frame.size)
+    let carried = Track(
+      id: window.id, start: window.frame.origin, end: slot.frame.origin, sizes: sizes,
+      span: Self.carriedSpan, pace: .easeOut)
+    tracks = tracks.filter { $0.id != window.id }.map { $0.during(Self.pageSpan) } + [carried]
+    start.removeAll { $0.id == window.id }
+    self.carried = window.id
+  }
+
+  /// Takes over from a slide still under way, which put each of its windows last at `frames`
+  /// and was taking them to `finals`: each window this plan moves starts from there instead of
+  /// from where this plan would start it, and the slide's other windows go on to where it was
+  /// taking them, from where they are, with the page.
+  package mutating func takeOver(
+    from frames: [WindowID: CGRect], finishing finals: [Placement], on display: DisplayInfo
+  ) {
+    let ends = Dictionary(
+      self.finals.map { ($0.id, $0.frame.size) }, uniquingKeysWith: { first, _ in first })
+    tracks = tracks.map { track in
+      guard let frame = frames[track.id], let size = ends[track.id] else { return track }
+      return track.starting(from: frame, endingAt: size)
+    }
+    let moving = Set(tracks.map(\.id))
+    start.removeAll { frames[$0.id] != nil && moving.contains($0.id) }
+    let ownWindows = windows
+    for final in finals where !ownWindows.contains(final.id) {
+      guard let frame = frames[final.id] else { continue }
+      let track = Track(
+        id: final.id, start: frame.origin, end: final.frame.origin,
+        allowedX: Parking.allowedX(width: final.frame.width, on: display),
+        sizes: frame.size == final.frame.size
+          ? nil : Track.Sizes(start: frame.size, end: final.frame.size),
+        span: carried == nil ? 0...1 : Self.pageSpan)
+      tracks.append(track)
+      self.finals.append(final)
+      returns.append(final)
     }
   }
 

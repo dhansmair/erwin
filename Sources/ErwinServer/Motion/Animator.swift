@@ -54,8 +54,10 @@ package struct Animator {
     let clock = clock  // Swift opens the existential from a local, not from the stored property.
     return await run(tracks, over: duration, timedBy: clock, frameStarted: frameStarted) {
       track, fraction in
-      move(
-        track.id, track.position(at: fraction), track.size(at: fraction, easing: Easing.easeInOut))
+      // Before its span the window waits where it is: asking for that again only costs the app
+      // a layout.
+      guard fraction >= track.span.lowerBound else { return }
+      move(track.id, track.position(at: fraction), track.size(at: fraction))
     }
   }
 

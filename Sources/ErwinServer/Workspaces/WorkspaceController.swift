@@ -53,37 +53,34 @@ struct WorkspaceController {
     _ target: WorkspaceTarget, follow: Bool, within scope: StepScope = .display,
     model: inout Model
   ) throws(Refusal) -> Decision {
-    guard let windowID = context.registry.focusedID, model.rows.location(showing: windowID) != nil
-    else { throw Self.notOnAWorkspace }
-    guard scope != .workspace else { throw Self.workspaceScope }
+    try moveToWorkspace(
+      destination(of: target, within: scope, model: model), follow: follow, model: &model)
+  }
+
+  /// `moveToWorkspace(_:follow:within:)` to a destination already found.
+  func moveToWorkspace(
+    _ destination: MoveDestination, follow: Bool, model: inout Model
+  ) throws(Refusal) -> Decision {
+    let (windowID, source, number) = (destination.windowID, destination.source, destination.number)
     model.focusDisplay(of: windowID, in: context)
-    guard let source = model.rows.focused.index(showing: windowID) else {
-      throw Self.notOnAWorkspace
-    }
-    let shown = model.rows.focused.number(at: model.rows.focused.currentIndex)
-    guard let number = model.rows.number(of: target, within: scope, from: shown) else {
-      throw outOfRange(target, in: model.rows)
-    }
-    if isOnOtherDisplay(number, in: model.rows) {
+    guard let index = destination.index else {
       return Decision(
         "moved to workspace \(number)",
         effects: moveToOtherDisplay(windowID, number: number, follow: follow, model: &model))
     }
-    guard let index = model.rows.focused.index(ofNumber: number) else {
-      throw outOfRange(target, in: model.rows)
-    }
-    guard index != source else {
-      throw .message("already on workspace \(model.rows.focused.number(at: index))")
-    }
-    let current = model.rows.focused.currentIndex
-    let direction = target.direction(from: source, to: index)
+    guard index != source else { throw .message("already on workspace \(number)") }
+    let current = destination.shown
+    let direction = destination.target.direction(from: source, to: index)
     let slots = context.focusedSlots(in: model.rows)
+    let carried = context.currentPlacements(of: [windowID]).first
     // Where a floated window is now, not where it was when its workspace last left the screen.
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
     model.rows.focused.move(windowID, to: index)
     var effects: [Effect]
     if follow && index != current {
-      effects = show(index, direction: direction, model: &model) + [.focusCurrentWorkspace]
+      effects =
+        show(index, direction: direction, carrying: carried, model: &model)
+        + [.focusCurrentWorkspace]
     } else if source == current {
       effects = sendOff(windowID, towards: direction, leaving: slots, rows: model.rows)
       effects.append(.focusCurrentWorkspace)
@@ -320,5 +317,50 @@ struct WorkspaceController {
     guard let first = numbers.first, let last = numbers.last else { return "none" }
     if numbers.count > 1, last - first == numbers.count - 1 { return "\(first) to \(last)" }
     return numbers.map(String.init).joined(separator: ", ")
+  }
+}
+
+/// Where `moveToWorkspace` sends the focused window, and whether it carries it there.
+extension WorkspaceController {
+  /// The focused window and the workspace it goes to, seen from the window's display: the index
+  /// of the window's workspace there, the number of the target and its index there (`nil` on
+  /// another display), and the index shown there.
+  struct MoveDestination {
+    let windowID: WindowID
+    let target: WorkspaceTarget
+    let source: Int
+    let number: Int
+    let index: Int?
+    let shown: Int
+  }
+
+  func destination(
+    of target: WorkspaceTarget, within scope: StepScope, model: Model
+  ) throws(Refusal) -> MoveDestination {
+    guard let windowID = context.registry.focusedID, model.rows.location(showing: windowID) != nil
+    else { throw Self.notOnAWorkspace }
+    guard scope != .workspace else { throw Self.workspaceScope }
+    var model = model
+    model.focusDisplay(of: windowID, in: context)
+    let row = model.rows.focused
+    guard let source = row.index(showing: windowID) else { throw Self.notOnAWorkspace }
+    guard
+      let number = model.rows.number(
+        of: target, within: scope, from: row.number(at: row.currentIndex))
+    else { throw outOfRange(target, in: model.rows) }
+    let index = row.index(ofNumber: number)
+    guard index != nil || isOnOtherDisplay(number, in: model.rows) else {
+      throw outOfRange(target, in: model.rows)
+    }
+    return MoveDestination(
+      windowID: windowID, target: target, source: source, number: number, index: index,
+      shown: row.currentIndex)
+  }
+
+  /// Whether `moveToWorkspace` carries the window to another workspace of its display, ahead of
+  /// the slide there, so a slide under way can go on until that one takes it over.
+  func carries(to destination: MoveDestination, follow: Bool) -> Bool {
+    guard follow, let index = destination.index else { return false }
+    return index != destination.source && index != destination.shown
   }
 }

@@ -30,7 +30,7 @@ extension WindowManager {
     let controller = DragController(context: context)
     let preview = stopPreview()
     forgetDrag()
-    run(controller.drop(at: location, session: &session, preview: preview, model: &model))
+    run(controller.drop(at: location, session: &session, preview: preview?.snapshot, model: &model))
   }
 
   func previewDrop(at location: CGPoint) {

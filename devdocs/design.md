@@ -308,6 +308,25 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   `next` moves the current windows out to the left while the next workspace's come in from the
   right. Every window moves by the same offset, its x kept within `Parking.allowedX`.
   `move-to-workspace` without `--follow` slides only the moved window out, towards its workspace.
+- **With `--follow`, the moved window is carried over the slide.** It stays on screen and
+  travels straight to its slot on the target workspace, resizing on the way. The workspaces
+  slide first (the first 85% of the slide); the window waits a fifth of it, as if lifted while
+  the old workspace slides away under it, and lands last, easing out, in the gap the new
+  workspace brought in. So the eye sees where it goes, then the room made for it, then the
+  window going there. With the window sliding in with its new workspace, or moving in step with
+  the page, it seemed to stay where it was; with the window first (tried in the first version),
+  it reached its slot while the old workspace was still in view. Each track has its own span and
+  pace (`Track.span`, `Track.Pace`) for this.
+- **A carry takes over a slide still under way.** Every other command first finishes a running
+  slide, and the windows jump to where it was taking them. A move that carries its window
+  (`WorkspaceController.carries`) lets the slide run, and its own slide starts each window from
+  where the running one last put it (`RunningTransition.frames`, `SlidePlan.takeOver`), so a
+  window moved there and back turns around. The old slide's other windows (a workspace carried
+  past) go on to where it was taking them, from where they are, with the page. Only a carry
+  takes over, and only a workspace slide is taken over: a workspace switch during a slide, or a
+  carry during a swap's or a drop's animation or a released swipe, finishes it first, as any
+  command does. Where a floated window caught on its way is isn't remembered as where it
+  floats.
 - **Nothing slides onto another display.** On a display with a neighbour beside it, switches are
   instant. Making only the windows that would cross jump was tried and looked worse than switching
   instantly.

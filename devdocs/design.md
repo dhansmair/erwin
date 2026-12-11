@@ -319,8 +319,8 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   pace (`Track.span`, `Track.Pace`) for this.
 - **A carry takes over a slide still under way.** Every other command first finishes a running
   slide, and the windows jump to where it was taking them. A move that carries its window
-  (`WorkspaceController.carries`) lets the slide run, and its own slide starts each window from
-  where the running one last put it (`RunningTransition.frames`, `SlidePlan.takeOver`), so a
+  (`WorkspaceController.takesOverSlide`) lets the slide run, and its own slide starts each window
+  from where the running one last put it (`RunningTransition.frames`, `SlidePlan.takeOver`), so a
   window moved there and back turns around. The old slide's other windows (a workspace carried
   past) go on to where it was taking them, from where they are, with the page. Only a carry
   takes over, and only a workspace slide is taken over: a workspace switch during a slide, or a

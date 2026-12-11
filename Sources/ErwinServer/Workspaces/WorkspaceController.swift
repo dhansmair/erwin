@@ -323,10 +323,15 @@ extension WorkspaceController {
       shown: row.currentIndex)
   }
 
-  /// Whether `moveToWorkspace` carries the window to another workspace of its display, ahead of
-  /// the slide there, so a slide under way can go on until that one takes it over.
-  func carries(to destination: MoveDestination, follow: Bool) -> Bool {
-    guard follow, let index = destination.index else { return false }
+  /// Whether `moveToWorkspace` takes over the slide under way (`slideUnderWay`, only one that can
+  /// be taken over: a workspace slide, never a carry onto another display) from where it has the
+  /// windows: it carries the window to another workspace of its display, ahead of the slide
+  /// there. The command then lets that slide go on until `show` takes it over; otherwise it is
+  /// finished first, as before any command.
+  func takesOverSlide(to destination: MoveDestination, follow: Bool) -> Bool {
+    guard follow, let index = destination.index, context.slideUnderWay != nil,
+      context.dragSession == nil
+    else { return false }
     return index != destination.source && index != destination.shown
   }
 }

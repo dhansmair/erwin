@@ -132,4 +132,54 @@ struct AnimatorTests {
     #expect(moved.contains { $0.id == WindowID(2) })
     #expect(moved.filter { $0.id == WindowID(3) }.count == earlyMoves)
   }
+
+  /// Runs `tracks` to the end a frame at a time, recording each frame's moves.
+  private func frames(of tracks: [Track]) async -> [[(id: WindowID, x: CGFloat)]] {
+    var frames: [[(id: WindowID, x: CGFloat)]] = []
+    let animator = animator
+    let task = Task { @MainActor in
+      await animator.run(
+        tracks, frameStarted: { frames.append([]) },
+        move: { windowID, origin, _ in frames[frames.count - 1].append((windowID, origin.x)) })
+    }
+    await Task.yield()
+    while !clock.hasSleepers { await Task.yield() }
+    while clock.hasSleepers {
+      clock.advance(by: .milliseconds(10))
+      for _ in 0..<5 { await Task.yield() }
+    }
+    _ = await task.value
+    return frames
+  }
+
+  @Test func aWindowOnTwoLegsIsMovedOnceAFrame() async {
+    let toBorder = Track(
+      id: WindowID(1), start: .zero, end: CGPoint(x: 400, y: 0), span: 0...0.45)
+    let fromBorder = Track(
+      id: WindowID(1), start: CGPoint(x: 600, y: 0), end: CGPoint(x: 1000, y: 0), span: 0.45...1)
+    let frames = await frames(of: [toBorder, fromBorder])
+    #expect(frames.allSatisfy { frame in frame.count { $0.id == WindowID(1) } <= 1 })
+    #expect(frames.contains { $0.contains { $0.x > 600 } }, "it goes on past the border")
+  }
+
+  @Test func aPartWayRunMovesEveryTrackWhateverItsSpan() async {
+    var steps: [CGFloat] = []
+    let animator = animator
+    let late = Track(
+      id: WindowID(1), start: .zero, end: CGPoint(x: 1000, y: 0), span: 0.5...0.9)
+    let task = Task { @MainActor in
+      await animator.run(
+        [late], from: 0.5, to: 1, move: { _, origin, _ in steps.append(origin.x) })
+    }
+    await Task.yield()
+    while !clock.hasSleepers { await Task.yield() }
+    clock.advance(by: .milliseconds(10))
+    for _ in 0..<5 { await Task.yield() }
+    #expect(!steps.isEmpty, "a released swipe's slide is under way at once")
+    while clock.hasSleepers {
+      clock.advance(by: .milliseconds(10))
+      for _ in 0..<5 { await Task.yield() }
+    }
+    _ = await task.value
+  }
 }

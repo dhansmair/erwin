@@ -335,7 +335,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   (`Transition(carrying:)`). Only that window crosses; workspaces never do. A floated window and
   a scrolling layout on either display still jump. It crosses the border in one jump
   (`BorderCrossing`): up to the edge of its display facing the other one, speeding up, then from
-  the matching edge of the other display into its slot, easing out. Moved across step by step,
+  the matching edge of the other display into its slot, easing out. It jumps where the way
+  divides, but within the middle half of its time, so neither leg vanishes. Only a window that
+  is on screen is carried. Moved across step by step,
   it jumped back and forth several times (measured, `macos-behaviour.md`): macOS puts a window
   straddling the border below the menu bar of the display holding more of it. A track is moved
   only within its span, and once more past its end, so the window's two legs don't both write.

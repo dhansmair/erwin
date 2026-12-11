@@ -144,7 +144,7 @@ struct WorkspaceController {
     }
     let isOnScreen = target.index == model.rows[target.position].currentIndex
     let focus: [Effect] = follow || wasOnScreen ? [.focusCurrentWorkspace] : []
-    if isOnScreen, let carry = carryAcross(windowID, from: start, rows: model.rows) {
+    if let start, let carry = carryAcross(windowID, from: start, rows: model.rows) {
       if follow { model.focusDisplay(holding: number) }
       return [.animate(carry)] + focus
     }

@@ -16,7 +16,8 @@ extension Transition {
       duration: duration)
     let crossing = BorderCrossing(from: window.frame, on: source, to: slot, on: target)
     let span = CarryTiming.window
-    let jump = span.lowerBound + (span.upperBound - span.lowerBound) * crossing.share
+    let share = crossing.share.clamped(to: CarryTiming.jump)
+    let jump = span.lowerBound + (span.upperBound - span.lowerBound) * share
     let legs = [
       Self.leg(
         window.id, from: window.frame, to: crossing.exit, span: span.lowerBound...jump,

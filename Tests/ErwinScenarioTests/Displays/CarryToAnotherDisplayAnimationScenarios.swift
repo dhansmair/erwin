@@ -85,4 +85,23 @@ struct CarryToAnotherDisplayAnimationScenarios {
     #expect(steps(of: 2, in: scenario).isEmpty)
     #expect(scenario.list(5).contains(2))
   }
+
+  /// A hotkey pressed within the 60 ms erwind waits before it follows a focus onto a parked
+  /// workspace: the focused window, 4, is still parked on workspace 2. It isn't carried from its
+  /// parking spot across the laptop; it goes there at once.
+  @Test func aWindowNotOnScreenIsntCarried() async {
+    var config = Config()
+    config.animations.retile = 250
+    let scenario = await Scenario(
+      displays: [FakeDisplays.main, FakeDisplays.secondary],
+      workspaces: [1: [1, 2, 3], 2: [4], 5: [11]], config: config, animates: true)
+    scenario.windowSystem.send(.focused(WindowID(4)))
+    await scenario.harness.settle()
+    scenario.windowSystem.clearRecordedCalls()
+    await scenario.command("window move-to-workspace 5")
+
+    #expect(steps(of: 4, in: scenario).isEmpty)
+    #expect(scenario.windowSystem.nudges.allSatisfy { $0.id != WindowID(4) })
+    #expect(scenario.list(5).contains(4))
+  }
 }

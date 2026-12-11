@@ -52,8 +52,10 @@ package struct Animator {
     move: (WindowID, CGPoint, CGSize?) -> Void
   ) async -> Bool {
     let clock = clock  // Swift opens the existential from a local, not from the stored property.
+    var spans = Spans(tracks: tracks)
     return await run(tracks, over: duration, timedBy: clock, frameStarted: frameStarted) {
-      track, fraction in
+      index, track, fraction in
+      guard spans.isMoving(index, at: fraction) else { return }
       move(track.id, track.position(at: fraction), track.size(at: fraction))
     }
   }
@@ -74,7 +76,7 @@ package struct Animator {
     let share = start == end ? .zero : max(duration * abs(end - start), minimumDuration)
     guard share > .zero else { return !Task.isCancelled }
     return await run(tracks, over: share, timedBy: clock, frameStarted: frameStarted) {
-      track, fraction in
+      _, track, fraction in
       let progress = start + (end - start) * Easing.easeOut(fraction)
       move(
         track.id, track.position(at: progress, easing: Easing.linear),
@@ -87,11 +89,10 @@ package struct Animator {
     over duration: Duration,
     timedBy clock: some Clock<Duration>,
     frameStarted: () -> Void,
-    step: (Track, Double) -> Void
+    step: (Int, Track, Double) -> Void
   ) async -> Bool {
     let start = clock.now
     var deadline = start
-    var done: Set<Int> = []
     while true {
       // Frames sit on a fixed grid; one that overran skips the deadlines it missed.
       repeat {
@@ -106,23 +107,35 @@ package struct Animator {
       let fraction = start.duration(to: clock.now) / duration
       guard fraction < 1 else { break }
       frameStarted()
-      for (index, track) in tracks.enumerated()
-      where isMoving(track, at: fraction, done: &done, index) {
-        step(track, fraction)
+      for (index, track) in tracks.enumerated() {
+        step(index, track, fraction)
       }
     }
     return !Task.isCancelled
   }
 
-  /// Whether the window on `track` moves at `fraction`: within the track's span, and once more on
-  /// the first frame past its end, so it lands there however coarse the frames are. Outside it,
-  /// the window waits where it is: asking for that again only costs the app a layout, and a
-  /// window with two tracks (a carry across displays) would get both.
-  private func isMoving(_ track: Track, at fraction: Double, done: inout Set<Int>, _ index: Int)
-    -> Bool
-  {
-    guard fraction >= track.span.lowerBound else { return false }
-    guard fraction > track.span.upperBound else { return true }
-    return done.insert(index).inserted
+  /// Which tracks move on a frame, by their spans: a track moves within its span, and once more
+  /// on the first frame past its end, so it lands there however coarse the frames are. Outside
+  /// it, the window waits where it is: asking for that again only costs the app a layout. A
+  /// track whose window has a later one already moving (a carry's leg past the border) doesn't
+  /// land: the window would get both.
+  private struct Spans {
+    let tracks: [Track]
+    private var landed: Set<Int> = []
+
+    init(tracks: [Track]) {
+      self.tracks = tracks
+    }
+
+    mutating func isMoving(_ index: Int, at fraction: Double) -> Bool {
+      let track = tracks[index]
+      guard fraction >= track.span.lowerBound else { return false }
+      guard fraction > track.span.upperBound else { return true }
+      let isFollowed = tracks.contains {
+        $0.id == track.id && $0.span.lowerBound >= track.span.upperBound
+          && $0.span.lowerBound <= fraction
+      }
+      return !isFollowed && landed.insert(index).inserted
+    }
   }
 }

@@ -64,4 +64,19 @@ struct TransitionCarryTests {
     #expect(carry.finals.contains(Placement(id: WindowID(3), frame: Self.belowRight)))
     #expect(carry.duration == .milliseconds(250))
   }
+
+  @Test func theWindowStartsWhereItIsNotAtTheBorder() {
+    #expect(carry.startFrames[WindowID(3)] == Self.aboveBottom)
+  }
+
+  @Test func evenIntoASlotJustPastTheBorderBothLegsTakeTime() throws {
+    let justBelow = CGRect(x: 0, y: 0, width: 1000, height: 300)
+    let carry = Transition(
+      carrying: Placement(id: WindowID(3), frame: Self.aboveTop), from: Self.upper,
+      into: justBelow, on: Self.lower, retiling: [], to: [], duration: .milliseconds(250))
+    let legs = carry.tracks.filter { $0.id == WindowID(3) }
+    let shortest = (CarryTiming.window.upperBound - CarryTiming.window.lowerBound) * 0.25
+    #expect(legs.count == 2)
+    #expect(legs.allSatisfy { $0.span.upperBound - $0.span.lowerBound >= shortest - 1e-9 })
+  }
 }

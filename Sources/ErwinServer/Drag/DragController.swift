@@ -29,7 +29,7 @@ struct DragController {
   func windowUpdated(
     _ window: WindowInfo, from previous: CGRect?, session: DragSession?, model: inout Model
   ) -> Step? {
-    let tiling = tiling(model.rows)
+    let tiling = context.tiling(of: model.rows)
     guard context.isPrimaryButtonDown, context.isTiling(model), context.allowsDrag,
       let position = tiling.onScreenPosition(of: window.id)
     else { return nil }
@@ -65,7 +65,7 @@ struct DragController {
   func follow(
     _ windowID: WindowID, to frame: CGRect, movesItself: Bool, model: inout Model
   ) -> [Effect] {
-    let tiling = tiling(model.rows)
+    let tiling = context.tiling(of: model.rows)
     guard let position = tiling.onScreenPosition(of: windowID),
       let display = context.display(for: model.rows.entries[position].key),
       model.rows[position].current.resize(
@@ -81,7 +81,7 @@ struct DragController {
   /// counts.
   func previewDrop(at location: CGPoint, session: inout DragSession, model: Model) -> [Effect] {
     guard !session.isResize, canFollow(session, model) else { return [] }
-    let tiling = tiling(model.rows)
+    let tiling = context.tiling(of: model.rows)
     let arrival = session.arrival(at: location, in: tiling)
     let duration = previewDuration(session, arrival: arrival, model: model)
     if let arrival {
@@ -97,7 +97,7 @@ struct DragController {
     _ session: DragSession, arrival: Arrival?, model: Model
   ) -> Duration {
     let positions = [session.arrival?.position, arrival?.position].compactMap { $0 }
-    let touched = positions + session.displays(touchedBy: .back, in: tiling(model.rows))
+    let touched = positions + session.displays(touchedBy: .back, in: context.tiling(of: model.rows))
     let scrolls = !positions.isEmpty && touched.contains { model.rows[$0].current.scrolls }
     return .milliseconds(scrolls ? 0 : context.config.animations.dragPreview)
   }
@@ -122,8 +122,8 @@ struct DragController {
       return [.place(preview?.finals ?? [])] + endingEffects(&session, model: model)
     }
     let frame = context.registry.window(withID: windowID)?.frame
-    let drop = session.drop(at: location, frame: frame, in: tiling(model.rows))
-    let positions = session.displays(touchedBy: drop, in: tiling(model.rows))
+    let drop = session.drop(at: location, frame: frame, in: context.tiling(of: model.rows))
+    let positions = session.displays(touchedBy: drop, in: context.tiling(of: model.rows))
     apply(drop, of: windowID, at: location, model: &model)
     session.forgetArrival()
     session.forgetMovePreview()
@@ -181,7 +181,7 @@ struct DragController {
     _ positions: [Int], from frame: (WindowID) -> CGRect?, over duration: Duration, model: Model
   ) -> [Effect] {
     let moves = Reconciler.moves(
-      toward: positions.flatMap(tiling(model.rows).restingPlacements(at:)), from: frame)
+      toward: positions.flatMap(context.tiling(of: model.rows).restingPlacements(at:)), from: frame)
     let transition = Transition(handingOver: [], to: moves, from: frame, duration: duration)
     guard duration > .zero, !transition.tracks.isEmpty else {
       return [.place(moves), .reconcile()]
@@ -194,7 +194,7 @@ struct DragController {
   /// or a display laid out for a window that never came. They go back whatever the registry says:
   /// an animated preview's steps aren't reported back at once.
   func endingEffects(_ session: inout DragSession, model: Model) -> [Effect] {
-    let tiling = tiling(model.rows)
+    let tiling = context.tiling(of: model.rows)
     let undo: [Effect] = [.place(session.undoArrival(in: tiling))]
     let unmoved = session.undoMovePreview(in: tiling)
     guard !unmoved.isEmpty, context.isTiling(model) else { return undo }
@@ -207,7 +207,7 @@ struct DragController {
     _ kind: ModifierGesture.Kind, of windowID: WindowID, at start: CGPoint, model: inout Model
   ) -> (session: DragSession, effects: [Effect])? {
     guard let frame = context.registry.window(withID: windowID)?.frame else { return nil }
-    let tiling = tiling(model.rows)
+    let tiling = context.tiling(of: model.rows)
     let isFloated = model.floats(windowID)
     var session = DragSession(windowID: windowID)
     session.isResize = kind == .resize
@@ -238,7 +238,7 @@ struct DragController {
 
   /// The gap between two tiled windows at `location`, on the workspace in view there.
   func gap(at location: CGPoint, model: Model) -> GapGrab? {
-    let tiling = tiling(model.rows)
+    let tiling = context.tiling(of: model.rows)
     guard context.isTiling(model), context.allowsDrag,
       let position = tiling.position(under: location)
     else { return nil }
@@ -248,7 +248,7 @@ struct DragController {
   /// A drag in a gap resizes the window before it through the layout, as a resize with the
   /// modifier does, but leaves the focus where it is: a divider isn't a window.
   func beginGapGrab(_ gap: GapGrab, at start: CGPoint, model: Model) -> DragSession? {
-    guard let slot = tiling(model.rows).slot(of: gap.windowID) else { return nil }
+    guard let slot = context.tiling(of: model.rows).slot(of: gap.windowID) else { return nil }
     var session = DragSession(windowID: gap.windowID)
     session.isResize = true
     session.grab = ModifierGrab(
@@ -283,7 +283,7 @@ struct DragController {
   /// screen on its display.
   private func canFollow(_ session: DragSession, _ model: Model) -> Bool {
     context.isTiling(model) && context.allowsDrag
-      && tiling(model.rows).onScreenPosition(of: session.windowID) != nil
+      && context.tiling(of: model.rows).onScreenPosition(of: session.windowID) != nil
   }
 
   private func isOverAnotherDisplay(
@@ -296,10 +296,6 @@ struct DragController {
   private func logDroppedOnItsOwnDisplay(_ windowID: WindowID) {
     context.log.info(
       "window dropped - \(context.name(of: windowID)) - on its own display; tiling it")
-  }
-
-  private func tiling(_ rows: DisplayRows) -> TilingSnapshot {
-    TilingSnapshot(rows: rows, displays: context.displays, gaps: context.gaps)
   }
 
 }

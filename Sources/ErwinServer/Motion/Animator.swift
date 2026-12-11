@@ -52,7 +52,7 @@ package struct Animator {
     move: (WindowID, CGPoint, CGSize?) -> Void
   ) async -> Bool {
     let clock = clock  // Swift opens the existential from a local, not from the stored property.
-    var spans = Spans(tracks: tracks)
+    let spans = Spans(tracks: tracks)
     return await run(tracks, over: duration, timedBy: clock, frameStarted: frameStarted) {
       index, track, fraction in
       guard spans.isMoving(index, at: fraction) else { return }
@@ -114,28 +114,30 @@ package struct Animator {
     return !Task.isCancelled
   }
 
-  /// Which tracks move on a frame, by their spans: a track moves within its span, and once more
-  /// on the first frame past its end, so it lands there however coarse the frames are. Outside
-  /// it, the window waits where it is: asking for that again only costs the app a layout. A
-  /// track whose window has a later one already moving (a carry's leg past the border) doesn't
-  /// land: the window would get both.
+  /// Which tracks move on a frame, by their spans. Before its span a window waits where it is:
+  /// asking for that again only costs the app a layout. After it, it is put at its end on every
+  /// frame, so a step the app missed is made up. A window with a next track (a carry's leg up to
+  /// the border) stops the moment that one starts: the window would get both.
   private struct Spans {
     let tracks: [Track]
-    private var landed: Set<Int> = []
+    /// For each track, where the next track of its window starts, if it has one.
+    private let handovers: [Double?]
 
     init(tracks: [Track]) {
       self.tracks = tracks
+      handovers = tracks.indices.map { index in
+        tracks.indices
+          .filter { other in
+            other != index && tracks[other].id == tracks[index].id
+              && tracks[other].span.lowerBound >= tracks[index].span.upperBound
+          }
+          .map { tracks[$0].span.lowerBound }.min()
+      }
     }
 
-    mutating func isMoving(_ index: Int, at fraction: Double) -> Bool {
-      let track = tracks[index]
-      guard fraction >= track.span.lowerBound else { return false }
-      guard fraction > track.span.upperBound else { return true }
-      let isFollowed = tracks.contains {
-        $0.id == track.id && $0.span.lowerBound >= track.span.upperBound
-          && $0.span.lowerBound <= fraction
-      }
-      return !isFollowed && landed.insert(index).inserted
+    func isMoving(_ index: Int, at fraction: Double) -> Bool {
+      guard fraction >= tracks[index].span.lowerBound else { return false }
+      return handovers[index].map { fraction < $0 } ?? true
     }
   }
 }

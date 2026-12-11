@@ -339,8 +339,10 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   divides, but within the middle half of its time, so neither leg vanishes. Only a window that
   is on screen is carried. Moved across step by step,
   it jumped back and forth several times (measured, `macos-behaviour.md`): macOS puts a window
-  straddling the border below the menu bar of the display holding more of it. A track is moved
-  only within its span, and once more past its end, so the window's two legs don't both write.
+  straddling the border below the menu bar of the display holding more of it. Before its span a
+  window waits, and after it a window is put at its end on each frame, so a missed step is made
+  up; a carry's leg up to the border stops the moment the next one starts, so the window gets one
+  write a frame.
 - **Focus.** Focusing a parked window (cmd-tab, a click on the Dock) switches to its workspace.
   It switches only once that focus has lasted 60 ms: an app with windows on two displays can
   report the window it remembers on the way to the one asked for, and no order of the focus calls

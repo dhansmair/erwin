@@ -134,7 +134,7 @@ struct WorkspaceController {
       model.rows.focused.index(showing: windowID) == model.rows.focused.currentIndex
     let leftDisplay = model.rows.focusedKey
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
-    let start = carryStart(of: windowID, to: number, in: model.rows)
+    let start = carryStart(of: windowID, to: number, wasOnScreen: wasOnScreen, in: model.rows)
     guard model.rows.moveWindow(windowID, toNumber: number),
       let target = model.rows.location(ofNumber: number)
     else {

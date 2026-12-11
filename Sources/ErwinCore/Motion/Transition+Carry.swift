@@ -34,9 +34,10 @@ extension Transition {
     _ id: WindowID, from start: CGRect, to end: CGRect, span: ClosedRange<Double>,
     pace: Track.Pace
   ) -> Track {
+    // Sizes even where they are the same: a track without them says nothing of the window's size,
+    // and `startFrames` would take the slot's for it.
     Track(
       id: id, start: start.origin, end: end.origin,
-      sizes: start.size == end.size ? nil : Track.Sizes(start: start.size, end: end.size),
-      span: span, pace: pace)
+      sizes: Track.Sizes(start: start.size, end: end.size), span: span, pace: pace)
   }
 }

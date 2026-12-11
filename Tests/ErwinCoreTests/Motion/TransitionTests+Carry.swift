@@ -79,4 +79,17 @@ struct TransitionCarryTests {
     #expect(legs.count == 2)
     #expect(legs.allSatisfy { $0.span.upperBound - $0.span.lowerBound >= shortest - 1e-9 })
   }
+
+  /// The window already has the size it crosses at (as wide as its slot, as tall as the display
+  /// it leaves): the first leg keeps it, and the window's start says so, not the slot's taller one.
+  @Test func aWindowAlreadyAtItsCrossingSizeStartsAtItsOwnSize() {
+    let taller = CGRect(x: 0, y: 0, width: 1000, height: 800)
+    let lower = DisplayInfo(id: 1, frame: taller, visibleFrame: taller)
+    let window = CGRect(x: 0, y: -600, width: 500, height: 600)
+    let carry = Transition(
+      carrying: Placement(id: WindowID(3), frame: window), from: Self.upper,
+      into: CGRect(x: 500, y: 0, width: 500, height: 800), on: lower, retiling: [], to: [],
+      duration: .milliseconds(250))
+    #expect(carry.startFrames[WindowID(3)] == window)
+  }
 }

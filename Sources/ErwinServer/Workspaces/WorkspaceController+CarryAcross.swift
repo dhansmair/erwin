@@ -2,40 +2,35 @@ import ErwinCore
 
 /// A window carried onto the workspace on screen on another display.
 extension WorkspaceController {
-  /// What a carry of `windowID` to workspace `number` starts from, if it is carried at all: it is
-  /// on screen, and so is that workspace, on another display, and `animations.retile` isn't zero.
+  /// What a carry of `windowID` to workspace `number` starts from, read before the window
+  /// changes display, if it is carried at all: it `wasOnScreen`, that workspace is on screen on
+  /// another display, neither display's workspace scrolls, and `animations.retile` isn't zero.
   /// `nil` otherwise, before anything is read for it.
-  func carryStart(of windowID: WindowID, to number: Int, in rows: DisplayRows) -> CarryStart? {
-    guard context.config.animations.retile > 0,
-      rows.focused.index(showing: windowID) == rows.focused.currentIndex,
-      let target = rows.location(ofNumber: number),
+  func carryStart(
+    of windowID: WindowID, to number: Int, wasOnScreen: Bool, in rows: DisplayRows
+  ) -> CarryStart? {
+    let duration = Duration.milliseconds(context.config.animations.retile)
+    guard duration > .zero, wasOnScreen, let target = rows.location(ofNumber: number),
       target.index == rows[target.position].currentIndex,
+      !rows.focused.current.scrolls, !rows[target.position].current.scrolls,
+      let source = context.display(for: rows.focusedKey),
+      let arriving = context.display(for: rows.keys[target.position]),
       let window = context.currentPlacements(of: [windowID]).first
     else { return nil }
-    let source = rows.focusedKey
-    let targetKey = rows.keys[target.position]
     return CarryStart(
-      source: source, target: targetKey,
-      slots: tiling(rows).restingPlacements(on: [source, targetKey]), window: window)
+      source: source, target: arriving,
+      slots: context.tiling(of: rows).restingPlacements(on: [source.key, arriving.key]),
+      window: window, duration: duration)
   }
 
   /// The window travels into its slot there, landing last, while that display makes room and
-  /// the one it left closes the gap, over `animations.retile`. `nil` where it jumps instead: a
-  /// scrolling layout on either display, or a window with no slot there (a floated one).
+  /// the one it left closes the gap. `nil` for a window with no slot there (a floated one), which
+  /// jumps instead.
   func carryAcross(_ windowID: WindowID, from start: CarryStart, rows: DisplayRows) -> Transition? {
-    let duration = Duration.milliseconds(context.config.animations.retile)
-    guard let source = context.display(for: start.source),
-      let target = context.display(for: start.target),
-      !rows.entries.contains(where: { start.displays.contains($0.key) && $0.row.current.scrolls })
-    else { return nil }
-    let slots = tiling(rows).restingPlacements(on: start.displays)
+    let slots = context.tiling(of: rows).restingPlacements(on: start.displays)
     guard let slot = slots.first(where: { $0.id == windowID }) else { return nil }
     return Transition(
-      carrying: start.window, from: source, into: slot.frame, on: target, retiling: start.slots,
-      to: slots, duration: duration)
-  }
-
-  private func tiling(_ rows: DisplayRows) -> TilingSnapshot {
-    TilingSnapshot(rows: rows, displays: context.displays, gaps: context.gaps)
+      carrying: start.window, from: start.source, into: slot.frame, on: start.target,
+      retiling: start.slots, to: slots, duration: start.duration)
   }
 }

@@ -53,7 +53,7 @@ struct TilingController {
   func replace(_ old: WindowID, with new: WindowID, model: inout Model) -> [Effect] {
     model.replace(old, with: new)
     guard context.isTiling(model), !context.movingWindows.contains(new),
-      let slot = TilingSnapshot(rows: model.rows, displays: context.displays, gaps: context.gaps)
+      let slot = context.tiling(of: model.rows)
         .slot(of: new)
     else { return [] }
     let moves = Reconciler.moves(toward: [slot], from: context.frame(of:))
@@ -219,7 +219,7 @@ struct TilingController {
   /// in view stay where they are. The floating windows of the other workspaces go to where they
   /// floated, and keep floating.
   private func unparkAll(model: inout Model) -> [Effect] {
-    let offView = TilingSnapshot(rows: model.rows, displays: context.displays, gaps: context.gaps)
+    let offView = context.tiling(of: model.rows)
       .offViewWindows
     var restored: [WindowID] = []
     var floating: [Placement] = []

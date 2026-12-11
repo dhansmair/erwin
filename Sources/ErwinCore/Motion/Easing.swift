@@ -11,6 +11,13 @@ package enum Easing {
     return 1 - rest * rest * rest
   }
 
+  /// Cubic ease-in: starts slowly and speeds up, for a motion that goes on past its end (a
+  /// carried window up to the border it jumps across).
+  package static func easeIn(_ progress: Double) -> Double {
+    let clamped = progress.clamped(to: 0...1)
+    return clamped * clamped * clamped
+  }
+
   /// Cubic ease-in-out: slow at both ends, symmetric around the midpoint.
   package static func easeInOut(_ progress: Double) -> Double {
     let clamped = progress.clamped(to: 0...1)

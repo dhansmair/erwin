@@ -1,24 +1,41 @@
 import CoreGraphics
 
 extension Transition {
-  /// A window carried onto another display: `window`, from where it is, into `slot`, landing last
-  /// and easing out, while the others go from their slots in `before` to those in `after` first,
-  /// the display it goes to making room and the one it left closing the gap (`CarryTiming`).
+  /// A window carried onto another display: `window`, from where it is on `source`, into `slot`
+  /// on `target`, landing last, while the others go from their slots in `before` to those in
+  /// `after` first, the display it goes to making room and the one it left closing the gap
+  /// (`CarryTiming`). The window crosses the border in one jump (`BorderCrossing`): up to it
+  /// speeding up, from it into its slot easing out.
   package init(
-    carrying window: Placement, into slot: CGRect, retiling before: [Placement],
-    to after: [Placement], duration: Duration
+    carrying window: Placement, from source: DisplayInfo, into slot: CGRect,
+    on target: DisplayInfo, retiling before: [Placement], to after: [Placement],
+    duration: Duration
   ) {
     let others = Transition(
       retiling: before.filter { $0.id != window.id }, to: after.filter { $0.id != window.id },
       duration: duration)
-    let sizes =
-      window.frame.size == slot.size
-      ? nil : Track.Sizes(start: window.frame.size, end: slot.size)
-    let carried = Track(
-      id: window.id, start: window.frame.origin, end: slot.origin, sizes: sizes,
-      span: CarryTiming.window, pace: .easeOut)
+    let crossing = BorderCrossing(from: window.frame, on: source, to: slot, on: target)
+    let span = CarryTiming.window
+    let jump = span.lowerBound + (span.upperBound - span.lowerBound) * crossing.share
+    let legs = [
+      Self.leg(
+        window.id, from: window.frame, to: crossing.exit, span: span.lowerBound...jump,
+        pace: .easeIn),
+      Self.leg(
+        window.id, from: crossing.entry, to: slot, span: jump...span.upperBound, pace: .easeOut),
+    ]
     self.init(
-      tracks: others.tracks.map { $0.during(CarryTiming.others) } + [carried],
+      tracks: others.tracks.map { $0.during(CarryTiming.others) } + legs,
       finals: others.finals + [Placement(id: window.id, frame: slot)], duration: duration)
+  }
+
+  private static func leg(
+    _ id: WindowID, from start: CGRect, to end: CGRect, span: ClosedRange<Double>,
+    pace: Track.Pace
+  ) -> Track {
+    Track(
+      id: id, start: start.origin, end: end.origin,
+      sizes: start.size == end.size ? nil : Track.Sizes(start: start.size, end: end.size),
+      span: span, pace: pace)
   }
 }

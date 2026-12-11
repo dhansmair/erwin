@@ -33,7 +33,10 @@ struct CarryToAnotherDisplayAnimationScenarios {
     let scenario = await scenario()
     await scenario.command(command)
 
-    #expect(steps(of: 2, in: scenario).contains { $0.minY < 0 && $0.maxY > 0 }, "it crosses")
+    let travel = steps(of: 2, in: scenario)
+    #expect(travel.contains { $0.minY >= 0 }, "it moves on the laptop")
+    #expect(travel.contains { $0.maxY <= 0 }, "and on the external display")
+    #expect(!travel.contains { $0.minY < 0 && $0.maxY > 0 }, "it never straddles the border")
     #expect(FakeDisplays.secondary.visibleFrame.contains(scenario.frame(of: 2) ?? .zero))
     #expect(!steps(of: 11, in: scenario).isEmpty, "the external display makes room")
     #expect(!steps(of: 3, in: scenario).isEmpty, "the laptop closes the gap")

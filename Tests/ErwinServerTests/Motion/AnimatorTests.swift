@@ -103,14 +103,16 @@ struct AnimatorTests {
     #expect(isDone)
   }
 
-  @Test func aTrackIsntMovedBeforeItsSpan() async {
-    var moved: [WindowID] = []
+  @Test func aTrackMovesOnlyInItsSpanAndLandsOnceAfterIt() async {
+    var moved: [(id: WindowID, x: CGFloat)] = []
     let animator = animator
     let waiting = Track(
       id: WindowID(2), start: .zero, end: CGPoint(x: 1000, y: 0), span: 0.5...1)
-    let tracks = [track, waiting]
+    let early = Track(id: WindowID(3), start: .zero, end: CGPoint(x: 1000, y: 0), span: 0...0.2)
+    let tracks = [track, waiting, early]
     let task = Task { @MainActor in
-      await animator.run(tracks, move: { windowID, _, _ in moved.append(windowID) })
+      await animator.run(
+        tracks, move: { windowID, origin, _ in moved.append((windowID, origin.x)) })
     }
     await Task.yield()
     while !clock.hasSleepers { await Task.yield() }
@@ -118,13 +120,16 @@ struct AnimatorTests {
       clock.advance(by: .milliseconds(10))
       for _ in 0..<5 { await Task.yield() }
     }
-    #expect(!moved.isEmpty)
-    #expect(!moved.contains(WindowID(2)), "a third of the way in, it waits for half")
+    #expect(!moved.contains { $0.id == WindowID(2) }, "a third of the way in, it waits for half")
+    // Past a fifth, the early one is put at its end once, then left alone.
+    #expect(moved.last { $0.id == WindowID(3) }?.x == 1000)
+    let earlyMoves = moved.filter { $0.id == WindowID(3) }.count
     while clock.hasSleepers {
       clock.advance(by: .milliseconds(10))
       for _ in 0..<5 { await Task.yield() }
     }
     _ = await task.value
-    #expect(moved.contains(WindowID(2)))
+    #expect(moved.contains { $0.id == WindowID(2) })
+    #expect(moved.filter { $0.id == WindowID(3) }.count == earlyMoves)
   }
 }

@@ -333,7 +333,12 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   another display, it travels across into its slot, landing last (`CarryTiming`), while the
   display it goes to makes room and the one it left closes the gap, over `animations.retile`
   (`Transition(carrying:)`). Only that window crosses; workspaces never do. A floated window and
-  a scrolling layout on either display still jump.
+  a scrolling layout on either display still jump. It crosses the border in one jump
+  (`BorderCrossing`): up to the edge of its display facing the other one, speeding up, then from
+  the matching edge of the other display into its slot, easing out. Moved across step by step,
+  it jumped back and forth several times (measured, `macos-behaviour.md`): macOS puts a window
+  straddling the border below the menu bar of the display holding more of it. A track is moved
+  only within its span, and once more past its end, so the window's two legs don't both write.
 - **Focus.** Focusing a parked window (cmd-tab, a click on the Dock) switches to its workspace.
   It switches only once that focus has lasted 60 ms: an app with windows on two displays can
   report the window it remembers on the way to the one asked for, and no order of the focus calls

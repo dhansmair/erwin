@@ -54,9 +54,6 @@ package struct Animator {
     let clock = clock  // Swift opens the existential from a local, not from the stored property.
     return await run(tracks, over: duration, timedBy: clock, frameStarted: frameStarted) {
       track, fraction in
-      // Before its span the window waits where it is: asking for that again only costs the app
-      // a layout.
-      guard fraction >= track.span.lowerBound else { return }
       move(track.id, track.position(at: fraction), track.size(at: fraction))
     }
   }
@@ -94,6 +91,7 @@ package struct Animator {
   ) async -> Bool {
     let start = clock.now
     var deadline = start
+    var done: Set<Int> = []
     while true {
       // Frames sit on a fixed grid; one that overran skips the deadlines it missed.
       repeat {
@@ -108,10 +106,23 @@ package struct Animator {
       let fraction = start.duration(to: clock.now) / duration
       guard fraction < 1 else { break }
       frameStarted()
-      for track in tracks {
+      for (index, track) in tracks.enumerated()
+      where isMoving(track, at: fraction, done: &done, index) {
         step(track, fraction)
       }
     }
     return !Task.isCancelled
+  }
+
+  /// Whether the window on `track` moves at `fraction`: within the track's span, and once more on
+  /// the first frame past its end, so it lands there however coarse the frames are. Outside it,
+  /// the window waits where it is: asking for that again only costs the app a layout, and a
+  /// window with two tracks (a carry across displays) would get both.
+  private func isMoving(_ track: Track, at fraction: Double, done: inout Set<Int>, _ index: Int)
+    -> Bool
+  {
+    guard fraction >= track.span.lowerBound else { return false }
+    guard fraction > track.span.upperBound else { return true }
+    return done.insert(index).inserted
   }
 }

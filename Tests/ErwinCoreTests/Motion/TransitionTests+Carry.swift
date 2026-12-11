@@ -14,9 +14,12 @@ struct TransitionCarryTests {
   private static let below = CGRect(x: 0, y: 0, width: 1000, height: 600)
   private static let belowLeft = CGRect(x: 0, y: 0, width: 500, height: 600)
   private static let belowRight = CGRect(x: 500, y: 0, width: 500, height: 600)
+  private static let upper = DisplayInfo(id: 2, frame: above, visibleFrame: above)
+  private static let lower = DisplayInfo(id: 1, frame: below, visibleFrame: below)
 
   private let carry = Transition(
-    carrying: Placement(id: WindowID(3), frame: Self.aboveBottom), into: Self.belowRight,
+    carrying: Placement(id: WindowID(3), frame: Self.aboveBottom), from: Self.upper,
+    into: Self.belowRight, on: Self.lower,
     retiling: [
       Placement(id: WindowID(1), frame: Self.aboveTop),
       Placement(id: WindowID(3), frame: Self.aboveBottom),
@@ -29,13 +32,25 @@ struct TransitionCarryTests {
     ],
     duration: .milliseconds(250))
 
-  @Test func theWindowTravelsFromWhereItIsAndLandsLastEasingOut() throws {
-    let track = try #require(carry.tracks.first { $0.id == WindowID(3) })
-    #expect(track.start == Self.aboveBottom.origin)
-    #expect(track.end == Self.belowRight.origin)
-    #expect(track.sizes == Track.Sizes(start: Self.aboveBottom.size, end: Self.belowRight.size))
-    #expect(track.span == CarryTiming.window)
-    #expect(track.pace == .easeOut)
+  private var legs: [Track] { carry.tracks.filter { $0.id == WindowID(3) } }
+
+  @Test func theWindowGoesToTheBorderSpeedingUpThenFromItIntoItsSlotEasingOut() throws {
+    #expect(legs.count == 2)
+    let (toBorder, fromBorder) = (try #require(legs.first), try #require(legs.last))
+    let crossing = BorderCrossing(
+      from: Self.aboveBottom, on: Self.upper, to: Self.belowRight, on: Self.lower)
+    #expect(toBorder.start == Self.aboveBottom.origin && toBorder.end == crossing.exit.origin)
+    #expect(fromBorder.start == crossing.entry.origin && fromBorder.end == Self.belowRight.origin)
+    #expect(toBorder.pace == .easeIn && fromBorder.pace == .easeOut)
+    #expect(toBorder.span.lowerBound == CarryTiming.window.lowerBound)
+    #expect(toBorder.span.upperBound == fromBorder.span.lowerBound, "it jumps between the two")
+    #expect(fromBorder.span.upperBound == CarryTiming.window.upperBound)
+  }
+
+  @Test func neitherLegReachesPastItsDisplay() {
+    let (exit, entry) = (legs[0].end, legs[1].start)
+    #expect(Self.above.contains(CGRect(origin: exit, size: CGSize(width: 500, height: 300))))
+    #expect(Self.below.contains(CGRect(origin: entry, size: CGSize(width: 500, height: 300))))
   }
 
   @Test func bothDisplaysRetileFirst() {
@@ -45,8 +60,7 @@ struct TransitionCarryTests {
   }
 
   @Test func everyWindowEndsInItsSlot() {
-    #expect(
-      Set(carry.finals.map(\.id)) == [WindowID(1), WindowID(4), WindowID(3)])
+    #expect(Set(carry.finals.map(\.id)) == [WindowID(1), WindowID(4), WindowID(3)])
     #expect(carry.finals.contains(Placement(id: WindowID(3), frame: Self.belowRight)))
     #expect(carry.duration == .milliseconds(250))
   }

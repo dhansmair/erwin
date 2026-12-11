@@ -273,7 +273,7 @@ package final class WindowManager {
 
   /// Puts every window back where it was before erwind first moved it (parked windows included),
   /// then stops observing. A window that can't be restored is logged and doesn't stop the rest.
-  /// Returns the workspaces as they were, which the next start carries on from.
+  /// Returns the workspaces as they were, which the next start carries on from (`arrangement()`).
   @discardableResult
   package func stop() -> SavedState? {
     hideOverview(into: nil)

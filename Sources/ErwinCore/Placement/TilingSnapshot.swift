@@ -99,6 +99,21 @@ package struct TilingSnapshot: Sendable {
       || DisplayGeometry.display(containing: frame, in: displays)?.key != display.key
   }
 
+  /// Where `windowID`, floating on a display's current workspace, floats there, now at `frame`:
+  /// where it was when that workspace last left the screen, or `frame`, carried over if that is on
+  /// another display (it was sent to the workspace there). `nil` if it doesn't float on a current
+  /// workspace, or its display isn't connected.
+  package func floatingFrame(of windowID: WindowID, from frame: CGRect) -> CGRect? {
+    guard let location = rows.location(holding: windowID),
+      location.index == rows[location.position].currentIndex,
+      let display = display(at: location.position)
+    else { return nil }
+    let workspace = rows[location.position].current
+    guard workspace.isFloating(windowID) else { return nil }
+    return workspace.floatingFrameComingBack(
+      windowID, onto: display, among: displays, current: frame)
+  }
+
   /// The rows, with each display's current workspace remembering where its floating windows
   /// are (`frame` gives where each is), as it may be about to leave the screen. Only current
   /// workspaces: a parked one remembered its frames when it left, and macOS can since have pulled

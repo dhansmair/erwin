@@ -63,15 +63,26 @@ struct CarryToAnotherDisplayAnimationScenarios {
     #expect(scenario.frame(of: 3) == scenario.rect(.rightHalf))
   }
 
-  @Test func aFloatedWindowJumps() async {
+  /// A floated window travels to where it floats there: the same place on that display, still
+  /// floating, taking no slot.
+  @Test func aFloatedWindowTravelsToWhereItFloatsThere() async {
     let scenario = await scenario()
     await scenario.command("window float on")
+    let floated = scenario.frame(of: 2)
     scenario.windowSystem.clearRecordedCalls()
     await scenario.command("window move-to-workspace 5")
 
-    #expect(steps(of: 2, in: scenario).isEmpty)
-    #expect(scenario.windowSystem.nudges.allSatisfy { $0.id != WindowID(2) })
-    #expect(FakeDisplays.secondary.visibleFrame.intersects(scenario.frame(of: 2) ?? .zero))
+    let travel = steps(of: 2, in: scenario)
+    #expect(travel.contains { $0.minY >= 0 }, "it moves on the laptop")
+    #expect(travel.contains { $0.maxY <= 0 }, "and on the external display")
+    #expect(!travel.contains { $0.minY < 0 && $0.maxY > 0 }, "it never straddles the border")
+    #expect(
+      scenario.frame(of: 2)
+        == floated.map {
+          DisplayGeometry.frame($0, carriedFrom: FakeDisplays.main, to: FakeDisplays.secondary)
+        })
+    #expect(scenario.isFloated(2))
+    #expect(scenario.list(5) == [11])
   }
 
   @Test func intoAScrollingLayoutTheWindowJumps() async {

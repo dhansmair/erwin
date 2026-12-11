@@ -342,12 +342,15 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   parking spot past that display's free edge (`carryAcross` with the parking frame as its end),
   and that display goes on showing what it shows; not to a display with one beside it, where
   it would cross all of it, as with `--follow` there it goes at once.
-  Only that window crosses; workspaces never do. A floated window and
-  a scrolling layout on either display still jump. It crosses the border in one jump
+  Only that window crosses; workspaces never do. A floated window is carried the same way, to
+  where it floats there (`TilingSnapshot.floatingFrame`: the same place, carried over) instead
+  of into a slot; on one display, with `--follow`, it floats at the same place on the target and
+  so stays put while the page slides underneath. A scrolling layout on either display still
+  jumps. It crosses the border in one jump
   (`BorderCrossing`): up to the edge of its display facing the other one, then from the
   matching edge of the other display into its slot. It jumps where its way divides, though
   never so near either end that a leg vanishes (`CarryTiming.jump`). Only a window that is on
-  screen and tiled is carried, and the others start from where they are, so one out of its slot
+  screen and seen (tiled, or floating with its app not hidden) is carried, and the others start from where they are, so one out of its slot
   goes back into it, as a reconcile would put it. Moved across step by step, it jumped back and
   forth several times (measured, `macos-behaviour.md`): macOS puts a window straddling the
   border below the menu bar of the display holding more of it.

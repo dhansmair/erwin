@@ -37,6 +37,24 @@ struct CarryToWorkspaceAnimationScenarios {
     #expect(!scenario.isParked(4))
   }
 
+  /// A floated window floats at the same place on the next workspace: it stays where it is
+  /// while the workspaces slide underneath.
+  @Test func aFloatedWindowStaysWhereItFloatsOverTheSlide() async {
+    let scenario = await scenario()
+    await scenario.command("window float on")
+    let floated = scenario.frame(of: 3)
+    scenario.windowSystem.clearRecordedCalls()
+    await scenario.command("window move-to-workspace next --follow")
+
+    let moved =
+      scenario.windowSystem.nudges.filter { $0.id == WindowID(3) }.map(\.origin)
+      + steps(of: 3, in: scenario).map(\.origin)
+    #expect(moved.allSatisfy { $0 == floated?.origin }, "it doesn't slide with the page")
+    #expect(scenario.isParked(1))
+    #expect(scenario.frame(of: 3) == floated)
+    #expect(scenario.isFloated(3))
+  }
+
   @Test func theWorkspacesStartFirstAndTheWindowLandsLast() async {
     let scenario = await scenario()
     await scenario.start("window move-to-workspace next --follow")

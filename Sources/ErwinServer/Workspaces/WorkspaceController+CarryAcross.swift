@@ -25,9 +25,9 @@ extension WorkspaceController {
   }
 
   /// The window travels across, landing last, while the display it left closes the gap: into its
-  /// slot on a workspace on screen there, which makes room, or to its parking spot there past
-  /// that display's free edge, its workspace not on screen (`start.parks`). `nil` if it has no
-  /// such end.
+  /// slot on a workspace on screen there, which makes room, or where it floats there, or to its
+  /// parking spot there past that display's free edge, its workspace not on screen
+  /// (`start.parks`). `nil` if it has no such end.
   func carryAcross(_ windowID: WindowID, from start: CarryStart, rows: DisplayRows) -> Transition? {
     let tiling = context.tiling(of: rows)
     let slots = tiling.restingPlacements(on: start.displays)
@@ -35,6 +35,7 @@ extension WorkspaceController {
       start.parks
       ? tiling.parkingPlacement(of: windowID, from: start.window.frame)?.frame
       : slots.first(where: { $0.id == windowID })?.frame
+        ?? tiling.floatingFrame(of: windowID, from: start.window.frame)
     guard let end else { return nil }
     return Transition(
       carrying: start.window, from: start.source, into: end, on: start.target,
@@ -58,12 +59,13 @@ extension WorkspaceController {
   }
 
   /// The window and the display it leaves, if it is carried onto another display at all: it
-  /// `wasOnScreen` and is tiled, its workspace doesn't scroll, and `animations.retile` isn't
-  /// zero (with it zero, windows going to another display jump, whichever way).
+  /// `wasOnScreen` and is seen (tiled, or floating with its app not hidden), its workspace
+  /// doesn't scroll, and `animations.retile` isn't zero (with it zero, windows going to another
+  /// display jump, whichever way).
   private func carriedWindow(
     _ windowID: WindowID, wasOnScreen: Bool, in rows: DisplayRows
   ) -> (window: Placement, source: DisplayInfo)? {
-    guard context.config.animations.retile > 0, wasOnScreen, rows.focused.current.tiles(windowID),
+    guard context.config.animations.retile > 0, wasOnScreen, rows.focused.current.shows(windowID),
       !rows.focused.current.scrolls, let source = context.display(for: rows.focusedKey),
       let window = context.currentPlacements(of: [windowID]).first
     else { return nil }

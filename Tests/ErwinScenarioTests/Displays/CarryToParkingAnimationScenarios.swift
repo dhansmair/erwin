@@ -43,6 +43,20 @@ struct CarryToParkingAnimationScenarios {
     #expect(scenario.list(6).contains(2))
   }
 
+  @Test func aFloatedWindowTravelsToItsParkingSpotThere() async {
+    let scenario = await scenario()
+    await scenario.command("window float on")
+    scenario.windowSystem.clearRecordedCalls()
+    await scenario.command("window move-to-workspace 6")
+
+    let travel = steps(of: 2, in: scenario)
+    #expect(travel.contains { $0.minY >= 0 }, "it moves on the laptop")
+    #expect(travel.contains { $0.maxY <= 0 }, "and on the external display")
+    #expect(scenario.isParked(2))
+    #expect(scenario.frame(of: 2).map { $0.maxY <= 0 } == true, "parked on the external display")
+    #expect(scenario.isFloated(2))
+  }
+
   @Test func theLaptopClosesTheGapAndTheExternalDisplayStaysAsItIs() async {
     let scenario = await scenario()
     await scenario.command("window move-to-workspace 6")

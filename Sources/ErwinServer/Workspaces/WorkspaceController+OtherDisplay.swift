@@ -3,8 +3,8 @@ import ErwinCore
 /// Sending a window to a workspace on another display.
 extension WorkspaceController {
   /// Sends a window to workspace `number` on another display. If that workspace is on screen
-  /// there, the window is carried into its slot (`carryAcross`), or a floated one goes to the
-  /// same place there; otherwise it is carried to its parking spot on that display, or parks
+  /// there, the window is carried into its slot (`carryAcross`), a floated one to the same place
+  /// there; otherwise it is carried to its parking spot on that display, or parks
   /// there at once. With `follow`, that display becomes the focused one and slides to the
   /// workspace, carrying the window over the slide (`slideCarry`). Returns `nil` if the window
   /// couldn't be moved.

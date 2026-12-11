@@ -153,7 +153,10 @@ extension WindowManager {
       case .success(let found): workspaceController.carries(to: found, follow: follow)
       case .failure: false
       }
-    if let failure = beginCommand(keepingSlide: carries) { return failure }
+    // A carry onto another display can't be taken over: it lands first, or the window would be
+    // read where it was caught.
+    let takesOver = carries && slide?.canBeTakenOver == true
+    if let failure = beginCommand(keepingSlide: takesOver) { return failure }
     return respond { () throws(Refusal) in
       try workspaceController.moveToWorkspace(destination.get(), follow: follow, model: &model)
     }

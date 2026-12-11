@@ -45,6 +45,25 @@ struct CarryToParkedWorkspaceAnimationScenarios {
     #expect(scenario.list(6).contains(2))
   }
 
+  @Test func aFloatedWindowIsCarriedToWhereItFloatsThere() async {
+    let scenario = await scenario()
+    await scenario.command("window float on")
+    let floated = scenario.frame(of: 2)
+    scenario.windowSystem.clearRecordedCalls()
+    await scenario.command("window move-to-workspace 6 --follow")
+
+    let travel = steps(of: 2, in: scenario)
+    #expect(travel.contains { $0.minY >= 0 }, "it moves on the laptop")
+    #expect(travel.contains { $0.maxY <= 0 }, "and on the external display")
+    #expect(!travel.contains { $0.minY < 0 && $0.maxY > 0 }, "it never straddles the border")
+    #expect(
+      scenario.frame(of: 2)
+        == floated.map {
+          DisplayGeometry.frame($0, carriedFrom: FakeDisplays.main, to: FakeDisplays.secondary)
+        })
+    #expect(scenario.isFloated(2))
+  }
+
   @Test func thePageMovesFirstAndTheWindowLandsLast() async {
     let scenario = await scenario()
     await scenario.start("window move-to-workspace 6 --follow")

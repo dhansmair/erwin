@@ -4,15 +4,16 @@ import ErwinCore
 /// Restarting without losing the arrangement: a stopping erwind hands its workspaces over as a
 /// `SavedState` and leaves the windows where they are, and the next one starts from it.
 extension WindowManager {
-  /// Stops observing without moving any window, and returns what the next erwind needs to carry
-  /// on: a slide in progress is finished first, so the windows are where the state says. Before
-  /// permission it passes on the state it was itself handed, if any.
+  /// Stops observing without moving any window, and keeps and returns what the next erwind needs
+  /// to carry on: a slide in progress is finished first, so the windows are where the state says.
+  /// Before permission it passes on the state it was itself handed, if any.
   ///
   /// With `puttingWindowsBack`, every window first goes back where it was before erwind moved it,
   /// as at `stop`, and the workspaces are still handed over: for a next erwind under another
   /// grant, which may not have it yet and couldn't move parked windows until then.
   package func handOver(puttingWindowsBack: Bool = false) -> SavedState? {
     let saved = arrangement()
+    saved.map { stateStore?.save($0) }
     if state == .running && puttingWindowsBack {
       restoreOriginalFrames(of: registry.windows.map(\.id))
     }

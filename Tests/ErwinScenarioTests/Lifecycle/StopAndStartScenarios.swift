@@ -25,6 +25,20 @@ struct StopAndStartScenarios {
     #expect(await next.command("layout next") == .message("layout tall"), "the layout survived")
   }
 
+  @Test func aStopKeepsTheWorkspaces() async {
+    let scenario = await arranged()
+    let saved = scenario.harness.manager.stop()
+    #expect(saved != nil)
+    #expect(scenario.stateStore.saved.last == saved)
+  }
+
+  @Test func aRestartKeepsTheWorkspaces() async {
+    let scenario = await arranged()
+    let saved = scenario.harness.manager.handOver()
+    #expect(saved != nil)
+    #expect(scenario.stateStore.saved.last == saved)
+  }
+
   /// An erwind stopped while it waited for the permission writes back what it was handed, so a
   /// start after it still has the workspaces.
   @Test func aStopWhileWaitingForPermissionKeepsTheWorkspacesForTheNextStart() async {

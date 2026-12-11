@@ -26,6 +26,7 @@ struct Scenario {
   /// The notifications erwind posted.
   let notifier = FakeNotifier()
   let restoreGuard = FakeRestoreGuard()
+  let stateStore = FakeStateStore()
   /// The menu bar items: what erwind last showed in them.
   let indicator = FakeIndicator()
   let clock = TestClock()
@@ -79,7 +80,7 @@ struct Scenario {
       overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
-      restoring: saved)
+      restoring: saved, stateStore: stateStore)
     await runUntilQuiet()
   }
 
@@ -108,7 +109,7 @@ struct Scenario {
       overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
-      clearRecordedCalls: false)
+      stateStore: stateStore, clearRecordedCalls: false)
     await runUntilQuiet()
   }
 
@@ -127,7 +128,8 @@ struct Scenario {
       overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
-      restoring: saved, restoreGuard: restoreGuard, clearRecordedCalls: false)
+      restoring: saved, restoreGuard: restoreGuard, stateStore: stateStore,
+      clearRecordedCalls: false)
     await runUntilQuiet()
   }
 

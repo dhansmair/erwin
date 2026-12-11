@@ -22,9 +22,14 @@ extension WindowManager {
   }
 
   /// The workspaces as they are, for the next erwind to carry on from, with a slide in progress
-  /// finished first; before permission, the state this erwind was handed, if any.
+  /// finished first; before permission, the state this erwind was handed, if any, unless it is
+  /// from another boot.
   func arrangement() -> SavedState? {
-    guard state == .running else { return pendingRestore }
+    guard state == .running else {
+      // Another boot's file stays as it is: the store would stamp it as this boot's.
+      guard let pendingRestore, pendingRestore.isFromThisBoot else { return nil }
+      return pendingRestore.state
+    }
     endSlideOrSwipe()
     return snapshot()
   }
@@ -35,8 +40,9 @@ extension WindowManager {
       rows: context.rowsRememberingFloatingFrames(rows), floated: bookkeeping.floated,
       tilingEnabled: tilingEnabled,
       originalFrames: mover.originalFrames, seen: bookkeeping.seen,
-      processIDs: Dictionary(
-        registry.windows.map { ($0.id, $0.processID) }, uniquingKeysWith: { first, _ in first }))
+      apps: registry.windows.map {
+        SavedState.WindowApp(id: $0.id, processID: $0.processID, bundleID: $0.bundleID)
+      })
   }
 
   /// The last start died while it applied the state file, which erwind's start then dropped: the
@@ -99,8 +105,16 @@ extension WindowManager {
   /// before the first reconcile, which then finds the current workspace's windows already in
   /// their slots and moves nothing. Returns whether there was anything to take over.
   func restorePending() -> Bool {
-    guard let saved = pendingRestore else { return false }
+    guard let pending = pendingRestore else { return false }
+    var saved = pending.state
     pendingRestore = nil
+    if !pending.isFromThisBoot {
+      let matches = WindowMatch.byApp(saved: saved, current: registry.windows)
+      log.info(
+        "state matching - \(saved.placedWindows.count) windows saved in another boot, "
+          + "\(matches.count) matched by app")
+      saved = saved.carriedOver(by: matches)
+    }
     let known = Set(registry.windows.map(\.id))
     rows = saved.rows(count: config.workspaces.count) { known.contains($0) }
     rows.newLayout = config.layouts.initial

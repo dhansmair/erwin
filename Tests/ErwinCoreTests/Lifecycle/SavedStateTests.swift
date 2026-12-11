@@ -151,10 +151,12 @@ struct SavedStateTests {
     }
   }
 
-  /// A file written in the same boot is read however old it is; one from another boot is
-  /// refused, since its window IDs name other windows.
+  /// A file is read however old it is, whatever boot wrote it; `isFromBoot` says whether its
+  /// window IDs are still the windows'.
   @Test(arguments: [("boot-a", true), ("boot-b", false)])
-  func aFileIsReadInTheBootItWasWrittenIn(currentBoot: String, isRead: Bool) throws {
+  func aFileFromAnotherBootIsReadButItsWindowsAreForeign(
+    currentBoot: String, isFromBoot: Bool
+  ) throws {
     let path = NSTemporaryDirectory() + "erwin-state-\(UUID().uuidString).json"
     defer { try? FileManager.default.removeItem(atPath: path) }
     var state = saved(arrangement())
@@ -163,13 +165,16 @@ struct SavedStateTests {
     state.bootSession = "boot-a"
     try state.write(to: path)
     let now = writtenAt.addingTimeInterval(30 * 86_400)
-    if isRead {
-      #expect(try SavedState.read(from: path, bootSession: currentBoot, now: now) == state)
-    } else {
-      #expect(throws: SavedStateError.otherBoot(path: path)) {
-        try SavedState.read(from: path, bootSession: currentBoot, now: now)
-      }
-    }
+    let read = try #require(try SavedState.read(from: path, bootSession: currentBoot, now: now))
+    #expect(read == state)
+    #expect(read.isFromBoot(currentBoot) == isFromBoot)
+  }
+
+  @Test func aFileThatDoesntSayItsBootOrABootThatIsntKnownNamesThisBootsWindows() {
+    var state = saved(arrangement())
+    #expect(state.isFromBoot("boot-a"))
+    state.bootSession = "boot-b"
+    #expect(state.isFromBoot(nil))
   }
 
   /// An older erwind's hand-over doesn't say its boot, and neither can a start that doesn't know

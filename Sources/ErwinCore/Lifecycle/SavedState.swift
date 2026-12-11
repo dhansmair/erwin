@@ -129,6 +129,15 @@ package struct SavedState: Codable, Equatable, Sendable {
   package struct WindowApp: Codable, Equatable, Sendable {
     package var id: WindowID
     package var processID: Int32
+    /// What `WindowMatch` finds a window by after a reboot; missing in files from before it was
+    /// saved, and for an app without one.
+    package var bundleID: String?
+
+    package init(id: WindowID, processID: Int32, bundleID: String? = nil) {
+      self.id = id
+      self.processID = processID
+      self.bundleID = bundleID
+    }
   }
 
   /// A floating member of a workspace, and where it comes back to.
@@ -178,6 +187,14 @@ package struct SavedState: Codable, Equatable, Sendable {
   /// the same boot. Missing in files from before it was saved.
   package var bootSession: String?
 
+  /// Whether the file names the windows of `boot`: one written in it, or one that doesn't say
+  /// (an older erwind's hand-over), and any file when the boot isn't known; `read` accepts those
+  /// only when they are seconds old.
+  package func isFromBoot(_ boot: String?) -> Bool {
+    guard let bootSession, let boot else { return true }
+    return bootSession == boot
+  }
+
   /// How old a file without `bootSession` may be when it is read. Only an older erwind's hand-over
   /// writes one, which takes seconds; an older file may be from another boot, where its window
   /// IDs name unrelated windows.
@@ -186,7 +203,7 @@ package struct SavedState: Codable, Equatable, Sendable {
   package init(
     rows: DisplayRows, floated: Set<WindowID>, tilingEnabled: Bool,
     originalFrames: [WindowID: CGRect], seen: Set<WindowID> = [],
-    processIDs: [WindowID: Int32] = [:]
+    apps: [WindowApp] = []
   ) {
     version = Self.currentVersion
     displays = rows.entries.map(SavedDisplay.init)
@@ -200,9 +217,7 @@ package struct SavedState: Codable, Equatable, Sendable {
       originalFrames[windowID].map { OriginalFrame(id: windowID, frame: $0) }
     }
     self.seen = seen.sorted()
-    apps = processIDs.keys.sorted().compactMap { windowID in
-      processIDs[windowID].map { WindowApp(id: windowID, processID: $0) }
-    }
+    self.apps = apps.sorted { $0.id < $1.id }
   }
 
   /// A version 1 state, with one row, as an erwind from before several displays wrote it.
@@ -300,10 +315,10 @@ package struct SavedState: Codable, Equatable, Sendable {
     }
   }
 
-  /// Reads the state at `path`: `nil` if there is no file, an error if it can't be used or was
-  /// written in another boot than `bootSession`. A file that doesn't say its boot is
-  /// refused when written more than `maximumAge` before `now`, and so is any file when the boot
-  /// time isn't known.
+  /// Reads the state at `path`: `nil` if there is no file, an error if it can't be used. A file
+  /// from another boot is read too (`isFromBoot`). A file that doesn't say its boot is refused
+  /// when written more than `maximumAge` before `now`, and so is any file when the boot isn't
+  /// known.
   package static func read(
     from path: String, bootSession: String? = nil, now: Date = Date()
   ) throws(SavedStateError) -> SavedState? {
@@ -318,9 +333,9 @@ package struct SavedState: Codable, Equatable, Sendable {
     guard readableVersions.contains(state.version) else {
       throw .unknownVersion(path: path, version: state.version)
     }
-    if let saved = state.bootSession, let bootSession {
-      guard saved == bootSession else { throw .otherBoot(path: path) }
-    } else if let writtenAt = state.writtenAt, now.timeIntervalSince(writtenAt) > maximumAge {
+    if state.bootSession == nil || bootSession == nil, let writtenAt = state.writtenAt,
+      now.timeIntervalSince(writtenAt) > maximumAge
+    {
       throw .stale(path: path, writtenAt: writtenAt)
     }
     return state

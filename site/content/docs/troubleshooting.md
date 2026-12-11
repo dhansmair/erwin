@@ -56,7 +56,7 @@ or typed, and only a forced restart (holding the power button) gets out of it.
 
 ## The workspaces didn't come back
 
-erwin carries its workspaces from one start to the next in `~/.erwin/erwin.state.json`, which it writes as it runs and as it stops, until the Mac restarts. The log says what happened at the start: `state handed over` when it read the file, `state restoring - … windows taken over` when it put them back, and `state reading failed` with the reason when it didn't, such as a file from before the Mac restarted. A start after one that stopped while putting them back drops the file (`state dropped`), and a notification says so.
+erwin carries its workspaces from one start to the next in `~/.erwin/erwin.state.json`, which it writes as it runs and as it stops. After the Mac restarts, windows are found again by their app (see [limitations](limitations.md)). The log says what happened at the start: `state handed over` when it read the file, `state matching` how many windows of a file from before the Mac restarted it found by their app, `state restoring - … windows taken over` when it put them back, and `state reading failed` with the reason when it didn't. A start after one that stopped while putting them back drops the file (`state dropped`), and a notification says so.
 
 ## `erwind is not running`
 

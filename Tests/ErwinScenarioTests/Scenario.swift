@@ -124,7 +124,7 @@ struct Scenario {
   /// behind `gate`. It finds `windows`, and keeps the calls `previous` recorded.
   private init(
     after previous: Scenario, saved: SavedState?, windows: [WindowInfo], config: Config,
-    gate: FakeGate
+    gate: FakeGate, savedInThisBoot: Bool = true
   ) async {
     frameInterval = previous.frameInterval
     savesState = previous.savesState
@@ -136,7 +136,8 @@ struct Scenario {
       overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
-      restoring: saved, restoreGuard: restoreGuard, stateStore: savesState ? stateStore : nil,
+      restoring: saved, savedInThisBoot: savedInThisBoot, restoreGuard: restoreGuard,
+      stateStore: savesState ? stateStore : nil,
       clearRecordedCalls: false)
     await runUntilQuiet()
   }
@@ -296,6 +297,15 @@ struct Scenario {
     let windows = windowSystem.windows.filter { !closing.contains($0.id.rawValue) }
     return await Scenario(
       after: self, saved: saved, windows: windows, config: config, gate: gate)
+  }
+
+  /// `erwin restart` with the Mac restarted in between: the next erwind finds `windows`, which
+  /// are new windows with other IDs, and the state this erwind handed over.
+  func restart(afterRebootWith windows: [WindowInfo]) async -> Scenario {
+    let saved = harness.manager.handOver()
+    return await Scenario(
+      after: self, saved: saved, windows: windows, config: Config(),
+      gate: FakeGate(isTrusted: true), savedInThisBoot: false)
   }
 
   /// `erwin stop`, then `erwin start`: this erwind puts every window back and writes its

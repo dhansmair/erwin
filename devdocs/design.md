@@ -339,11 +339,12 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   slide plan stays one display's); beside a display, where that switch is instant, it still goes
   at once. Such a carry never takes over a slide under way: one elsewhere is finished first.
   Without `--follow`, a window sent to a workspace not on screen there travels across to its
-  parking spot past that display's free edge (`carryAcross` with the parking frame as its end),
-  and that display goes on showing what it shows; not to a display with one beside it, where
-  it would cross all of it, as with `--follow` there it goes at once.
+  parking spot past that display's free edge (`carryAcross`, ending where
+  `TilingSnapshot.restingFrame` says it rests), and that display goes on showing what it shows;
+  not to a display with one beside it, where it would cross all of it, as with `--follow` there
+  it goes at once.
   Only that window crosses; workspaces never do. A floated window is carried the same way, to
-  where it floats there (`TilingSnapshot.floatingFrame`: the same place, carried over) instead
+  where it floats there (`TilingSnapshot.restingFrame`: the same place, carried over) instead
   of into a slot. The same place is relative to the display (`DisplayGeometry.frame(carriedFrom:
   to:)`): the window keeps its share of the room around it, so one centred on a small display
   lands centred on a large one, and one against an edge stays against it (the same offset from

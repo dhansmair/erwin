@@ -18,25 +18,20 @@ extension WorkspaceController {
     return CarryStart(
       source: carried.source, target: arriving,
       others: context.currentPlacements(of: tiled.map(\.id)), window: carried.window,
-      duration: .milliseconds(context.config.animations.retile), parks: !shown)
+      duration: .milliseconds(context.config.animations.retile))
   }
 
-  /// The window travels across, landing last, while the display it left closes the gap: into its
-  /// slot on a workspace on screen there, which makes room, or where it floats there, or to its
-  /// parking spot there past that display's free edge, its workspace not on screen
-  /// (`start.parks`). `nil` if it has no such end.
+  /// The window travels across, landing last, while the display it left closes the gap: to where
+  /// it rests there (`TilingSnapshot.restingFrame`), its slot or where it floats on a workspace on
+  /// screen, which makes room, or its parking spot past that display's free edge on one that
+  /// isn't. `nil` if it rests nowhere there.
   func carryAcross(_ windowID: WindowID, from start: CarryStart, rows: DisplayRows) -> Transition? {
     let tiling = context.tiling(of: rows)
-    let slots = tiling.restingPlacements(on: start.displays)
-    let end =
-      start.parks
-      ? tiling.parkingPlacement(of: windowID, from: start.window.frame)?.frame
-      : slots.first(where: { $0.id == windowID })?.frame
-        ?? tiling.floatingFrame(of: windowID, from: start.window.frame)
-    guard let end else { return nil }
+    guard let end = tiling.restingFrame(of: windowID, from: start.window.frame) else { return nil }
     return Transition(
       carrying: start.window, from: start.source, into: end, on: start.target,
-      retiling: start.others, to: slots, duration: start.duration)
+      retiling: start.others, to: tiling.restingPlacements(on: start.displays),
+      duration: start.duration)
   }
 
   /// The carry of `windowID` into workspace `number` on another display, not on screen there,

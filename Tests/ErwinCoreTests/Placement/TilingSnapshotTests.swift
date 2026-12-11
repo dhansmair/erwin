@@ -127,9 +127,9 @@ struct TilingSnapshotTests {
     #expect(placement.frame.maxY <= target.visibleFrame.maxY)
   }
 
-  /// A floating window sent to the workspace on screen on another display floats at the same
+  /// A floating window sent to the workspace on screen on another display rests at the same
   /// place there.
-  @Test func aFloatingWindowFromAnotherDisplayFloatsAtTheSamePlaceThere() throws {
+  @Test func aFloatingWindowFromAnotherDisplayRestsWhereItFloatsThere() throws {
     var rows = rows
     var source = Workspace()
     source.append(WindowID(8))
@@ -141,19 +141,19 @@ struct TilingSnapshotTests {
       rows: rows, displays: DisplayArrangement.sided([laptop, external]), gaps: gaps)
     let target = try #require(snapshot.display(at: 1))
     #expect(
-      snapshot.floatingFrame(of: WindowID(8), from: floated)
+      snapshot.restingFrame(of: WindowID(8), from: floated)
         == DisplayGeometry.frame(floated, carriedFrom: laptop, to: target))
   }
 
-  @Test func aWindowThatIsTiledOrOnAParkedWorkspaceFloatsNowhere() {
-    var rows = rows
-    rows[0][1].sync(eligible: ids(3, 8))
-    rows[0][1].float(WindowID(8))
-    let snapshot = TilingSnapshot(
-      rows: rows, displays: DisplayArrangement.sided([laptop, external]), gaps: gaps)
+  @Test func aTiledWindowRestsInItsSlotAndOneOnAParkedWorkspaceAtItsParkingSpot() {
+    let snapshot = snapshot()
     let frame = CGRect(x: 200, y: 150, width: 300, height: 200)
-    #expect(snapshot.floatingFrame(of: WindowID(1), from: frame) == nil)
-    #expect(snapshot.floatingFrame(of: WindowID(8), from: frame) == nil)
+    #expect(
+      snapshot.restingFrame(of: WindowID(1), from: frame) == snapshot.slot(of: WindowID(1))?.frame)
+    #expect(
+      snapshot.restingFrame(of: WindowID(3), from: frame)
+        == snapshot.parkingPlacement(of: WindowID(3), from: frame)?.frame)
+    #expect(snapshot.restingFrame(of: WindowID(9), from: frame) == nil, "on no workspace")
   }
 
   @Test func aParkedFloatingWindowOfACurrentWorkspaceComesBackWhereItFloated() {

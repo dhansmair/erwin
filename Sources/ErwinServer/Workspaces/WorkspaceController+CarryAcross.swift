@@ -2,14 +2,14 @@ import ErwinCore
 
 /// A window carried onto a workspace on another display.
 extension WorkspaceController {
-  /// What a carry of `windowID` to workspace `number` starts from, read before the window
-  /// changes display, if it is carried at all (`carriedWindow`) and that workspace is on screen
-  /// on another display, not scrolling. `nil` otherwise, before anything is read for it.
+  /// What a carry of `windowID` to workspace `number` on another display starts from, read
+  /// before the window changes display, if it is carried at all (`carriedWindow`) and that
+  /// display's workspace on screen doesn't scroll. `nil` otherwise, before anything is read for
+  /// it.
   func carryStart(
     of windowID: WindowID, to number: Int, wasOnScreen: Bool, in rows: DisplayRows
   ) -> CarryStart? {
-    guard let target = rows.location(ofNumber: number),
-      target.index == rows[target.position].currentIndex, !rows[target.position].current.scrolls,
+    guard let target = rows.location(ofNumber: number), !rows[target.position].current.scrolls,
       let arriving = context.display(for: rows.keys[target.position]),
       let carried = carriedWindow(windowID, wasOnScreen: wasOnScreen, in: rows)
     else { return nil }
@@ -20,13 +20,18 @@ extension WorkspaceController {
       duration: .milliseconds(context.config.animations.retile))
   }
 
-  /// The window travels into its slot there, landing last, while that display makes room and
-  /// the one it left closes the gap. `nil` if it has no slot there after all.
+  /// The window travels across, landing last, while the display it left closes the gap: into its
+  /// slot on a workspace on screen there, which makes room, or to its parking spot there past
+  /// that display's free edge, its workspace not on screen. `nil` if it has neither.
   func carryAcross(_ windowID: WindowID, from start: CarryStart, rows: DisplayRows) -> Transition? {
-    let slots = context.tiling(of: rows).restingPlacements(on: start.displays)
-    guard let slot = slots.first(where: { $0.id == windowID }) else { return nil }
+    let tiling = context.tiling(of: rows)
+    let slots = tiling.restingPlacements(on: start.displays)
+    guard
+      let end = slots.first(where: { $0.id == windowID })?.frame
+        ?? tiling.parkingPlacement(of: windowID, from: start.window.frame)?.frame
+    else { return nil }
     return Transition(
-      carrying: start.window, from: start.source, into: slot.frame, on: start.target,
+      carrying: start.window, from: start.source, into: end, on: start.target,
       retiling: start.others, to: slots, duration: start.duration)
   }
 

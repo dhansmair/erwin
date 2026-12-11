@@ -4,9 +4,10 @@ import ErwinCore
 extension WorkspaceController {
   /// Sends a window to workspace `number` on another display. If that workspace is on screen
   /// there, the window is carried into its slot (`carryAcross`), or a floated one goes to the
-  /// same place there; otherwise it parks on that display. With `follow`, that display becomes
-  /// the focused one and slides to the workspace, carrying the window over the slide
-  /// (`slideCarry`). Returns `nil` if the window couldn't be moved.
+  /// same place there; otherwise it is carried to its parking spot on that display, or parks
+  /// there at once. With `follow`, that display becomes the focused one and slides to the
+  /// workspace, carrying the window over the slide (`slideCarry`). Returns `nil` if the window
+  /// couldn't be moved.
   func moveToOtherDisplay(
     _ windowID: WindowID, number: Int, follow: Bool, model: inout Model
   ) -> [Effect]? {
@@ -30,7 +31,10 @@ extension WorkspaceController {
     }
     let isOnScreen = target.index == model.rows[target.position].currentIndex
     let focus: [Effect] = follow || wasOnScreen ? [.focusCurrentWorkspace] : []
-    if let start, let carry = carryAcross(windowID, from: start, rows: model.rows) {
+    // With `follow` to a workspace not on screen, the window comes over its slide instead.
+    if let start, isOnScreen || !follow,
+      let carry = carryAcross(windowID, from: start, rows: model.rows)
+    {
       if follow { model.focusDisplay(holding: number) }
       return [.animate(carry)] + focus
     }

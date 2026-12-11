@@ -338,6 +338,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   (`Transition.closeGap`, its windows read after the slide's sync, from where they are, so the
   slide plan stays one display's); beside a display, where that switch is instant, it still goes
   at once. Such a carry never takes over a slide under way: one elsewhere is finished first.
+  Without `--follow`, a window sent to a workspace not on screen there travels across to its
+  parking spot past that display's free edge (`carryAcross` with the parking frame as its end),
+  and that display goes on showing what it shows.
   Only that window crosses; workspaces never do. A floated window and
   a scrolling layout on either display still jump. It crosses the border in one jump
   (`BorderCrossing`): up to the edge of its display facing the other one, then from the

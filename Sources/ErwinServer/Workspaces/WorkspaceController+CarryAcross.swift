@@ -11,10 +11,7 @@ extension WorkspaceController {
   func carryStart(
     of windowID: WindowID, to number: Int, shown: Bool, wasOnScreen: Bool, in rows: DisplayRows
   ) -> CarryStart? {
-    guard let target = rows.location(ofNumber: number),
-      !rows[target.position][target.index].scrolls,
-      let arriving = context.display(for: rows.keys[target.position]),
-      shown || arriving.neighbours.isEmpty,
+    guard let arriving = displayCarriedTo(number, in: rows), shown || arriving.neighbours.isEmpty,
       let carried = carriedWindow(windowID, wasOnScreen: wasOnScreen, in: rows)
     else { return nil }
     let tiled = context.tiling(of: rows).restingPlacements(on: [carried.source.key, arriving.key])
@@ -50,12 +47,18 @@ extension WorkspaceController {
   func slideCarry(
     of windowID: WindowID, to number: Int, wasOnScreen: Bool, in rows: DisplayRows
   ) -> SlideCarry? {
-    guard let target = rows.location(ofNumber: number),
-      !rows[target.position][target.index].scrolls,
-      context.display(for: rows.keys[target.position])?.neighbours.isEmpty == true,
+    guard displayCarriedTo(number, in: rows)?.neighbours.isEmpty == true,
       let carried = carriedWindow(windowID, wasOnScreen: wasOnScreen, in: rows)
     else { return nil }
     return SlideCarry(window: carried.window, from: carried.source)
+  }
+
+  /// The display of workspace `number`, if a window can be carried onto it: it doesn't scroll.
+  private func displayCarriedTo(_ number: Int, in rows: DisplayRows) -> DisplayInfo? {
+    guard let target = rows.location(ofNumber: number),
+      !rows[target.position][target.index].scrolls
+    else { return nil }
+    return context.display(for: rows.keys[target.position])
   }
 
   /// The window and the display it leaves, if it is carried onto another display at all: it

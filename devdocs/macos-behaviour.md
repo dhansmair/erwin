@@ -38,6 +38,12 @@ macOS version and the setup described in general terms.
   the built-in one, a Finder window carried across over 1000 ms, its frame read from the window
   server every 5 ms. A carry that crosses such a border can't be smooth: the crossing jumps by
   about half the window's height whatever the timing.
+- **Carried with one jump at the border (`BorderCrossing`), the window jumps once each way**, and
+  going up no frame straddles the border. Going down from a display it fills, it still reaches
+  past the border by up to 80 points for about a third of a second before the jump: it starts
+  with its bottom edge 6 points above its display's, where macOS doesn't shrink it (the next
+  note), so it moves down at its full height until the height follows. No jumping
+  back and forth; accepted. Measured 2026-12-11 on macOS 27.2.1, the same setup.
 - **A window that reaches past the bottom of its display onto the display below is clamped when it
   shrinks to just above that edge.** With the bottom edge asked for within about 25 points above
   the display's (23 points clamped, 33 not), macOS puts it 63 points onto the display below

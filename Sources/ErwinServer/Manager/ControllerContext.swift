@@ -111,6 +111,14 @@ struct ControllerContext {
     displays.first { $0.key == key }
   }
 
+  func screenNotice(_ text: String, on key: DisplayKey) -> [Effect] {
+    guard let display = display(for: key) else {
+      log.info("screen notice skipped - \(text) - the display is not connected")
+      return []
+    }
+    return [.showScreenNotice(text, over: display.visibleFrame)]
+  }
+
   func moves(toward desired: [Placement]) -> [Placement] {
     Reconciler.moves(toward: desired) { registry.window(withID: $0)?.frame }
   }

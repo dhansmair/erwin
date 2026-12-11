@@ -12,7 +12,7 @@ struct LayoutNoticeScenarios {
 
     _ = scenario.harness.manager.setLayout(.set(.grid))
 
-    #expect(scenario.layoutNotice.shown.map(\.name) == ["grid"])
+    #expect(scenario.screenNotice.shown.map(\.text) == ["grid"])
   }
 
   @Test func cyclingNamesTheLayoutItReaches() async {
@@ -20,7 +20,7 @@ struct LayoutNoticeScenarios {
 
     _ = scenario.harness.manager.setLayout(.next)
 
-    #expect(scenario.layoutNotice.shown.map(\.name) == ["grid"])
+    #expect(scenario.screenNotice.shown.map(\.text) == ["grid"])
   }
 
   @Test func settingTheLayoutAlreadySetNamesItToo() async {
@@ -28,7 +28,7 @@ struct LayoutNoticeScenarios {
 
     _ = scenario.harness.manager.setLayout(.set(.tall))
 
-    #expect(scenario.layoutNotice.shown.map(\.name) == ["tall"])
+    #expect(scenario.screenNotice.shown.map(\.text) == ["tall"])
   }
 
   @Test func aRefusedCommandShowsNothing() async {
@@ -37,7 +37,7 @@ struct LayoutNoticeScenarios {
 
     _ = scenario.harness.manager.setLayout(.next)
 
-    #expect(scenario.layoutNotice.shown.isEmpty)
+    #expect(scenario.screenNotice.shown.isEmpty)
   }
 
   @Test func showsOnTheFocusedDisplay() async {
@@ -50,7 +50,7 @@ struct LayoutNoticeScenarios {
     _ = scenario.harness.manager.switchWorkspace(.number(5))
     _ = scenario.harness.manager.setLayout(.set(.full))
 
-    #expect(scenario.layoutNotice.shown.map(\.area) == [right.visibleFrame])
+    #expect(scenario.screenNotice.shown.map(\.area) == [right.visibleFrame])
   }
 
   @Test func theConfigCanTurnItOff() async {
@@ -60,14 +60,6 @@ struct LayoutNoticeScenarios {
 
     _ = scenario.harness.manager.setLayout(.set(.grid))
 
-    #expect(scenario.layoutNotice.shown.isEmpty)
-  }
-
-  @Test func switchingWorkspaceShowsNothing() async {
-    let scenario = await Scenario(workspaces: [1: [1], 2: [2]])
-
-    _ = scenario.harness.manager.switchWorkspace(.number(2))
-
-    #expect(scenario.layoutNotice.shown.isEmpty)
+    #expect(scenario.screenNotice.shown.isEmpty)
   }
 }

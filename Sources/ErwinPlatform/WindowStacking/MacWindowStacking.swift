@@ -14,7 +14,7 @@ package final class MacWindowStacking: WindowStacking {
   package init() {}
 
   /// erwind's own windows are left out: the gap cursor's is never in front of a gap, and clicks
-  /// go through the layout notice.
+  /// go through the screen notice.
   package func topmostWindow(at point: CGPoint) -> StackedWindow? {
     // Bounds are in global display coordinates with a top-left origin, like Accessibility's.
     Self.onScreen().first { !$0.isOwn && $0.frame.contains(point) }?.window

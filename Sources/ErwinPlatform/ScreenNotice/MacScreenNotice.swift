@@ -2,11 +2,11 @@ import AppKit
 import ErwinRuntime
 import ErwinServer
 
-/// The real `LayoutNotice`: a borderless panel that takes no focus and lets clicks through, with
-/// a see-through blur behind the name. Pointer checks skip it as one of erwind's own
+/// The real `ScreenNotice`: a borderless panel that takes no focus and lets clicks through, with
+/// a see-through blur behind the text. Pointer checks skip it as one of erwind's own
 /// windows (`MacWindowStacking`).
 @MainActor
-package final class MacLayoutNotice: LayoutNotice {
+package final class MacScreenNotice: ScreenNotice {
   private static let hold = Duration.milliseconds(500)
   private static let fade = 0.25
   private static let height: CGFloat = 96
@@ -38,13 +38,13 @@ package final class MacLayoutNotice: LayoutNotice {
     panel.contentView = Background(around: Self.centring(label))
   }
 
-  package func show(_ name: String, in area: CGRect) {
+  package func show(_ text: String, in area: CGRect) {
     guard let visible = PrimaryScreen.appKitRect(fromAX: area) else {
-      Self.log.warning("layout notice skipped - \(name) - no screen listed")
+      Self.log.warning("screen notice skipped - \(text) - no screen listed")
       return
     }
     hiding?.cancel()
-    label.stringValue = name
+    label.stringValue = text
     let width = max(Self.minimumWidth, label.intrinsicContentSize.width + 2 * Self.sideMargin)
     let origin = CGPoint(x: visible.midX - width / 2, y: visible.midY - Self.height / 2)
     panel.setFrame(

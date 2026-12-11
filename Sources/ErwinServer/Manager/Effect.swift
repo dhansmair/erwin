@@ -67,8 +67,8 @@ enum Effect: Equatable {
   /// Every observed app's windows are read again: those not tracked arrive as new windows, after
   /// the decision.
   case findMissedWindows
-  /// Names `layout` in the middle of `area`, in Accessibility coordinates.
-  case showLayoutNotice(LayoutKind, over: CGRect)
+  /// Shows `text` briefly in the middle of `area`, in Accessibility coordinates.
+  case showScreenNotice(String, over: CGRect)
   case showOverview(OverviewScene)
   /// Asks macOS for the Screen Recording permission when the overview being shown closes.
   case askForScreenRecording

@@ -69,6 +69,14 @@ struct SwipeScenarios {
     #expect(scenario.windowSystem.focusCalls.last == WindowID(2))
   }
 
+  @Test func aSwipeOntoAnotherWorkspaceShowsItsNumberWhenTheNoticeIsOn() async {
+    var config = Config()
+    config.workspaces.showsNotice = true
+    let scenario = await scenario(config: config)
+    await swipe(.began, .moved(offset: -0.18), .ended(velocity: 0), in: scenario)
+    #expect(scenario.screenNotice.shown.map(\.text) == ["Workspace 2"])
+  }
+
   @Test func aReleaseBeforeHalfwayGoesBack() async {
     let scenario = await scenario()
     await swipe(.began, .moved(offset: -0.06), .ended(velocity: 0), in: scenario)

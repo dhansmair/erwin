@@ -206,6 +206,8 @@ extension WindowManager {
       log.warning("overview closing failed - into workspace \(number) - \(failure)")
       return failure
     }
+    holdsWorkspaceNotice = true
+    defer { holdsWorkspaceNotice = false }
     return respond { overviewController.pick(number, model: &model) }
   }
 

@@ -29,7 +29,7 @@ package struct ManagerHarness {
     pointer: FakePointer? = nil,
     stacking: FakeStacking? = nil,
     gapCursor: FakeGapCursor? = nil,
-    layoutNotice: FakeLayoutNotice? = nil,
+    screenNotice: FakeScreenNotice? = nil,
     overviewPresenter: FakeOverviewPresenter? = nil,
     notifier: FakeNotifier? = nil,
     indicator: FakeIndicator? = nil,
@@ -45,7 +45,7 @@ package struct ManagerHarness {
       windowSystem: windowSystem, displays: displays, gate: gate, screenLock: screenLock,
       animator: animator, config: config,
       configSource: configFile?.source, indicator: indicator, pointer: pointer, stacking: stacking,
-      gapCursor: gapCursor, layoutNotice: layoutNotice, overviewPresenter: overviewPresenter,
+      gapCursor: gapCursor, screenNotice: screenNotice, overviewPresenter: overviewPresenter,
       notifier: notifier, clock: clock,
       logOutput: logOutput, restoring: saved)
     manager.startIfPermitted()

@@ -35,7 +35,7 @@ extension WorkspaceController {
     transition.canBeTakenOver = !instantly
     if instantly { transition.duration = .zero }
     effects.append(.animate(transition))
-    return effects
+    return effects + workspaceNotice(in: model.rows)
   }
 
   /// How the windows move when the workspace at `index` comes into view from `direction`: the

@@ -46,6 +46,11 @@ struct ConfigTests {
     #expect(Config().editor.command.isEmpty)
   }
 
+  @Test func theWorkspaceNoticeIsOffUnlessTurnedOn() throws {
+    #expect(try !Config.parse("").workspaces.showsNotice)
+    #expect(try Config.parse("[workspaces]\nnotice = true").workspaces.showsNotice)
+  }
+
   @Test func fourWorkspacesByDefault() {
     #expect(Config().workspaces.count == 4)
   }
@@ -155,11 +160,15 @@ struct ConfigTests {
       "[gestures]\noverview-distance = 1.5",
       "gestures.overview-distance must be a number of trackpad heights, 0.1 to 1.0"
     ),
-    ("workspaces = 4", "workspaces must be a table: write [workspaces] and put count below it"),
-    ("[workspaces]\nnumber = 4", "unknown setting 'workspaces.number' (use count)"),
+    (
+      "workspaces = 4",
+      "workspaces must be a table: write [workspaces] and put count and notice below it"
+    ),
+    ("[workspaces]\nnumber = 4", "unknown setting 'workspaces.number' (use count or notice)"),
     ("[workspaces]\ncount = 0", "workspaces.count must be a whole number, 1 to 10"),
     ("[workspaces]\ncount = 11", "workspaces.count must be a whole number, 1 to 10"),
     ("[workspaces]\ncount = \"4\"", "workspaces.count must be a whole number, 1 to 10"),
+    ("[workspaces]\nnotice = 1", "workspaces.notice must be true or false"),
     ("displays = 1", "displays must be a table: write [displays.<n>] and put workspaces below it"),
     ("[displays.0]\nworkspaces = [1]", "displays.0: name a display by its number, 1 or more"),
     (

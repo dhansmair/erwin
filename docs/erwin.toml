@@ -14,7 +14,8 @@ default = "tall"                   # the layout new workspaces start with: "tall
 notice = true                      # briefly show a layout's name in the middle of the display when you choose it
 
 [workspaces]
-count = 4   # workspaces per display, 1 to 10
+count = 4        # workspaces per display, 1 to 10
+notice = false   # briefly show "Workspace 3" in the middle of the display at each switch
 
 [focus]
 tabs = "skip"   # "within": `erwin window focus next`/`prev` also walk the tabs of a native tab group

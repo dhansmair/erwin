@@ -68,6 +68,7 @@ struct ConfigDocumentTests {
 
     [workspaces]
     count = 6
+    notice = true
 
     [displays.1]
     workspaces = [1, 2, 3]

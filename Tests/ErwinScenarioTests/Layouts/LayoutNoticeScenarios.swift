@@ -62,12 +62,4 @@ struct LayoutNoticeScenarios {
 
     #expect(scenario.screenNotice.shown.isEmpty)
   }
-
-  @Test func switchingWorkspaceShowsNothing() async {
-    let scenario = await Scenario(workspaces: [1: [1], 2: [2]])
-
-    _ = scenario.harness.manager.switchWorkspace(.number(2))
-
-    #expect(scenario.screenNotice.shown.isEmpty)
-  }
 }

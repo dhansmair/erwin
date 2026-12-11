@@ -35,7 +35,8 @@ struct WorkspaceController {
     let summary = "workspace \(number)"
     let shown = model.rows.focused.currentIndex
     guard index != shown else {
-      return Decision(summary, effects: changedDisplay ? [.focusCurrentWorkspace] : [])
+      let effects = changedDisplay ? [.focusCurrentWorkspace] + workspaceNotice(in: model.rows) : []
+      return Decision(summary, effects: effects)
     }
     // On another display, which way the row moves follows where the workspace is in it.
     let direction: ScrollDirection =

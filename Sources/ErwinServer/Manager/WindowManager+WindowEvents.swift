@@ -12,12 +12,13 @@ extension WindowManager {
     registry.apply(event)
     let focusLeftBefore = interpreter.previousFocused
     for intent in interpreter.intents(for: event, known: known, displays: displays.displays) {
-      apply(intent)
+      apply(intent, known: known)
     }
     noteFocusLeft(since: focusLeftBefore)
   }
 
-  private func apply(_ intent: WindowEventInterpreter.Intent) {
+  /// `known` is the event's window as it was before the event, while the registry still knew it.
+  private func apply(_ intent: WindowEventInterpreter.Intent, known: WindowInfo?) {
     switch intent {
     case .moved(let window, let previous):
       followDrag(of: window, from: previous)
@@ -29,7 +30,11 @@ extension WindowManager {
         "window focused - \(named(windowID)) - "
           + (isEcho ? "erwind's own focus coming back" : "not erwind's own"))
       followFocus(to: windowID, isEcho: isEcho, from: previous)
-    case .closed(let windowID), .tabbed(let windowID):
+    case .closed(let windowID):
+      log.info(
+        "window closed - \(WindowInfo.logName(windowID, known?.id == windowID ? known : nil))")
+      forget(windowID)
+    case .tabbed(let windowID):
       forget(windowID)
     case .closedWithFocus(let closed):
       focusedWindowClosed(closed)

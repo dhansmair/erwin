@@ -32,8 +32,13 @@ struct DisplayController {
     }
     guard position != source.position else { throw .message("already on display \(position + 1)") }
     let row = model.rows[position]
+    let number = row.number(at: row.currentIndex)
+    context.log.info(
+      "window moving to display - \(WindowInfo.logName(windowID, context.registry.window(withID: windowID))) - "
+        + "from \(source.position + 1) to \(position + 1), onto workspace \(number)"
+        + (follow ? ", following" : ""))
     let effects = WorkspaceController(context: context).moveToOtherDisplay(
-      windowID, number: row.number(at: row.currentIndex), follow: follow, model: &model)
+      windowID, number: number, follow: follow, model: &model)
     return Decision("moved to display \(position + 1)", effects: effects)
   }
 

@@ -63,6 +63,10 @@ struct WorkspaceController {
   ) throws(Refusal) -> Decision {
     let (windowID, source, number) = (destination.windowID, destination.source, destination.number)
     model.focusDisplay(of: windowID, in: context)
+    context.log.info(
+      "window moving to workspace - \(name(of: windowID)) - "
+        + "from \(model.rows.focused.number(at: source)) to \(number)\(follow ? ", following" : "")"
+    )
     guard let index = destination.index else {
       return Decision(
         "moved to workspace \(number)",

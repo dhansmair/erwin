@@ -60,8 +60,8 @@ extension WorkspaceController {
 
   /// The window and the display it leaves, if it is carried onto another display at all: it
   /// `wasOnScreen` and is seen (tiled, or floating with its app not hidden), its workspace
-  /// doesn't scroll, and `animations.retile` isn't
-  /// zero (with it zero, windows going to another display jump, whichever way).
+  /// doesn't scroll, and `animations.retile` isn't zero (with it zero, windows going to another
+  /// display jump, whichever way).
   private func carriedWindow(
     _ windowID: WindowID, wasOnScreen: Bool, in rows: DisplayRows
   ) -> (window: Placement, source: DisplayInfo)? {

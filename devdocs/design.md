@@ -350,10 +350,13 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   (`BorderCrossing`): up to the edge of its display facing the other one, then from the
   matching edge of the other display into its slot. It jumps where its way divides, though
   never so near either end that a leg vanishes (`CarryTiming.jump`). Only a window that is on
-  screen and seen (tiled, or floating with its app not hidden) is carried, and the others start from where they are, so one out of its slot
-  goes back into it, as a reconcile would put it. Moved across step by step, it jumped back and
-  forth several times (measured, `macos-behaviour.md`): macOS puts a window straddling the
-  border below the menu bar of the display holding more of it.
+  screen and seen (tiled, or floating with its app not hidden) is carried, and the others start
+  from where they are, so one out of its slot goes back into it, as a reconcile would put it.
+  Moved across step by step, it jumped back and forth several times (measured,
+  `macos-behaviour.md`): macOS puts a window straddling the border below the menu bar of the
+  display holding more of it. A carry onto another display can't be taken over: a carry on
+  that display started while it runs lets it land first, so the window isn't read where the
+  second command caught it (a floated window would stay there).
 - **A jump is part of the track.** The carried window's way is one `Track` with a `Jump` in it:
   `position(at:)` and `size(at:)` give a frame on one side of it or the other, never across,
   for whoever reads the track (the animator, a swipe, a run part of the way). Two tracks for one

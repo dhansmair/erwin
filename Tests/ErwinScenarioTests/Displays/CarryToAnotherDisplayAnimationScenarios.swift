@@ -85,6 +85,30 @@ struct CarryToAnotherDisplayAnimationScenarios {
     #expect(scenario.list(5) == [11])
   }
 
+  /// While the floated window is still on its way, the external display switches to workspace 6
+  /// and back, or the window is carried on to workspace 6: it ends where it floats there, not
+  /// where the next command caught it.
+  @Test(arguments: [
+    ["workspace focus 6", "workspace focus 5"], ["window move-to-workspace 6 --follow"],
+  ])
+  func aFloatedWindowCaughtMidwayEndsWhereItFloatsThere(then commands: [String]) async throws {
+    let scenario = await scenario()
+    await scenario.command("window float on")
+    let floated = scenario.frame(of: 2)
+    await scenario.start("window move-to-workspace 5 --follow")
+    await scenario.wait(.milliseconds(200))
+    let midway = try #require(scenario.windowSystem.windows.first { $0.id == WindowID(2) })
+    let there = floated.map {
+      DisplayGeometry.frame($0, carriedFrom: FakeDisplays.main, to: FakeDisplays.secondary)
+    }
+    #expect(midway.frame.maxY <= 0 && midway.frame != there, "on its way, on the external display")
+    scenario.windowSystem.send(.updated(midway))
+    await scenario.harness.settle()
+    for command in commands { await scenario.command(command) }
+
+    #expect(scenario.frame(of: 2) == there)
+  }
+
   @Test func intoAScrollingLayoutTheWindowJumps() async {
     let scenario = await scenario()
     await scenario.focus(11)

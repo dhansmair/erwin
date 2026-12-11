@@ -300,18 +300,6 @@ struct WorkspaceController {
 
 /// Where `moveToWorkspace` sends the focused window, and whether it carries it there.
 extension WorkspaceController {
-  /// The focused window and the workspace it goes to, seen from the window's display: the index
-  /// of the window's workspace there, the number of the target and its index there (`nil` on
-  /// another display), and the index shown there.
-  struct MoveDestination {
-    let windowID: WindowID
-    let target: WorkspaceTarget
-    let source: Int
-    let number: Int
-    let index: Int?
-    let shown: Int
-  }
-
   func destination(
     of target: WorkspaceTarget, within scope: StepScope, model: Model
   ) throws(Refusal) -> MoveDestination {

@@ -187,8 +187,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   `tiling on` restores its order.
 - **Restore on exit.** SIGINT and SIGTERM put every window erwind moved back to its *original
   frame*: the frame just before erwind first moved it. Windows erwind never moved are left alone. A
-  crash or `kill -9` skips this. The next erwind tiles the windows it finds parked, and remembers
-  each one's original frame pulled sideways into view (`Parking.isParked`, `Parking.pulledIn`),
+  crash or `kill -9` skips this. The next erwind carries on from the state file, original frames
+  included; a window parked that the file doesn't name it tiles, and remembers its original frame
+  pulled sideways into view (`Parking.isParked`, `Parking.pulledIn`),
   so `stop` and `tiling off` don't send them back to the parking spot.
 - **Layouts** implement `Layout`: a pure function from the workspace's windows (in list order),
   the layout's own `State`, the area and `LayoutGaps` to frames, and from a mouse resize to a new
@@ -793,7 +794,11 @@ Commands are bound to keys through skhd, Karabiner or Raycast, which throw away 
   `~/.erwin/erwin.state.json` (version 3: a row per display, and each workspace's `LayoutStates`
   as one value, so a new layout or a new piece of layout state needs no change to the file's
   format) and exits without moving anything; the next one matches windows by `CGWindowID` and
-  carries on. `stop` and Quit write the same file before putting the windows back, and an erwind
+  carries on. erwind also writes it while it runs (`StateSaving`): 2 s after a change to the
+  model, so a burst of changes makes one write; put off while a slide, swipe, drag or the overview
+  moves windows away from where the model puts them; skipped when nothing changed. A crash or
+  `kill -9` then loses only the last two seconds. `stop` and Quit write the same file before
+  putting the windows back, and an erwind
   still waiting for permission writes back the state it was handed, so no detour between two
   erwinds (a grant not seen, a stop and a start, a quit) loses the workspaces. The file is never
   removed: it holds in the boot it was written in, which it names (`SavedState.bootSession`,

@@ -56,7 +56,7 @@ or typed, and only a forced restart (holding the power button) gets out of it.
 
 ## The workspaces didn't come back
 
-erwin carries its workspaces from one start to the next in `~/.erwin/erwin.state.json`, which every stop and restart writes, until the Mac restarts. The log says what happened at the start: `state handed over` when it read the file, `state restoring - … windows taken over` when it put them back, and `state reading failed` with the reason when it didn't, such as a file from before the Mac restarted. A start after one that stopped while putting them back drops the file (`state dropped`), and a notification says so.
+erwin carries its workspaces from one start to the next in `~/.erwin/erwin.state.json`, which it writes as it runs and as it stops, until the Mac restarts. The log says what happened at the start: `state handed over` when it read the file, `state restoring - … windows taken over` when it put them back, and `state reading failed` with the reason when it didn't, such as a file from before the Mac restarted. A start after one that stopped while putting them back drops the file (`state dropped`), and a notification says so.
 
 ## `erwind is not running`
 
@@ -70,8 +70,8 @@ It is most likely parked: moved just past the edge of its display, with a one-po
 - `erwin window list` shows its workspace; `erwin workspace focus <n>` brings it into view. Cmd-Tab
   to its app also switches there.
 - If `erwind` crashed or was killed with `kill -9`, windows of other workspaces stay parked. Run
-  `erwin start`: it tiles every window it finds, parked ones included. An `erwin stop` afterwards
-  leaves them in view.
+  `erwin start`: each window comes back to its workspace, and one erwin didn't know is tiled on
+  the current one. An `erwin stop` afterwards leaves them all in view.
 - `erwin tiling off` brings every parked window back at once.
 
 ## A window isn't tiled

@@ -38,6 +38,21 @@ struct StateSavingScenarios {
     #expect(scenario.stateStore.saved.count == writes + 1)
   }
 
+  // A Scenario has no screen lock to turn on.
+  @Test func nothingIsWrittenWhileTheScreenIsLocked() async {
+    let clock = TestClock()
+    let store = FakeStateStore()
+    let harness = ManagerHarness(windows: spread([1, 2]), clock: clock, stateStore: store)
+    clock.advance(by: StateSaving.delay)
+    await settle()
+    let writes = store.saved.count
+    harness.screenLock.isLocked = true
+    _ = harness.manager.setLayout(.set(.full))
+    clock.advance(by: StateSaving.delay)
+    await settle()
+    #expect(store.saved.count == writes)
+  }
+
   @Test func anErwindWaitingForPermissionWritesNothing() async {
     let scenario = await Scenario(openAtStart: spread([1, 2]), savesState: true)
     let next = await scenario.restart(gate: FakeGate(isTrusted: false))

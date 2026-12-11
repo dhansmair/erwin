@@ -292,7 +292,7 @@ package final class WindowManager {
     cancelSlide()
     forgetSwipe()
     let saved = arrangement()
-    saved.map { stateSaving.save($0) }
+    if let saved { stateSaving.save(saved) }
     if state == .running { restoreOriginalFrames(of: registry.windows.map(\.id)) }
     tearDown()
     return saved

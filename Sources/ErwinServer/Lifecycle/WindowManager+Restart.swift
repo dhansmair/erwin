@@ -13,7 +13,7 @@ extension WindowManager {
   /// grant, which may not have it yet and couldn't move parked windows until then.
   package func handOver(puttingWindowsBack: Bool = false) -> SavedState? {
     let saved = arrangement()
-    saved.map { stateSaving.save($0) }
+    if let saved { stateSaving.save(saved) }
     if state == .running && puttingWindowsBack {
       restoreOriginalFrames(of: registry.windows.map(\.id))
     }

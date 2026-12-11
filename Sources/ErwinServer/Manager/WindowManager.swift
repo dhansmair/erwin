@@ -119,6 +119,9 @@ package final class WindowManager {
   var shownSnapshot: IndicatorSnapshot?
   /// The workspaces a previous erwind handed over, applied once windows are tracked.
   var pendingRestore: SavedState?
+  let restoreGuard: (any RestoreGuard)?
+  /// Waits for the windows of a restore that appear late before the restore counts as done.
+  let restoreSettling: Debounce
 
   package init(
     windowSystem: any WindowSystem,
@@ -137,7 +140,8 @@ package final class WindowManager {
     notifier: (any Notifier)? = nil,
     clock: any Clock<Duration> = ContinuousClock(),
     logOutput: LogOutput = .shared,
-    restoring saved: SavedState? = nil
+    restoring saved: SavedState? = nil,
+    restoreGuard: (any RestoreGuard)? = nil
   ) {
     self.windowSystem = windowSystem
     log = ErwinLog(category: "manager", output: logOutput)
@@ -165,6 +169,8 @@ package final class WindowManager {
     focusRequest = RecentFocusRequest(
       remembering: WorkspaceController.focusRequestMemory, clock: clock)
     pendingRestore = saved
+    self.restoreGuard = restoreGuard
+    restoreSettling = Debounce(clock: clock)
     model = Model(
       rows: DisplayRows(
         keys: DisplayArrangement.ordered(displays.displays).map(\.key),
@@ -194,6 +200,7 @@ package final class WindowManager {
     startOverview()
     startDisplays()
     registry.replaceAll(windowSystem.snapshot())
+    if pendingRestore != nil { restoreGuard?.restoreStarting() }
     let restored = restorePending()
     bookkeeping.foundAtStart = Set(registry.windows.map(\.id))
     state = .running
@@ -206,6 +213,11 @@ package final class WindowManager {
     if restored && tilingEnabled {
       reconcileWindows()
       parkHandedOverWindows()
+    }
+    if restored {
+      restoreSettling.restart(after: Self.restoreSettlingTime) { [weak self] in
+        self?.restoreGuard?.restoreFinished()
+      }
     }
     if let focusedID = registry.focusedID {
       model.focusDisplay(of: focusedID, in: context)
@@ -268,12 +280,16 @@ package final class WindowManager {
 
   /// Puts every window back where it was before erwind first moved it (parked windows included),
   /// then stops observing. A window that can't be restored is logged and doesn't stop the rest.
-  package func stop() {
+  /// Returns the workspaces as they were, which the next start carries on from (`arrangement()`).
+  @discardableResult
+  package func stop() -> SavedState? {
     hideOverview(into: nil)
     cancelSlide()
     forgetSwipe()
+    let saved = arrangement()
     if state == .running { restoreOriginalFrames(of: registry.windows.map(\.id)) }
     tearDown()
+    return saved
   }
 
   /// Whether erwind can reach the windows, for `erwin status`: before it tracks them, why it

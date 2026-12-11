@@ -21,6 +21,12 @@ package enum Paths {
     base(of: socketPath) + ".state.json"
   }
 
+  /// Where erwind marks that it is applying the state file, so the next erwind knows if one died
+  /// doing it: the state file's path with `.restoring` added.
+  package static func restoreMarkerPath(socketPath: String = socketPath()) -> String {
+    statePath(socketPath: socketPath) + ".restoring"
+  }
+
   /// `$ERWIN_CONFIG` if set and non-empty, otherwise `~/.config/erwin/erwin.toml`.
   package static func configPath(
     environment: [String: String] = ProcessInfo.processInfo.environment,

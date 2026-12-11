@@ -54,6 +54,10 @@ macOS can stop all keyboard and mouse input when that permission is taken away f
 watching the mouse buttons, as erwin does. The pointer still moves, but nothing can be clicked
 or typed, and only a forced restart (holding the power button) gets out of it.
 
+## The workspaces didn't come back
+
+erwin carries its workspaces from one start to the next in `~/.erwin/erwin.state.json`, which every stop and restart writes, until the Mac restarts. The log says what happened at the start: `state handed over` when it read the file, `state restoring - … windows taken over` when it put them back, and `state reading failed` with the reason when it didn't, such as a file from before the Mac restarted. A start after one that stopped while putting them back drops the file (`state dropped`), and a notification says so.
+
 ## `erwind is not running`
 
 Run `erwin start`. If it exits right away, it prints the end of `~/.erwin/erwin.log`, which says

@@ -110,7 +110,7 @@ flowchart TB
    pointer to rest and the displays to settle; `Interaction` makes two motions at once impossible
    and `endInteraction` ends whichever runs, in one place; the `WindowMover` is the only code that
    writes to macOS; the indicator follows the model, redrawing only on a change, and the state
-   file is written at a hand-over.
+   file is written at every stop and hand-over.
 
 `WindowManager` composes the parts, runs the event loop and owns the model. It routes each input
 to its interpreter and each intent or request to its controller, then runs the effects. It holds

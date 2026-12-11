@@ -5,6 +5,7 @@ package enum SavedStateError: Error, Equatable, Sendable, CustomStringConvertibl
   case unreadable(path: String, reason: String)
   case unknownVersion(path: String, version: Int)
   case stale(path: String, writtenAt: Date)
+  case otherBoot(path: String)
 
   package var description: String {
     switch self {
@@ -15,6 +16,8 @@ package enum SavedStateError: Error, Equatable, Sendable, CustomStringConvertibl
         + "\(SavedState.readableVersions.lowerBound) to \(SavedState.readableVersions.upperBound)"
     case .stale(let path, let writtenAt):
       "\(path) was left behind at \(writtenAt.formatted(.iso8601)), too long ago to hand over"
+    case .otherBoot(let path):
+      "\(path) was written before the Mac last started; its window IDs name other windows now"
     }
   }
 }

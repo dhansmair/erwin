@@ -12,25 +12,44 @@ extension WindowManager {
   /// as at `stop`, and the workspaces are still handed over: for a next erwind under another
   /// grant, which may not have it yet and couldn't move parked windows until then.
   package func handOver(puttingWindowsBack: Bool = false) -> SavedState? {
-    guard state == .running else {
-      let unused = pendingRestore
-      tearDown()
-      return unused
+    let saved = arrangement()
+    if state == .running && puttingWindowsBack {
+      restoreOriginalFrames(of: registry.windows.map(\.id))
     }
-    endSlideOrSwipe()
-    rows = context.rowsRememberingFloatingFrames(rows)
-    let saved = SavedState(
-      rows: rows, floated: bookkeeping.floated, tilingEnabled: tilingEnabled,
-      originalFrames: mover.originalFrames, seen: bookkeeping.seen,
-      processIDs: Dictionary(
-        registry.windows.map { ($0.id, $0.processID) }, uniquingKeysWith: { first, _ in first }))
-    if puttingWindowsBack { restoreOriginalFrames(of: registry.windows.map(\.id)) }
     tearDown()
     return saved
   }
 
+  /// The workspaces as they are, for the next erwind to carry on from, with a slide in progress
+  /// finished first; before permission, the state this erwind was handed, if any.
+  func arrangement() -> SavedState? {
+    guard state == .running else { return pendingRestore }
+    endSlideOrSwipe()
+    rows = context.rowsRememberingFloatingFrames(rows)
+    return SavedState(
+      rows: rows, floated: bookkeeping.floated, tilingEnabled: tilingEnabled,
+      originalFrames: mover.originalFrames, seen: bookkeeping.seen,
+      processIDs: Dictionary(
+        registry.windows.map { ($0.id, $0.processID) }, uniquingKeysWith: { first, _ in first }))
+  }
+
+  /// The last start died while it applied the state file, which erwind's start then dropped: the
+  /// user is told why the workspaces didn't come back.
+  package func restoreWasInterrupted() {
+    log.warning("state dropped - the last start stopped while restoring it; starting afresh")
+    notify(.restoreInterrupted)
+  }
+
+  /// How long after a restore its late windows may still crash erwind: an app's windows that
+  /// answer late come within the attach retries (3 s).
+  static let restoreSettlingTime: Duration = .seconds(5)
+
   /// Forgets every window and goes back to waiting for permission, leaving windows alone.
   func tearDown() {
+    if restoreSettling.isPending {
+      restoreSettling.cancel()
+      restoreGuard?.restoreFinished()
+    }
     pump?.cancel()
     pump = nil
     pointerPump?.cancel()
@@ -83,6 +102,9 @@ extension WindowManager {
     model.lateHandOver = LateHandOver(saved, taken: known)
     mover.adopt(saved, known: known)
     tilingEnabled = saved.tilingEnabled
+    log.info(
+      "state restoring - \(rows.allWindows.count) windows taken over, "
+        + "\(model.lateHandOver.count) waited for")
     return true
   }
 }

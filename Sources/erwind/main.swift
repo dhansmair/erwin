@@ -67,16 +67,26 @@ case .broken(let error): warn("config broken - \(configSource.path) - \(error); 
 let application = NSApplication.shared
 application.setActivationPolicy(.accessory)
 
-// An erwind that restarted left its workspaces here, with the windows where it left them; carry on
-// from them instead of tiling everything onto the first workspace.
+// The erwind before this one left its workspaces here when it stopped; carry on from them instead
+// of tiling everything onto the first workspace.
+let bootSession = BootSession.current()
+if bootSession == nil {
+  warn("boot session reading failed - a state file is only read just after a restart")
+}
+// A start that died while applying the file would die again on it.
+let restoreGuard = MacRestoreGuard(
+  markerPath: Paths.restoreMarkerPath(socketPath: socketPath), statePath: statePath)
+let restoreWasInterrupted = restoreGuard.dropStateIfInterrupted()
 var handedOver: SavedState?
 do {
-  handedOver = try SavedState.read(from: statePath)
+  if !restoreWasInterrupted {
+    handedOver = try SavedState.read(from: statePath, bootSession: bootSession)
+  }
   if handedOver != nil { announce("state handed over - \(statePath)") }
+} catch .otherBoot {
+  announce("state reading skipped - \(statePath) is from before the Mac last started")
 } catch {
   warn("state reading failed - \(error); starting afresh")
-  // A stale file would only be refused again; a file of another version may suit another build.
-  if case .stale = error { forgetHandedOverState() }
 }
 
 let screenLock = MacScreenLock()
@@ -117,9 +127,11 @@ let manager = WindowManager(
   // Notification Center raises an exception in a process that isn't an app.
   notifier: Bundle.main.bundleURL.pathExtension == "app"
     ? MacNotifier { opening in openFromNotice(opening) } : nil,
-  restoring: handedOver
+  restoring: handedOver,
+  restoreGuard: restoreGuard
 )
 manager.configAtStart(configLoad)
+if restoreWasInterrupted { manager.restoreWasInterrupted() }
 // The binary's modification time at launch lets `erwin status` notice a rebuild since.
 let executablePath =
   Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? CommandLine.arguments[0]
@@ -180,22 +192,10 @@ func openFromNotice(_ opening: Notice.Opening) {
   }
 }
 
-/// Once windows are tracked, the handed-over state has been used (or the windows it named are
-/// gone), so the file is removed: a later start must not apply it again.
-func forgetHandedOverState() {
-  guard FileManager.default.fileExists(atPath: statePath) else { return }
-  do {
-    try FileManager.default.removeItem(atPath: statePath)
-  } catch {
-    warn("state removing failed - \(statePath) - \(error.localizedDescription)")
-  }
-}
-
 // Without permission the server still answers; `list` explains what to do. The manager starts
 // by itself once permission is granted, and lets go of everything if it is taken away.
 if manager.startIfPermitted() {
   announce("windows tracking started")
-  forgetHandedOverState()
 } else {
   switch manager.access {
   case .screenLocked:
@@ -213,17 +213,16 @@ if manager.startIfPermitted() {
 let permissionPoll = Task { @MainActor in
   await manager.followPermission {
     announce("windows tracking started - Accessibility works now")
-    forgetHandedOverState()
   }
 }
 
-/// Writes the workspaces down for the next erwind (`erwin restart`), leaving every window where it
-/// is, or first putting it back where it was. If the file can't be written, the next erwind tiles
-/// the windows afresh.
+/// Writes the workspaces down for the next erwind. If the file can't be written, the next erwind
+/// tiles the windows afresh.
 @MainActor
-func handOver(puttingWindowsBack: Bool) {
-  guard var saved = manager.handOver(puttingWindowsBack: puttingWindowsBack) else { return }
+func keep(_ saved: SavedState?) {
+  guard var saved else { return }
   saved.writtenAt = Date()
+  saved.bootSession = bootSession
   do {
     try saved.write(to: statePath)
   } catch {
@@ -231,13 +230,15 @@ func handOver(puttingWindowsBack: Bool) {
   }
 }
 
-/// Shuts down cleanly: `manager.stop()` puts every window (parked ones included) back where it
-/// was before erwind moved it, and the socket file doesn't linger. Handing over (`erwin restart`)
-/// leaves the windows in place instead, or puts them back and still hands the workspaces over.
+/// Shuts down cleanly, writing the workspaces down for the next start: `manager.stop()` puts every
+/// window (parked ones included) back where it was before erwind moved it, and the socket file
+/// doesn't linger. Handing over (`erwin restart`) leaves the windows in place instead, or puts them
+/// back.
 @MainActor
 func shutDown(handingOver: Bool, puttingWindowsBack: Bool = false) {
   permissionPoll.cancel()
-  if handingOver { handOver(puttingWindowsBack: puttingWindowsBack) } else { manager.stop() }
+  keep(
+    handingOver ? manager.handOver(puttingWindowsBack: puttingWindowsBack) : manager.stop())
   server.stop()
   exit(0)
 }

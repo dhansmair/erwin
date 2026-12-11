@@ -236,8 +236,11 @@ through `tart exec`. These decide when a saved `WindowID` still names the same w
   the same ID with the same pid can name an unrelated window. The boot time changed; the audit
   session id was the same as the first login's of the boot before (100002), so it doesn't tell
   boots apart.
-- So the boot time alone tells whether saved window IDs can be trusted. Whether a WindowServer
+- So the boot alone tells whether saved window IDs can be trusted. Whether a WindowServer
   restart without a reboot (a crash) starts the IDs again wasn't measured.
+- **`kern.bootsessionuuid` names the boot**: it changed with a reboot (same day, same VM), while
+  the boot time is derived from the clock and moves when the clock is set. Not read across a
+  logout, as it is the kernel's, set at boot.
 
 ## Displays that change
 

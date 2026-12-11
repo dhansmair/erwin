@@ -25,6 +25,7 @@ struct Scenario {
   let overview = FakeOverviewPresenter()
   /// The notifications erwind posted.
   let notifier = FakeNotifier()
+  let restoreGuard = FakeRestoreGuard()
   /// The menu bar items: what erwind last showed in them.
   let indicator = FakeIndicator()
   let clock = TestClock()
@@ -126,7 +127,7 @@ struct Scenario {
       overviewPresenter: overview, notifier: notifier,
       indicator: indicator,
       clock: clock,
-      restoring: saved, clearRecordedCalls: false)
+      restoring: saved, restoreGuard: restoreGuard, clearRecordedCalls: false)
     await runUntilQuiet()
   }
 
@@ -285,6 +286,16 @@ struct Scenario {
     let windows = windowSystem.windows.filter { !closing.contains($0.id.rawValue) }
     return await Scenario(
       after: self, saved: saved, windows: windows, config: config, gate: gate)
+  }
+
+  /// `erwin stop`, then `erwin start`: this erwind puts every window back and writes its
+  /// workspaces down, and the next one, behind `gate`, carries on from them. Read the next one's
+  /// view from the scenario returned.
+  func stopAndStart(gate: FakeGate = FakeGate(isTrusted: true)) async -> Scenario {
+    let saved = harness.manager.stop()
+    await harness.settle()
+    return await Scenario(
+      after: self, saved: saved, windows: windowSystem.windows, config: Config(), gate: gate)
   }
 
   /// The user grants Accessibility permission, and erwind, which was waiting for it, starts.

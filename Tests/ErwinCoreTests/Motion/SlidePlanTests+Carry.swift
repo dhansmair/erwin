@@ -99,4 +99,27 @@ struct SlidePlanCarryTests {
     #expect(track.span == CarryTiming.others)
     #expect(plan.finals.contains(parked))
   }
+
+  @Test func aWindowFromAnotherDisplayJumpsAcrossTheBorder() throws {
+    let above = DisplayInfo(
+      id: 2, frame: CGRect(x: 0, y: -1000, width: 1800, height: 1000),
+      visibleFrame: CGRect(x: 0, y: -1000, width: 1800, height: 1000))
+    let fromAbove = Placement(
+      id: carriedNow.id, frame: CGRect(x: 200, y: -700, width: 800, height: 600))
+    var plan = uncarried()
+    plan.carry(fromAbove, from: above, on: display)
+    let track = try #require(plan.tracks.first { $0.id == carriedNow.id })
+    #expect(track == .across(fromAbove, from: above, into: carriedSlot.frame, on: display))
+    #expect(track.jump != nil)
+  }
+
+  @Test func theDisplayLeftClosesTheGapWithThePage() throws {
+    var plan = plan()
+    let before = [Placement(id: WindowID(7), frame: CGRect(x: 0, y: -600, width: 900, height: 600))]
+    let after = [Placement(id: WindowID(7), frame: CGRect(x: 0, y: -600, width: 1800, height: 600))]
+    plan.retile(before, to: after)
+    let track = try #require(plan.tracks.first { $0.id == WindowID(7) })
+    #expect(track.span == CarryTiming.others)
+    #expect(plan.finals.contains(after[0]))
+  }
 }

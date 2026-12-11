@@ -70,19 +70,41 @@ package struct SlidePlan: Equatable, Sendable {
   /// `window`, an entering one that is on screen already (`frame` as it is now), travels from
   /// there straight to its slot, resizing on the way, instead of sliding in with its workspace.
   /// Nothing changes on a display where the slide jumps.
-  package mutating func carry(_ window: Placement) {
+  ///
+  /// A window coming from another display (`source`, the plan's own being `display`) crosses the
+  /// border in one jump (`BorderCrossing`), eased in and out over its whole way, as a carry
+  /// onto a workspace on screen there does.
+  package mutating func carry(
+    _ window: Placement, from source: DisplayInfo? = nil, on display: DisplayInfo? = nil
+  ) {
     guard let slot = finals.first(where: { $0.id == window.id }),
       tracks.contains(where: { $0.id == window.id })
     else { return }
     let sizes =
       window.frame.size == slot.frame.size
       ? nil : Track.Sizes(start: window.frame.size, end: slot.frame.size)
-    let carried = Track(
-      id: window.id, start: window.frame.origin, end: slot.frame.origin, sizes: sizes,
-      span: CarryTiming.window, pace: .easeOut)
+    let carried: Track
+    if let source, let display, source.key != display.key {
+      carried = .across(window, from: source, into: slot.frame, on: display)
+    } else {
+      carried = Track(
+        id: window.id, start: window.frame.origin, end: slot.frame.origin, sizes: sizes,
+        span: CarryTiming.window, pace: .easeOut)
+    }
     tracks = tracks.filter { $0.id != window.id }.map { $0.during(CarryTiming.others) } + [carried]
     start.removeAll { $0.id == window.id }
     self.carried = window.id
+  }
+
+  /// The windows of another display (`before`, where they are) going to their slots there
+  /// (`after`), with the page: the display a carried window left closing the gap. Those whose
+  /// frame stays take no part.
+  package mutating func retile(_ before: [Placement], to after: [Placement]) {
+    let closing = Transition(retiling: before, to: after, duration: .zero)
+    let span = carried == nil ? 0...1 : CarryTiming.others
+    tracks += closing.tracks.map { $0.during(span) }
+    finals += closing.finals
+    returns += closing.finals
   }
 
   /// Takes over from a slide still under way, which put each of its windows last at `frames`

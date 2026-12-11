@@ -332,7 +332,11 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   instantly. The one exception is a window carried there: sent to the workspace on screen on
   another display, it travels across into its slot, landing last (`CarryTiming`), while the
   display it goes to makes room and the one it left closes the gap, over `animations.retile`
-  (`Transition(carrying:)`). Only that window crosses; workspaces never do. A floated window and
+  (`Transition(carrying:)`). Sent with `--follow` to a workspace that isn't on screen there,
+  the window is carried over the slide that brings it into view (`SlidePlan.carry` from the
+  other display, `SlideCarry`), while the display it left closes the gap with the page
+  (`SlidePlan.retile`); beside a display, where that switch is instant, it still goes at once.
+  Only that window crosses; workspaces never do. A floated window and
   a scrolling layout on either display still jump. It crosses the border in one jump
   (`BorderCrossing`): up to the edge of its display facing the other one, then from the
   matching edge of the other display into its slot. It jumps where its way divides, though

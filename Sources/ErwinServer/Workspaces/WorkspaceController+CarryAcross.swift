@@ -33,4 +33,24 @@ extension WorkspaceController {
       carrying: start.window, from: start.source, into: slot.frame, on: start.target,
       retiling: start.others, to: slots, duration: start.duration)
   }
+
+  /// The carry of `windowID` into workspace `number` on another display, not on screen there,
+  /// that slides into view with it (`--follow`), read before the window changes display: if it
+  /// `wasOnScreen` and is tiled, neither display's workspace scrolls, and the display it goes to
+  /// slides (no display beside it, where the switch is instant). `nil` otherwise: the window
+  /// parks there and comes in with its workspace.
+  func slideCarry(
+    of windowID: WindowID, to number: Int, wasOnScreen: Bool, in rows: DisplayRows
+  ) -> SlideCarry? {
+    guard wasOnScreen, rows.focused.current.tiles(windowID), !rows.focused.current.scrolls,
+      let target = rows.location(ofNumber: number), !rows[target.position][target.index].scrolls,
+      let source = context.display(for: rows.focusedKey),
+      context.display(for: rows.keys[target.position])?.neighbours.isEmpty == true,
+      let window = context.currentPlacements(of: [windowID]).first
+    else { return nil }
+    let staying = context.tiling(of: rows).restingPlacements(on: [source.key])
+      .map(\.id).filter { $0 != windowID }
+    return SlideCarry(
+      window: window, source: source, left: context.currentPlacements(of: staying))
+  }
 }

@@ -147,7 +147,8 @@ A failure notice with the same key and text as one posted less than 10 s ago isn
 |---|---|---|
 | Re-enable event taps macOS turned off | Every 2 s | macOS disables slow taps |
 | Check the Accessibility permission | Every 1 s | Starts, or removes taps, promptly |
-| Restart hand-over file valid for | 60 s | Window IDs get reused after a reboot |
+| State file valid for | The boot it was written in, give or take 30 s (`SavedState.bootTimeDrift`) | Window IDs never repeat within a boot and start again after a reboot (`macos-behaviour.md`, Window IDs); macOS derives the boot time from the clock, so it moves when the clock is set, while two boots are minutes apart at least |
+| State file without a boot time valid for | 60 s | Only an older erwind's hand-over writes one, which takes seconds |
 | `erwin start` and `stop` timeouts, access check, polling | 10 s, 10 s, 4 s, 100 ms | The client waits for `erwind` |
 
 ## Deciding what a window is

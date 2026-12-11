@@ -76,11 +76,13 @@ If a `Erwin.app` sits in the same folder as `erwin` (Homebrew and `make install`
 
 ### Stopping
 
-`erwin stop`, Ctrl-C in the terminal running `erwind`, or SIGTERM (`pkill erwind`) all stop it cleanly: erwin puts every window it moved back where it was, parked windows included. A crash or `kill -9` skips this step, and windows of other workspaces stay parked at the edge of the display. Run `erwin start` to get them back: it tiles every window it finds, parked ones included, and a later `erwin stop` leaves them in view.
+`erwin stop`, Quit in the menu, Ctrl-C in the terminal running `erwind`, or SIGTERM (`pkill erwind`) all stop it cleanly: erwin writes its workspaces (windows, order, focus, layouts, floated windows) to `~/.erwin/erwin.state.json`, then puts every window it moved back where it was, parked windows included. The next `erwin start` carries on from that file, until the Mac restarts: every window it names goes back to its workspace, and the others join the current workspace, or their app's assigned workspace. A crash or `kill -9` skips this step, and windows of other workspaces stay parked at the edge of the display. Run `erwin start` to get them back: it carries on from the workspaces erwin last wrote down, at the last stop or restart, and tiles the windows it doesn't know on the current workspace.
 
 ### Restarting
 
-Restarting with `erwin restart` is different: the old `erwind` leaves every window where it is and writes its workspaces (windows, order, focus, layouts, floated windows) to `~/.erwin/erwin.state.json`. The new `erwind` carries on from that file and deletes it, so nothing moves and every window stays on its workspace. Windows closed in between are left out; windows opened in between join the current workspace, or their app's assigned workspace.
+Restarting with `erwin restart` is different: the old `erwind` writes its workspaces to the same file but leaves every window where it is. The new `erwind` carries on from that file, so nothing moves and every window stays on its workspace. Windows closed in between are left out; windows opened in between join the current workspace, or their app's assigned workspace.
+
+If a start stops while it is putting the workspaces back, the next one drops the file and starts afresh, and a notification says so. To start afresh yourself, run `erwin stop`, remove `~/.erwin/erwin.state.json`, then `erwin start`.
 
 **After a rebuild** the running `erwind` is still the old version, and a newer `erwin` may send it commands it doesn't know (`unknown request: erwind is probably older than erwin`). `erwin status` warns when the `erwind` binary has changed since it started. Run `erwin restart`.
 

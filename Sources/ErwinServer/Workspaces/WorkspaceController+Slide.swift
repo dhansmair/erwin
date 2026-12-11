@@ -5,7 +5,7 @@ extension WorkspaceController {
   /// Makes the workspace at `index` of the focused display current: the current windows slide
   /// out sideways by the width of the visible frame and park, the target's slide in from the
   /// other side, or `instantly` jump there. A `carried` window (its frame as it is now), already
-  /// on the target workspace, travels to its slot there instead, ahead of the others; that slide
+  /// on the target workspace, travels to its slot there instead, over the others; that slide
   /// takes over from one under way, from where it has the windows. Focus stays where it is: a
   /// command focuses the workspace afterwards.
   func show(

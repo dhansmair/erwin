@@ -102,4 +102,29 @@ struct AnimatorTests {
     }
     #expect(isDone)
   }
+
+  @Test func aTrackIsntMovedBeforeItsSpan() async {
+    var moved: [WindowID] = []
+    let animator = animator
+    let waiting = Track(
+      id: WindowID(2), start: .zero, end: CGPoint(x: 1000, y: 0), span: 0.5...1)
+    let tracks = [track, waiting]
+    let task = Task { @MainActor in
+      await animator.run(tracks, move: { windowID, _, _ in moved.append(windowID) })
+    }
+    await Task.yield()
+    while !clock.hasSleepers { await Task.yield() }
+    for _ in 0..<3 {
+      clock.advance(by: .milliseconds(10))
+      for _ in 0..<5 { await Task.yield() }
+    }
+    #expect(!moved.isEmpty)
+    #expect(!moved.contains(WindowID(2)), "a third of the way in, it waits for half")
+    while clock.hasSleepers {
+      clock.advance(by: .milliseconds(10))
+      for _ in 0..<5 { await Task.yield() }
+    }
+    _ = await task.value
+    #expect(moved.contains(WindowID(2)))
+  }
 }

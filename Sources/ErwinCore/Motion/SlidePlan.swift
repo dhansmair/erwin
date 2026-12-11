@@ -13,7 +13,7 @@ package struct SlidePlan: Equatable, Sendable {
   /// Where every window goes back to if the target doesn't come into view after all: the current
   /// windows to where they were, the incoming ones to their parked frames.
   package private(set) var returns: [Placement] = []
-  /// The window carried ahead of the others, if any.
+  /// The window carried over the slide, if any.
   private var carried: WindowID?
 
   /// The windows on screen now (`leaving`, with their current frames) slide out towards
@@ -68,11 +68,13 @@ package struct SlidePlan: Equatable, Sendable {
   }
 
   /// The part of the slide in which a carried window travels to its slot, and the part in which
-  /// the workspaces slide underneath it: the window starts at once and arrives early, the
-  /// workspaces start a little later and arrive last, so the two motions read apart. With both
-  /// moving together, the window seemed to stay where it was.
-  package static let carriedSpan = 0.0...0.6
-  package static let pageSpan = 0.2...1.0
+  /// the workspaces slide underneath it. The workspaces start at once, the window waits a little,
+  /// as if lifted while the old workspace slides away under it, and lands last, in the gap the
+  /// new workspace brought in: where it goes, then why, then the window going there. With the
+  /// window first, it reached its slot while the old workspace was still in view; with both
+  /// moving together, it seemed to stay where it was.
+  package static let carriedSpan = 0.2...1.0
+  package static let pageSpan = 0.0...0.85
 
   /// `window`, an entering one that is on screen already (`frame` as it is now), travels from
   /// there straight to its slot, resizing on the way, instead of sliding in with its workspace.

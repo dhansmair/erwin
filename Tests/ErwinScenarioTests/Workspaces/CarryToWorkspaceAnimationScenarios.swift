@@ -37,16 +37,21 @@ struct CarryToWorkspaceAnimationScenarios {
     #expect(!scenario.isParked(4))
   }
 
-  @Test func theWindowArrivesBeforeTheWorkspacesDo() async {
+  @Test func theWorkspacesStartFirstAndTheWindowLandsLast() async {
     let scenario = await scenario()
     await scenario.start("window move-to-workspace next --follow")
-    await scenario.wait(.milliseconds(170))
-    let carried = steps(of: 3, in: scenario).last
+    await scenario.wait(.milliseconds(40))
     let page = scenario.windowSystem.nudges.last { $0.id == WindowID(4) }?.origin
-
-    #expect(carried?.origin == scenario.rect(.rightHalf).origin, "the window is in its slot")
-    #expect(page.map { $0.x > scenario.rect(.leftHalf).minX } == true, "window 4 is on its way")
+    #expect(page.map { $0.x < FakeDisplays.main.visibleFrame.maxX } == true, "4 is coming in")
+    #expect(steps(of: 3, in: scenario).isEmpty, "the window waits, and isn't asked to")
+    await scenario.wait(.milliseconds(180))
+    let carried = steps(of: 3, in: scenario).last
+    #expect(carried.map { $0 != scenario.rect(.rightHalf) } == true, "still on its way")
+    #expect(
+      scenario.windowSystem.nudges.last { $0.id == WindowID(4) }?.origin
+        == scenario.rect(.leftHalf).origin)
     await scenario.runUntilQuiet()
+    #expect(scenario.frame(of: 3) == scenario.rect(.rightHalf))
   }
 
   @Test func aMoveBackMidwayTurnsTheWindowAroundFromWhereItIs() async throws {

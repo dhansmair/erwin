@@ -42,12 +42,12 @@ struct SlidePlanCarryTests {
     #expect(plan().finals.contains(carriedSlot))
   }
 
-  @Test func theWorkspacesSlideUnderneathLater() {
+  @Test func theWorkspacesSlideFirstAndTheWindowLandsLast() {
     let pages = plan().tracks.filter { $0.id != carriedNow.id }
     #expect(pages.count == 2)
     #expect(pages.allSatisfy { $0.span == SlidePlan.pageSpan && $0.pace == .easeInOut })
-    #expect(SlidePlan.pageSpan.lowerBound > SlidePlan.carriedSpan.lowerBound)
-    #expect(SlidePlan.pageSpan.upperBound > SlidePlan.carriedSpan.upperBound)
+    #expect(SlidePlan.pageSpan.lowerBound < SlidePlan.carriedSpan.lowerBound)
+    #expect(SlidePlan.pageSpan.upperBound < SlidePlan.carriedSpan.upperBound)
   }
 
   @Test func besideANeighbourNothingChanges() {

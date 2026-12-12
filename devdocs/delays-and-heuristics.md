@@ -108,7 +108,7 @@ With `slides.mode = "pictures"`:
 
 | What | Value | Why |
 |---|---|---|
-| The panel's opacity | 0.99 | Behind an opaque panel an idle window stops drawing, and its picture, taken once it is in its slot under the panel, comes out empty (`macos-behaviour.md`, Slides as pictures) |
+| The panel's opacity | 0.999 | Behind an opaque panel an idle window stops drawing, and its picture, taken once it is in its slot under the panel, comes out empty (`macos-behaviour.md`, Slides as pictures). At 0.99 the windows behind showed through, faintly, and at 0.996 still slightly; at 0.999 not, by eye, and an idle terminal's picture had its content |
 | The safety timer lifts the panel | 2 s after the slide's own end | Whatever else goes wrong, the panel never stays over the display |
 | During a swipe with pictures, the safety timer lifts the panel | 10 s after the fingers last moved, 2 s after its settle's end | Fingers resting on the trackpad mid-swipe hold the panel up; a lost end of the swipe doesn't |
 | A display's desktop picture is kept for | 10 minutes, or until the display's frame changes | Taking it cost about 60 ms of each switch; a new wallpaper shows within the 10 minutes |

@@ -638,7 +638,10 @@ windows, 0.25 to 4 s a slide.
   display under a panel at `alphaValue = 1`, captured with its title bar and border only, still
   after 0.4 s of waiting; moved onto the display with no panel, it captured in full at once.
   Windows that animate (htop, a matrix animation, a browser) were fine. At `alphaValue = 0.99` every
-  picture of eight windows had its content. This is what the overview found too.
+  picture of eight windows had its content. This is what the overview found too. In erwind
+  (2026-12-12, macOS 27.2.1), the windows behind a panel at 0.99 showed through, faintly, when
+  looked for, at 0.996 still slightly, and at 0.999 not at all, by eye; an idle terminal moved
+  into its slot under a panel at 0.999 still captured with its content.
 - **Timings:** the pictures of up to eight windows, taken side by side, took 65 to 160 ms; the
   panel was up within 2 ms of them, the animation started within 1 ms of the panel, and moving
   four real windows took 3 to 4 ms (their move is a request, not what the apps do with it).

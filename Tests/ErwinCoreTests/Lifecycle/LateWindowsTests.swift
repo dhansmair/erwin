@@ -3,8 +3,8 @@ import Testing
 
 @testable import ErwinCore
 
-@Suite("LateHandOver")
-struct LateHandOverTests {
+@Suite("LateWindows")
+struct LateWindowsTests {
   private static let frame = CGRect(x: 10, y: 20, width: 300, height: 200)
   private var frame: CGRect { Self.frame }
 
@@ -70,9 +70,9 @@ struct LateHandOverTests {
   }
 
   /// The rows and the late part of `saved` when only `taken` were there.
-  private func takenOver(_ taken: Set<UInt32>) -> (DisplayRows, LateHandOver) {
+  private func takenOver(_ taken: Set<UInt32>) -> (DisplayRows, LateWindows) {
     let ids = Set(taken.map(WindowID.init))
-    return (saved.rows(count: 3) { ids.contains($0) }, LateHandOver(saved, taken: ids))
+    return (saved.rows(count: 3) { ids.contains($0) }, LateWindows(saved, taken: ids))
   }
 
   private func windows(_ rows: DisplayRows, _ index: Int) -> [UInt32] {
@@ -133,10 +133,10 @@ struct LateHandOverTests {
     state.apps = [SavedState.WindowApp(id: WindowID(2), processID: 1)]
     let taken: Set<WindowID> = [WindowID(1), WindowID(3), WindowID(4)]
     var rows = state.rows(count: 3) { taken.contains($0) }
-    var late = LateHandOver(state, taken: taken)
+    var late = LateWindows(state, taken: taken)
     var floated: Set<WindowID> = []
     let stranger = late.restore([window(2, processID: 7)], into: &rows, floated: &floated)
-    #expect(stranger == LateHandOver.Outcome())
+    #expect(stranger == LateWindows.Outcome())
     #expect(late.restore([window(2)], into: &rows, floated: &floated).restored.isEmpty)
     #expect(windows(rows, 0) == [1, 3])
   }

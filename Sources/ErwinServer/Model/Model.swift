@@ -4,7 +4,7 @@ import ErwinCore
 struct Model: Equatable {
   var rows: DisplayRows
   var bookkeeping = WindowBookkeeping()
-  var lateHandOver = LateHandOver()
+  var lateWindows = LateWindows()
   var tilingEnabled = true
 
   /// Another tab took the window's place: on its workspace, and in what is known of it.

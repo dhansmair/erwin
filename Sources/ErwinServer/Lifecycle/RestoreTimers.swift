@@ -3,7 +3,7 @@
 final class RestoreTimers {
   /// Waits for the windows of a restore that appear late before the restore counts as done.
   let settling: Debounce
-  /// Ends the wait for windows by their app after a reboot (`LateHandOver`).
+  /// Ends the wait for windows by their app after a reboot (`LateWindows`).
   let appSlotExpiry: Debounce
 
   init(clock: any Clock<Duration>) {

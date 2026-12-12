@@ -59,7 +59,8 @@ extension WorkspaceController {
       + row[index].floatingPlacements(
         on: display, among: context.displays, current: context.frame(of:))
     var plan = SlidePlan(
-      to: index, direction: direction, leaving: leaving, entering: entering, on: display)
+      to: index, motion: SlideMotion(direction, along: context.config.workspaces.axis),
+      leaving: leaving, entering: entering, on: display)
     plan.park(unseen: context.currentPlacements(of: row.current.hidden), on: display)
     return plan
   }

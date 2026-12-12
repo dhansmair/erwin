@@ -16,6 +16,7 @@ notice = true                      # briefly show a layout's name in the middle 
 [workspaces]
 count = 4        # workspaces per display, 1 to 10
 notice = false   # briefly show "Workspace 3" in the middle of the display at each switch
+axis = "horizontal"   # "vertical": a display's workspaces lie one above the other, and a switch jumps instead of sliding
 
 [focus]
 tabs = "skip"   # "within": `erwin window focus next`/`prev` also walk the tabs of a native tab group

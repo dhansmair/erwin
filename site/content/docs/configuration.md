@@ -68,6 +68,7 @@ icon = "terminal"                # or an SF Symbol
 | `layouts.default` | The layout every workspace starts with: `"tall"`, `"grid"`, `"full"`, `"hstack"`, `"vstack"`, `"float"` or `"strip"`. Workspaces that already exist keep theirs on `erwin config reload` and `erwin restart`; only new ones (from a larger `workspaces.count`, a new display) start with the new default. `erwin stop` and `erwin start` apply it everywhere | `"tall"` |
 | `workspaces.count` | How many workspaces each display has (1 to 10) | `4` |
 | `workspaces.notice` | Whether each switch to another workspace (a command, a swipe, focusing a window on another workspace or display; not in the overview, which shows it already) briefly shows "Workspace 3" in the middle of the display. It helps where nothing on screen moves, as between two empty workspaces | `false` |
+| `workspaces.axis` | How a display's workspaces lie: `"horizontal"`, side by side like pages, or `"vertical"`, one above the other. The order and every command are the same either way. On the vertical axis a switch has no slide, since macOS won't let windows leave through the top or bottom of a display: the windows jump | `"horizontal"` |
 | `displays.<n>.workspaces` | The numbers of display `<n>`'s workspaces (1 to 99, at most 10 per display) | `count` each, numbered on from the previous display |
 | `gestures.swipe` | Whether a sideways trackpad swipe moves between workspaces (`true` or `false`) | `true` |
 | `gestures.fingers` | How many fingers that swipe takes (3 or 4) | `3` |

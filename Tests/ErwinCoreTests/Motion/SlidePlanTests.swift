@@ -14,7 +14,7 @@ struct SlidePlanTests {
     id: WindowID(2), frame: CGRect(x: 55, y: 38, width: 1745, height: 1131))
 
   private func plan(_ direction: ScrollDirection = .next) -> SlidePlan {
-    SlidePlan(to: 1, direction: direction, leaving: [current], entering: [slot], on: display)
+    SlidePlan(to: 1, motion: .slides(direction), leaving: [current], entering: [slot], on: display)
   }
 
   @Test func leavingWindowsParkAndComeBackToWhereTheyWere() {
@@ -55,7 +55,7 @@ struct SlidePlanTests {
     beside.neighbours = Set(neighbours)
     beside.parkingEdge = neighbours == [.right] ? .left : .right
     let plan = SlidePlan(
-      to: 1, direction: direction, leaving: [current], entering: [slot], on: beside)
+      to: 1, motion: .slides(direction), leaving: [current], entering: [slot], on: beside)
     let parked = Placement(id: WindowID(1), frame: Parking.frame(for: current.frame, on: beside))
     #expect(plan.tracks.isEmpty)
     #expect(plan.start == [parked, slot], "straight to the parking spot and into the slot")
@@ -67,5 +67,15 @@ struct SlidePlanTests {
   func everyWindowHasOneTrack(direction: ScrollDirection) {
     #expect(plan(direction).tracks.map(\.id) == [WindowID(1), WindowID(2)])
     #expect(plan(direction).target == 1)
+  }
+
+  @Test func jumpingWindowsMoveStraightToTheirEndsOnADisplayWithNoNeighbour() {
+    let jumping = SlidePlan(
+      to: 1, motion: .jumps, leaving: [current], entering: [slot], on: display)
+    let parked = Placement(id: WindowID(1), frame: Parking.frame(for: current.frame, on: display))
+    #expect(jumping.tracks.isEmpty)
+    #expect(jumping.start == [parked, slot])
+    #expect(jumping.finals == plan().finals)
+    #expect(jumping.returns == plan().returns)
   }
 }

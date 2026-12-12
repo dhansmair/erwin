@@ -69,6 +69,7 @@ struct ConfigDocumentTests {
     [workspaces]
     count = 6
     notice = true
+    axis = "vertical"
 
     [displays.1]
     workspaces = [1, 2, 3]

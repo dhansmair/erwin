@@ -57,10 +57,15 @@ package struct Config: Equatable, Sendable {
     /// How many workspaces a display's row has.
     package var count: Int
     package var showsNotice: Bool
+    package var axis: WorkspaceAxis
 
-    package init(count: Int = WorkspaceRow.defaultCount, showsNotice: Bool = false) {
+    package init(
+      count: Int = WorkspaceRow.defaultCount, showsNotice: Bool = false,
+      axis: WorkspaceAxis = .horizontal
+    ) {
       self.count = count
       self.showsNotice = showsNotice
+      self.axis = axis
     }
   }
 
@@ -349,7 +354,7 @@ extension Config.Workspaces {
   }
 
   /// The keys of `[workspaces]`, and how each is read.
-  static let settings: [Setting<Self>] = [count, notice]
+  static let settings: [Setting<Self>] = [count, notice, axis]
 
   private static let count = Setting<Self>(
     "count",
@@ -362,4 +367,10 @@ extension Config.Workspaces {
     read: { workspaces, value, name throws(ConfigError) in
       workspaces.showsNotice = try Section.boolean(value, name)
     }, write: { .boolean($0.showsNotice) })
+
+  private static let axis = Setting<Self>(
+    "axis",
+    read: { workspaces, value, name throws(ConfigError) in
+      workspaces.axis = try Section.choice(value, name)
+    }, write: { .string($0.axis.rawValue) })
 }

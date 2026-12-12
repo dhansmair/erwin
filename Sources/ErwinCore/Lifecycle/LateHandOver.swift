@@ -24,18 +24,25 @@ package struct LateHandOver: Equatable, Sendable {
     let originalFrame: CGRect?
   }
 
+  /// A window after another on its workspace: one known by its ID, or the window that took an
+  /// app's slot, once one has.
+  private enum Follower: Equatable, Sendable {
+    case window(WindowID)
+    case appSlot(String)
+  }
+
   private struct Place: Equatable, Sendable {
     let number: Int
     /// The windows after it on its workspace, in order: it goes back before the first of them
     /// that is there, so a workspace that comes back one window at a time keeps its order.
-    let followers: [WindowID]
+    let followers: [Follower]
     let wasFocused: Bool
     let isFloating: Bool
     let floatingFrame: CGRect?
 
     init(
       _ windowID: WindowID, number: Int, in workspace: SavedState.SavedWorkspace,
-      followers: [WindowID]
+      followers: [Follower]
     ) {
       self.number = number
       self.followers = followers
@@ -55,6 +62,8 @@ package struct LateHandOver: Equatable, Sendable {
 
   private var expected: [WindowID: Expected] = [:]
   private var expectedByApp: [String: AppSlot] = [:]
+  /// The window that took each app's slot.
+  private var takenByApp: [String: WindowID] = [:]
 
   package init() {}
 
@@ -68,7 +77,8 @@ package struct LateHandOver: Equatable, Sendable {
       let all = workspace.allWindows
       for (index, windowID) in all.enumerated() where !taken.contains(windowID) {
         let place = Place(
-          windowID, number: number, in: workspace, followers: Array(all[(index + 1)...]))
+          windowID, number: number, in: workspace,
+          followers: all[(index + 1)...].map(Follower.window))
         expected[windowID] = Expected(
           processID: processIDs[windowID], place: place, originalFrame: frames[windowID])
       }
@@ -80,8 +90,8 @@ package struct LateHandOver: Equatable, Sendable {
   }
 
   /// What `saved`, written in another boot, names beyond the windows `matches` found: each
-  /// window of `waiting` is expected by its app. Where it goes after is given by the windows
-  /// after it that were matched.
+  /// window of `waiting` is expected by its app. It goes back before the first window after it
+  /// that is there: one that was matched, or one whose app took its slot.
   package init(
     _ saved: SavedState, carriedOver matches: [WindowID: WindowID], waiting: [WindowID: String]
   ) {
@@ -92,7 +102,9 @@ package struct LateHandOver: Equatable, Sendable {
         expectedByApp[bundleID] = .workspace(
           Place(
             windowID, number: number, in: workspace,
-            followers: all[(index + 1)...].compactMap { matches[$0] }))
+            followers: all[(index + 1)...].compactMap { follower in
+              matches[follower].map(Follower.window) ?? waiting[follower].map(Follower.appSlot)
+            }))
       }
     }
     for windowID in saved.floatedOnNoWorkspace {
@@ -137,7 +149,7 @@ package struct LateHandOver: Equatable, Sendable {
       // A hidden window takes its place at once, without a slot: the sync decides when it shows.
       guard window.isTileable || (window.isAway && window.kind == .standard) else { continue }
       self.expected[window.id] = nil
-      if Self.put(window, back: place, into: &rows) {
+      if put(window, back: place, into: &rows) {
         outcome.note(window.id, originalFrame: expected.originalFrame)
       }
     }
@@ -161,28 +173,37 @@ package struct LateHandOver: Equatable, Sendable {
     case .workspace(let place):
       guard window.isTileable || (window.isAway && window.kind == .standard) else { return }
       expectedByApp[bundleID] = nil
-      if Self.put(window, back: place, into: &rows) { outcome.note(window.id, originalFrame: nil) }
+      if put(window, back: place, into: &rows) {
+        takenByApp[bundleID] = window.id
+        outcome.note(window.id, originalFrame: nil)
+      }
     }
   }
 
-  private static func put(
+  private func put(
     _ window: WindowInfo, back place: Place, into rows: inout DisplayRows
   ) -> Bool {
     guard rows.location(holding: window.id) == nil,
       let location = rows.location(ofNumber: place.number)
     else { return false }
     var workspace = rows[location.position][location.index]
+    let followers = place.followers.lazy.compactMap { follower -> WindowID? in
+      switch follower {
+      case .window(let windowID): windowID
+      case .appSlot(let bundleID): takenByApp[bundleID]
+      }
+    }
     if place.isFloating || window.isAway {
       // A floating window whose app is hidden is flagged hidden by the next sync.
       workspace.insert(
         window.id, flagged: place.isFloating ? .floating : .hidden,
-        before: place.followers.first(where: workspace.holds))
+        before: followers.first(where: workspace.holds))
       if let frame = place.floatingFrame {
         workspace.rememberFloatingFrames([Placement(id: window.id, frame: frame)])
       }
       if place.wasFocused { workspace.setFocus(window.id) }
     } else {
-      workspace.insert(window.id, before: place.followers.first(where: workspace.tiles))
+      workspace.insert(window.id, before: followers.first(where: workspace.tiles))
       if let frame = place.floatingFrame {
         workspace.rememberFloatingFrames([Placement(id: window.id, frame: frame)])
       }

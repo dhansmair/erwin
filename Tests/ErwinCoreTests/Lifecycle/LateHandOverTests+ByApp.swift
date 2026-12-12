@@ -99,6 +99,17 @@ extension LateHandOverTests {
       #expect(late.isEmpty)
     }
 
+    @Test func windowsThatOpenInReverseKeepTheirOrder() {
+      let state = saved()
+      var rows = state.rows(count: 2) { _ in false }
+      var late = LateHandOver(
+        state, carriedOver: [:], waiting: [WindowID(1): "a", WindowID(2): "b"])
+      var floated: Set<WindowID> = []
+      late.restore([window(32, app: "b")], into: &rows, floated: &floated)
+      late.restore([window(31, app: "a")], into: &rows, floated: &floated)
+      #expect(rows[0][0].windows == [WindowID(31), WindowID(32)])
+    }
+
     @Test func afterTheSlotsExpireAWindowOfTheAppIsNew() {
       var (rows, late) = start()
       var floated: Set<WindowID> = []

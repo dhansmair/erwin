@@ -266,20 +266,23 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   wholly out of view must lie wholly off the area. A swap keeps the view in its place in the
   list, whichever window is there after it: the windows move through the view as through every
   other slot. Following the window at its edge instead scrolled the strip a column on a swap.
-- **One retile for every layout.** A change to a workspace on screen (a swap, `shrink`, a focus
-  that scrolls the strip, a click on a window out of view) is animated from the workspace's
-  `arrangement` before it to the one after (`Transition(retiling:to:on:duration:)`): the frames
-  the layout gives, off the display for windows out of view. Windows in view at both ends slide
-  and change size; a window coming into view is sized for its slot while still parked and slides
-  in; one leaving waits at the display's edge and parks; one out of view at both ends stays
-  parked. A layout that doesn't scroll has every window in view, so for it this is the plain
-  slot-to-slot retile. The strip used to choose between a retile and a scroll by whether the
-  window at its view's edge changed: a swap that kept the view went down the scroll and its
-  windows changed size all at once. `ScrollPlan` does the work for both, and for the swipe, which
-  runs it under the fingers. Sending a window away and a window leaving the list still jump in
-  the strip, behind a `scrolls` check, until their transitions build on the same retile. The
-  carry to another display keeps the plain slot-to-slot retile (`init(retiling:to:duration:)`):
-  its windows span two displays, and it is barred from a workspace that scrolls.
+- **One retile for every layout.** A change to a workspace on screen (a swap, `shrink`, a focus that
+  scrolls the strip, a click on a window out of view) is animated from the workspace's `arrangement`
+  before it to the one after (`Transition(retiling:to:on:duration:)`): the frames the layout gives,
+  off the display for windows out of view. Windows in view at both ends slide and change size; a
+  window coming into view is sized for its slot while still parked and slides in; one leaving waits
+  at the display's edge and parks; one out of view at both ends stays parked. A layout that doesn't
+  scroll has every window in view, so for it this is the plain slot-to-slot retile. The strip used
+  to choose between a retile and a scroll by whether the window at its view's edge changed: a swap
+  that kept the view went down the scroll and its windows changed size all at once. `ScrollPlan`
+  does the work for both, and for the swipe, which runs it under the fingers. A window closing,
+  floating or sent away leaves through it too, so in the strip the windows close the gap and one out
+  of view slides in. The retile after a window event starts from the rows as they were before the
+  event (`WindowManager.apply`): an intent ahead of the sync can change the model only, as handing
+  the focus on from a closing window does, and in the strip that focus moved the view to one never
+  shown, so the windows slid from where they never were. The carry to another display keeps the
+  plain slot-to-slot retile (`init(retiling:to:duration:)`): its windows span two displays, and it
+  is barred from a workspace that scrolls.
 - **The strip's columns follow each other without gaps**, and a window partly in view shows the
   part that fits (`DisplayInfo.shows`: any of it on the display). At an edge with a neighbouring
   display such a window parks instead, since nothing reaches onto another display.
@@ -564,9 +567,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   middle of the tiling area and keeps its size; on an axis the slot spans it can't move without
   leaving the area, so it shrinks by 60 points at both ends instead. A window shrinks only where it
   has to: shrinking on every side looked wrong for a window beside another. Tiling it again
-  slides it back the same way. In the strip it stays where it is, as the strip's windows jump when
-  the list changes; floating the window at the left of the strip's view moves the view on, so the
-  view doesn't come back when it is tiled again, as for a hidden window.
+  slides it back the same way, in the strip too. Floating the window at the left of the strip's
+  view moves the view on, so the view doesn't come back when it is tiled again, as for a hidden
+  window.
 - `prev` and `next` wrap; numbers are 1-based and range-checked.
 
 ## Several displays

@@ -69,13 +69,23 @@ struct FloatAnimationScenarios {
     #expect(scenario.frame(of: 2) == floatedFrame(in: scenario))
   }
 
-  @Test func inTheStripTheWindowStaysWhereItIs() async {
+  @Test func inTheStripTheWindowSlidesOutOfItsSlotToo() async {
     let scenario = await scenario(layout: .strip)
-    let before = scenario.frame(of: 2)
 
     await scenario.command("window float on")
 
-    #expect(steps(of: 2, in: scenario).isEmpty)
-    #expect(scenario.frame(of: 2) == before)
+    #expect(!steps(of: 2, in: scenario).isEmpty)
+    #expect(scenario.frame(of: 2) == floatedFrame(in: scenario))
+  }
+
+  @Test func inTheStripTilingAgainSlidesItBackIntoItsSlot() async {
+    let scenario = await scenario(layout: .strip)
+    await scenario.command("window float on")
+    scenario.harness.windowSystem.clearRecordedCalls()
+
+    await scenario.command("window float off")
+
+    #expect(!steps(of: 2, in: scenario).isEmpty)
+    #expect(scenario.frame(of: 2) == scenario.rect(.rightHalf))
   }
 }

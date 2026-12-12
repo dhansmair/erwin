@@ -69,14 +69,19 @@ struct RetileAnimationScenarios {
     #expect(scenario.frame(of: 3) == scenario.rect(.rightHalf))
   }
 
-  @Test func inTheStripTheOthersJump() async {
+  /// The strip shows 1 and 2; 3 waits out of view.
+  @Test func inTheStripAWindowOutOfViewSlidesIntoTheGap() async throws {
     let scenario = await scenario(layout: .strip)
+    let gap = try #require(scenario.frame(of: 2))
     await scenario.focus(2)
     scenario.harness.windowSystem.clearRecordedCalls()
 
     await scenario.command("window close")
 
-    #expect(!moved(scenario))
+    let windowSystem = scenario.harness.windowSystem
+    #expect(windowSystem.nudges.contains { $0.id == WindowID(3) }, "it slides in")
+    #expect(scenario.frame(of: 3) == gap)
+    #expect(!windowSystem.nudges.contains { $0.id == WindowID(1) }, "its slot stays")
   }
 
   @Test func aNewWindowMakesTheOthersJump() async {

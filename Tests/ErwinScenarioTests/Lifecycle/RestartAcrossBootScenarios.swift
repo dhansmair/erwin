@@ -80,6 +80,10 @@ extension RestartAcrossBootScenarios {
     #expect(next.workspaces[12] == 1, "tiled on the workspace on screen")
   }
 
+  @Test func theWaitByAppEndsBeyondWhatAScenarioRunsByItself() {
+    #expect(WindowManager.appSlotLifetime > Scenario.quietHorizon)
+  }
+
   @Test func theStartSaysWhatItTookOver() async {
     let next = await arranged().restart(afterRebootWith: windows([11: "a"]))
     #expect(

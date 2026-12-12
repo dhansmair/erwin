@@ -325,11 +325,17 @@ struct Scenario {
     await runUntilQuiet()
   }
 
-  /// Lets the manager handle what it was sent, and advances the clock until nothing waits on it.
+  /// How far ahead `runUntilQuiet` looks: only the end of the wait for windows by their app after
+  /// a reboot (`WindowManager.appSlotLifetime`, 3 minutes) is further, and a test that needs it
+  /// runs the clock there with `wait`. Anything due sooner is run, or reported as still busy.
+  static let quietHorizon: Duration = .seconds(60)
+
+  /// Lets the manager handle what it was sent, and advances the clock until nothing due within
+  /// `quietHorizon` waits on it.
   func runUntilQuiet() async {
     await harness.settle()
     for _ in 0..<1000 {
-      guard clock.hasSleepers(dueWithin: .seconds(60)) else { return }
+      guard clock.hasSleepers(dueWithin: Self.quietHorizon) else { return }
       clock.advance(by: frameInterval)
       await harness.settle()
     }

@@ -17,8 +17,8 @@ package struct PictureSlide: Equatable, Sendable {
     }
   }
 
-  /// How one group of pictures moves: offset from its windows' frames and scaled about the
-  /// display's middle, from the start values to the end ones.
+  /// How one group of pictures moves: offset from its windows' frames and scaled about its own
+  /// middle, from the start values to the end ones.
   package struct GroupMotion: Equatable, Sendable {
     package let startOffset: CGVector
     package let endOffset: CGVector

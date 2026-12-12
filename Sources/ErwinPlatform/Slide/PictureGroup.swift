@@ -2,7 +2,8 @@ import ErwinCore
 import QuartzCore
 
 /// One group of a picture slide (the leaving windows or the entering ones): a layer the size of
-/// the panel, holding the pictures, that moves and scales as one about the panel's middle.
+/// the panel, holding the pictures, that moves as one and scales about its own middle, which
+/// moves with it.
 @MainActor
 final class PictureGroup {
   private let layer = CALayer()
@@ -23,9 +24,11 @@ final class PictureGroup {
   }
 
   /// `frame` in the panel's layer coordinates: the window's at no offset, a leaving one where it
-  /// was, an entering one in its slot.
-  func add(_ picture: CGImage, at frame: CGRect) {
+  /// was, an entering one in its slot. `rank` is its place in the stacking order, 0 in front, so
+  /// pictures can be added in any order.
+  func add(_ picture: CGImage, at frame: CGRect, rank: Int) {
     let piece = CALayer()
+    piece.zPosition = -CGFloat(rank)
     piece.contents = picture
     piece.contentsGravity = .resize
     CATransaction.begin()

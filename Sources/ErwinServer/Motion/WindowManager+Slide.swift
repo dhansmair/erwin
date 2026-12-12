@@ -7,9 +7,13 @@ extension WindowManager {
   /// Windows that are sliding right now (or about to be placed at the end of a slide), or that
   /// a trackpad swipe may move.
   var animatingWindows: Set<WindowID> {
-    Set(slide?.finals.map(\.id) ?? []).union(pictureSlide?.finals.map(\.id) ?? [])
-      .union(swipingWindows)
+    Set(slideFinals.map(\.id)).union(swipingWindows)
       .union(drag?.preview?.finals.map(\.id) ?? [])
+  }
+
+  /// Where the slide under way, of the windows or of pictures, leaves its windows.
+  var slideFinals: [Placement] {
+    (slide?.finals ?? []) + (pictureSlide?.finals ?? [])
   }
 
   /// Returns how many windows could not be placed synchronously; failures during the slide are

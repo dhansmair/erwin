@@ -31,7 +31,7 @@ package final class MacSlidePresenter: SlidePresenter {
     let panel: SlidePanel
     let leaving: PictureGroup
     var entering: PictureGroup?
-    var safety: Timer
+    let safety: Timer
     let started: ContinuousClock.Instant
   }
 
@@ -166,9 +166,9 @@ package final class MacSlidePresenter: SlidePresenter {
     return entering
   }
 
+  /// Moves the one timer rather than making another: a swipe calls this at each finger move.
   private func rearmSafety(after seconds: Double) {
-    shown?.safety.invalidate()
-    shown?.safety = safetyTimer(after: seconds)
+    shown?.safety.fireDate = Date(timeIntervalSinceNow: seconds)
   }
 
   package func lift() {

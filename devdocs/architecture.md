@@ -185,7 +185,8 @@ manager itself, the controllers' shared types and the effect runner, `Input/` th
 event interpreter. `Ports/` holds the ports, the protocols in front of macOS that ErwinPlatform implements.
 
 ErwinPlatform has a folder per port, named after it, with its real implementation `Mac<Port>`
-and what only that implementation uses. Types are named after their responsibility; only the
+and what only that implementation uses; what several ports use has a folder of its own
+(`Pictures/`: taking pictures of windows and desktops). Types are named after their responsibility; only the
 lowest layer, whose responsibility is a technology, is named after it. The window system reads
 top-down in layers:
 

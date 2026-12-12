@@ -58,7 +58,7 @@ fi
 
 checkout="$(checkout_of "$1")"
 if [[ -n "$checkout" ]]; then
-  "$(dirname "$0")/quiet" make -C "$checkout" build
+  "$(dirname "$0")/quiet" "build $checkout" make -C "$checkout" build
 fi
 folder="$(install_folder "$1")"
 if [[ ! -x "$folder/erwin" || ! -x "$folder/erwind" ]]; then

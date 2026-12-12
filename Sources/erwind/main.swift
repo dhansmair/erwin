@@ -77,14 +77,14 @@ if bootSession == nil {
 let restoreGuard = MacRestoreGuard(
   markerPath: Paths.restoreMarkerPath(socketPath: socketPath), statePath: statePath)
 let restoreWasInterrupted = restoreGuard.dropStateIfInterrupted()
-var handedOver: SavedState?
+var saved: SavedState?
 do {
   if !restoreWasInterrupted {
-    handedOver = try SavedState.read(from: statePath, bootSession: bootSession)
+    saved = try SavedState.read(from: statePath, bootSession: bootSession)
   }
-  if let handedOver {
-    let origin = handedOver.isFromBoot(bootSession) ? "" : " (from before the Mac last started)"
-    announce("state handed over - \(statePath)\(origin)")
+  if let saved {
+    let origin = saved.isFromBoot(bootSession) ? "" : " (from before the Mac last started)"
+    announce("state found - \(statePath)\(origin)")
   }
 } catch {
   warn("state reading failed - \(error); starting afresh")
@@ -128,8 +128,8 @@ let manager = WindowManager(
   // Notification Center raises an exception in a process that isn't an app.
   notifier: Bundle.main.bundleURL.pathExtension == "app"
     ? MacNotifier { opening in openFromNotice(opening) } : nil,
-  restoring: handedOver,
-  savedInThisBoot: handedOver?.isFromBoot(bootSession) ?? true,
+  restoring: saved,
+  savedInThisBoot: saved?.isFromBoot(bootSession) ?? true,
   restoreGuard: restoreGuard,
   stateStore: MacStateStore(path: statePath, bootSession: bootSession)
 )

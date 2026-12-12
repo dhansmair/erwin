@@ -125,6 +125,11 @@ let manager = WindowManager(
   gapCursor: MacGapCursor(),
   screenNotice: MacScreenNotice(),
   overviewPresenter: MacOverviewPresenter(),
+  // For measuring only, not a setting: `defaults write <bundle id> slidePicturesAtOnePixelPerPoint
+  // -bool true`, since `erwin start` hands Erwin.app only a few environment variables.
+  slidePresenter: MacSlidePresenter(
+    options: MacSlidePresenter.Options(
+      isOnePixelPerPoint: UserDefaults.standard.bool(forKey: "slidePicturesAtOnePixelPerPoint"))),
   // Notification Center raises an exception in a process that isn't an app.
   notifier: Bundle.main.bundleURL.pathExtension == "app"
     ? MacNotifier { opening in openFromNotice(opening) } : nil,

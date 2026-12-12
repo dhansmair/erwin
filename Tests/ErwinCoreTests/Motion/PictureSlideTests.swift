@@ -41,8 +41,8 @@ struct PictureSlideTests {
     #expect(slide(request) == nil)
   }
 
-  @Test(arguments: [(ScrollDirection.next, -1800.0), (.prev, 1800)])
-  func theGroupsTravelTheDisplaysWholeWidth(direction: ScrollDirection, distance: Double) {
+  @Test(arguments: [(ScrollDirection.next, -1745.0), (.prev, 1745)])
+  func theGroupsTravelTheVisibleFramesWidth(direction: ScrollDirection, distance: Double) {
     let slide = slide(PictureSlide.Request(direction: direction))
     #expect(slide?.leavingMotion.startOffset == .zero)
     #expect(slide?.leavingMotion.endOffset == CGVector(dx: distance, dy: 0))
@@ -84,7 +84,7 @@ struct PictureSlideTests {
     beside.parkingEdge = .left
     let slide = slide(PictureSlide.Request(direction: .next), on: beside)
     #expect(slide?.finals == plan(on: beside).finals)
-    #expect(slide?.leavingMotion.endOffset == CGVector(dx: -1800, dy: 0))
+    #expect(slide?.leavingMotion.endOffset == CGVector(dx: -1745, dy: 0))
   }
 
   @Test func eachGroupIsFrontFirstWithUnlistedWindowsBehindInTheirOrder() {

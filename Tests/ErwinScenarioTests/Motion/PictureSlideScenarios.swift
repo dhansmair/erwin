@@ -47,7 +47,8 @@ struct PictureSlideScenarios {
     let slide = try? #require(scenario.slides.covered.first)
     #expect(slide?.leaving.map(\.frame) == leaving.compactMap { $0 })
     #expect(slide?.entering == [Placement(id: WindowID(3), frame: scenario.rect(.full))])
-    #expect(slide?.leavingMotion.endOffset == CGVector(dx: -FakeDisplays.main.frame.width, dy: 0))
+    #expect(
+      slide?.leavingMotion.endOffset == CGVector(dx: -FakeDisplays.main.visibleFrame.width, dy: 0))
   }
 
   @Test func theModelIsAtTheTargetBeforeAnyWindowMoves() async {

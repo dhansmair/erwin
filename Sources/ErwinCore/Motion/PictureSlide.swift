@@ -66,15 +66,15 @@ package struct PictureSlide: Equatable, Sendable {
 
   /// The pictures for the switch `plan` makes on the row of workspaces, or nil where the switch
   /// can't be shown with them: a carried window can come from another display, which the panel
-  /// doesn't cover, and an instant switch has no slide. The groups travel the display's whole
-  /// width, not the visible frame's as the windows do, so no picture stays in view over the Dock.
-  /// The plan's finals are the same whether it slides or jumps, so a display with a neighbour
-  /// beside it slides too.
+  /// doesn't cover, and an instant switch has no slide. The groups travel as far as the windows
+  /// would, the visible frame's width, over a panel that covers the visible frame. The plan's
+  /// finals are the same whether it slides or jumps, so a display with a neighbour beside it
+  /// slides too.
   package init?(
     plan: SlidePlan, windows: Windows, request: Request, scale: Double, on display: DisplayInfo
   ) {
     guard !request.isCarry, !request.isInstant else { return nil }
-    let offset = request.direction.outgoingOffset(width: display.frame.width)
+    let offset = request.direction.outgoingOffset(width: display.visibleFrame.width)
     self.init(
       windows, finals: plan.finals, on: display, offset: CGVector(dx: offset, dy: 0),
       scale: scale)

@@ -82,7 +82,7 @@ whole view for a single window marked full; its windows are `1/n` of its height 
   edge with a neighbouring display: it would reach onto that display, where macOS may cut it to
   that display's height, so it parks instead.
 - A column wholly out of view lies wholly off the area, also with an outer gap wider than the inner
-  one (`StripGeometry.left(ofColumnAt:halves:)`).
+  one (`StripGeometry.left(ofColumnAt:width:)`).
 - They stay on their workspace even when the parked frame lies mostly on a display to the right.
 - They don't move when you switch workspaces (only windows in view slide), and `erwin tiling off`
   brings them back to where they were before erwind moved them.

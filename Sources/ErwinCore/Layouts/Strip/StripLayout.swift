@@ -19,9 +19,9 @@ package struct StripLayout: ScrollingLayout {
     var frames = Array(repeating: CGRect.zero, count: windows.count)
     for (column, members) in columns.columns.enumerated() {
       let position = columns.offset(of: column) - columns.offset(of: start)
-      let halves = columns.widths[column]
-      let left = geometry.left(ofColumnAt: position, halves: halves)
-      let width = geometry.width(of: halves, at: position)
+      let columnWidth = columns.widths[column]
+      let left = geometry.left(ofColumnAt: position, width: columnWidth)
+      let width = geometry.width(of: columnWidth, at: position)
       for (member, row) in zip(members, geometry.rows(count: members.count)) {
         frames[member] =
           IntegerBox(minX: left, minY: row.origin, width: width, height: row.length)

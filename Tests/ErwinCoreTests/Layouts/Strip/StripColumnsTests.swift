@@ -9,6 +9,8 @@ private let half: ColumnID? = nil
 private let full = ColumnID(9)
 private let first = ColumnID(1)
 private let second = ColumnID(2)
+private let viewWidth = StripColumns.viewWidth
+private let halfWidth = StripColumns.halfWidth
 
 private func packed(_ columnIDs: [ColumnID?]) -> StripColumns {
   StripColumns(columnIDs: columnIDs, fullColumns: [full])
@@ -31,11 +33,11 @@ struct StripColumnsTests {
   }
 
   @Test func aSingleWindowWithAFullColumnIsTwoHalvesWide() {
-    #expect(packed([full, first, first, half]).widths == [2, 1, 1])
+    #expect(packed([full, first, first, half]).widths == [viewWidth, halfWidth, halfWidth])
   }
 
   @Test func onlyASingleWindowMakesAFullColumn() {
-    #expect(packed([full, full, half]).widths == [1, 1])
+    #expect(packed([full, full, half]).widths == [halfWidth, halfWidth])
   }
 
   @Test(

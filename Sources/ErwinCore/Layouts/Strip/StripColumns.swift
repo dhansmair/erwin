@@ -1,14 +1,15 @@
 import CoreGraphics
 
-/// The strip's windows grouped into columns. Widths and positions are in halves of the view,
-/// which is two halves wide.
+/// The strip's windows grouped into columns. Widths and positions are in thousandths of the
+/// view, whole numbers so that whether a column fits is exact.
 struct StripColumns: Equatable {
-  static let viewWidth = 2
+  static let viewWidth = 1000
+  static let halfWidth = viewWidth / 2
   static let maxPerColumn = 4
 
   /// Window indices per column, left to right.
   let columns: [[Int]]
-  /// Each column's width: 1 (half) or 2 (full).
+  /// Each column's width: `halfWidth` or `viewWidth`.
   let widths: [Int]
 
   /// Consecutive windows with the same column ID share a column, up to `maxPerColumn` (a hidden
@@ -27,7 +28,7 @@ struct StripColumns: Equatable {
       }
       columns.append(Array(index..<end))
       let isFull = end - index == 1 && columnIDs[index].map(fullColumns.contains) == true
-      widths.append(isFull ? Self.viewWidth : 1)
+      widths.append(isFull ? Self.viewWidth : Self.halfWidth)
       index = end
     }
     self.columns = columns

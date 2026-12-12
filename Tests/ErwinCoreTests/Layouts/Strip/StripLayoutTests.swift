@@ -106,6 +106,31 @@ struct StripLayoutTests {
     #expect(result.map(\.width) == [500, 500, 500, 500])
   }
 
+  /// An odd page, so the two halves differ by a point, and an outer gap narrower than the inner
+  /// one, so no column out of view is pushed clear of the area.
+  private let oddArea = CGRect(x: 55, y: 38, width: 1745, height: 1131)
+  private let oddGaps = LayoutGaps(inner: 8, outer: 5)
+
+  @Test func halvesOnEveryPageEitherSideOfTheViewLookLikeTall() {
+    let tall = TallLayout().frames(count: 2, in: oddArea, gaps: oddGaps)
+    let page = tall[1].maxX - tall[0].minX + oddGaps.inner
+    let result = frames(
+      Array(repeating: half, count: 6), firstVisible: 2, in: oddArea, gaps: oddGaps)
+    let expected = (0..<6).map { index in
+      tall[index % 2].offsetBy(dx: CGFloat(index / 2 - 1) * page, dy: 0)
+    }
+    #expect(result == expected)
+  }
+
+  @Test func aFullColumnInTheSecondHalfSpansAPage() {
+    let tall = TallLayout().frames(count: 2, in: oddArea, gaps: oddGaps)
+    let page = tall[1].maxX - tall[0].minX + oddGaps.inner
+    let result = frames([half, full, half], in: oddArea, gaps: oddGaps)
+    #expect(result[1].minX == tall[1].minX)
+    #expect(result[1].width == tall[1].maxX - tall[0].minX)
+    #expect(result[2] == tall[1].offsetBy(dx: page, dy: 0))
+  }
+
   @Test func anyWindowOfAColumnPicksIt() {
     #expect(frames([half, .stacked(2), half], firstVisible: 2)[1].minX == 0)
   }

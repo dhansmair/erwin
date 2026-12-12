@@ -60,8 +60,8 @@ struct DragController {
   }
 
   /// The layout follows `windowID` having been resized to `frame`, and every other window now
-  /// out of its slot moves. A grabbed window moves too (`movesItself` is false): no app is
-  /// resizing it.
+  /// out of its slot moves, parking if the resize pushed it out of view. A grabbed window moves
+  /// too (`movesItself` is false): no app is resizing it.
   func follow(
     _ windowID: WindowID, to frame: CGRect, movesItself: Bool, model: inout Model
   ) -> [Effect] {
@@ -71,7 +71,8 @@ struct DragController {
       model.rows[position].current.resize(
         windowID, to: frame, in: display.visibleFrame, gaps: context.gaps)
     else { return [] }
-    let placements = model.rows[position].current.placements(on: display, gaps: context.gaps)
+    let placements = model.rows[position].current.restingPlacements(
+      on: display, gaps: context.gaps)
     let moves = context.moves(toward: placements.filter { $0.id != windowID || !movesItself })
     return [.placeInPassing(moves)]
   }
@@ -125,6 +126,11 @@ struct DragController {
     let drop = session.drop(at: location, frame: frame, in: context.tiling(of: model.rows))
     let positions = session.displays(touchedBy: drop, in: context.tiling(of: model.rows))
     apply(drop, of: windowID, at: location, model: &model)
+    if session.isResize,
+      let position = context.tiling(of: model.rows).onScreenPosition(of: windowID)
+    {
+      model.rows[position].current.endResize()
+    }
     session.forgetArrival()
     session.forgetMovePreview()
     let isAtOnce =

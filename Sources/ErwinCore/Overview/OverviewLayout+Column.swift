@@ -6,12 +6,12 @@ extension OverviewLayout {
   /// slivers past the ends when there are more.
   struct Column {
     let cards: [CGRect]
-    let viewport: CGRect?
+    let scroll: OverviewColumnScroll
 
     init(count: Int, in area: CGRect, on display: DisplayInfo, style: OverviewStyle) {
       guard count > 0, display.frame.width > 0, display.frame.height > 0 else {
         cards = []
-        viewport = nil
+        scroll = OverviewColumnScroll()
         return
       }
       let shown = max(1, min(count, style.columnLength))
@@ -31,12 +31,14 @@ extension OverviewLayout {
           x: left + OverviewStyle.sideLabelRoom, y: firstY + CGFloat(index) * (size.height + gap),
           width: size.width, height: size.height)
       }
-      viewport =
+      scroll =
         scrolls
-        ? CGRect(
-          x: area.minX + style.margin, y: top, width: area.width - 2 * style.margin,
-          height: shownHeight + ends)
-        : nil
+        ? OverviewColumnScroll(
+          viewport: CGRect(
+            x: area.minX + style.margin, y: top, width: area.width - 2 * style.margin,
+            height: shownHeight + ends),
+          pitch: size.height + gap, shown: shown, count: count)
+        : OverviewColumnScroll()
     }
 
     /// As tall as `down` allows, as the card and its number fit across the area within the

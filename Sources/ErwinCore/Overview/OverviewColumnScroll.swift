@@ -5,7 +5,7 @@ import CoreGraphics
 /// the border is alone, so it needs no state of its own: a swipe moves it with the fingers, and
 /// going round from the last card to the first takes it back to the top.
 package struct OverviewColumnScroll: Equatable, Sendable {
-  /// What the column is seen through (`OverviewLayout.viewport`); nil when every card is in view.
+  /// What the column is seen through; nil when every card is in view.
   package let viewport: CGRect?
   /// From one card's top to the next's.
   private let pitch: CGFloat
@@ -17,27 +17,22 @@ package struct OverviewColumnScroll: Equatable, Sendable {
     self.init(viewport: nil, pitch: 0, shown: 0, count: 0)
   }
 
-  package init(_ layout: OverviewLayout) {
-    guard let viewport = layout.viewport, layout.cards.count > 1 else {
-      self.init()
-      return
-    }
-    self.init(
-      viewport: viewport, pitch: layout.cards[1].minY - layout.cards[0].minY,
-      shown: layout.style.columnLength, count: layout.cards.count)
-  }
-
-  private init(viewport: CGRect?, pitch: CGFloat, shown: Int, count: Int) {
+  /// `shown` of `count` cards seen through `viewport`, `pitch` from one card's top to the next's.
+  init(viewport: CGRect?, pitch: CGFloat, shown: Int, count: Int) {
     self.viewport = viewport
     self.pitch = pitch
     self.shown = shown
     self.count = count
   }
 
-  /// How far the column is moved up with the border at `position` along it, in cards.
+  /// How far the column is moved up with the border at `position` along it, in cards. Past
+  /// halfway round from one end to the other the border is drawn at the other end's card, so the
+  /// column goes there too, while the border has faded out.
   package func offset(at position: Double) -> CGFloat {
     guard viewport != nil else { return 0 }
-    let first = position - Double(shown - 1) / 2
+    let round = Double(count)
+    let drawn = position - ((position + 0.5) / round).rounded(.down) * round
+    let first = drawn - Double(shown - 1) / 2
     return CGFloat(first.clamped(to: 0...Double(count - shown))) * pitch
   }
 

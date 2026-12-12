@@ -141,7 +141,7 @@ package struct OverviewScene: Equatable, Sendable {
       }
       return Row(
         display: display, cards: cards, lines: layout.lines, axis: style.axis,
-        columnScroll: OverviewColumnScroll(layout))
+        columnScroll: layout.columnScroll)
     }
 
     /// Back to front; the unlisted beneath, in the order they came.

@@ -11,9 +11,9 @@ package struct OverviewLayout: Equatable, Sendable {
   package let cards: [CGRect]
   /// The runs of cards the highlight glides along, top to bottom: the lines, or the one column.
   package let lines: [Range<Int>]
-  /// The part of the display a column of more than `columnLength` cards is seen through: the
-  /// cards it shows and a sliver of the one past either end. Nil when every card is in view.
-  package let viewport: CGRect?
+  /// How a column of more than `columnLength` cards scrolls; nothing scrolls on the horizontal
+  /// axis.
+  package let columnScroll: OverviewColumnScroll
 
   package init(display: DisplayInfo, count: Int, style: OverviewStyle) {
     self.display = display
@@ -23,14 +23,18 @@ package struct OverviewLayout: Equatable, Sendable {
     case .horizontal:
       lines = Self.lines(count: count, wrapAt: style.wrapAt)
       cards = Self.cards(lines: lines, in: area, on: display, style: style)
-      viewport = nil
+      columnScroll = OverviewColumnScroll()
     case .vertical:
       lines = Self.lines(count: count, wrapAt: 0)
       let column = Column(count: count, in: area, on: display, style: style)
       cards = column.cards
-      viewport = column.viewport
+      columnScroll = column.scroll
     }
   }
+
+  /// The part of the display a column of more than `columnLength` cards is seen through: the
+  /// cards it shows and a sliver of the one past either end. Nil when every card is in view.
+  package var viewport: CGRect? { columnScroll.viewport }
 
   /// `frame`, a window's frame on the display, at the same place in `card`, scaled evenly.
   package func miniature(of frame: CGRect, in card: CGRect) -> CGRect {

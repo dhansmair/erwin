@@ -18,7 +18,7 @@ struct OverviewColumnScrollTests {
   }
 
   private let layout = Self.layout()
-  private var scroll: OverviewColumnScroll { OverviewColumnScroll(layout) }
+  private var scroll: OverviewColumnScroll { layout.columnScroll }
   private var pitch: CGFloat { layout.cards[1].minY - layout.cards[0].minY }
 
   /// The border's card in the middle, the column stopping at either end; between two cards, part
@@ -32,6 +32,13 @@ struct OverviewColumnScrollTests {
     #expect(abs(scroll.offset(at: position) - CGFloat(cards) * pitch) < 0.001)
   }
 
+  /// Past halfway round from one end to the other, the border is drawn coming in at the other
+  /// end's card (`OverviewScene.Row.highlight`): the column is there with it.
+  @Test(arguments: [(5.6, 0.0), (6.0, 0.0), (6.4, 0.0), (-0.6, 3.0), (-1.0, 3.0), (11.6, 0.0)])
+  func goingRoundTheColumnIsWhereTheBorderIsDrawn(position: Double, cards: Double) {
+    #expect(abs(scroll.offset(at: position) - CGFloat(cards) * pitch) < 0.001)
+  }
+
   @Test(arguments: 0...5)
   func theBordersCardIsInTheViewport(index: Int) throws {
     let viewport = try #require(scroll.viewport)
@@ -41,7 +48,7 @@ struct OverviewColumnScrollTests {
 
   @Test(arguments: [(3, 3), (3, 4), (2, 6)])
   func aColumnThatFitsDoesntScroll(count: Int, columnLength: Int) {
-    let scroll = OverviewColumnScroll(Self.layout(count: count, columnLength: columnLength))
+    let scroll = Self.layout(count: count, columnLength: columnLength).columnScroll
     #expect(scroll.viewport == nil)
     #expect(scroll.offset(at: Double(count - 1)) == 0)
     #expect(scroll.offset(showing: count - 1, from: 0) == 0)
@@ -49,7 +56,7 @@ struct OverviewColumnScrollTests {
 
   @Test func theHorizontalAxisDoesntScroll() {
     let layout = OverviewLayout(display: Self.laptop, count: 12, style: OverviewStyle())
-    #expect(OverviewColumnScroll(layout).offset(at: 11) == 0)
+    #expect(layout.columnScroll.offset(at: 11) == 0)
   }
 
   /// Closing into a card in view leaves the column where it is; into one out of view, it moves

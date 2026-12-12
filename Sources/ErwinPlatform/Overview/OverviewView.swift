@@ -252,7 +252,8 @@ final class OverviewView: NSView {
 
   /// Draws the row at `progress`: the wallpaper blurring, each card where the camera puts it, its
   /// windows between where they are on the display and where they rest, the current one's
-  /// border, and its number. With a `move`, a column that scrolls glides along with the border.
+  /// border, and its number. With a `move` while settled shown, a column that scrolls glides along
+  /// with the border; during the zoom the cards stay with the camera.
   private func apply(progress: Double, moving move: OverviewHighlightMove? = nil) {
     Self.log.debug(
       "overview drawn - display \(row.display.id) - progress \(String(format: "%.4f", progress))")
@@ -263,7 +264,7 @@ final class OverviewView: NSView {
     blurredWallpaper.opacity = Float(progress.clamped(to: 0...1))
     if fadesIn { alphaValue = (progress / Self.fadeShare).clamped(to: 0...1) }
     placeViewport(camera: camera)
-    placeCards(camera: camera, isGliding: move != nil)
+    placeCards(camera: camera, isGliding: move != nil && isShown)
     placeHighlight(camera: camera, moving: move)
     CATransaction.commit()
   }

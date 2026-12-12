@@ -955,9 +955,14 @@ The homepage's demo plays erwin's model on a drawn display, not a recording: ter
   would have the same two implementations, the system's and the test fake. One protocol with a
   single `watch(_:)` and a `canCapture` property is narrow enough.
 - **A vertical slide**: macOS clamps windows at the top and bottom of the screen.
-- **A snapshot overlay for slides** (ScreenCaptureKit): needs Screen Recording permission. Still the
-  only way to slide between side-by-side displays, and it would be smoother with many windows; see
-  #25.
+- **A snapshot overlay for slides** (ScreenCaptureKit): needs Screen Recording permission, and
+  the content is frozen during a slide. It was set aside for the permission; the overview now asks
+  for it, and `live-check snapshot-slide` showed it works on real windows, beside another display
+  too (`macos-behaviour.md`, Slides as pictures; #25). Reopen it when the cost of the permission or
+  of frozen content changes: it is the only way to slide next to another display, and smoother
+  with many windows. What it needs: the pictures of arriving windows are taken once they are on
+  screen, under a panel at 0.99 opacity, which makes a slide start about 0.24 s late; a swipe needs
+  pictures kept ahead.
 - **Private WindowServer API**: needs SIP off.
 - **A `Scrollable` protocol** for swipes: it would have one implementation per case; an enum is
   enough (`SwipeTarget`). `ScrollingLayout` is a different thing: what a layout answers about its

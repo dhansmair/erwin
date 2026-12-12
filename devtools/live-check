@@ -6,6 +6,6 @@ here="$(cd "$(dirname "$0")" && pwd)"
 bin="$here/../.build/live-check"
 if [[ ! -x "$bin" ]] || [[ -n "$(find "$here/LiveCheck" -name '*.swift' -newer "$bin")" ]]; then
   mkdir -p "$(dirname "$bin")"
-  swiftc -O -swift-version 6 -o "$bin" "$here"/LiveCheck/*.swift
+  swiftc -O -swift-version 6 -framework ScreenCaptureKit -o "$bin" "$here"/LiveCheck/*.swift
 fi
 exec "$bin" "$@"

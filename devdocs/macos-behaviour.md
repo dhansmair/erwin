@@ -619,6 +619,39 @@ on every `requestAnimationFrame` and writes its frame and timer counts into the 
   provider `com.apple.wallpaper.choice.aerials`), a private file. So the outlines' background is
   the default wallpaper (#225).
 
+## Slides as pictures
+
+Measured 2026-12-11 and 12 on macOS 27.2.1 with `live-check snapshot-slide`: a borderless panel over
+a display's visible frame, pictures of the windows on it (ScreenCaptureKit, `sourceRect` at the
+window's own size, no shadow), the real windows moved to where they end up while it is up, the
+pictures slid with Core Animation and the panel faded out. A built-in display alone, and with an
+external display beside it (the built-in one's windows parked at its free left edge). Up to eight
+windows, 0.25 to 4 s a slide.
+
+- **A window parked off every display captures blank.** Its picture was flat (4 to 10 colours in a
+  32 by 32 sample, mostly clear) for Ghostty, Firefox and the others, 500 ms after parking, with a
+  display beside the built-in one. The same window moved onto the display captured in full at
+  once, at 0 ms, with nothing to wait for. So a picture of a window that arrives is taken after
+  it is on screen, not before. (An earlier measurement, "A parked window's picture stays
+  current", was made with one display and the window overlapping the display by a point.)
+- **Behind an opaque panel an idle window stops drawing.** A terminal at its prompt, moved onto the
+  display under a panel at `alphaValue = 1`, captured with its title bar and border only, still
+  after 0.4 s of waiting; moved onto the display with no panel, it captured in full at once.
+  Windows that animate (htop, a matrix animation, a browser) were fine. At `alphaValue = 0.99` every
+  picture of eight windows had its content. This is what the overview found too.
+- **Timings:** the pictures of up to eight windows, taken side by side, took 65 to 160 ms; the
+  panel was up within 2 ms of them, the animation started within 1 ms of the panel, and moving
+  four real windows took 3 to 4 ms (their move is a request, not what the apps do with it).
+  The animation ran at the time asked for, within 12 ms. Capturing the arriving windows after the
+  panel is up makes the slide start about 0.24 s after the command.
+- **The panel lifts cleanly with a timer behind it:** with the lift suppressed, the safety timer
+  ordered the panel out at its time.
+- **Content is frozen** during the slide: video and typing stop for its length.
+- **Side by side, nothing crossed:** the panel covers one display only and the real windows only
+  jump to the free edge or into their slots, so nothing from the slide appeared on the other
+  display. Not measured: a slide on the display with a neighbour in a vertical arrangement, a
+  window that refuses its frame, a window with a shadow (taken without) or a translucent one.
+
 ## Raising without focusing
 
 Measured 2026-10-12 on macOS 26.7, two displays, with a one-off probe (focus window A the way

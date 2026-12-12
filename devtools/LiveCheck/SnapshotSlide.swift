@@ -11,9 +11,9 @@ import ApplicationServices
 private struct SnapshotOptions {
   /// How long the panel fades out once the windows are in place.
   var fade = 0.1
-  /// The panel's opacity while it is up: below 1, the windows behind keep drawing (the overview
-  /// found they stop drawing behind an opaque panel).
-  var alpha = 1.0
+  /// The panel's opacity. Below 1, the windows under it keep drawing: behind an opaque panel an
+  /// idle window stops, and the picture taken of it is empty.
+  var alpha = 0.99
   /// Skips lifting the panel, to see the safety timer do it.
   var neverLift = false
 

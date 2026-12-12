@@ -57,6 +57,17 @@ extension WindowManager {
       swiping.swipe, velocity: velocity, model: &model)
     place(ending.placements)
     if let revealed = ending.revealed { slidePresenter.reveal(revealed) }
+    // A settle of no duration would run over Core Animation's default 0.25 s, the pictures
+    // frozen where they already are.
+    if ending.share > 0 {
+      settle(ending, on: slidePresenter)
+    } else {
+      slidePresenter.lift()
+    }
+    run(effects)
+  }
+
+  private func settle(_ ending: PictureSwipe.Ending, on slidePresenter: any SlidePresenter) {
     slideCount += 1
     let settling = PictureSlideRun(id: slideCount, finals: ending.placements)
     settling.notePlaced()
@@ -69,7 +80,6 @@ extension WindowManager {
         slidePresenter.lift()
       })
     pictureSlide = settling
-    run(effects)
   }
 
   /// Ends the swipe early, every window back where it was when it began, and lifts the panel

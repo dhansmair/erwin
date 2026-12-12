@@ -68,6 +68,15 @@ struct PictureSwipeScenarios {
     #expect(scenario.windowSystem.focusCalls.last == WindowID(3))
   }
 
+  @Test func aSwipeThatWentTheWholeWayLiftsWithoutSettling() async {
+    let scenario = await scenario()
+    await swipe(.began, .moved(offset: -0.4), .ended(velocity: 0), in: scenario)
+    #expect(scenario.shown == [2])
+    #expect(!scenario.slides.steps.contains { if case .settle = $0 { true } else { false } })
+    #expect(scenario.slides.steps.last == .lift)
+    #expect(scenario.frame(of: 3) == scenario.rect(.full))
+  }
+
   @Test func aSwipeOntoAnotherWorkspaceShowsItsNumberWhenTheNoticeIsOn() async {
     var config = Self.pictures
     config.workspaces.showsNotice = true

@@ -7,7 +7,7 @@ import QuartzCore
 @MainActor
 final class PictureGroup {
   private let layer = CALayer()
-  private let motion: PictureSlide.GroupMotion
+  private var motion: PictureSlide.GroupMotion
   private let middle: CGPoint
 
   /// Added to `root` where `motion` starts.
@@ -55,19 +55,63 @@ final class PictureGroup {
     CATransaction.commit()
   }
 
+  func remove() {
+    layer.removeFromSuperlayer()
+  }
+
+  /// Moves along `motion` from now on, where it stands: a swipe that changes side changes the
+  /// leaving group's way.
+  func follow(_ motion: PictureSlide.GroupMotion) {
+    self.motion = motion
+  }
+
+  /// Puts the group `progress` of the way along its motion at once, as the fingers have it.
+  func show(at progress: Double) {
+    layer.removeAllAnimations()
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    layer.position = position(motion.offset(at: progress))
+    layer.setValue(motion.scale(at: progress), forKeyPath: "transform.scale")
+    CATransaction.commit()
+  }
+
+  /// Moves the group from where it is shown to `progress` of the way along its motion over
+  /// `seconds`, slowing down at the end: it starts moving, as the fingers were.
+  func settle(to progress: Double, over seconds: Double) {
+    let end = position(motion.offset(at: progress))
+    let endScale = motion.scale(at: progress)
+    let current = layer.presentation() ?? layer
+    let startScale = current.value(forKeyPath: "transform.scale") ?? motion.startScale
+    let ease = CAMediaTimingFunction(name: .easeOut)
+    layer.add(
+      animation(
+        "position", from: NSValue(point: current.position), to: NSValue(point: end),
+        seconds, ease),
+      forKey: "slide")
+    layer.add(
+      animation("transform.scale", from: startScale, to: endScale, seconds, ease),
+      forKey: "scale")
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    layer.position = end
+    layer.setValue(endScale, forKeyPath: "transform.scale")
+    CATransaction.commit()
+  }
+
   /// The group's position at `offset`, given in Accessibility's points, whose y grows downwards.
   private func position(_ offset: CGVector) -> CGPoint {
     CGPoint(x: middle.x + offset.dx, y: middle.y - offset.dy)
   }
 
-  private func animation(_ key: String, from start: Any, to end: Any, _ seconds: Double)
-    -> CABasicAnimation
-  {
+  private func animation(
+    _ key: String, from start: Any, to end: Any, _ seconds: Double,
+    _ timing: CAMediaTimingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+  ) -> CABasicAnimation {
     let animation = CABasicAnimation(keyPath: key)
     animation.fromValue = start
     animation.toValue = end
     animation.duration = seconds
-    animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+    animation.timingFunction = timing
     return animation
   }
 }

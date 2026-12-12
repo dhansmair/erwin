@@ -24,6 +24,17 @@ package struct PictureSlide: Equatable, Sendable {
     package let endOffset: CGVector
     package let startScale: Double
     package let endScale: Double
+
+    /// The offset `progress` of the way from the start, 0 at the start and 1 at the end.
+    package func offset(at progress: Double) -> CGVector {
+      CGVector(
+        dx: startOffset.dx + (endOffset.dx - startOffset.dx) * progress,
+        dy: startOffset.dy + (endOffset.dy - startOffset.dy) * progress)
+    }
+
+    package func scale(at progress: Double) -> Double {
+      startScale + (endScale - startScale) * progress
+    }
   }
 
   /// The switch a slide is for, apart from its plan.

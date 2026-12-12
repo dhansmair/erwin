@@ -9,6 +9,9 @@ package final class FakeSlidePresenter: SlidePresenter {
   package enum Step: Equatable {
     case cover(PictureSlide)
     case slide
+    case reveal(PictureSlide)
+    case show(progress: Double)
+    case settle(progress: Double)
     case lift
   }
 
@@ -53,6 +56,20 @@ package final class FakeSlidePresenter: SlidePresenter {
 
   package func slide() async {
     steps.append(.slide)
+    if holdsSlide { await withCheckedContinuation { heldSlide = $0 } }
+  }
+
+  package func reveal(_ slide: PictureSlide) {
+    steps.append(.reveal(slide))
+  }
+
+  package func show(progress: Double) {
+    steps.append(.show(progress: progress))
+  }
+
+  /// Held like `slide`, by `holdsSlide`.
+  package func settle(to progress: Double, over duration: Duration) async {
+    steps.append(.settle(progress: progress))
     if holdsSlide { await withCheckedContinuation { heldSlide = $0 } }
   }
 

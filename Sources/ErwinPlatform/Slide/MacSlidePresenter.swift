@@ -25,18 +25,21 @@ package final class MacSlidePresenter: SlidePresenter {
 
   /// The slide on screen: from a cover until the lift.
   private struct Shown {
-    let slide: PictureSlide
+    /// A swipe's changes with the side it reveals.
+    var slide: PictureSlide
     let seconds: Double
-    let list: SCShareableContent
     let panel: SlidePanel
     let leaving: PictureGroup
-    let safety: Timer
+    var entering: PictureGroup?
+    var safety: Timer
     let started: ContinuousClock.Instant
   }
 
   private static let log = ErwinLog(category: "indicator")
   /// How long the panel may stay past the slide's own duration before the timer lifts it.
   private static let safetyMargin = 2.0
+  /// How long a swipe's panel may stay with the fingers holding still before the timer lifts it.
+  private static let swipeHoldMargin = 10.0
 
   package let canTakePictures: Bool
   private let pictures: SlidePictureTaker
@@ -45,6 +48,8 @@ package final class MacSlidePresenter: SlidePresenter {
   /// Counts the lifts, so a cover or a picture that comes in after one is dropped.
   private var generation = 0
   private var finishing: CheckedContinuation<Void, Never>?
+  /// Counts the runs, so the end of one another took over doesn't end that one.
+  private var runs = 0
   /// Taking the entering windows' pictures, while the slide runs.
   private var arriving: Task<Void, Never>?
 
@@ -87,29 +92,82 @@ package final class MacSlidePresenter: SlidePresenter {
     panel.orderFrontRegardless()
     CATransaction.flush()
     shown = Shown(
-      slide: slide, seconds: duration.seconds, list: list, panel: panel, leaving: leaving,
+      slide: slide, seconds: duration.seconds, panel: panel, leaving: leaving,
       safety: safetyTimer(after: duration.seconds + Self.safetyMargin), started: started)
     Self.log.debug("slide pictures covered - panel up after \(ContinuousClock.now - started)")
     return true
   }
 
   package func slide() async {
-    guard let shown, let root = shown.panel.contentView?.layer else { return }
+    guard let shown, let entering = bringIn(shown.slide) else { return }
+    await run {
+      shown.leaving.start(over: shown.seconds)
+      entering.start(over: shown.seconds)
+      Self.log.debug(
+        "slide pictures sliding - first frame after \(ContinuousClock.now - shown.started)")
+    }
+  }
+
+  package func reveal(_ slide: PictureSlide) {
+    guard let current = shown else { return }
+    arriving?.cancel()
+    current.entering?.remove()
+    current.leaving.follow(slide.leavingMotion)
+    shown?.slide = slide
+    _ = bringIn(slide)
+    rearmSafety(after: Self.swipeHoldMargin)
+    Self.log.debug(
+      "slide pictures revealed - \(slide.entering.count) entering windows, after "
+        + "\(ContinuousClock.now - current.started)")
+  }
+
+  package func show(progress: Double) {
+    guard let shown else { return }
+    shown.leaving.show(at: progress)
+    shown.entering?.show(at: progress)
+    rearmSafety(after: Self.swipeHoldMargin)
+  }
+
+  package func settle(to progress: Double, over duration: Duration) async {
+    guard let shown else { return }
+    rearmSafety(after: duration.seconds + Self.safetyMargin)
+    await run {
+      shown.leaving.settle(to: progress, over: duration.seconds)
+      shown.entering?.settle(to: progress, over: duration.seconds)
+    }
+  }
+
+  /// Starts the animations `start` adds in one transaction, and returns once they have run, the
+  /// panel is lifted or another run takes over.
+  private func run(_ start: () -> Void) async {
     let generation = generation
-    let entering = PictureGroup(on: root, motion: shown.slide.enteringMotion)
+    runs += 1
+    let run = runs
+    finishing?.resume()
     await withCheckedContinuation { continuation in
       finishing = continuation
       CATransaction.begin()
       CATransaction.setCompletionBlock { [weak self] in
-        MainActor.assumeIsolated { self?.finish(generation) }
+        MainActor.assumeIsolated { self?.finish(generation, run: run) }
       }
-      shown.leaving.start(over: shown.seconds)
-      entering.start(over: shown.seconds)
+      start()
       CATransaction.commit()
-      Self.log.debug(
-        "slide pictures sliding - first frame after \(ContinuousClock.now - shown.started)")
-      bring(shown.slide.entering, into: entering, of: shown, generation)
     }
+  }
+
+  /// A group for `slide`'s entering windows, where its motion starts, their pictures joining it
+  /// as each is taken.
+  private func bringIn(_ slide: PictureSlide) -> PictureGroup? {
+    guard let shown, let root = shown.panel.contentView?.layer else { return nil }
+    let entering = PictureGroup(on: root, motion: slide.enteringMotion)
+    self.shown?.entering = entering
+    bring(slide.entering, into: entering, on: slide.display, since: shown.started)
+    return entering
+  }
+
+  private func rearmSafety(after seconds: Double) {
+    shown?.safety.invalidate()
+    shown?.safety = safetyTimer(after: seconds)
   }
 
   package func lift() {
@@ -167,12 +225,17 @@ package final class MacSlidePresenter: SlidePresenter {
   /// Takes the entering windows' pictures side by side and adds them to `group`, each at its
   /// place in the stacking order.
   private func bring(
-    _ entering: [Placement], into group: PictureGroup, of shown: Shown, _ generation: Int
+    _ entering: [Placement], into group: PictureGroup, on display: DisplayInfo,
+    since started: ContinuousClock.Instant
   ) {
-    let visible = shown.slide.display.visibleFrame
+    let generation = generation
+    let visible = display.visibleFrame
     arriving = Task {
+      // The cover's list, kept: a swipe's other side may have windows it doesn't hold.
+      guard let (list, _) = await pictures.list(holding: entering.map(\.id), displays: [])
+      else { return }
       var taken = 0
-      for (index, image) in await pictures.pictures(of: entering, in: shown.list).windows {
+      for (index, image) in await pictures.pictures(of: entering, in: list).windows {
         let placement = entering[index]
         guard generation == self.generation, !Task.isCancelled else { return }
         group.add(image, at: Self.local(placement.frame, in: visible), rank: index)
@@ -180,12 +243,12 @@ package final class MacSlidePresenter: SlidePresenter {
       }
       Self.log.debug(
         "slide pictures arrived - \(taken) of \(entering.count) entering windows, after "
-          + "\(ContinuousClock.now - shown.started)")
+          + "\(ContinuousClock.now - started)")
     }
   }
 
-  private func finish(_ generation: Int) {
-    guard generation == self.generation else { return }
+  private func finish(_ generation: Int, run: Int) {
+    guard generation == self.generation, run == runs else { return }
     finishing?.resume()
     finishing = nil
   }

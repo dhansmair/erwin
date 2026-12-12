@@ -80,7 +80,8 @@ package struct Config: Equatable, Sendable {
     /// How many fingers the swipe takes. macOS has its own swipes with three and four fingers
     /// (between full-screen apps, between pages); the one erwin uses should be free there.
     package var fingers: Int
-    /// How far the fingers travel, in trackpad widths, to slide a whole workspace across.
+    /// How far the fingers travel to slide a whole workspace across: in trackpad widths for a
+    /// swipe sideways, in trackpad heights for one up or down.
     package var swipeDistance: Double
     /// Whether a swipe up with `fingers` fingers shows the overview, and one down hides it. Off
     /// by default: macOS's Mission Control takes the same swipe up until set to four fingers.

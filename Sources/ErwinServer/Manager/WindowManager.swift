@@ -102,6 +102,8 @@ package final class WindowManager {
   /// The overview of every display's workspaces, or `nil` when erwind has none.
   let overviewPresenter: (any OverviewPresenter)?
   var overviewPump: Task<Void, Never>?
+  /// Shows workspace slides with pictures, or `nil` when erwind has nothing to show them with.
+  let slidePresenter: (any SlidePresenter)?
   /// Waits for the pointer to rest before focus follows it (see `pointerMoved(to:)`).
   let pointerRest: Debounce
   /// Waits for a focus on a parked window to last (see `followFocus(to:isEcho:from:)`).
@@ -138,6 +140,7 @@ package final class WindowManager {
     gapCursor: (any GapCursor)? = nil,
     screenNotice: (any ScreenNotice)? = nil,
     overviewPresenter: (any OverviewPresenter)? = nil,
+    slidePresenter: (any SlidePresenter)? = nil,
     notifier: (any Notifier)? = nil,
     clock: any Clock<Duration> = ContinuousClock(),
     logOutput: LogOutput = .shared,
@@ -163,6 +166,7 @@ package final class WindowManager {
     gapHover = gapCursor.map(GapHover.init(cursor:))
     self.screenNotice = screenNotice
     self.overviewPresenter = overviewPresenter
+    self.slidePresenter = slidePresenter
     self.clock = clock
     notices = NoticePoster(notifier: notifier, clock: clock, log: log)
     pointerRest = Debounce(clock: clock)
@@ -307,27 +311,4 @@ package final class WindowManager {
       onScreen: stacking?.appWindowsOnScreen ?? [], known: Set(registry.windows.map(\.id)),
       isAttaching: windowSystem.isAttaching)
   }
-
-  // MARK: - Requests
-
-  /// Every switch over requests lists every case, with no `default:`, so the compiler points at
-  /// each one a new request must be added to. (It is split in four to stay within SwiftLint's
-  /// complexity limit.)
-  package func handle(_ request: Request) -> Response {
-    switch request {
-    case .ping: .pong
-    // `CommandRouter` answers these: it holds the process facts and how erwind opens an editor.
-    case .status, .configEdit: .error("\(request) is answered by the router")
-    case .list: windows()
-    case .close: closeWindow()
-    case .reload, .configGet, .configSet: handleConfigRequest(request)
-    case .tiling(let mode): setTiling(mode)
-    case .retile, .focus, .focusTab, .swap, .promote, .demote, .layout, .size, .ratio, .float:
-      handleTilingRequest(request)
-    case .workspace, .moveToWorkspace, .overview: handleWorkspaceRequest(request)
-    case .display, .moveToDisplay, .moveWorkspaceToDisplay: handleDisplayRequest(request)
-    case .debugAt, .debugWindows: handleDebugRequest(request)
-    }
-  }
-
 }

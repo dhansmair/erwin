@@ -115,8 +115,8 @@ struct ParkingTests {
   }
 
   @Test func outgoingWindowsLeaveLeftwardsWhenScrollingDown() {
-    #expect(ScrollDirection.next.outgoingOffset(width: 1000) == -1000)
-    #expect(ScrollDirection.prev.outgoingOffset(width: 1000) == 1000)
+    #expect(ScrollDirection.next.outgoingOffset(distance: 1000) == -1000)
+    #expect(ScrollDirection.prev.outgoingOffset(distance: 1000) == 1000)
     #expect(ScrollDirection.next.opposite == .prev)
     #expect(ScrollDirection.prev.opposite == .next)
   }

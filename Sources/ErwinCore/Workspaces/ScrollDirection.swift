@@ -8,10 +8,10 @@ package enum ScrollDirection: Equatable, Sendable {
   case prev
   case next
 
-  /// How far outgoing windows travel horizontally for a visible frame of `width`; incoming
-  /// windows start the same distance away on the opposite side.
-  package func outgoingOffset(width: CGFloat) -> CGFloat {
-    self == .next ? -width : width
+  /// How far outgoing windows travel along the workspaces, for a visible frame that long (its
+  /// width on a row); incoming windows start the same distance away on the opposite side.
+  package func outgoingOffset(distance: CGFloat) -> CGFloat {
+    self == .next ? -distance : distance
   }
 
   package var opposite: ScrollDirection {

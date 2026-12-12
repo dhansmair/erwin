@@ -112,6 +112,7 @@ package struct Config: Equatable, Sendable {
   package var mouse: Mouse
   package var notifications: Notifications
   package var overview: Overview
+  package var slides: Slides
   package var workspaces: Workspaces
   /// The workspace numbers of each display that lists its own, by display number (1 is the
   /// primary); see `workspaceNumbers`.
@@ -127,7 +128,7 @@ package struct Config: Equatable, Sendable {
     indicators: Indicators = Indicators(),
     layouts: Layouts = Layouts(), log: Log = Log(), mouse: Mouse = Mouse(),
     notifications: Notifications = Notifications(), overview: Overview = Overview(),
-    workspaces: Workspaces = Workspaces(),
+    slides: Slides = Slides(), workspaces: Workspaces = Workspaces(),
     displays: [Int: [Int]] = [:], apps: [String: App] = [:]
   ) {
     self.animations = animations
@@ -141,6 +142,7 @@ package struct Config: Equatable, Sendable {
     self.mouse = mouse
     self.notifications = notifications
     self.overview = overview
+    self.slides = slides
     self.workspaces = workspaces
     self.displays = displays
     self.apps = apps
@@ -161,7 +163,7 @@ extension Config {
       + names("indicators.map", Indicators.Map.settings) + names("layouts", Layouts.settings)
       + names("log", Log.settings) + names("mouse", Mouse.settings)
       + names("notifications", Notifications.settings)
-      + names("overview", Overview.settings)
+      + names("overview", Overview.settings) + names("slides", Slides.settings)
       + names("workspaces", Workspaces.settings)
       + names("displays.*", Display.settings) + names("apps.*", App.settings)
   }
@@ -234,6 +236,10 @@ extension Config {
       "overview",
       read: { config, value, _ throws(ConfigError) in config.overview = try Overview(value) },
       write: { Section.document($0.overview, Overview.settings) }),
+    Setting(
+      "slides",
+      read: { config, value, _ throws(ConfigError) in config.slides = try Slides(value) },
+      write: { Section.document($0.slides, Slides.settings) }),
     Setting(
       "workspaces",
       read: { config, value, _ throws(ConfigError) in config.workspaces = try Workspaces(value) },

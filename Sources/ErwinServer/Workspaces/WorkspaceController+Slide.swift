@@ -25,7 +25,8 @@ extension WorkspaceController {
       model.rows.focused.select(index)
       return effects
     }
-    var plan = slidePlan(to: index, direction: direction, on: display, rows: model.rows)
+    let windows = slideWindows(to: index, on: display, rows: model.rows)
+    var plan = slidePlan(windows, to: index, direction: direction, on: display, rows: model.rows)
     if let carried { plan.carry(carried.window, from: carried.source, on: display) }
     if takesOver, let running = context.slideUnderWay {
       plan.takeOver(from: running.frames, finishing: running.finals, on: display)
@@ -40,8 +41,29 @@ extension WorkspaceController {
     transition.takesOver = takesOver
     transition.canBeTakenOver = !instantly
     if instantly { transition.duration = .zero }
-    effects.append(.animate(transition))
+    let request = PictureSlide.Request(
+      direction: direction, axis: context.config.workspaces.axis, isCarry: carried != nil,
+      isInstant: instantly)
+    effects += slideEffects(plan, windows, request, transition, on: display)
     return effects
+  }
+
+  /// The slide as `slides.mode` asks for it: pictures where they can be taken and the switch
+  /// allows them, else `transition`, the windows sliding; and the ask for the permission.
+  private func slideEffects(
+    _ plan: SlidePlan, _ windows: PictureSlide.Windows, _ request: PictureSlide.Request,
+    _ transition: Transition, on display: DisplayInfo
+  ) -> [Effect] {
+    let wanted = context.config.slides.mode
+    let asking: [Effect] =
+      wanted.wantsPermission && !context.canSlidePictures && !request.isInstant
+      ? [.askToSlidePictures] : []
+    guard wanted.resolved(canTakePictures: context.canSlidePictures) == .pictures,
+      let pictures = PictureSlide(
+        plan: plan, windows: windows, request: request, scale: context.config.slides.scale,
+        on: display)
+    else { return [.animate(transition)] + asking }
+    return [.slidePictures(pictures, fallback: transition)]
   }
 
   /// How the windows move when the workspace at `index` comes into view from `direction`: the
@@ -50,18 +72,34 @@ extension WorkspaceController {
   func slidePlan(
     to index: Int, direction: ScrollDirection, on display: DisplayInfo, rows: DisplayRows
   ) -> SlidePlan {
+    slidePlan(
+      slideWindows(to: index, on: display, rows: rows), to: index, direction: direction,
+      on: display, rows: rows)
+  }
+
+  private func slidePlan(
+    _ windows: PictureSlide.Windows, to index: Int, direction: ScrollDirection,
+    on display: DisplayInfo, rows: DisplayRows
+  ) -> SlidePlan {
+    var plan = SlidePlan(
+      to: index, motion: SlideMotion(direction, along: context.config.workspaces.axis),
+      leaving: windows.leaving, entering: windows.entering, on: display)
+    plan.park(unseen: context.currentPlacements(of: rows.focused.current.hidden), on: display)
+    return plan
+  }
+
+  /// The windows a switch to the workspace at `index` moves: the current workspace's in view,
+  /// from where they are, and the target's, in their slots or, floating, where they were.
+  private func slideWindows(
+    to index: Int, on display: DisplayInfo, rows: DisplayRows
+  ) -> PictureSlide.Windows {
     let row = rows.focused
     // Only windows in view leave: windows out of view in a scrolling layout are parked already.
     let inView = row.current.placements(on: display, gaps: context.gaps).map(\.id)
-    let leaving = context.currentPlacements(of: inView + row.current.shownFloating)
-    let entering =
-      row[index].placements(on: display, gaps: context.gaps)
-      + row[index].floatingPlacements(
-        on: display, among: context.displays, current: context.frame(of:))
-    var plan = SlidePlan(
-      to: index, motion: SlideMotion(direction, along: context.config.workspaces.axis),
-      leaving: leaving, entering: entering, on: display)
-    plan.park(unseen: context.currentPlacements(of: row.current.hidden), on: display)
-    return plan
+    return PictureSlide.Windows(
+      leaving: context.currentPlacements(of: inView + row.current.shownFloating),
+      entering: row[index].placements(on: display, gaps: context.gaps)
+        + row[index].floatingPlacements(
+          on: display, among: context.displays, current: context.frame(of:)))
   }
 }

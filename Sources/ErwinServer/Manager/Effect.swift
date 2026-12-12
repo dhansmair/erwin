@@ -43,6 +43,9 @@ enum Effect: Equatable {
   case carry(Nudge)
   case carryFrame(Placement)
   case animate(Transition)
+  /// A workspace slide shown with pictures, or `fallback`, the same switch with the windows
+  /// sliding, where the pictures can't be taken.
+  case slidePictures(PictureSlide, fallback: Transition)
   /// What the drag preview shows, the windows moving there over the duration; a preview still
   /// moving windows hands them over where they are.
   case preview([Placement], over: Duration)
@@ -72,6 +75,9 @@ enum Effect: Equatable {
   case showOverview(OverviewScene)
   /// Asks macOS for the Screen Recording permission when the overview being shown closes.
   case askForScreenRecording
+  /// Asks macOS for the Screen Recording permission so workspaces slide with pictures, the first
+  /// time only, and says to restart erwin once it is granted.
+  case askToSlidePictures
   /// Closes the overview into workspace `into`'s card, or back out to the current workspaces.
   case hideOverview(into: Int?)
   /// One of the overview's steps between shown and hidden: getting ready, following a swipe,

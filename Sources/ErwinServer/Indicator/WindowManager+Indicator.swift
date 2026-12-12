@@ -73,7 +73,7 @@ extension WindowManager {
   /// it, none for a window a swipe moves (it comes back to where its workspace remembered it as
   /// the swipe began), or else where it is.
   private func restingFrame(of windowID: WindowID) -> CGRect? {
-    if let final = slide?.finals.first(where: { $0.id == windowID }) { return final.frame }
+    if let final = slideFinals.first(where: { $0.id == windowID }) { return final.frame }
     if swipingWindows.contains(windowID) { return nil }
     return registry.window(withID: windowID)?.frame
   }

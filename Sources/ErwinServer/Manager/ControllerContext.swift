@@ -32,6 +32,9 @@ struct ControllerContext {
   /// The displays changed and macOS is still moving windows between them.
   var isSettling = false
   var slideDuration = Animator.defaultDuration
+  /// Whether a workspace slide can be shown with pictures: erwind has a slide presenter and the
+  /// Screen Recording permission.
+  var canSlidePictures = false
   var isPrimaryButtonDown = false
   var mouseLocation: CGPoint?
   /// No slide or swipe moves the windows.

@@ -74,6 +74,8 @@ extension WindowManager {
   /// Notes a display change and (re)starts the wait for the displays to settle, so a burst of
   /// changes is acted on once, after the last one.
   func displaysChanged() {
+    // The panel covers a display as it was; the windows go where the slide was taking them.
+    finishPictureSlide()
     displaySettling.restart(after: Self.displaySettleDelay) { [weak self] in
       self?.displaysSettled()
     }

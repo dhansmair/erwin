@@ -8,6 +8,8 @@ import ErwinCore
 enum Interaction {
   case idle
   case sliding(RunningTransition)
+  /// A workspace slide shown with pictures over the display.
+  case slidingPictures(PictureSlideRun)
   case swiping(Swipe)
   case dragging(Drag)
   /// With the card the pointer selected, and the sideways swipe moving the current workspace's
@@ -20,6 +22,7 @@ enum Interaction {
     switch self {
     case .idle: "idle"
     case .sliding: "sliding"
+    case .slidingPictures: "sliding pictures"
     case .swiping: "swiping"
     case .dragging: "dragging"
     case .showingOverview: "overview"
@@ -35,7 +38,7 @@ enum Interaction {
   var isOverview: Bool {
     switch self {
     case .showingOverview, .swipingOverview: true
-    case .idle, .sliding, .swiping, .dragging: false
+    case .idle, .sliding, .slidingPictures, .swiping, .dragging: false
     }
   }
 
@@ -44,7 +47,7 @@ enum Interaction {
   var allowsDrag: Bool {
     switch self {
     case .idle, .dragging: true
-    case .sliding, .swiping, .showingOverview, .swipingOverview: false
+    case .sliding, .slidingPictures, .swiping, .showingOverview, .swipingOverview: false
     }
   }
 }
@@ -59,6 +62,15 @@ extension WindowManager {
       if case .sliding(let running) = interaction { running } else { nil }
     }
     set { setInteraction(newValue.map(Interaction.sliding), wasRunning: slide != nil) }
+  }
+
+  var pictureSlide: PictureSlideRun? {
+    get {
+      if case .slidingPictures(let run) = interaction { run } else { nil }
+    }
+    set {
+      setInteraction(newValue.map(Interaction.slidingPictures), wasRunning: pictureSlide != nil)
+    }
   }
 
   var swipe: Swipe? {
@@ -156,6 +168,7 @@ extension WindowManager {
       switch interaction {
       case .idle: "interaction"
       case .sliding: "slide"
+      case .slidingPictures: "picture slide"
       case .swiping: "swipe"
       case .dragging: "drag"
       case .showingOverview: "overview"

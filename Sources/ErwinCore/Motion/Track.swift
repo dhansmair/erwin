@@ -61,7 +61,7 @@ package struct Track: Equatable, Sendable {
   package static func leaving(
     _ id: WindowID, from frame: CGRect, direction: ScrollDirection, on display: DisplayInfo
   ) -> Track {
-    let offset = direction.outgoingOffset(width: display.visibleFrame.width)
+    let offset = direction.outgoingOffset(distance: display.visibleFrame.width)
     return Track(
       id: id, start: frame.origin, end: frame.offsetBy(dx: offset, dy: 0).origin,
       allowedX: Parking.allowedX(width: frame.width, on: display))
@@ -72,7 +72,7 @@ package struct Track: Equatable, Sendable {
   package static func entering(
     _ id: WindowID, into slot: CGRect, direction: ScrollDirection, on display: DisplayInfo
   ) -> Track {
-    let offset = direction.outgoingOffset(width: display.visibleFrame.width)
+    let offset = direction.outgoingOffset(distance: display.visibleFrame.width)
     return Track(
       id: id, start: slot.offsetBy(dx: -offset, dy: 0).origin, end: slot.origin,
       allowedX: Parking.allowedX(width: slot.width, on: display))

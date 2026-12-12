@@ -16,7 +16,7 @@ notice = true                      # briefly show a layout's name in the middle 
 [workspaces]
 count = 4        # workspaces per display, 1 to 10
 notice = false   # briefly show "Workspace 3" in the middle of the display at each switch
-axis = "horizontal"   # "vertical": a display's workspaces lie one above the other, and a switch jumps instead of sliding
+axis = "horizontal"   # "vertical": a display's workspaces lie one above the other, and a switch jumps, or slides as pictures (see [slides])
 
 [focus]
 tabs = "skip"   # "within": `erwin window focus next`/`prev` also walk the tabs of a native tab group
@@ -68,6 +68,10 @@ spread = 1.1    # how far windows move apart in the overview, 1.0 (not at all) t
 blur = 2.0      # points of blur on the wallpaper behind the overview, 0 to 30
 pictures = "still"   # "still": each window as it was when the overview opened; "live": moving, at some cost; "outlines": no pictures, no permission asked
 wrap-at = 4     # the most workspaces on one line of the overview, 1 to 12, shared out evenly over as few lines as fit; 0 keeps them on one line
+
+[slides]
+mode = "windows"   # "windows": the windows themselves slide between workspaces; "pictures": pictures of them slide over the display while they jump, also beside another display (needs the Screen Recording permission)
+scale = 0.9        # with pictures, the size the leaving workspace shrinks to as it slides out and the arriving one grows from, 0.5 to 1.0; 1.0 keeps their size
 
 [indicators.text]
 enabled = true   # the workspace numbers in the menu bar, like 1 [2] 3 4

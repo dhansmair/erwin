@@ -119,12 +119,32 @@ package struct StripLayoutState: LayoutState {
     columnOf windowID: WindowID, in windows: [WindowID], width: Int, heights: [Double]
   ) {
     guard let (columns, column) = locate(windowID, in: windows) else { return }
-    if columns.columns[column].count == 1 {
+    let members = columns.columns[column]
+    guard members.count > 1 else {
       setOwnWidth(width, of: windowID)
-    } else if let id = columnOf[windowID] {
-      setWidth(width, of: id)
-      rowWeights[id] = heights
+      return
     }
+    let id = ownID(of: members, in: windows)
+    setWidth(width, of: id)
+    rowWeights[id] = heights
+  }
+
+  /// The ID the column of `members` holds, made its own if another column in `windows` holds it
+  /// too (a hidden window coming back to a full column starts the next one with the same ID), so
+  /// that resizing one leaves the other as it was.
+  private mutating func ownID(of members: [Int], in windows: [WindowID]) -> ColumnID {
+    let held = columnOf[windows[members[0]]]
+    let isShared = windows.indices.contains { index in
+      !members.contains(index) && columnOf[windows[index]] == held
+    }
+    if let held, !isShared { return held }
+    let fresh = newColumnID()
+    if let held {
+      widths[fresh] = widths[held]
+      rowWeights[fresh] = rowWeights[held]
+    }
+    for member in members { columnOf[windows[member]] = fresh }
+    return fresh
   }
 
   /// Whether `windowID` holds the column ID of `other`'s column.

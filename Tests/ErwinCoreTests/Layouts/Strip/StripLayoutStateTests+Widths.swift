@@ -58,6 +58,25 @@ struct StripLayoutStateWidthsTests {
     #expect(workspace.place(of: WindowID(2))?.description == "half")
   }
 
+  /// Windows 5 and 6 hold the ID of the column of 1 to 4, as a hidden window coming back to a
+  /// full column does: the packing makes them a column of their own.
+  @Test func twoColumnsWithOneIDResizeApart() {
+    var workspace = makeWorkspace(1, 2, 3, 4, 5, 6)
+    workspace.setColumns([[1, 2, 3, 4, 5, 6]])
+    workspace.update(\.strip) { strip, windows in
+      strip.resize(columnOf: WindowID(5), in: windows, width: 300, heights: [1, 2])
+    }
+    #expect(workspace.place(of: WindowID(1))?.width == 500)
+    #expect(
+      workspace.layoutStates.strip.rowWeights(inColumnOf: WindowID(1), count: 4) == [1, 1, 1, 1])
+    workspace.update(\.strip) { strip, windows in
+      strip.resize(columnOf: WindowID(1), in: windows, width: 700, heights: [2, 1, 1, 1])
+    }
+    #expect(workspace.place(of: WindowID(5))?.width == 300)
+    #expect(workspace.layoutStates.strip.rowWeights(inColumnOf: WindowID(5), count: 2) == [1, 2])
+    #expect(workspace.stripColumns.map { $0.map(\.rawValue) } == [[1, 2, 3, 4], [5, 6]])
+  }
+
   // MARK: - Saving
 
   @Test func widthsAndHeightsSurviveEncoding() throws {

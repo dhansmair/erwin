@@ -3,8 +3,8 @@ import ErwinRuntime
 import ScreenCaptureKit
 
 /// Pictures of windows and desktops, taken with ScreenCaptureKit (`devdocs/macos-behaviour.md`,
-/// Window pictures), for whatever shows them: the overview, a slide. Every call is asynchronous:
-/// nothing here waits on the main thread.
+/// Window pictures), whatever shows them. Every call is asynchronous: nothing here waits on the
+/// main thread.
 @MainActor
 final class WindowPictureTaker {
   /// Room for a window's shadow on each side of it, in points: measured at up to 111 on the
@@ -14,7 +14,7 @@ final class WindowPictureTaker {
 
   /// ScreenCaptureKit's list of windows and displays, kept from one use to the next: fetching it
   /// took about 50 ms.
-  private var list: SCShareableContent?
+  private var keptList: SCShareableContent?
   private var listing: Task<Void, Never>?
 
   var isPermitted: Bool { CGPreflightScreenCaptureAccess() }
@@ -31,7 +31,7 @@ final class WindowPictureTaker {
   func list(
     holding windows: [WindowID], displays: [UInt32]
   ) async -> (list: SCShareableContent, isKept: Bool)? {
-    if let list, holds(list, windows, displays) { return (list, true) }
+    if let keptList, holds(keptList, windows, displays) { return (keptList, true) }
     return await fetchList().map { ($0, false) }
   }
 
@@ -57,7 +57,7 @@ final class WindowPictureTaker {
     do {
       let fetched = try await SCShareableContent.excludingDesktopWindows(
         false, onScreenWindowsOnly: false)
-      list = fetched
+      keptList = fetched
       return fetched
     } catch {
       Self.log.warning("window listing failed - \(error.localizedDescription)")

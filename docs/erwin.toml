@@ -16,6 +16,7 @@ notice = true                      # briefly show a layout's name in the middle 
 [workspaces]
 count = 4        # workspaces per display, 1 to 10
 notice = false   # briefly show "Workspace 3" in the middle of the display at each switch
+axis = "horizontal"   # "vertical": a display's workspaces lie one above the other, and a swipe up or down switches; a switch jumps, or slides as pictures (see [slides])
 
 [focus]
 tabs = "skip"   # "within": `erwin window focus next`/`prev` also walk the tabs of a native tab group
@@ -50,7 +51,7 @@ gap-resize = true      # dragging the gap between two windows moves the divider
 [gestures]
 swipe = true           # a sideways trackpad swipe moves between workspaces
 fingers = 3            # fingers for that swipe, 3 or 4
-swipe-distance = 0.3   # trackpad widths to swipe a whole workspace across, 0.1 to 1.0
+swipe-distance = 0.3   # trackpad widths (heights, up or down on vertical workspaces) to swipe a whole workspace across, 0.1 to 1.0
 overview = false       # a swipe up with those fingers shows the overview, down hides it; first give Mission Control four fingers
 overview-distance = 0.25   # trackpad heights to swipe the overview open or closed, 0.1 to 1.0
 

@@ -80,6 +80,9 @@ Each window has a size (`WindowSize`), set with `erwin window size half|full|qua
 
 ### Swiping
 
+- On workspaces one above the other (`workspaces.axis = "vertical"`), a sideways swipe scrolls
+  the strip and a swipe up or down switches workspaces. The rest of this section is the
+  horizontal axis.
 - On a strip workspace, the 3-finger swipe **scrolls the strip and never switches workspaces**,
   even when every window fits. Leaving a strip workspace takes
   `erwin workspace focus`. On an empty strip the swipe has nothing to scroll, so it does nothing

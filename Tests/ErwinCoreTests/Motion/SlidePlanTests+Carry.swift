@@ -21,7 +21,7 @@ struct SlidePlanCarryTests {
 
   private func uncarried(on display: DisplayInfo? = nil) -> SlidePlan {
     SlidePlan(
-      to: 1, direction: .next, leaving: [staying], entering: [waiting, carriedSlot],
+      to: 1, motion: .slides(.next), leaving: [staying], entering: [waiting, carriedSlot],
       on: display ?? self.display)
   }
 

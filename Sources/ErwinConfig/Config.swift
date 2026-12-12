@@ -57,10 +57,15 @@ package struct Config: Equatable, Sendable {
     /// How many workspaces a display's row has.
     package var count: Int
     package var showsNotice: Bool
+    package var axis: WorkspaceAxis
 
-    package init(count: Int = WorkspaceRow.defaultCount, showsNotice: Bool = false) {
+    package init(
+      count: Int = WorkspaceRow.defaultCount, showsNotice: Bool = false,
+      axis: WorkspaceAxis = .horizontal
+    ) {
       self.count = count
       self.showsNotice = showsNotice
+      self.axis = axis
     }
   }
 
@@ -75,7 +80,8 @@ package struct Config: Equatable, Sendable {
     /// How many fingers the swipe takes. macOS has its own swipes with three and four fingers
     /// (between full-screen apps, between pages); the one erwin uses should be free there.
     package var fingers: Int
-    /// How far the fingers travel, in trackpad widths, to slide a whole workspace across.
+    /// How far the fingers travel to slide a whole workspace across: in trackpad widths for a
+    /// swipe sideways, in trackpad heights for one up or down.
     package var swipeDistance: Double
     /// Whether a swipe up with `fingers` fingers shows the overview, and one down hides it. Off
     /// by default: macOS's Mission Control takes the same swipe up until set to four fingers.
@@ -355,7 +361,7 @@ extension Config.Workspaces {
   }
 
   /// The keys of `[workspaces]`, and how each is read.
-  static let settings: [Setting<Self>] = [count, notice]
+  static let settings: [Setting<Self>] = [count, notice, axis]
 
   private static let count = Setting<Self>(
     "count",
@@ -368,4 +374,10 @@ extension Config.Workspaces {
     read: { workspaces, value, name throws(ConfigError) in
       workspaces.showsNotice = try Section.boolean(value, name)
     }, write: { .boolean($0.showsNotice) })
+
+  private static let axis = Setting<Self>(
+    "axis",
+    read: { workspaces, value, name throws(ConfigError) in
+      workspaces.axis = try Section.choice(value, name)
+    }, write: { .string($0.axis.rawValue) })
 }

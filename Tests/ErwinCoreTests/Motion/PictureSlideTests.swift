@@ -21,7 +21,7 @@ struct PictureSlideTests {
 
   private func plan(on display: DisplayInfo, _ direction: ScrollDirection = .next) -> SlidePlan {
     SlidePlan(
-      to: 1, direction: direction, leaving: [left, right], entering: [slot], on: display)
+      to: 1, motion: .slides(direction), leaving: [left, right], entering: [slot], on: display)
   }
 
   private func slide(
@@ -48,6 +48,21 @@ struct PictureSlideTests {
     #expect(slide?.leavingMotion.endOffset == CGVector(dx: distance, dy: 0))
     #expect(slide?.enteringMotion.startOffset == CGVector(dx: -distance, dy: 0))
     #expect(slide?.enteringMotion.endOffset == .zero)
+  }
+
+  @Test(arguments: [(ScrollDirection.next, -1131.0), (.prev, 1131)])
+  func workspacesOneAboveTheOtherSlideTheVisibleFramesHeight(
+    direction: ScrollDirection, distance: Double
+  ) {
+    let request = PictureSlide.Request(direction: direction, axis: .vertical)
+    let slide = PictureSlide(
+      plan: SlidePlan(
+        to: 1, motion: SlideMotion(direction, along: .vertical), leaving: [left, right],
+        entering: [slot], on: display),
+      windows: windows, request: request, scale: 1, on: display)
+    #expect(slide?.leavingMotion.endOffset == CGVector(dx: 0, dy: distance))
+    #expect(slide?.enteringMotion.startOffset == CGVector(dx: 0, dy: -distance))
+    #expect(slide?.finals == plan(on: display, direction).finals, "the windows end the same")
   }
 
   @Test func aVerticalOffsetMovesBothGroupsAlongIt() {

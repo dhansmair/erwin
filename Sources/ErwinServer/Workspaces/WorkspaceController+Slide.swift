@@ -42,7 +42,8 @@ extension WorkspaceController {
     transition.canBeTakenOver = !instantly
     if instantly { transition.duration = .zero }
     let request = PictureSlide.Request(
-      direction: direction, isCarry: carried != nil, isInstant: instantly)
+      direction: direction, axis: context.config.workspaces.axis, isCarry: carried != nil,
+      isInstant: instantly)
     effects += slideEffects(plan, windows, request, transition, on: display)
     return effects
   }
@@ -81,8 +82,8 @@ extension WorkspaceController {
     on display: DisplayInfo, rows: DisplayRows
   ) -> SlidePlan {
     var plan = SlidePlan(
-      to: index, direction: direction, leaving: windows.leaving, entering: windows.entering,
-      on: display)
+      to: index, motion: SlideMotion(direction, along: context.config.workspaces.axis),
+      leaving: windows.leaving, entering: windows.entering, on: display)
     plan.park(unseen: context.currentPlacements(of: rows.focused.current.hidden), on: display)
     return plan
   }

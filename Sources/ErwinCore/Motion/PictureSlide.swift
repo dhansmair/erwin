@@ -29,11 +29,17 @@ package struct PictureSlide: Equatable, Sendable {
   /// The switch a slide is for, apart from its plan.
   package struct Request: Equatable, Sendable {
     package var direction: ScrollDirection
+    /// The way the display's workspaces lie, and so the way the pictures travel.
+    package var axis: WorkspaceAxis = .horizontal
     package var isCarry = false
     package var isInstant = false
 
-    package init(direction: ScrollDirection, isCarry: Bool = false, isInstant: Bool = false) {
+    package init(
+      direction: ScrollDirection, axis: WorkspaceAxis = .horizontal, isCarry: Bool = false,
+      isInstant: Bool = false
+    ) {
       self.direction = direction
+      self.axis = axis
       self.isCarry = isCarry
       self.isInstant = isInstant
     }
@@ -70,18 +76,25 @@ package struct PictureSlide: Equatable, Sendable {
 
   /// The pictures for the switch `plan` makes on the row of workspaces, or nil where the switch
   /// can't be shown with them: a carried window can come from another display, which the panel
-  /// doesn't cover, and an instant switch has no slide. The groups travel as far as the windows
-  /// would, the visible frame's width, over a panel that covers the visible frame. The plan's
-  /// finals are the same whether it slides or jumps, so a display with a neighbour beside it
-  /// slides too.
+  /// doesn't cover, and an instant switch has no slide. The groups travel along the request's
+  /// axis as far as the windows would on a row, the visible frame's width (its height for
+  /// workspaces one above the other, which windows can't slide along), over a panel that covers
+  /// the visible frame. The plan's finals are the same whether it slides or jumps, so a display
+  /// with a neighbour beside it slides too.
   package init?(
     plan: SlidePlan, windows: Windows, request: Request, scale: Double, on display: DisplayInfo
   ) {
     guard !request.isCarry, !request.isInstant else { return nil }
-    let offset = request.direction.outgoingOffset(width: display.visibleFrame.width)
-    self.init(
-      windows, finals: plan.finals, on: display, offset: CGVector(dx: offset, dy: 0),
-      scale: scale)
+    let offset: CGVector
+    switch request.axis {
+    case .horizontal:
+      offset = CGVector(
+        dx: request.direction.outgoingOffset(distance: display.visibleFrame.width), dy: 0)
+    case .vertical:
+      offset = CGVector(
+        dx: 0, dy: request.direction.outgoingOffset(distance: display.visibleFrame.height))
+    }
+    self.init(windows, finals: plan.finals, on: display, offset: offset, scale: scale)
   }
 
   /// Orders each group front first as `frontToBack` has them; a window it doesn't list goes

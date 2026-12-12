@@ -16,41 +16,42 @@ package struct SlidePlan: Equatable, Sendable {
   /// The window carried over the slide, if any.
   private var carried: WindowID?
 
-  /// The windows on screen now (`leaving`, with their current frames) slide out towards
-  /// `direction` and park; the target's windows (`entering`, in their slots) come in from the
-  /// other side. The leaving frames must be read before any of these windows moves.
+  /// The windows on screen now (`leaving`, with their current frames) slide out towards the
+  /// direction of `motion` and park; the target's windows (`entering`, in their slots) come in
+  /// from the other side. The leaving frames must be read before any of these windows moves.
   ///
   /// Nothing slides onto another display, so on a display with a neighbour beside it every
-  /// window jumps instead: a leaving one straight to its parking spot, an entering one straight
-  /// into its slot (both in `start`, with no track). Only the windows whose way passes the
-  /// neighbour would have to jump, but half a switch sliding and half jumping looked worse than
-  /// an instant one.
+  /// window jumps instead, as when `motion` is `jumps`: a leaving one straight to its parking
+  /// spot, an entering one straight into its slot (both in `start`, with no track). Only the
+  /// windows whose way passes the neighbour would have to jump, but half a switch sliding and
+  /// half jumping looked worse than an instant one.
   package init(
-    to target: Int, direction: ScrollDirection, leaving: [Placement], entering: [Placement],
+    to target: Int, motion: SlideMotion, leaving: [Placement], entering: [Placement],
     on display: DisplayInfo
   ) {
     self.target = target
-    let jumps = !display.neighbours.isEmpty
+    let sliding: ScrollDirection? =
+      if case .slides(let direction) = motion, display.neighbours.isEmpty { direction } else { nil }
     for window in leaving {
       let parked = Placement(id: window.id, frame: Parking.frame(for: window.frame, on: display))
-      if jumps {
-        start.append(parked)
-      } else {
+      if let direction = sliding {
         tracks.append(.leaving(window.id, from: window.frame, direction: direction, on: display))
+      } else {
+        start.append(parked)
       }
       finals.append(parked)
       returns.append(window)
     }
     for slot in entering {
-      if jumps {
-        start.append(slot)
-      } else {
+      if let direction = sliding {
         let track = Track.entering(slot.id, into: slot.frame, direction: direction, on: display)
         // Coming in from the parking edge, this is where the window is parked already.
         start.append(
           Placement(
             id: slot.id, frame: CGRect(origin: track.position(at: 0), size: slot.frame.size)))
         tracks.append(track)
+      } else {
+        start.append(slot)
       }
       finals.append(slot)
       returns.append(Placement(id: slot.id, frame: Parking.frame(for: slot.frame, on: display)))

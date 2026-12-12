@@ -259,8 +259,8 @@ struct WorkspaceController {
   /// Slides one visible window off the display towards the workspace it was sent to, and parks
   /// it. The view stays put, so the window moves the opposite way to windows leaving when the
   /// view scrolls: one sent to the `next` workspace goes right, where that workspace comes from.
-  /// On a display with a neighbour beside it, it jumps to its parking spot instead (see
-  /// `SlidePlan`).
+  /// On a display with a neighbour beside it, or with workspaces one above the other, it jumps to
+  /// its parking spot instead (see `SlidePlan`).
   private func slideOut(
     _ windowID: WindowID, towards direction: ScrollDirection, rows: DisplayRows
   ) -> Transition? {
@@ -268,9 +268,13 @@ struct WorkspaceController {
       let frame = context.registry.window(withID: windowID)?.frame
     else { return nil }
     let parked = [Placement(id: windowID, frame: Parking.frame(for: frame, on: display))]
-    let tracks: [Track] =
-      display.neighbours.isEmpty
-      ? [.leaving(windowID, from: frame, direction: direction.opposite, on: display)] : []
+    var tracks: [Track] = []
+    if display.neighbours.isEmpty,
+      case .slides(let sliding) = SlideMotion(
+        direction.opposite, along: context.config.workspaces.axis)
+    {
+      tracks = [.leaving(windowID, from: frame, direction: sliding, on: display)]
+    }
     return Transition(tracks: tracks, finals: parked)
   }
 

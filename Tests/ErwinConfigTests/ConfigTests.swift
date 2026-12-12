@@ -162,9 +162,9 @@ struct ConfigTests {
     ),
     (
       "workspaces = 4",
-      "workspaces must be a table: write [workspaces] and put count and notice below it"
+      "workspaces must be a table: write [workspaces] and put count, notice and axis below it"
     ),
-    ("[workspaces]\nnumber = 4", "unknown setting 'workspaces.number' (use count or notice)"),
+    ("[workspaces]\nnumber = 4", "unknown setting 'workspaces.number' (use count, notice or axis)"),
     ("[workspaces]\ncount = 0", "workspaces.count must be a whole number, 1 to 10"),
     ("[workspaces]\ncount = 11", "workspaces.count must be a whole number, 1 to 10"),
     ("[workspaces]\ncount = \"4\"", "workspaces.count must be a whole number, 1 to 10"),

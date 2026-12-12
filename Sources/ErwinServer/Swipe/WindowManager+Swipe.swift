@@ -8,9 +8,7 @@ extension WindowManager {
   /// display.
   func apply(_ update: SwipeUpdate, at location: CGPoint) {
     switch update {
-    case .verticalBegan(let direction): beginOverviewSwipe(direction)
-    case .verticalMoved(let travel): moveOverviewSwipe(to: travel)
-    case .verticalEnded(let velocity): endOverviewSwipe(velocity: velocity)
+    case .verticalBegan, .verticalMoved, .verticalEnded: applyVertical(update, at: location)
     case .began where isShowingOverview: beginOverviewRowSwipe(at: location)
     case .began: beginSwipe(at: location)
     case .moved(let offset) where overviewRowSwipe != nil: moveOverviewRowSwipe(to: offset)
@@ -28,8 +26,13 @@ extension WindowManager {
       log.info("swipe skipped - the overview is shown")
       return
     }
+    let controller = SwipeController(context: context)
+    guard let route = controller.route(vertical: false, at: location, model: model) else {
+      log.debug("swipe skipped - off, a drag runs, or nothing for it to move")
+      return
+    }
     endSlideOrSwipe()
-    let (session, effects) = SwipeController(context: context).begin(at: location, model: &model)
+    let (session, effects) = controller.begin(route, at: location, model: &model)
     run(effects)
     if let session { swipe = Swipe(session: session) }
   }
@@ -68,6 +71,7 @@ extension WindowManager {
 
   /// Ends a swipe early, every window back where it was when the swipe began.
   func abandonSwipe() {
+    workspaceStepSwipe = nil
     guard let session = swipe?.session else { return }
     forgetSwipe()
     place(session.abandon())

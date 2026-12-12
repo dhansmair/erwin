@@ -15,7 +15,7 @@ struct SwipeSessionTests {
 
   private func plan(to target: Int, _ direction: ScrollDirection, entering: UInt32) -> SlidePlan {
     SlidePlan(
-      to: target, direction: direction,
+      to: target, motion: .slides(direction),
       leaving: [Placement(id: WindowID(1), frame: Self.area)],
       entering: [Placement(id: WindowID(entering), frame: Self.area)], on: display)
   }

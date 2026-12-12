@@ -107,4 +107,16 @@ struct StripLayoutStateWidthsTests {
     let decoded = try JSONDecoder().decode(StripLayoutState.self, from: Data(json.utf8))
     #expect(decoded.place(of: WindowID(1), in: ids(1))?.width == 1000)
   }
+
+  /// Column 7 is held by no window, so it is the next ID a new column gets.
+  @Test func aWidthNoWindowHoldsIsForgottenWhenRead() throws {
+    let json = """
+      {"columns": [{"id": 1, "column": 6}], "widths": [{"column": 7, "width": 300}]}
+      """
+    var strip = try JSONDecoder().decode(StripLayoutState.self, from: Data(json.utf8))
+    let windows = ids(1, 2, 3)
+    #expect(strip.shrink(WindowID(2), in: windows) == .changed)
+    #expect(
+      strip.place(of: WindowID(2), in: windows)?.description == "half, 1st of 2 in its column")
+  }
 }

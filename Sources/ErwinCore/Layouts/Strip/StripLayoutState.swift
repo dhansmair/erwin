@@ -26,6 +26,7 @@ package struct StripLayoutState: LayoutState {
     self.widths = [:]
     self.rowWeights = rowWeights
     for (id, width) in widths { setWidth(width, of: id) }
+    forgetUnusedColumns()
   }
 
   /// Windows sharing a column are listed together, and `full` windows each make a full column.

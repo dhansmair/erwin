@@ -32,12 +32,18 @@ package struct OverviewScene: Equatable, Sendable {
     package let cards: [Card]
     /// The cards of each line, top to bottom (`OverviewLayout.lines`).
     package let lines: [Range<Int>]
+    /// Which way the lines run: across, or on the vertical axis down the one column.
+    package let axis: WorkspaceAxis
 
     /// `lines` nil puts every card on one line.
-    package init(display: DisplayInfo, cards: [Card], lines: [Range<Int>]? = nil) {
+    package init(
+      display: DisplayInfo, cards: [Card], lines: [Range<Int>]? = nil,
+      axis: WorkspaceAxis = .horizontal
+    ) {
       self.display = display
       self.cards = cards
       self.lines = lines ?? (cards.isEmpty ? [] : [0..<cards.count])
+      self.axis = axis
     }
 
     /// Where the card of workspace `number` is along the row, in cards; nil if it has none.
@@ -109,7 +115,7 @@ package struct OverviewScene: Equatable, Sendable {
         return Card(
           number: row.number(at: index), isCurrent: isCurrent, frame: frame, windows: windows)
       }
-      return Row(display: display, cards: cards, lines: layout.lines)
+      return Row(display: display, cards: cards, lines: layout.lines, axis: style.axis)
     }
 
     /// Back to front; the unlisted beneath, in the order they came.

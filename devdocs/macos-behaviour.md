@@ -651,6 +651,12 @@ windows, 0.25 to 4 s a slide.
   jump to the free edge or into their slots, so nothing from the slide appeared on the other
   display. Not measured: a slide on the display with a neighbour in a vertical arrangement, a
   window that refuses its frame, a window with a shadow (taken without) or a translucent one.
+- **In erwind** (2026-12-12, macOS 27.2.1, a built-in display and an external one above it, up to
+  three windows on each workspace): listing the windows took 28 to 35 ms and a display's desktop
+  about 60 ms, both kept for the next switch. With them kept, the leaving pictures and the panel
+  were up 15 to 45 ms after the command, the first frame 16 to 56 ms after it, and the arriving
+  pictures in 22 to 45 ms into the slide; placing the real windows under the panel took 6 to 9 ms.
+  Not checked: whether the menu bar's screen-recording indicator shows at each switch.
 
 ## Raising without focusing
 

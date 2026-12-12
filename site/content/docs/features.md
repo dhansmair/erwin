@@ -10,6 +10,7 @@ The terms (display, workspace, tiling list, slot) are explained in the
 [Concepts](concepts.md), the settings in
 [Configuration](configuration.md).
 
+- [Slides as pictures](#slides-as-pictures)
 - [Swiping between workspaces](#swiping-between-workspaces)
 - [Overview of the workspaces](#overview-of-the-workspaces)
 - [Resizing with the mouse](#resizing-with-the-mouse)
@@ -20,6 +21,10 @@ The terms (display, workspace, tiling list, slot) are explained in the
 - [Several displays](#several-displays)
 - [App assignments](#app-assignments)
 - [Performance](#performance)
+
+## Slides as pictures
+
+With `slides.mode = "pictures"`, a switch to another workspace slides pictures of the windows instead of the windows themselves: a panel covers the display with them, the windows jump to where they end up underneath it, the pictures slide (the workspace you leave shrinking a little as it goes, the one you go to growing back, `slides.scale`), and the panel lifts. The slide is smooth however many windows there are and however slowly their apps answer, and it slides on a display with another display beside it too, where the windows themselves can't. It needs the Screen Recording permission: the first switch asks for it, and once it is granted, `erwin restart` turns the pictures on; until then the windows slide. While a slide runs, what the windows show stands still. Swipes, and `window move-to-workspace --follow`, still move the windows themselves.
 
 ## Swiping between workspaces
 

@@ -126,17 +126,13 @@ struct DragController {
     guard canFollow(session, model) else {
       context.log.info(
         "window dropped - \(context.name(of: windowID)) - on its own display; not tiling it")
-      return [.place(preview?.finals ?? [])] + endingEffects(&session, model: model)
+      return [.place(preview?.finals ?? [])] + endingEffects(&session, model: &model)
     }
     let frame = context.registry.window(withID: windowID)?.frame
     let drop = session.drop(at: location, frame: frame, in: context.tiling(of: model.rows))
     let positions = session.displays(touchedBy: drop, in: context.tiling(of: model.rows))
     apply(drop, of: windowID, at: location, model: &model)
-    if session.isResize,
-      let position = context.tiling(of: model.rows).onScreenPosition(of: windowID)
-    {
-      model.rows[position].current.endResize()
-    }
+    refitAfterResize(session, model: &model)
     session.forgetArrival()
     session.forgetMovePreview()
     let isAtOnce =
@@ -205,12 +201,31 @@ struct DragController {
   /// or a workspace switch in the middle of a drag never leaves windows in other windows' slots,
   /// or a display laid out for a window that never came. They go back whatever the registry says:
   /// an animated preview's steps aren't reported back at once.
-  func endingEffects(_ session: inout DragSession, model: Model) -> [Effect] {
+  /// A resize ended this way leaves no window out of its place either: the view fits the
+  /// focused window and the windows go where it puts them.
+  func endingEffects(_ session: inout DragSession, model: inout Model) -> [Effect] {
     let tiling = context.tiling(of: model.rows)
     let undo: [Effect] = [.place(session.undoArrival(in: tiling))]
     let unmoved = session.undoMovePreview(in: tiling)
-    guard !unmoved.isEmpty, context.isTiling(model) else { return undo }
-    return undo + [.place(unmoved)]
+    let refitted = refitAfterResize(session, model: &model)
+    guard context.isTiling(model) else { return undo }
+    let resting = refitted.map { position in
+      context.display(for: model.rows.entries[position].key).map {
+        model.rows[position].current.restingPlacements(on: $0, gaps: context.gaps)
+      } ?? []
+    }
+    return undo + [.place(unmoved + (resting ?? []))]
+  }
+
+  /// The view, held still while a resize moved the edges, fits the focused window again.
+  /// Returns the display whose workspace it is.
+  @discardableResult
+  private func refitAfterResize(_ session: DragSession, model: inout Model) -> Int? {
+    guard session.isResize,
+      let position = context.tiling(of: model.rows).onScreenPosition(of: session.windowID)
+    else { return nil }
+    model.rows[position].current.endResize()
+    return position
   }
 
   // MARK: - With the modifier

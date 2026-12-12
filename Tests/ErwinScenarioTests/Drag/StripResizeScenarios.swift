@@ -18,7 +18,7 @@ struct StripResizeScenarios {
     config.gaps.inner = 10
     config.mouse.gapResize = true
     let scenario = await Scenario(
-      displays: displays, workspaces: [1: ids], layout: .strip, config: config)
+      displays: displays, workspaces: [1: ids, 2: [9]], layout: .strip, config: config)
     scenario.windowSystem.clearRecordedCalls()
     return scenario
   }
@@ -98,6 +98,21 @@ struct StripResizeScenarios {
       await scenario.dragGap(at: Self.gap(after: 1, in: scenario), by: .init(dx: area.width, dy: 0))
     )
     #expect(scenario.isParked(1), "the view moved on to the focused window")
+    #expect(scenario.frame(of: 2)?.minX == area.minX)
+  }
+
+  @Test func theViewFitsTheFocusedWindowWhenACommandEndsTheDrag() async {
+    let scenario = await Self.scenario()
+    await scenario.focus(2)
+    let area = FakeDisplays.main.visibleFrame
+    let gap = Self.gap(after: 1, in: scenario)
+    await scenario.movePointer(to: gap)
+    #expect(scenario.pointer.beginGrab(.gap, at: gap))
+    scenario.pointer.moveGrab(to: CGPoint(x: gap.x + area.width, y: gap.y))
+    await scenario.runUntilQuiet()
+    await scenario.command("workspace focus 2")
+    await scenario.command("workspace focus 1")
+    #expect(scenario.isParked(1), "out of view, it waits parked")
     #expect(scenario.frame(of: 2)?.minX == area.minX)
   }
 

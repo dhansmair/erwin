@@ -50,8 +50,9 @@ package struct ScrollPlan: Equatable, Sendable {
     }
   }
 
-  /// Half columns differ by a point between the two halves of the view: a window scrolling from
-  /// one to the other keeps its size.
+  /// Slots that round differently differ by a point (the strip's half columns between the two
+  /// halves of the view, the rows of a stack): a window going from one to the other keeps its
+  /// size on the way and takes the new one at the end.
   private static func isResize(from start: CGSize, to end: CGSize) -> Bool {
     abs(start.width - end.width) > 1 || abs(start.height - end.height) > 1
   }

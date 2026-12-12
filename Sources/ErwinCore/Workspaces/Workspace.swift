@@ -333,7 +333,7 @@ extension Workspace {
   /// The two windows trade places in the list; flagged members stay where they are.
   /// The view keeps its place: the windows move through it, as through every other slot.
   mutating func swapSlots(_ first: Int, _ second: Int) {
-    let view = firstVisible.map { _ in viewIndex }
+    let view = firstVisible.flatMap(windows.firstIndex(of:))
     layoutStates.swap(windows[first], windows[second])
     if let firstPosition = members.firstIndex(of: windows[first]),
       let secondPosition = members.firstIndex(of: windows[second])

@@ -1,9 +1,10 @@
 import CoreGraphics
 
 extension Transition {
-  /// Windows going from their slots in `before` to their slots in `after` on the same display,
-  /// each in a straight line, changing its size along the way; those whose slot stays the same
-  /// take no part.
+  /// Windows going from their slots in `before` to their slots in `after`, each in a straight
+  /// line, changing its size along the way; those whose slot stays the same take no part. For
+  /// windows of more than one display, none of them out of view (a carry); a workspace's windows
+  /// on one display retile with `init(retiling:to:on:duration:)`, which parks those out of view.
   package init(retiling before: [Placement], to after: [Placement], duration: Duration) {
     let old = Dictionary(before.map { ($0.id, $0.frame) }, uniquingKeysWith: { first, _ in first })
     var tracks: [Track] = []

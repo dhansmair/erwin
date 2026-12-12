@@ -264,7 +264,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   window at its view's edge changed: a swap that kept the view went down the scroll and its
   windows changed size all at once. `ScrollPlan` does the work for both, and for the swipe, which
   runs it under the fingers. Sending a window away and a window leaving the list still jump in
-  the strip, behind a `scrolls` check, until their transitions build on the same retile.
+  the strip, behind a `scrolls` check, until their transitions build on the same retile. The
+  carry to another display keeps the plain slot-to-slot retile (`init(retiling:to:duration:)`):
+  its windows span two displays, and it is barred from a workspace that scrolls.
 - **The strip's columns follow each other without gaps**, and a window partly in view shows the
   part that fits (`DisplayInfo.shows`: any of it on the display). At an edge with a neighbouring
   display such a window parks instead, since nothing reaches onto another display.

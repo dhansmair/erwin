@@ -185,8 +185,12 @@ struct StripScenarios {
       await scenario.command("window shrink") == .message("half, 1st of 2 in its column"))
     #expect(
       scenario.windowSystem.frameSteps.contains { $0.id == WindowID(2) }, "it shrinks on the way")
+    #expect(!steps(of: 3, in: scenario).isEmpty, "it slides in")
+    let sizedWhileParked = scenario.windowSystem.moves.first { $0.id == WindowID(3) }
+    #expect(sizedWhileParked?.frame.size == scenario.frame(of: 3)?.size)
     #expect(
-      !steps(of: 3, in: scenario).isEmpty, "it slides in, sized for its slot while still parked")
+      sizedWhileParked.map { Parking.isParked($0.frame, on: FakeDisplays.main) } == true,
+      "sized while parked")
   }
 
   @Test func focusingAWindowOutOfViewSlidesTheStrip() async throws {

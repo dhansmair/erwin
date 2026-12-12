@@ -80,7 +80,7 @@ struct WorkspaceController {
         + "from \(from) to \(number)\(following)")
     let current = destination.shown
     let direction = destination.target.direction(from: source, to: index)
-    let slots = context.focusedSlots(in: model.rows)
+    let slots = context.focusedArrangement(in: model.rows)
     let carried = context.currentPlacements(of: [windowID]).first
     // Where a floated window is now, not where it was when its workspace last left the screen.
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
@@ -112,14 +112,13 @@ struct WorkspaceController {
       return [.reconcile()]
     }
     let duration = Duration.milliseconds(context.config.animations.retile)
-    let retile = Transition(
-      retiling: slots, to: context.focusedSlots(in: rows), duration: duration)
-    guard duration > .zero, !rows.focused.current.scrolls, !retile.tracks.isEmpty else {
-      return [.animate(departure), .reconcile()]
-    }
+    guard duration > .zero, !rows.focused.current.scrolls,
+      let retile = context.retile(
+        from: slots, to: context.focusedArrangement(in: rows), in: rows, over: duration)
+    else { return [.animate(departure), .reconcile()] }
     let together = Transition(
-      tracks: departure.tracks + retile.tracks, finals: departure.finals + retile.finals,
-      duration: duration)
+      start: departure.start + retile.start, tracks: departure.tracks + retile.tracks,
+      finals: departure.finals + retile.finals, duration: duration)
     return [.animate(together)]
   }
 
@@ -241,11 +240,14 @@ struct WorkspaceController {
       model.focusDisplay(of: windowID, in: context)
     }
     let isTiling = context.isTiling(model)
-    let before = isTiling ? context.viewSnapshot(of: model.rows) : nil
+    let before = isTiling ? context.focusedArrangement(in: model.rows) : nil
     model.recordFocus(windowID)
     let row = model.rows.focused
     let index = row.index(showing: windowID)
-    if index == row.currentIndex, let scroll = before?.scroll(to: row.current) {
+    if index == row.currentIndex, let before,
+      let scroll = context.retile(
+        from: before, to: context.focusedArrangement(in: model.rows), in: model.rows, over: nil)
+    {
       return [.animate(scroll)]
     }
     guard !isEcho, isTiling, let index, index != row.currentIndex else { return [] }

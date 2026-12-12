@@ -133,7 +133,7 @@ flowchart BT
     foundation["Windows and displays (Windows/, Displays/, Geometry/): WindowID, WindowInfo, Placement, DisplayInfo, DisplayArrangement, geometry"]
     tiling["Tiling (Layouts/, Workspaces/): Workspace, WorkspaceRow, DisplayRows, WorkspaceSync, ScrollDirection, the command arguments (ListTarget, WorkspaceTarget and the like), the layouts"]
     placement["Placement (Placement/): Parking, TilingSnapshot, Reconciler"]
-    motion["Motion (Motion/): Track, Easing, Transition, SlidePlan, ScrollPlan, ViewScroll, ViewSnapshot, OverviewMotion, LateStart"]
+    motion["Motion (Motion/): Track, Easing, Transition, SlidePlan, ScrollPlan, ViewScroll, OverviewMotion, LateStart"]
     overview["Overview (Overview/): OverviewScene, OverviewLayout, OverviewCascade, OverviewStyle, OverviewZoom"]
     input["Input (Pointer/, the recognisers in Swipe/): SwipeRecognizer, OneEuroFilter, Snap, ModifierGesture, PointerCheck"]
     sessions["Sessions (Swipe/, Drag/): SwipeSession, OverviewSwipe, OverviewRowSwipe, DragSession"]

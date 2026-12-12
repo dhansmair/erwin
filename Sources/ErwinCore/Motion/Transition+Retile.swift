@@ -19,4 +19,17 @@ extension Transition {
     }
     self.init(tracks: tracks, finals: finals, duration: duration)
   }
+
+  /// A workspace's windows going from their frames in `before` to those in `after`, both its
+  /// `arrangement` on `display`, in every layout: those in view slide and change size, those
+  /// coming into or leaving the view (in a layout that scrolls) wait at the display's edge and
+  /// park, those out of view at both ends stay parked (see `ScrollPlan`). It takes `duration`, or
+  /// a slide's for `nil`.
+  package init(
+    retiling before: [Placement], to after: [Placement], on display: DisplayInfo,
+    duration: Duration?
+  ) {
+    self = ScrollPlan(from: before, to: after, on: display).transition
+    self.duration = duration
+  }
 }

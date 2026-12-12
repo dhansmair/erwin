@@ -55,19 +55,16 @@ struct LayoutController {
     guard let windowID = context.registry.focusedID,
       model.rows.focused.current.tiles(windowID)
     else { throw .error("the focused window is not tiled") }
-    let before = context.viewSnapshot(of: model.rows)
-    let slots = context.focusedSlots(in: model.rows)
+    let slots = context.focusedArrangement(in: model.rows)
     let result = model.rows.focused.current.update(\.strip) { strip, windows in
       change(&strip, windowID, windows)
     }
     if let refusal = Self.refusal(for: result) { throw refusal }
     let workspace = model.rows.focused.current
     let place = workspace.layoutStates.strip.place(of: windowID, in: workspace.windows)
-    let effect =
-      before?.scroll(to: workspace).map(Effect.animate)
-      ?? context.retiling(
-        from: slots, to: context.focusedSlots(in: model.rows),
-        over: .milliseconds(context.config.animations.swap))
+    let effect = context.retiling(
+      from: slots, to: context.focusedArrangement(in: model.rows), in: model.rows,
+      over: .milliseconds(context.config.animations.swap))
     return Decision(place?.description, effects: [effect])
   }
 

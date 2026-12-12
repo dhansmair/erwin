@@ -227,10 +227,8 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   to a full column starts the next one. Only in the strip: other layouts keep "right after the focused window", and
   a window put inside a column there splits it. A hidden or floated window keeps its ID and comes back into its column.
   Old saved sizes keep `full`; their quarter pairs come back as halves, since the state alone
-  doesn't know the window order to pair them by. The windows slide into their new places as in a
-  swap (`animations.swap`), or the strip scrolls when the step moves the view: with the view in
-  place, no window leaves it on the left, the one move a straight slide can't make (the reason
-  the strip jumps when a window leaves the list).
+  doesn't know the window order to pair them by. The windows go to their new places as in a
+  swap, through the one retile (`animations.swap`; see "One retile for every layout").
 - **`tall`'s master section is a count over the list**, as xmonad's `nmaster`: the first
   `mainCount` windows (`TallLayoutState`, 1 by default) are stacked in the left column. A
   workspace stays one ordered list, so `focus`, `swap` and the other layouts are unchanged, and
@@ -252,7 +250,21 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   focused window, and where a scroll lands, so the workspace and the server know nothing about
   columns. Layouts that don't scroll leave the view alone; switching to a scrolling layout fits
   it to the focused window. The frames depend on the view, not just shift with it: columns
-  wholly out of view must lie wholly off the area.
+  wholly out of view must lie wholly off the area. A swap keeps the view in its place in the
+  list, whichever window is there after it: the windows move through the view as through every
+  other slot. Following the window at its edge instead scrolled the strip a column on a swap.
+- **One retile for every layout.** A change to a workspace on screen (a swap, `shrink`, a focus
+  that scrolls the strip, a click on a window out of view) is animated from the workspace's
+  `arrangement` before it to the one after (`Transition(retiling:to:on:duration:)`): the frames
+  the layout gives, off the display for windows out of view. Windows in view at both ends slide
+  and change size; a window coming into view is sized for its slot while still parked and slides
+  in; one leaving waits at the display's edge and parks; one out of view at both ends stays
+  parked. A layout that doesn't scroll has every window in view, so for it this is the plain
+  slot-to-slot retile. The strip used to choose between a retile and a scroll by whether the
+  window at its view's edge changed: a swap that kept the view went down the scroll and its
+  windows changed size all at once. `ScrollPlan` does the work for both, and for the swipe, which
+  runs it under the fingers. Sending a window away and a window leaving the list still jump in
+  the strip, behind a `scrolls` check, until their transitions build on the same retile.
 - **The strip's columns follow each other without gaps**, and a window partly in view shows the
   part that fits (`DisplayInfo.shows`: any of it on the display). At an edge with a neighbouring
   display such a window parks instead, since nothing reaches onto another display.

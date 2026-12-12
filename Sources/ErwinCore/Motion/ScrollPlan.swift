@@ -1,8 +1,9 @@
 import CoreGraphics
 
-/// How the strip's windows move when its view scrolls: worked out up front from where every
-/// window is before and after, so a scroll or a trackpad swipe can run it forwards, part-way, or
-/// back. Windows out of view at both ends stay parked and take no part.
+/// How a workspace's windows move from one arrangement to another, in any layout: a retile, or
+/// the strip's view scrolling. Worked out up front from where every window is before and after,
+/// so a transition or a trackpad swipe can run it forwards, part-way, or back. Windows out of
+/// view at both ends stay parked and take no part.
 package struct ScrollPlan: Equatable, Sendable {
   /// Where the windows coming into view wait before they slide: resized for the view, off screen.
   package private(set) var start: [Placement] = []

@@ -90,8 +90,14 @@ whole view for a single window marked full; its windows are `1/n` of its height 
 ### Scrolling
 
 - `window focus`, `window swap`, `window shrink` and `grow`, and a click or cmd-tab on a window out of view
-  **slide** the strip to the new view (`ScrollPlan`).
-- Windows coming in from the right start where they are parked. Windows leaving on the left stop
+  **slide** the strip to the new view, through the retile every layout uses
+  (`Transition(retiling:to:on:duration:)`, which runs a `ScrollPlan`). A swap and a step take
+  `animations.swap`, a focus a slide's time.
+- A swap keeps the view where it is; the windows move through it. It scrolls only when the
+  focused window would leave the view.
+- Windows in view at both ends change size along the way. One whose size differs by a point (the
+  two halves of the view) keeps one size.
+- Windows coming in from the right start where they are parked, sized for their slot already. Windows leaving on the left stop
   at the edge (1 point visible, or a 56-point strip beside a left Dock), then park.
 - Windows out of view at both ends of a scroll stay parked.
 - The focus event a scroll causes doesn't interrupt it.
@@ -125,7 +131,7 @@ whole view for a single window marked full; its windows are `1/n` of its height 
 | The view of any scrolling layout (`scrolls`, `refitView`, `scroll(toFirstVisible:)`, `views`) | `Sources/ErwinCore/Workspaces/Workspace+View.swift` |
 | `arrangement`, `placements` (in view only), `offView` | `Sources/ErwinCore/Workspaces/Workspace.swift` |
 | `restingPlacements` (parking what is out of view) | `Sources/ErwinCore/Placement/Workspace+Parking.swift` |
-| `ScrollPlan` (one scroll between two arrangements), `ViewSnapshot` (the view before a change) | `Sources/ErwinCore/Motion/ScrollPlan.swift`, `ViewSnapshot.swift` |
+| `ScrollPlan` (the windows' moves between two arrangements), the retile built on it | `Sources/ErwinCore/Motion/ScrollPlan.swift`, `Transition+Retile.swift` |
 | `ViewScroll` (a swipe: views, positions, segments) | `Sources/ErwinCore/Motion/ViewScroll.swift` |
 | `DisplayInfo.shows(_:)` (the in-view rule) | `Sources/ErwinCore/Displays/DisplayInfo.swift` |
 | The view in the state file | `Sources/ErwinCore/Lifecycle/SavedState.swift` |

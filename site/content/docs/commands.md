@@ -235,7 +235,7 @@ erwin window float off     # tile it again
 erwin window float toggle  # float it if it is tiled, tile it if it floats
 ```
 
-`on` takes the focused window out of tiling, leaving it in its place in the workspace's list without a slot, and moves it 30 points toward the middle of its display, so none of its edges lines up with the tiled windows behind it. Along a side where the window reached from edge to edge it can't move, so it shrinks instead, leaving 60 points free on both ends: the only window on a workspace shrinks on every side, the right one of two side by side moves left and gets shorter; `off` puts a floated window back into its slot, in the place in the list it had. The window and the windows that make room for it or take its place slide over `animations.retile` milliseconds (in the `strip` layout a floated window stays where it is, and the others jump). If the window already is in that state, nothing changes and `erwin` says so (`already floating`, `already tiled`). Windows that are never tiled (dialogs, panels) can't be floated. In the `float` layout every window already floats where it is, so `on` and `off` move nothing: they only decide whether the window keeps floating once the workspace has another layout.
+`on` takes the focused window out of tiling, leaving it in its place in the workspace's list without a slot, and moves it 30 points toward the middle of its display, so none of its edges lines up with the tiled windows behind it. Along a side where the window reached from edge to edge it can't move, so it shrinks instead, leaving 60 points free on both ends: the only window on a workspace shrinks on every side, the right one of two side by side moves left and gets shorter; `off` puts a floated window back into its slot, in the place in the list it had. The window and the windows that make room for it or take its place slide over `animations.retile` milliseconds. If the window already is in that state, nothing changes and `erwin` says so (`already floating`, `already tiled`). Windows that are never tiled (dialogs, panels) can't be floated. In the `float` layout every window already floats where it is, so `on` and `off` move nothing: they only decide whether the window keeps floating once the workspace has another layout.
 
 ## window close
 
@@ -252,18 +252,20 @@ erwin window shrink   # full → half → 2, 3, 4 windows in the column
 erwin window grow     # back: one window fewer in the column, then half → full
 ```
 
-Changes the focused window's column in the `strip` layout by one step and prints where the window is now, such as `half, 2nd of 3 in its column`. The windows slide into their new places as in a swap, changing size on the way, over `animations.swap` milliseconds, the strip scrolling with them when the step moves the view. Like the strip layout, these commands are experimental and may change.
+Changes the focused window's column in the `strip` layout by one step and prints where the window is now, such as `half, 2nd of 3 in its column` (a width set [with the mouse](features.md#resizing-with-the-mouse) shows as a percentage, `70%`). The windows slide into their new places as in a swap, changing size on the way, over `animations.swap` milliseconds, the strip scrolling with them when the step moves the view. Like the strip layout, these commands are experimental and may change.
 
 | The focused window's column | `window shrink` | `window grow` |
 |---|---|---|
 | the whole width, one window | half the width | already full: nothing changes |
-| half the width, one window | pulls in the next column's top window | the whole width |
-| half the width, 2 or 3 windows | pulls in the next column's top window | lets the bottom window out |
-| half the width, 4 windows | at most 4: nothing changes | lets the bottom window out |
+| wider than half but not the whole width, one window | half the width | the whole width |
+| wider than half, several windows | half the width | lets the bottom window out |
+| half the width or narrower, one window | pulls in the next column's top window | the whole width |
+| half the width or narrower, 2 or 3 windows | pulls in the next column's top window | lets the bottom window out |
+| half the width or narrower, 4 windows | at most 4: nothing changes | lets the bottom window out |
 
-The windows of a column are equally high, in their order in the list, and the focused window keeps its place. `window swap` moves windows through the columns without changing them, and a new window opens as a column of its own after the focused window's column. `shrink` pulls in the next column's top window whatever its width was; in the last column there is nothing to pull in. `grow` lets out the bottom window, even when it is the focused one, as a column of its own beside the column, half the width.
+The windows of a column are equally high unless you changed their heights with the mouse, in their order in the list, and the focused window keeps its place. A window pulled in takes the column's width. `window swap` moves windows through the columns without changing them, and a new window opens as a column of its own after the focused window's column. `shrink` pulls in the next column's top window whatever its width was; in the last column there is nothing to pull in. `grow` lets out the bottom window, even when it is the focused one, as a column of its own beside the column, half the width.
 
-A window that closes, is minimized or moves to another workspace leaves its column, which gets one shorter; one that floats or whose app is hidden comes back into its column when it tiles again, or starts the next column if that one holds 4 windows by then. A window moved to another workspace arrives as a column of its own, the whole width if it was a full column there. In a layout other than `strip` both commands do nothing and say so; the columns are kept for when the workspace switches back.
+A window that closes, is minimized or moves to another workspace leaves its column, which gets one shorter; one that floats or whose app is hidden comes back into its column when it tiles again, or starts the next column if that one holds 4 windows by then. A window moved to another workspace arrives as a column of its own, as wide as its column was there. In a layout other than `strip` both commands do nothing and say so; the columns are kept for when the workspace switches back.
 
 ## window move-to-workspace
 

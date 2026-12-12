@@ -18,10 +18,9 @@ struct StripGeometry {
     page = box.width + gap
   }
 
-  /// The rows of a column holding `count` windows, equally high.
-  func rows(count: Int) -> [(origin: Int, length: Int)] {
-    IntegerBox.split(
-      origin: box.minY, length: box.height, weights: Array(repeating: 1, count: count), gap: gap)
+  /// The rows of a column, as high as `weights` share out its height.
+  func rows(weights: [Double]) -> [(origin: Int, length: Int)] {
+    IntegerBox.split(origin: box.minY, length: box.height, weights: weights, gap: gap)
   }
 
   /// The left edge of a column that starts `position` from the view's left edge: that share of
@@ -43,6 +42,11 @@ struct StripGeometry {
       return min(left, areaMinX - width(of: columnWidth, at: position))
     }
     return left
+  }
+
+  /// The width in thousandths of the view of a column `points` wide: its share of a page.
+  func columnWidth(spanning points: CGFloat) -> Int {
+    Int(((points + CGFloat(gap)) * CGFloat(StripColumns.viewWidth) / CGFloat(page)).rounded())
   }
 
   /// The width of a column `columnWidth` wide that starts at `position`: up to where the next

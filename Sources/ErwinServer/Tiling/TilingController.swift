@@ -144,9 +144,13 @@ struct TilingController {
   /// workspace only if its membership changed: when windows only left it, the others slide into
   /// their new slots over `animations.retile`. A focused window that was just assigned to a
   /// parked workspace brings that workspace into view, so keys don't go to a parked window.
-  /// Windows in `held` keep their workspace wherever they are (see `SyncController.sync`).
-  func reconcile(model: inout Model, holding held: Set<WindowID> = []) -> [Effect] {
-    reconcile(model: &model, nil, holding: held)
+  /// Windows in `held` keep their workspace wherever they are (see `SyncController.sync`). The
+  /// windows slide from where they are in `before`, the rows on screen before the event that
+  /// called for this; by default the rows as they are now.
+  func reconcile(
+    model: inout Model, since before: DisplayRows? = nil, holding held: Set<WindowID> = []
+  ) -> [Effect] {
+    reconcile(model: &model, nil, since: before, holding: held)
   }
 
   /// A window the float command takes out of the focused workspace's list or puts into it.
@@ -179,9 +183,7 @@ struct TilingController {
     }
     // The float command changed the list itself, before the sync.
     guard sync.changedCurrent || change != nil else { return sync.effects }
-    // In a scrolling layout the view moves, so the windows jump there.
-    guard model.rows.focusedWorkspaceOnlyLostWindows(since: before, apartFrom: change?.joining),
-      !model.rows.focused.current.scrolls
+    guard model.rows.focusedWorkspaceOnlyLostWindows(since: before, apartFrom: change?.joining)
     else { return sync.effects + [.endSlideOrSwipe, .reconcile()] }
     var slotsBefore = context.focusedArrangement(in: before)
     var slotsAfter = context.focusedArrangement(in: model.rows)

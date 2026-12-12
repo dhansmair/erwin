@@ -121,4 +121,15 @@ struct MoveToWorkspaceScenarios {
     await scenario.focus(2)
     #expect(scenario.shown == [1])
   }
+
+  @Test(arguments: [("next", 3), ("prev", 1)])
+  func prevAndNextCountFromTheWindowsWorkspace(step: String, number: Int) async {
+    let scenario = await Scenario(workspaces: [1: [1], 2: [2], 3: [3]])
+    // The focus on the parked window has not lasted yet, so workspace 1 is still shown.
+    scenario.harness.windowSystem.send(.focused(WindowID(2)))
+    await scenario.harness.settle()
+    #expect(scenario.shown == [1])
+    let response = await scenario.command("window move-to-workspace \(step)")
+    #expect(response == .message("moved to workspace \(number)"), "\(response)")
+  }
 }

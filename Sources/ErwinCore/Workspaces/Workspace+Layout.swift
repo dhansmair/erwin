@@ -36,6 +36,12 @@ extension Workspace {
     return true
   }
 
+  /// The view stays put while a resize goes on, so the dragged edge doesn't scroll away; once it
+  /// ends, the view fits the focused window again.
+  package mutating func endResize() {
+    refitView()
+  }
+
   /// Where `windowID`, joining the list at `index`, goes: the strip moves it out of a column.
   func joiningIndex(of windowID: WindowID, at index: Int) -> Int {
     layout.bound.insertionIndex(for: windowID, at: index, of: windows, states: layoutStates)

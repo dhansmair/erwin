@@ -103,7 +103,7 @@ struct WorkspaceController {
 
   /// The window sent away slides off while the others slide from `slots` into their new ones
   /// over `animations.retile`, as one transition: only one runs at a time. With a zero
-  /// `animations.retile`, or in a scrolling layout, the others jump once the window is off.
+  /// `animations.retile` the others jump once the window is off.
   private func sendOff(
     _ windowID: WindowID, towards direction: ScrollDirection, leaving slots: [Placement],
     rows: DisplayRows
@@ -112,7 +112,7 @@ struct WorkspaceController {
       return [.reconcile()]
     }
     let duration = Duration.milliseconds(context.config.animations.retile)
-    guard duration > .zero, !rows.focused.current.scrolls,
+    guard duration > .zero,
       let retile = context.retile(
         from: slots, to: context.focusedArrangement(in: rows), in: rows, over: duration)
     else { return [.animate(departure), .reconcile()] }
@@ -318,7 +318,7 @@ extension WorkspaceController {
     guard let source = row.index(showing: windowID) else { throw Self.notOnAWorkspace }
     guard
       let number = model.rows.number(
-        of: target, within: scope, from: row.number(at: row.currentIndex))
+        of: target, within: scope, from: row.number(at: source))
     else { throw outOfRange(target, in: model.rows) }
     let index = row.index(ofNumber: number)
     guard index != nil || isOnOtherDisplay(number, in: model.rows) else {

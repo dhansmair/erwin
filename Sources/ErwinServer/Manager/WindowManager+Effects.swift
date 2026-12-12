@@ -101,7 +101,11 @@ extension WindowManager {
     switch effect {
     case .animate(let transition): return animate(transition)
     case .slidePictures(let slide, let fallback): return slidePictures(slide, fallback: fallback)
-    default:
+    case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .preview,
+      .restoreOriginalFrames, .focus, .focusCurrentWorkspace, .endSlideOrSwipe, .forgetDrag,
+      .releaseCrossings, .applyPointerSettings, .rememberOriginalFrames, .close,
+      .findMissedWindows, .showScreenNotice, .showOverview, .askForScreenRecording,
+      .askToSlidePictures, .hideOverview, .stepOverview, .selectTab:
       log.error("effect not slid - \(effect) - not a slide")
       return 0
     }

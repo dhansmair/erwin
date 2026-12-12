@@ -35,7 +35,8 @@ endif
 # The test targets and `check` are quiet by default, since their output is read by agents and costs
 # tokens: a line per step, and the failing lines when one fails (devtools/quiet). `VERBOSE=1`
 # shows everything.
-QUIET := $(if $(VERBOSE),,devtools/quiet)
+# `$(call quiet,label)` prefixes a command; the label is what a quiet run prints for it.
+quiet = $(if $(VERBOSE),,devtools/quiet '$(1)')
 
 .PHONY: build test test-unit test-scenario format lint check release install clean
 
@@ -46,15 +47,15 @@ build:
 # FILTER, a regular expression, narrows any of the three to the tests whose name matches it:
 # `make test-scenario FILTER=FocusSwitchLog`.
 test:
-	@$(QUIET) swift test $(TEST_FLAGS) $(if $(FILTER),--filter '$(FILTER)')
+	@$(call quiet,test$(if $(FILTER), FILTER=$(FILTER))) swift test $(TEST_FLAGS) $(if $(FILTER),--filter '$(FILTER)')
 
 # The layers of devdocs/testing-strategy.md on their own: `test` runs both.
 test-unit:
-	@$(QUIET) swift test $(TEST_FLAGS) --skip ErwinScenarioTests $(if $(FILTER),--filter '$(FILTER)')
+	@$(call quiet,test-unit$(if $(FILTER), FILTER=$(FILTER))) swift test $(TEST_FLAGS) --skip ErwinScenarioTests $(if $(FILTER),--filter '$(FILTER)')
 
 # One --filter, since several match any of them.
 test-scenario:
-	@$(QUIET) swift test $(TEST_FLAGS) --filter 'ErwinScenarioTests\..*$(FILTER)'
+	@$(call quiet,test-scenario$(if $(FILTER), FILTER=$(FILTER))) swift test $(TEST_FLAGS) --filter 'ErwinScenarioTests\..*$(FILTER)'
 
 format:
 	swift format --in-place --recursive Sources Tests Package.swift
@@ -67,8 +68,8 @@ lint:
 
 # Everything the pre-commit hook checks, over the whole tree.
 check:
-	@$(QUIET) $(MAKE) --no-print-directory lint
-	@$(QUIET) $(MAKE) --no-print-directory test VERBOSE=1
+	@$(call quiet,lint) $(MAKE) --no-print-directory lint
+	@$(call quiet,test) $(MAKE) --no-print-directory test VERBOSE=1
 
 # The products only: ErwinTestSupport imports ErwinServer with @testable, which a release build
 # doesn't allow.

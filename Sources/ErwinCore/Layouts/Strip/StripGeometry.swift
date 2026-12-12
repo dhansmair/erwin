@@ -1,13 +1,11 @@
 import CoreGraphics
 
-/// Turns positions in halves of the view into points. A page (two halves) is the area's width
-/// minus the outer gaps, plus an inner gap, so a view of two half columns or one full column
-/// fills the area exactly as `tall` with two windows and `full` do.
+/// Turns positions in thousandths of the view into points. A page (the whole view) is the area's
+/// width minus the outer gaps, plus an inner gap, so a view of two half columns or one full
+/// column fills the area exactly as `tall` with two windows and `full` do.
 struct StripGeometry {
   private let box: IntegerBox
   private let page: Int
-  private let firstHalf: (origin: Int, length: Int)
-  private let secondHalf: (origin: Int, length: Int)
   private let areaMinX: Int
   private let areaMaxX: Int
   private let gap: Int
@@ -18,9 +16,6 @@ struct StripGeometry {
     areaMaxX = Int(area.maxX.rounded(.up))
     gap = Int(gaps.inner.rounded())
     page = box.width + gap
-    let halves = IntegerBox.split(origin: box.minX, length: box.width, weights: [1, 1], gap: gap)
-    firstHalf = halves[0]
-    secondHalf = halves[1]
   }
 
   /// The rows of a column holding `count` windows, equally high.
@@ -29,32 +24,30 @@ struct StripGeometry {
       origin: box.minY, length: box.height, weights: Array(repeating: 1, count: count), gap: gap)
   }
 
-  /// The left edge of a column that starts `position` halves from the view's left edge.
+  /// The left edge of a column that starts `position` from the view's left edge: that share of
+  /// a page, halves of a point rounded up, as `IntegerBox.split` rounds two halves.
   func left(at position: Int) -> Int {
-    let (pages, isSecondHalf) = Self.split(position)
-    return pages * page + (isSecondHalf ? secondHalf.origin : firstHalf.origin)
+    let doubled = 2 * position * page + StripColumns.viewWidth
+    let divisor = 2 * StripColumns.viewWidth
+    let floored = doubled >= 0 ? doubled / divisor : -((-doubled + divisor - 1) / divisor)
+    return box.minX + floored
   }
 
   /// Like `left(at:)`, but a column wholly out of view is moved clear of the area: with an outer
   /// gap wider than the inner one, it would otherwise reach into the outer gap and count as
   /// partly in view.
-  func left(ofColumnAt position: Int, halves: Int) -> Int {
+  func left(ofColumnAt position: Int, width columnWidth: Int) -> Int {
     let left = left(at: position)
     if position >= StripColumns.viewWidth { return max(left, areaMaxX) }
-    if position + halves <= 0 { return min(left, areaMinX - width(of: halves, at: position)) }
+    if position + columnWidth <= 0 {
+      return min(left, areaMinX - width(of: columnWidth, at: position))
+    }
     return left
   }
 
-  /// The width of a column `halves` wide that starts at `position`.
-  func width(of halves: Int, at position: Int) -> Int {
-    guard halves == 1 else { return box.width }
-    return Self.split(position).isSecondHalf ? secondHalf.length : firstHalf.length
-  }
-
-  /// Whole pages to the left of `position` (rounded down, also left of the view), and whether
-  /// it is the second half of its page.
-  private static func split(_ position: Int) -> (pages: Int, isSecondHalf: Bool) {
-    let pages = position >= 0 ? position / 2 : (position - 1) / 2
-    return (pages, position - pages * 2 == 1)
+  /// The width of a column `columnWidth` wide that starts at `position`: up to where the next
+  /// column starts, less the gap between them.
+  func width(of columnWidth: Int, at position: Int) -> Int {
+    left(at: position + columnWidth) - left(at: position) - gap
   }
 }

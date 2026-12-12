@@ -54,7 +54,7 @@ struct PictureSwipeScenarios {
     #expect(scenario.windowSystem.moves.isEmpty)
     scenario.slides.releaseCover()
     await scenario.runUntilQuiet()
-    #expect(shows(scenario.slides.steps) == [0.5], "where the fingers are once it is up")
+    #expect(shows(scenario.slides.steps) == [0], "the screen as it is, wherever the fingers are")
     #expect(scenario.frame(of: 3) == scenario.rect(.full))
   }
 

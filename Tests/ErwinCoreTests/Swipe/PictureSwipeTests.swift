@@ -123,6 +123,36 @@ struct PictureSwipeTests {
     #expect(PictureSwipe(prev: prev, next: next, axis: .vertical).fallback == .steps)
   }
 
+  @Test func thePicturesStartWhereTheFingersAreWhenThePanelComesUp() {
+    var swipe = swipe
+    swipe.move(travel: -0.2, distance: distance)
+    swipe.startDrawing()
+    #expect(swipe.step().progress == 0, "the screen as it is")
+    swipe.move(travel: -0.6, distance: distance)
+    #expect(abs(swipe.step().progress - 0.5) < 1e-9, "half of the rest of the way")
+    swipe.move(travel: -1, distance: distance)
+    #expect(swipe.step().progress == 1)
+  }
+
+  @Test func turningBackPastTheMiddleAfterALateStartDoesntJump() {
+    var swipe = swipe
+    swipe.move(travel: -0.2, distance: distance)
+    swipe.startDrawing()
+    swipe.move(travel: -0.1, distance: distance)
+    #expect(swipe.step().progress == 0)
+    swipe.move(travel: 0.25, distance: distance)
+    #expect(swipe.step().progress == 0.25, "the other side, from the middle")
+  }
+
+  @Test func aLateStartSettlesFromWhereThePicturesAre() {
+    var swipe = swipe
+    swipe.move(travel: -0.2, distance: distance)
+    swipe.startDrawing()
+    swipe.move(travel: -0.6, distance: distance)
+    _ = swipe.step()
+    #expect(abs(swipe.end(velocity: 0, distance: distance).share - 0.5) < 1e-9)
+  }
+
   @Test func itMayMoveTheWindowsOfBothSides() {
     #expect(swipe.windows == [WindowID(1), WindowID(2), WindowID(3)])
   }

@@ -58,6 +58,10 @@ package struct PictureSwipe: Equatable, Sendable {
   package private(set) var offset = 0.0
   /// The side whose windows are out of their parked spots, under the panel.
   private var shownSide: ScrollDirection?
+  /// The side the fingers were on when the panel came up, and where on it: the pictures start
+  /// there from the screen as it is (`LateStart`).
+  private var lateSide: ScrollDirection?
+  private var lateStart = LateStart(at: 0)
 
   package init(prev: Side, next: Side, axis: WorkspaceAxis = .horizontal) {
     self.prev = prev
@@ -96,9 +100,16 @@ package struct PictureSwipe: Equatable, Sendable {
     offset = min(1, max(-1, towardsPrev(travel) / distance))
   }
 
+  /// The panel is up, its first frame the screen as it is, wherever the fingers have gone by
+  /// then; the rest of their way on that side goes the whole way.
+  package mutating func startDrawing() {
+    lateSide = ScrollDirection(revealedBy: offset)
+    lateStart = LateStart(at: abs(offset))
+  }
+
   package mutating func step() -> Step {
     let (placements, revealed) = show(ScrollDirection(revealedBy: offset))
-    return Step(placements: placements, revealed: revealed, progress: abs(offset))
+    return Step(placements: placements, revealed: revealed, progress: drawn(offset))
   }
 
   /// Where the swipe settles when the fingers lift at `velocity` along the axis, in the travel's
@@ -112,7 +123,7 @@ package struct PictureSwipe: Equatable, Sendable {
     var ending = Ending()
     (ending.placements, ending.revealed) = show(side)
     guard let side else { return ending }
-    let progress = ScrollDirection(revealedBy: offset) == side ? abs(offset) : 0
+    let progress = ScrollDirection(revealedBy: offset) == side ? drawn(offset) : 0
     if point == 0 {
       ending.placements += self[side].plan.returns
       shownSide = nil
@@ -142,6 +153,13 @@ package struct PictureSwipe: Equatable, Sendable {
     }
     shownSide = side
     return (placements, revealed)
+  }
+
+  /// How far along its side the pictures are for the fingers at `offset`: on the side they were
+  /// on when the panel came up, from there; on the other, from the middle, where both are 0.
+  private func drawn(_ offset: Double) -> Double {
+    guard let lateSide, ScrollDirection(revealedBy: offset) == lateSide else { return abs(offset) }
+    return lateStart.drawn(at: abs(offset))
   }
 
   /// Fingers going left bring in the next workspace, as do fingers going up, which the trackpad

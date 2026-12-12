@@ -25,6 +25,9 @@ extension WindowManager {
           return
         }
         swiping.noteCovered()
+        swiping.swipe.startDrawing()
+        log.debug(
+          "picture swipe covered - the fingers \(Int(abs(swiping.swipe.offset) * 100))% of the way")
         showPictureSwipe(swiping)
       })
     pictureSwipe = swiping

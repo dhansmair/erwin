@@ -416,7 +416,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   `PictureSlideRun`, so ending it early is a picture slide's. No cache of pictures taken
   earlier: a parked window captures blank, but its slot under the panel doesn't, so there is
   nothing to cache until the log shows the arriving pictures come too late. Steps before the
-  panel is up only move the offset; its first frame is where the fingers are then. Pictures
+  panel is up only move the offset; its first frame is the screen as it is, wherever the fingers
+  are then, and the rest of their way on that side goes the whole way (`LateStart`, as the
+  overview's swipe up): catching up with them showed as a jump at the start. Pictures
   that can't be taken, or fingers lifted before the panel is up, hand over to the windows'
   swipe from where the fingers are. On the vertical axis the same `PictureSwipe` takes a swipe up
   or down (fingers up bring in the next workspace), its pictures moving vertically; without

@@ -44,6 +44,13 @@ struct WorkspaceStripColumnsTests {
     #expect(workspace.stripColumns == [ids(1, 2, 3), ids(9), ids(4), ids(5)])
   }
 
+  /// At the start, or an app opening several windows at once.
+  @Test func windowsArrivingTogetherLandAfterTheColumnInTheirOrder() {
+    var workspace = strip(focus: 1)
+    workspace.sync(eligible: ids(1, 2, 3, 4, 5, 9, 10))
+    #expect(workspace.windows == ids(1, 2, 3, 9, 10, 4, 5))
+  }
+
   @Test func aWindowDroppedInsideAColumnLandsAfterIt() {
     var workspace = strip(focus: 4)
     workspace.insert(WindowID(9), before: WindowID(2))

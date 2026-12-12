@@ -93,7 +93,7 @@ package struct Workspace: Equatable, Sendable {
   @discardableResult
   package mutating func insert(_ windowID: WindowID) -> Bool {
     guard !holds(windowID) else { return false }
-    place(windowID, atSlotIndex: insertionIndex)
+    _ = place(windowID, atSlotIndex: insertionIndex)
     refitView()
     return true
   }
@@ -102,7 +102,7 @@ package struct Workspace: Equatable, Sendable {
   @discardableResult
   package mutating func append(_ windowID: WindowID) -> Bool {
     guard !holds(windowID) else { return false }
-    place(windowID, atSlotIndex: windows.count)
+    _ = place(windowID, atSlotIndex: windows.count)
     refitView()
     return true
   }
@@ -124,7 +124,7 @@ package struct Workspace: Equatable, Sendable {
   package mutating func insert(_ windowID: WindowID, before other: WindowID?) -> Bool {
     guard !holds(windowID) else { return false }
     let index = other.flatMap { windows.firstIndex(of: $0) } ?? windows.count
-    place(windowID, atSlotIndex: index)
+    _ = place(windowID, atSlotIndex: index)
     refitView()
     return true
   }
@@ -239,13 +239,14 @@ package struct Workspace: Equatable, Sendable {
 
   /// Puts a new member where it takes the slot at `index`, or where the layout moves it to:
   /// right after the tiled window before it, so a flagged member stays before the window it came
-  /// before.
-  private mutating func place(_ windowID: WindowID, atSlotIndex requested: Int) {
+  /// before. Returns the slot it took.
+  private mutating func place(_ windowID: WindowID, atSlotIndex requested: Int) -> Int {
     departures.joined(windowID)
     let index = joiningIndex(of: windowID, at: requested)
     let position = index == 0 ? 0 : (members.firstIndex(of: windows[index - 1]) ?? -1) + 1
     members.insert(windowID, at: position)
     refreshWindows()
+    return index
   }
 
   private mutating func refreshWindows() {
@@ -289,8 +290,7 @@ package struct Workspace: Equatable, Sendable {
       if floating.contains(windowID) {
         insert(windowID, flagged: .floating, before: nil)
       } else {
-        place(windowID, atSlotIndex: insertionPoint)
-        insertionPoint += 1
+        insertionPoint = place(windowID, atSlotIndex: insertionPoint) + 1
       }
       changed = true
     }
@@ -336,7 +336,7 @@ package struct Workspace: Equatable, Sendable {
     let windowID = windows[index]
     members.removeAll { $0 == windowID }
     refreshWindows()
-    place(windowID, atSlotIndex: destination)
+    _ = place(windowID, atSlotIndex: destination)
     refitView()
   }
 
@@ -360,7 +360,7 @@ extension Workspace {
       return insert(windowID)
     }
     let count = count
-    place(windowID, atSlotIndex: returning.index)
+    _ = place(windowID, atSlotIndex: returning.index)
     if returning.isInMainSection {
       update(\.tall) { state, _ in state.growMainSection(of: count) }
     }

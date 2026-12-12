@@ -8,7 +8,7 @@ package struct Notice: Equatable, Sendable {
     case log
   }
 
-  /// What failed, one kind of failure per key: a notice replaces the one with its key still on
+  /// What it is about, one kind per key: a notice replaces the one with its key still on
   /// screen, and `NoticeGate` holds back a repeat.
   package var key: String
   package var title: String

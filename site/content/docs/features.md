@@ -61,6 +61,8 @@ In `grid`, the edge between two columns sets their widths and the edge between t
 
 In `hstack`, the edge between two windows sets their widths, and in `vstack` their heights; the other windows keep theirs.
 
+In `strip`, a column's side edge sets its width, from a tenth of the area to all of it, and only its own: the columns after it move along, and a column pushed past the edge of the display waits parked. The edge between two windows of a column sets their heights. The strip doesn't scroll while you drag; when you let go, it scrolls if the focused window ended up out of view.
+
 With `gaps.inner` set, you can also drag the gap between two windows instead of an edge: it moves the divider the same way, both windows follow, and the focus stays where it was. While the pointer is over a gap you can drag, it turns into the resize arrows. A click in a gap, without moving the mouse, does nothing. Where two gaps cross there is nothing to grab, and a window in front of the gap (a floated one, or another app's) gets the press. Set `mouse.gap-resize = false` to turn this off.
 
 When you let go of the mouse button, every window snaps into its slot. Edges that aren't between two windows (the outer edges, the master's top and bottom) snap back, and so does a window you moved by its title bar without dropping it on another one (see below). A divider stops before either neighbour drops below a tenth of their shared space. Sizes belong to the slot, not the window: a window that moves into a slot takes its size. Each workspace keeps its own sizes, each layout's apart from the others', and `erwin restart` keeps them. `full` doesn't follow the mouse; windows snap back.

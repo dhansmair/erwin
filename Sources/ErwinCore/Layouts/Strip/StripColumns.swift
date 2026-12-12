@@ -9,13 +9,13 @@ struct StripColumns: Equatable {
 
   /// Window indices per column, left to right.
   let columns: [[Int]]
-  /// Each column's width: `halfWidth` or `viewWidth`.
+  /// Each column's width.
   let widths: [Int]
 
   /// Consecutive windows with the same column ID share a column, up to `maxPerColumn` (a hidden
   /// window coming back to a full column starts the next one); a window without one is a column
-  /// of its own. A column is full if it holds one window and its ID is in `fullColumns`.
-  init(columnIDs: [ColumnID?], fullColumns: Set<ColumnID>) {
+  /// of its own. A column is as wide as `widths` says for its ID, else half.
+  init(columnIDs: [ColumnID?], widths columnWidths: [ColumnID: Int]) {
     var columns: [[Int]] = []
     var widths: [Int] = []
     var index = 0
@@ -27,8 +27,7 @@ struct StripColumns: Equatable {
         }
       }
       columns.append(Array(index..<end))
-      let isFull = end - index == 1 && columnIDs[index].map(fullColumns.contains) == true
-      widths.append(isFull ? Self.viewWidth : Self.halfWidth)
+      widths.append(columnIDs[index].flatMap { columnWidths[$0] } ?? Self.halfWidth)
       index = end
     }
     self.columns = columns

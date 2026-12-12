@@ -23,17 +23,17 @@ in the menu bar, and `erwin layout next` cycles tall → full → strip.
 
 A column is a **run of the list**: each window holds the `ColumnID` of its column
 (`StripLayoutState`), and consecutive windows with the same ID share it, top to bottom in list
-order. A window without one is a half column of its own. A column is half the view wide, or the
-whole view for a single window marked full; its windows are `1/n` of its height each.
+order. A window without one is a half column of its own. A column's width and the heights of
+its rows belong to its ID: half the view wide and `1/n` of its height each unless changed. Widths
+are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth to the whole view.
 
 `erwin window shrink` and `grow` act on the focused window's column, one step per press:
 
 | Column | `shrink` | `grow` |
 |---|---|---|
-| full, 1 window | half | refused: already full |
-| half, 1 window | pulls in the next column's top window | full |
-| half, n < 4 windows | pulls in the next column's top window | lets the bottom window out |
-| half, 4 windows | refused: at most 4 | lets the bottom window out |
+| wider than half | half | 1 window: full if narrower, else refused; several: lets the bottom window out |
+| half or narrower, n < 4 windows | pulls in the next column's top window | 1 window: full; several: lets the bottom window out |
+| half or narrower, 4 windows | refused: at most 4 | lets the bottom window out |
 
 - New windows are half columns, so two windows look exactly like `tall` at 50% (the frames are
   equal to the point, gaps included).
@@ -42,7 +42,7 @@ whole view for a single window marked full; its windows are `1/n` of its height 
   right after; the window's old width isn't remembered. The focused window keeps its place in the
   list.
 - Both are refused on a workspace in another layout, and print the focused window's place
-  (`half, 2nd of 3 in its column`).
+  (`half, 2nd of 3 in its column`; a width other than half or full as a percentage, `70%`).
 - **The shape belongs to the slots**: `window swap` trades the two windows' column IDs, so the
   windows move through the columns and the columns stay.
 - A window joining the list (a new one, one coming back, a drop) lands **after the column** it
@@ -50,14 +50,27 @@ whole view for a single window marked full; its windows are `1/n` of its height 
   column's ID (a window arriving late after a restart). In other layouts it goes right after the
   focused window, and inside a column splits it.
 - Closing, minimizing or moving a window away makes its column one shorter. A window moved to
-  another workspace arrives as a column of its own: full if it was a full column, else half.
+  another workspace arrives as a column of its own, as wide as its column was.
   Hidden and floated windows keep their ID and come back into their column; if it is full by
-  then, the window starts the next column, as the packing holds at most 4 (`StripColumns`).
+  then, the window starts the next column, as the packing holds at most 4 (`StripColumns`). A lone
+  window that changes width while a hidden one shares its ID takes a fresh ID, so the hidden one
+  doesn't come back into a column that changed without it.
 - Parts of a column can end up apart with the same ID (a window put inside it in another layout,
   a window dragged away, a hidden window left apart by `grow`). `shrink` gives the part after the
   window it pulls in an ID of its own, so one step never pulls in more than one window.
-- The columns are kept in every layout and survive `erwin restart`. A state file from before
-  keeps `full` windows; its quarter pairs come back as half columns.
+- The columns are kept in every layout and survive `erwin restart`, widths and heights included.
+  A state file from before free widths keeps its full columns; one from before columns keeps
+  `full` windows, and its quarter pairs come back as half columns.
+
+### Resizing with the mouse
+
+- `StripLayout.state(after:)` follows a column's side edges, which set its width (either edge:
+  where the column starts is the view's business), and the dividers between its windows, through
+  a one-column `ColumnLayout`, as `tall` follows them. A change of a point or less is no resize.
+- Edge drags, the modifier resize and gap drags all go through it, as in the other layouts.
+- While the edges move, the view stays; a column pushed past the right edge parks
+  (`DragController.follow` moves toward `restingPlacements`). When the resize ends, the view fits
+  the focused window (`Workspace.endResize`).
 
 ### The view
 
@@ -125,8 +138,8 @@ whole view for a single window marked full; its windows are `1/n` of its height 
 
 | Piece | Where |
 |---|---|
-| `StripLayoutState` (the column IDs, `shrink`, `grow`, the list hooks, `Codable`), `ColumnID`, `ColumnChange`, `ColumnPlace` | `Sources/ErwinCore/Layouts/Strip/` |
-| `StripLayout` (a `ScrollingLayout`) | `Sources/ErwinCore/Layouts/Strip/StripLayout.swift` |
+| `StripLayoutState` (the column IDs, widths and row heights, `shrink`, `grow`, the list hooks, `Codable`), `ColumnID`, `ColumnChange`, `ColumnPlace` | `Sources/ErwinCore/Layouts/Strip/` |
+| `StripLayout` (a `ScrollingLayout`; `state(after:)` follows a resize) | `Sources/ErwinCore/Layouts/Strip/StripLayout.swift` |
 | `StripColumns` (packing, fit, end clamp, snap points), `StripGeometry` | `Sources/ErwinCore/Layouts/Strip/StripColumns.swift` |
 | `ScrollingLayout`, `LayoutStates.strip`, `LayoutKind.strip` | `Sources/ErwinCore/Layouts/Layout.swift` |
 | `Workspace.update(_:_:)` (changing a layout's state, then refitting), `adopt` (a window arriving from another workspace) | `Sources/ErwinCore/Workspaces/Workspace.swift` |
@@ -141,4 +154,4 @@ whole view for a single window marked full; its windows are `1/n` of its height 
 | `SwipeTarget.view`, where a swipe along the view puts the windows and where it settles (`SwipeSession`) | `Sources/ErwinCore/Swipe/SwipeSession.swift` |
 | How a swipe begins and settles; the swipe in progress and its pacing | `Sources/ErwinServer/Swipe/SwipeController.swift`, `Swipe.swift`, `WindowManager+Swipe.swift` |
 | Scrolling when a command or a focus change moves the view | `Sources/ErwinServer/Tiling/TilingController.swift`, `Workspaces/WorkspaceController.swift` |
-| Tests | `Layouts/Strip/` (`StripColumnsTests`, `StripLayoutTests`, `StripLayoutStateTests`), `WorkspaceTests+View`, `ScrollPlanTests`, `ViewScrollTests`, `SwipeSessionTests` (ErwinCore); `StripScenarios`, `StripSwipeScenarios` (ErwinScenarioTests) |
+| Tests | `Layouts/Strip/` (`StripColumnsTests`, `StripLayoutTests`, `StripLayoutStateTests`), `WorkspaceTests+View`, `ScrollPlanTests`, `ViewScrollTests`, `SwipeSessionTests` (ErwinCore); `StripScenarios`, `StripSwipeScenarios`, `StripResizeScenarios` (ErwinScenarioTests) |

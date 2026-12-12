@@ -15,7 +15,7 @@ extension WorkspaceController {
   ) -> [Effect] {
     // A slide is still under way only if the command kept it for this carry (`takesOverSlide`).
     let takesOver = carried != nil && !instantly && context.slideUnderWay != nil
-    var effects = takesOver ? [] : context.endInteractionEffects(model)
+    var effects = takesOver ? [] : context.endInteractionEffects(&model)
     let context = takesOver ? context : context.endingInteraction
     // Sync before switching, never after: the target's windows are parked, and a parked frame
     // can overlap a neighbouring display more than this one, which would drop them.

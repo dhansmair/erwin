@@ -318,7 +318,7 @@ extension WorkspaceController {
     guard let source = row.index(showing: windowID) else { throw Self.notOnAWorkspace }
     guard
       let number = model.rows.number(
-        of: target, within: scope, from: row.number(at: row.currentIndex))
+        of: target, within: scope, from: row.number(at: source))
     else { throw outOfRange(target, in: model.rows) }
     let index = row.index(ofNumber: number)
     guard index != nil || isOnOtherDisplay(number, in: model.rows) else {

@@ -172,6 +172,15 @@ struct PictureSlideScenarios {
     #expect(scenario.isParked(1))
   }
 
+  @Test func theGroupsScaleAsTheConfigSays() async {
+    var config = Self.pictures
+    config.slides.scale = 0.75
+    let scenario = await scenario(config: config)
+    await scenario.command("workspace focus next")
+    #expect(scenario.slides.covered.first?.leavingMotion.endScale == 0.75)
+    #expect(scenario.slides.covered.first?.enteringMotion.startScale == 0.75)
+  }
+
   @Test func eachGroupIsInTheWindowServersStackingOrder() async {
     let scenario = await scenario([1: [1, 2, 4], 2: [3]])
     scenario.stacking.front = [2, 4]

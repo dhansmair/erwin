@@ -5,8 +5,17 @@ import Testing
 
 @Suite("Config: slides")
 struct ConfigSlidesTests {
-  @Test func theWindowsSlideByDefault() throws {
-    #expect(try Config.parse("").slides.mode == .windows)
+  @Test func theWindowsSlideByDefaultAndPicturesShrinkToNineTenths() throws {
+    #expect(try Config.parse("").slides == Config.Slides(mode: .windows, scale: 0.9))
+  }
+
+  @Test func parsesTheScale() throws {
+    #expect(try Config.parse("[slides]\nscale = 1").slides.scale == 1)
+  }
+
+  @Test(arguments: [0.4, 1.1])
+  func refusesAScaleOutOfRange(scale: Double) {
+    #expect(throws: ConfigError.self) { try Config.parse("[slides]\nscale = \(scale)") }
   }
 
   @Test(arguments: SlideMode.allCases)

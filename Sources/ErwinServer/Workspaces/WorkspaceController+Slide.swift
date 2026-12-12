@@ -59,7 +59,8 @@ extension WorkspaceController {
       ? [.askToSlidePictures] : []
     guard wanted.resolved(canTakePictures: context.canSlidePictures) == .pictures,
       let pictures = PictureSlide(
-        plan: plan, windows: windows, request: request, scale: 1, on: display)
+        plan: plan, windows: windows, request: request, scale: context.config.slides.scale,
+        on: display)
     else { return [.animate(transition)] + asking }
     return [.slidePictures(pictures, fallback: transition)]
   }

@@ -68,6 +68,7 @@ struct ConfigDocumentTests {
 
     [slides]
     mode = "pictures"
+    scale = 0.8
 
     [workspaces]
     count = 6

@@ -33,18 +33,21 @@ struct WorkspaceNoticeScenarios {
     #expect(scenario.screenNotice.shown.map(\.text) == ["Workspace 3"])
   }
 
-  @Test func showsOnTheDisplayThatBecomesFocused() async {
-    let right = DisplayInfo(
-      id: 2, frame: CGRect(x: 1800, y: 0, width: 1920, height: 1080),
-      visibleFrame: CGRect(x: 1800, y: 30, width: 1920, height: 1050))
-    let scenario = await Scenario(
-      displays: [FakeDisplays.main, right], workspaces: [1: [1], 5: [2]], showing: [1, 5],
-      config: Self.noticeOn)
+  @Test func showsOnTheDisplayWhoseWorkspaceChanges() async {
+    let scenario = await Self.twoDisplays()
+
+    await scenario.command("workspace focus 6")
+
+    #expect(scenario.screenNotice.shown.map(\.text) == ["Workspace 6"])
+    #expect(scenario.screenNotice.shown.map(\.area) == [FakeDisplays.secondary.visibleFrame])
+  }
+
+  @Test func focusingTheWorkspaceOnScreenOnTheOtherDisplayShowsNothing() async {
+    let scenario = await Self.twoDisplays()
 
     await scenario.command("workspace focus 5")
 
-    #expect(scenario.screenNotice.shown.map(\.text) == ["Workspace 5"])
-    #expect(scenario.screenNotice.shown.map(\.area) == [right.visibleFrame])
+    #expect(scenario.screenNotice.shown.isEmpty)
   }
 
   @Test func focusingTheWorkspaceOnScreenShowsNothing() async {
@@ -73,21 +76,34 @@ struct WorkspaceNoticeScenarios {
   }
 
   @Test(arguments: ["window move-to-workspace 5 --follow", "window move-to-display next --follow"])
-  func followingAWindowToTheOtherDisplaysWorkspaceShowsIt(command: String) async {
+  func followingAWindowToTheWorkspaceOnScreenOnTheOtherDisplayShowsNothing(command: String) async {
     let scenario = await Self.twoDisplays()
 
     await scenario.command(command)
 
-    #expect(scenario.screenNotice.shown.map(\.text) == ["Workspace 5"])
-    #expect(scenario.screenNotice.shown.map(\.area) == [FakeDisplays.secondary.visibleFrame])
+    #expect(scenario.screenNotice.shown.isEmpty)
   }
 
-  @Test func focusingAWindowOnTheOtherDisplayShowsItsWorkspace() async {
+  @Test func focusingAWindowOnTheOtherDisplayShowsNothing() async {
     let scenario = await Self.twoDisplays()
 
     await scenario.focus(3)
 
-    #expect(scenario.screenNotice.shown.map(\.text) == ["Workspace 5"])
+    #expect(scenario.screenNotice.shown.isEmpty)
+  }
+
+  @Test func thePointerRestingOnTheOtherDisplaysEmptyWorkspaceShowsNothing() async {
+    var config = Self.noticeOn
+    config.mouse.focusFollows = true
+    let scenario = await Scenario(
+      displays: [FakeDisplays.main, FakeDisplays.secondary], workspaces: [1: [1]], config: config)
+    await scenario.focus(1)
+    let secondary = FakeDisplays.secondary.visibleFrame
+
+    await scenario.movePointer(to: CGPoint(x: secondary.midX, y: secondary.midY))
+
+    #expect(scenario.focusedDisplay == 2)
+    #expect(scenario.screenNotice.shown.isEmpty)
   }
 
   @Test func focusingAParkedWindowShowsItsWorkspace() async {

@@ -72,6 +72,20 @@ extension LateHandOverTests {
       #expect(rows[0][1].focused == WindowID(41))
     }
 
+    @Test func aWindowOfAFloatLayoutKeepsItsFrame() {
+      var state = saved()
+      let frame = CGRect(x: 10, y: 20, width: 300, height: 200)
+      state.workspaces?[1].layout = .float
+      state.workspaces?[1].floatingWindows = [
+        SavedState.FloatingMember(id: WindowID(4), frame: frame)
+      ]
+      var rows = state.rows(count: 2) { _ in false }
+      var late = LateHandOver(state, carriedOver: [:], waiting: [WindowID(4): "d"])
+      var floated: Set<WindowID> = []
+      late.restore([window(41, app: "d")], into: &rows, floated: &floated)
+      #expect(rows[0][1].floatingFrame(of: WindowID(41)) == frame)
+    }
+
     @Test func afterTheSlotsExpireAWindowOfTheAppIsNew() {
       var (rows, late) = start()
       var floated: Set<WindowID> = []

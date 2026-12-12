@@ -32,6 +32,20 @@ package struct LateHandOver: Equatable, Sendable {
     let wasFocused: Bool
     let isFloating: Bool
     let floatingFrame: CGRect?
+
+    init(
+      _ windowID: WindowID, number: Int, in workspace: SavedState.SavedWorkspace,
+      followers: [WindowID]
+    ) {
+      self.number = number
+      self.followers = followers
+      wasFocused = workspace.focused == windowID || workspace.focusedFloating == windowID
+      let floating = workspace.floating ?? []
+      isFloating = floating.contains { $0.id == windowID }
+      floatingFrame =
+        (floating + (workspace.floatingWindows ?? [])).first { $0.id == windowID }?
+        .frame
+    }
   }
 
   private var expected: [WindowID: Expected] = [:]
@@ -47,18 +61,9 @@ package struct LateHandOver: Equatable, Sendable {
       (saved.apps ?? []).map { ($0.id, $0.processID) }, uniquingKeysWith: { first, _ in first })
     for (number, workspace) in saved.numberedWorkspaces {
       let all = workspace.allWindows
-      let floating = Dictionary(
-        (workspace.floating ?? []).map { ($0.id, $0.frame) },
-        uniquingKeysWith: { first, _ in first })
-      let floatingWindows = Dictionary(
-        (workspace.floatingWindows ?? []).map { ($0.id, $0.frame) },
-        uniquingKeysWith: { first, _ in first })
       for (index, windowID) in all.enumerated() where !taken.contains(windowID) {
         let place = Place(
-          number: number, followers: Array(all[(index + 1)...]),
-          wasFocused: workspace.focused == windowID || workspace.focusedFloating == windowID,
-          isFloating: floating.keys.contains(windowID),
-          floatingFrame: floating[windowID] ?? floatingWindows[windowID] ?? nil)
+          windowID, number: number, in: workspace, followers: Array(all[(index + 1)...]))
         expected[windowID] = Expected(
           processID: processIDs[windowID], place: place, originalFrame: frames[windowID])
       }
@@ -77,16 +82,11 @@ package struct LateHandOver: Equatable, Sendable {
   ) {
     for (number, workspace) in saved.numberedWorkspaces {
       let all = workspace.allWindows
-      let floating = Dictionary(
-        (workspace.floating ?? []).map { ($0.id, $0.frame) },
-        uniquingKeysWith: { first, _ in first })
       for (index, windowID) in all.enumerated() {
         guard let bundleID = waiting[windowID] else { continue }
         expectedByApp[bundleID] = Place(
-          number: number, followers: all[(index + 1)...].compactMap { matches[$0] },
-          wasFocused: workspace.focused == windowID || workspace.focusedFloating == windowID,
-          isFloating: floating.keys.contains(windowID),
-          floatingFrame: floating[windowID] ?? nil)
+          windowID, number: number, in: workspace,
+          followers: all[(index + 1)...].compactMap { matches[$0] })
       }
     }
   }
@@ -110,11 +110,10 @@ package struct LateHandOver: Equatable, Sendable {
   ) -> Outcome {
     var outcome = Outcome()
     for window in windows {
-      if expected[window.id] == nil {
+      guard let expected = expected[window.id] else {
         takeAppSlot(for: window, into: &rows, outcome: &outcome)
         continue
       }
-      guard let expected = expected[window.id] else { continue }
       if let processID = expected.processID, processID != window.processID {
         self.expected[window.id] = nil
         continue

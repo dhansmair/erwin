@@ -3,6 +3,7 @@ import ErwinCore
 
 package func makeWindow(
   id: UInt32,
+  bundleID: String? = nil,
   title: String = "",
   frame: CGRect = CGRect(x: 100, y: 100, width: 400, height: 300),
   kind: WindowKind = .standard,
@@ -15,6 +16,7 @@ package func makeWindow(
     id: WindowID(id),
     processID: 500,
     appName: "App",
+    bundleID: bundleID,
     title: title,
     frame: frame,
     kind: kind,

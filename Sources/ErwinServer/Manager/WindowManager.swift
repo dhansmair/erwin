@@ -119,8 +119,7 @@ package final class WindowManager {
   let indicator: (any Indicator)?
   /// What the indicator was last shown, so it is only told again when that changes.
   var shownSnapshot: IndicatorSnapshot?
-  /// The workspaces a previous erwind handed over, applied once windows are tracked.
-  var pendingRestore: SavedState?
+  var pendingRestore: PendingRestore?
   let restoreGuard: (any RestoreGuard)?
   let stateSaving: StateSaving
   /// Waits for the windows of a restore that appear late before the restore counts as done.
@@ -144,6 +143,7 @@ package final class WindowManager {
     clock: any Clock<Duration> = ContinuousClock(),
     logOutput: LogOutput = .shared,
     restoring saved: SavedState? = nil,
+    savedInThisBoot: Bool = true,
     restoreGuard: (any RestoreGuard)? = nil,
     stateStore: (any StateStore)? = nil
   ) {
@@ -172,7 +172,7 @@ package final class WindowManager {
     closeFocusMemory = CloseFocusMemory(clock: clock)
     focusRequest = RecentFocusRequest(
       remembering: WorkspaceController.focusRequestMemory, clock: clock)
-    pendingRestore = saved
+    pendingRestore = saved.map { PendingRestore(state: $0, isFromThisBoot: savedInThisBoot) }
     self.restoreGuard = restoreGuard
     stateSaving = StateSaving(store: stateStore, clock: clock)
     restoreSettling = Debounce(clock: clock)
@@ -278,7 +278,7 @@ package final class WindowManager {
     case .running:
       guard !gate.isTrusted else { return }
       log.warning("permission lost - Accessibility - event taps removed, waiting for it again")
-      pendingRestore = handOver()
+      pendingRestore = handOver().map { PendingRestore(state: $0, isFromThisBoot: true) }
       accessBeforeStart = .notTrusted
     }
   }

@@ -803,10 +803,18 @@ Commands are bound to keys through skhd, Karabiner or Raycast, which throw away 
   putting the windows back, and an erwind
   still waiting for permission writes back the state it was handed, so no detour between two
   erwinds (a grant not seen, a stop and a start, a quit) loses the workspaces. The file is never
-  removed: it holds in the boot it was written in, which it names (`SavedState.bootSession`,
+  removed: it names the boot it was written in (`SavedState.bootSession`,
   `kern.bootsessionuuid`, which unlike the boot time doesn't move with the clock), since
   window IDs never repeat within a boot and start again after a reboot (`macos-behaviour.md`,
-  Window IDs). A file without a boot time is an older erwind's hand-over, read for a minute. A
+  Window IDs). In the same boot windows are matched by ID. In another, no ID means anything: a
+  window is found by its app (`WindowMatch`), only when the app has exactly one window in the
+  file and one standard window now (which window is which can't be told without titles, which are
+  never matched on), and `SavedState.carriedOver` rewrites the file to the current IDs and drops
+  every other window, so an ID that only coincides with an old one is never taken for it. By app
+  is not tried within a boot: IDs aren't reused there, so a saved window not found is gone. Where
+  a matched window was before erwind first moved it is not kept, it was another window's frame. An
+  erwind waiting for permission leaves another boot's file as it is, since the store would stamp
+  it as this boot's. A file without a boot time is an older erwind's hand-over, read for a minute. A
   start marks the time it spends applying the file (`RestoreGuard`), until its late windows have
   had time to appear: a start that finds the mark removes the file and posts a notice, since a
   state that crashed erwind would crash every start after it. A file that can't be removed keeps

@@ -82,9 +82,10 @@ do {
   if !restoreWasInterrupted {
     handedOver = try SavedState.read(from: statePath, bootSession: bootSession)
   }
-  if handedOver != nil { announce("state handed over - \(statePath)") }
-} catch .otherBoot {
-  announce("state reading skipped - \(statePath) is from before the Mac last started")
+  if let handedOver {
+    let origin = handedOver.isFromBoot(bootSession) ? "" : " (from before the Mac last started)"
+    announce("state handed over - \(statePath)\(origin)")
+  }
 } catch {
   warn("state reading failed - \(error); starting afresh")
 }
@@ -128,6 +129,7 @@ let manager = WindowManager(
   notifier: Bundle.main.bundleURL.pathExtension == "app"
     ? MacNotifier { opening in openFromNotice(opening) } : nil,
   restoring: handedOver,
+  savedInThisBoot: handedOver?.isFromBoot(bootSession) ?? true,
   restoreGuard: restoreGuard,
   stateStore: MacStateStore(path: statePath, bootSession: bootSession)
 )

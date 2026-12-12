@@ -14,22 +14,76 @@ struct SwipeControllerTests {
   private static let middle = CGPoint(x: 500, y: 300)
 
   /// Window 1 on workspace 1 of 3.
-  private func setUp(_ config: Config = Config()) -> (SwipeController, Model) {
+  private func setUp(
+    _ config: Config = Config(), canSlidePictures: Bool = false
+  ) -> (SwipeController, Model) {
     var registry = WindowRegistry()
     registry.replaceAll([makeWindow(id: 1, isFocused: true)])
     var model = Model(rows: DisplayRows(keys: [Self.display.key], configured: [[1, 2, 3]]))
     model.rows.focused.current.append(WindowID(1))
     model.bookkeeping.seen = [WindowID(1)]
-    let context = ControllerContext(registry: registry, displays: [Self.display], config: config)
+    var context = ControllerContext(registry: registry, displays: [Self.display], config: config)
+    context.canSlidePictures = canSlidePictures
     return (SwipeController(context: context), model)
   }
 
   /// A sideways swipe at the middle of the display, as the manager begins it.
-  private func begin(_ controller: SwipeController, _ model: inout Model) -> SwipeSession? {
+  private func start(_ controller: SwipeController, _ model: inout Model) -> SwipeStart? {
     guard let route = controller.route(vertical: false, at: Self.middle, model: model) else {
       return nil
     }
-    return controller.begin(route, at: Self.middle, model: &model).session
+    return controller.begin(route, at: Self.middle, model: &model).start
+  }
+
+  /// The windows' swipe, if that is what began.
+  private func begin(_ controller: SwipeController, _ model: inout Model) -> SwipeSession? {
+    if case .windows(let session) = start(controller, &model) { session } else { nil }
+  }
+
+  private static var pictures: Config {
+    var config = Config()
+    config.slides.mode = .pictures
+    return config
+  }
+
+  @Test func withPicturesASwipeOnARowMovesTheirPictures() throws {
+    var (controller, model) = setUp(Self.pictures, canSlidePictures: true)
+    guard case .pictures(let swipe) = start(controller, &model) else {
+      Issue.record("expected a swipe with pictures")
+      return
+    }
+    #expect(swipe.next.plan.target == 1)
+    #expect(swipe.prev.plan.target == 2)
+  }
+
+  @Test func withoutThePermissionTheWindowsSwipe() {
+    var (controller, model) = setUp(Self.pictures, canSlidePictures: false)
+    #expect(begin(controller, &model) != nil)
+  }
+
+  @Test func aSwipeWithPicturesPastHalfwaySwitchesAndFocuses() throws {
+    var (controller, model) = setUp(Self.pictures, canSlidePictures: true)
+    guard case .pictures(var swipe) = start(controller, &model) else {
+      Issue.record("expected a swipe with pictures")
+      return
+    }
+    swipe.move(travel: -0.25, distance: Config().gestures.swipeDistance)
+    let (ending, effects) = controller.end(swipe, velocity: 0, model: &model)
+    #expect(ending.target == 1)
+    #expect(model.rows.focused.currentIndex == 1)
+    #expect(effects == [.focusCurrentWorkspace])
+  }
+
+  @Test func aSwipeWithPicturesThatGoesBackStays() throws {
+    var (controller, model) = setUp(Self.pictures, canSlidePictures: true)
+    guard case .pictures(let swipe) = start(controller, &model) else {
+      Issue.record("expected a swipe with pictures")
+      return
+    }
+    let (ending, effects) = controller.end(swipe, velocity: 0, model: &model)
+    #expect(ending.target == nil)
+    #expect(model.rows.focused.currentIndex == 0)
+    #expect(effects.isEmpty)
   }
 
   @Test func aSwipeOnARowMovesItsNeighbours() {

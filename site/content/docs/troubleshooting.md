@@ -154,7 +154,7 @@ If the overview shows outlines without asking, and the permission was turned off
 
 ## Workspaces slide the windows though `slides.mode` is `"pictures"`
 
-Pictures need the Screen Recording permission. The first switch asks for it, and erwin posts a notice to restart it: turn the permission on in System Settings > Privacy & Security > Screen & System Audio Recording for the app that has erwin's Accessibility permission (`Erwin.app`, or the terminal that runs `erwind`), then run `erwin restart`, as macOS tells a running program of the grant only once it restarts. Until then, and for a switch whose pictures can't be taken, the windows slide themselves; `window move-to-workspace --follow` and swipes always do. At `log.level` `debug`, each slide with pictures logs its steps as `slide pictures …`, and `picture slide fell back` says the pictures couldn't be taken.
+Pictures need the Screen Recording permission. The first switch asks for it, and erwin posts a notice to restart it: turn the permission on in System Settings > Privacy & Security > Screen & System Audio Recording for the app that has erwin's Accessibility permission (`Erwin.app`, or the terminal that runs `erwind`), then run `erwin restart`, as macOS tells a running program of the grant only once it restarts. Until then, and for a switch whose pictures can't be taken, the windows slide themselves; `window move-to-workspace --follow` always does. At `log.level` `debug`, each slide or swipe with pictures logs its steps as `slide pictures …`, and `picture slide fell back` or `picture swipe fell back` says the pictures couldn't be taken.
 
 ## Slides, swipes or resizes are jerky
 

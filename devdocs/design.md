@@ -402,7 +402,20 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   windows are taken once they are in their slots (a parked window captures blank), so the slide
   starts on the leaving pictures and the arriving ones join their moving group as each comes.
   Windows erwind doesn't track are pictured where they are, behind both groups, since they don't
-  move in the windows' slide either. Swipes still move the windows (`plans/picture-swipes.md`).
+  move in the windows' slide either.
+- **Swipes as pictures, the slide a step at a time.** With `slides.mode = "pictures"`, a sideways
+  swipe on the row covers the display with the current workspace's pictures at its first touch;
+  the pictures follow the fingers, and when a side first shows its plan's `finals` are placed
+  under the panel and its pictures taken there, as the picture slide takes the arriving ones
+  (`PictureSwipe`, beside `SwipeSession`, which steps windows and nudges where this steps
+  placements and a progress). Turning back places that side's `returns`; on release the pictures
+  settle as `Snap` decides, going back placing the `returns` first, and the settle runs as a
+  `PictureSlideRun`, so ending it early is a picture slide's. No cache of pictures taken
+  earlier: a parked window captures blank, but its slot under the panel doesn't, so there is
+  nothing to cache until the log shows the arriving pictures come too late. Steps before the
+  panel is up only move the offset; its first frame is where the fingers are then. Pictures
+  that can't be taken, or fingers lifted before the panel is up, hand over to the windows'
+  swipe from where the fingers are. The swipe up or down on the vertical axis still steps.
 - **A jump is part of the track.** The carried window's way is one `Track` with a `Jump` in it:
   `position(at:)` and `size(at:)` give a frame on one side of it or the other, never across,
   for whoever reads the track (the animator, a swipe, a run part of the way). Two tracks for one

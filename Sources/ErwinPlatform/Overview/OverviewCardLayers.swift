@@ -1,0 +1,60 @@
+import AppKit
+import ErwinCore
+
+/// One workspace's card in the overview: `holder` carries the zoom and a column's scroll, `lift`
+/// grows while the card is selected and holds the windows, and `label` is the workspace's number,
+/// in the view's own coordinates (origin at the bottom left), where text isn't drawn upside down.
+@MainActor
+final class OverviewCardLayers {
+  let card: OverviewScene.Card
+  let holder = CALayer()
+  let lift = CALayer()
+  let label = CATextLayer()
+  let windows: [OverviewWindowLayer]
+  /// The card in the overview's root coordinates, where it is on the display.
+  private let frame: CGRect
+
+  init(
+    _ card: OverviewScene.Card, on display: CGRect, opening: OverviewOpening,
+    alignment: CATextLayerAlignmentMode, scale: CGFloat
+  ) {
+    self.card = card
+    frame = card.frame.offsetBy(dx: -display.minX, dy: -display.minY)
+    windows = card.windows.map { window in
+      OverviewWindowLayer(window, in: card.frame, content: opening.content(of: window.id))
+    }
+    holder.frame = frame
+    lift.frame = CGRect(origin: .zero, size: frame.size)
+    holder.addSublayer(lift)
+    for window in windows { lift.addSublayer(window.layer) }
+    label.string = NSAttributedString(
+      string: "\(card.number)",
+      attributes: [
+        .font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: NSColor.white,
+      ])
+    label.alignmentMode = alignment
+    label.contentsScale = scale
+  }
+
+  /// The card drawn at `drawn`, in root's coordinates, its number at `labelFrame`, in the view's;
+  /// gliding there along with the border, or at once.
+  func place(at drawn: CGRect, label labelFrame: CGRect, isGliding: Bool) {
+    CATransaction.begin()
+    CATransaction.setDisableActions(!isGliding)
+    CATransaction.setAnimationDuration(OverviewHighlightLayer.glide)
+    holder.transform = CATransform3D(moving: frame, to: drawn)
+    label.frame = labelFrame
+    CATransaction.commit()
+  }
+
+  /// Each window between where it is on the display and where it rests, as `zoom` has it at
+  /// `progress`, and the number shown as far.
+  func placeWindows(_ zoom: OverviewZoom, at progress: Double) {
+    for drawnWindow in windows {
+      let window = drawnWindow.window
+      drawnWindow.layer.transform = CATransform3D(
+        moving: window.miniature, to: zoom.frame(of: window, at: progress))
+    }
+    label.opacity = Float(progress.clamped(to: 0...1))
+  }
+}

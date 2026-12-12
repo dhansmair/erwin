@@ -110,4 +110,27 @@ struct OverviewSceneTests {
       scene.card(at: CGPoint(x: three.frame.maxX + overshoot.width / 2, y: three.frame.minY))?
         .number == 3, "a window overshooting the card")
   }
+
+  /// Six workspaces in a column showing three, workspace 5 current: the column is moved up so 5
+  /// is in the middle, and a point finds the card drawn there.
+  @Test func inAColumnThatScrollsThePointFindsTheCardDrawnThere() throws {
+    var rows = DisplayRows(keys: [laptop.key], configured: [[1, 2, 3, 4, 5, 6]])
+    _ = rows[0].select(4)
+    let scene = OverviewScene(
+      rows: rows, displays: DisplayArrangement.sided([laptop]), gaps: gaps,
+      style: OverviewStyle(axis: .vertical, columnLength: 3), stackingOrder: [],
+      windows: window(withID:))
+    let row = try #require(scene.rows.first)
+    let viewport = try #require(row.viewport)
+    let five = row.cards[4].frame
+    let scroll = row.scroll(at: nil)
+    #expect(scroll > 0)
+    #expect(scene.card(at: CGPoint(x: five.midX, y: five.midY - scroll))?.number == 5)
+    #expect(scene.card(at: CGPoint(x: five.midX, y: five.midY)) == nil, "past the viewport")
+    let three = row.cards[2].frame
+    #expect(viewport.contains(CGPoint(x: three.midX, y: three.midY)))
+    #expect(
+      scene.card(at: CGPoint(x: three.midX, y: three.midY))?.number == 6,
+      "the column is moved up by three cards: 6 is drawn where 3 is before it moves")
+  }
 }

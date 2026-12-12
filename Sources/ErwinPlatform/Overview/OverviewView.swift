@@ -10,18 +10,6 @@ import ErwinRuntime
 /// first and last frames are the display as it is. With outlines they can't be, so the whole row
 /// fades in with the progress as well. A display link moves the progress over time.
 final class OverviewView: NSView {
-  /// One workspace's layers: `holder` carries the zoom, `lift` grows while the card is selected
-  /// and holds the windows.
-  private struct Card {
-    let card: OverviewScene.Card
-    /// The card in `root`'s coordinates.
-    let frame: CGRect
-    let holder = CALayer()
-    let lift = CALayer()
-    let label = CATextLayer()
-    var windows: [OverviewWindowLayer] = []
-  }
-
   /// The progress moving over time, from the display link's first frame.
   private struct Run {
     let motion: OverviewMotion
@@ -42,6 +30,13 @@ final class OverviewView: NSView {
   private static let fadeShare = 0.1
   /// Holds the cards with its origin at the top left, as Accessibility's coordinates have it.
   private let root = CALayer()
+  /// Holds the workspaces' numbers, in the view's own coordinates.
+  private let labels = CALayer()
+  /// Holds `root` and `labels`, cut to the viewport of a column that scrolls, as drawn.
+  private let clip = CALayer()
+  /// How far a column that scrolls is moved up (`OverviewScene.Row.scroll`): to the current card,
+  /// or where a swipe has the border.
+  private var scroll: CGFloat
   /// The wallpaper as it is on the display, and over it its blurred copy, which fades in as the
   /// overview opens.
   private let sharpWallpaper = CALayer()
@@ -51,7 +46,7 @@ final class OverviewView: NSView {
   /// Where `highlight` is along the row, in cards, while a swipe moves it; else on the current
   /// workspace.
   private var highlightPosition: Double?
-  private var cards: [Card] = []
+  private var cards: [OverviewCardLayers] = []
   private var cardLift = OverviewCardLift(layers: [:])
   private var zoom: OverviewZoom
   /// Where the drawing is now: 0 until it opens.
@@ -69,7 +64,8 @@ final class OverviewView: NSView {
     self.row = row
     self.style = style
     fadesIn = opening.fadesIn
-    zoom = OverviewZoom(row: row, target: nil)
+    scroll = row.scroll(at: nil)
+    zoom = OverviewZoom(row: row, target: nil, scroll: scroll)
     super.init(frame: CGRect(origin: .zero, size: row.display.frame.size))
     wantsLayer = true
     layer?.backgroundColor = NSColor.black.cgColor
@@ -82,9 +78,14 @@ final class OverviewView: NSView {
       layer.contentsGravity = .resizeAspectFill
       self.layer?.addSublayer(layer)
     }
+    clip.frame = bounds
+    clip.masksToBounds = row.viewport != nil
+    layer?.addSublayer(clip)
     root.frame = bounds
     root.isGeometryFlipped = true
-    layer?.addSublayer(root)
+    clip.addSublayer(root)
+    labels.frame = bounds
+    clip.addSublayer(labels)
     cards = row.cards.map { makeCard($0, opening: opening) }
     cardLift = OverviewCardLift(
       layers: Dictionary(uniqueKeysWithValues: cards.map { ($0.card.number, $0.lift) }))
@@ -97,36 +98,16 @@ final class OverviewView: NSView {
 
   // MARK: - Drawing
 
-  private func makeCard(_ card: OverviewScene.Card, opening: OverviewOpening) -> Card {
-    let origin = row.display.frame.origin
-    var drawn = Card(card: card, frame: card.frame.offsetBy(dx: -origin.x, dy: -origin.y))
-    let size = drawn.frame.size
-    drawn.holder.frame = drawn.frame
-    drawn.lift.frame = CGRect(origin: .zero, size: size)
-    drawn.holder.addSublayer(drawn.lift)
-    for window in card.windows {
-      let drawnWindow = OverviewWindowLayer(
-        window, in: card.frame, content: opening.content(of: window.id))
-      drawn.lift.addSublayer(drawnWindow.layer)
-      drawn.windows.append(drawnWindow)
-      windowLayers[window.id] = drawnWindow
-    }
+  private func makeCard(_ card: OverviewScene.Card, opening: OverviewOpening) -> OverviewCardLayers
+  {
+    let drawn = OverviewCardLayers(
+      card, on: row.display.frame, opening: opening,
+      alignment: style.axis == .vertical ? .right : .center,
+      scale: window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2)
+    for window in drawn.windows { windowLayers[window.window.id] = window }
     root.addSublayer(drawn.holder)
-    label(drawn)
+    labels.addSublayer(drawn.label)
     return drawn
-  }
-
-  /// The workspace's number below its card, in the view's own coordinates (origin at the
-  /// bottom left), where text isn't drawn upside down; `apply` places it.
-  private func label(_ card: Card) {
-    card.label.string = NSAttributedString(
-      string: "\(card.card.number)",
-      attributes: [
-        .font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: NSColor.white,
-      ])
-    card.label.alignmentMode = style.axis == .vertical ? .right : .center
-    card.label.contentsScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
-    layer?.addSublayer(card.label)
   }
 
   /// What a window shows changed after the overview opened: a picture that came in late.
@@ -151,6 +132,7 @@ final class OverviewView: NSView {
     let from = highlightPosition ?? Double(self.row.currentIndex)
     self.row = row
     highlightPosition = nil
+    scroll = row.scroll(at: nil)
     cardLift.select(nil, isShown: isShown)
     aim(at: nil)
     apply(progress: progress, moving: row.highlightMove(from: from))
@@ -170,9 +152,11 @@ final class OverviewView: NSView {
   /// Settled shown: a card may lift.
   private var isShown: Bool { run == nil && !isFollowing && progress >= 1 }
 
-  /// Follows a sideways swipe: the highlight at `position` along the row, in cards.
+  /// Follows a swipe along the row: the highlight at `position` along it, in cards, and a column
+  /// that scrolls moved to keep it in view.
   func highlight(at position: Double) {
     highlightPosition = position
+    scroll = row.scroll(at: position)
     apply(progress: progress)
   }
 
@@ -216,9 +200,12 @@ final class OverviewView: NSView {
     start(motion.starting(at: progress), completion: completion)
   }
 
+  /// Zooms out of or into the card of `number`, a column that scrolls moved to show it.
   private func aim(at number: Int?) {
-    let aimed = OverviewZoom(row: row, target: number)
-    guard aimed.target != zoom.target else { return }
+    let index = row.cards.firstIndex { $0.number == number } ?? row.currentIndex
+    scroll = row.scroll(showing: index, from: scroll)
+    let aimed = OverviewZoom(row: row, target: number, scroll: scroll)
+    guard aimed != zoom else { return }
     zoom = aimed
   }
 
@@ -265,42 +252,60 @@ final class OverviewView: NSView {
 
   /// Draws the row at `progress`: the wallpaper blurring, each card where the camera puts it, its
   /// windows between where they are on the display and where they rest, the current one's
-  /// border, and its number.
+  /// border, and its number. With a `move`, a column that scrolls glides along with the border.
   private func apply(progress: Double, moving move: OverviewHighlightMove? = nil) {
     Self.log.debug(
       "overview drawn - display \(row.display.id) - progress \(String(format: "%.4f", progress))")
     self.progress = progress
     let camera = zoom.camera(at: progress)
-    let origin = row.display.frame.origin
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     blurredWallpaper.opacity = Float(progress.clamped(to: 0...1))
     if fadesIn { alphaValue = (progress / Self.fadeShare).clamped(to: 0...1) }
-    for card in cards {
-      let drawn = camera.apply(card.card.frame).offsetBy(dx: -origin.x, dy: -origin.y)
-      card.holder.transform = CATransform3D(moving: card.frame, to: drawn)
-      for drawnWindow in card.windows {
-        let window = drawnWindow.window
-        drawnWindow.layer.transform = CATransform3D(
-          moving: window.miniature, to: zoom.frame(of: window, at: progress))
-      }
-      let label = style.labelFrame(of: drawn)
-      card.label.frame = CGRect(
-        x: label.minX, y: bounds.height - label.maxY, width: label.width, height: label.height)
-      card.label.opacity = Float(progress.clamped(to: 0...1))
-    }
+    placeViewport(camera: camera)
+    placeCards(camera: camera, isGliding: move != nil)
     placeHighlight(camera: camera, moving: move)
     CATransaction.commit()
+  }
+
+  /// Cuts the cards and their numbers to the viewport of a column that scrolls, as the camera
+  /// draws it; `root` and `labels` stay where they are in the view.
+  private func placeViewport(camera: OverviewZoom.Camera) {
+    guard let viewport = row.viewport else { return }
+    let drawn = local(camera.apply(viewport))
+    clip.frame = CGRect(
+      x: drawn.minX, y: bounds.height - drawn.maxY, width: drawn.width, height: drawn.height)
+    let inClip = CGRect(
+      origin: CGPoint(x: -clip.frame.minX, y: -clip.frame.minY), size: bounds.size)
+    root.frame = inClip
+    labels.frame = inClip
+  }
+
+  private func placeCards(camera: OverviewZoom.Camera, isGliding: Bool) {
+    for card in cards {
+      let drawn = local(camera.apply(card.card.frame.offsetBy(dx: 0, dy: -scroll)))
+      let label = style.labelFrame(of: drawn)
+      card.place(
+        at: drawn,
+        label: CGRect(
+          x: label.minX, y: bounds.height - label.maxY, width: label.width, height: label.height),
+        isGliding: isGliding)
+      card.placeWindows(zoom, at: progress)
+    }
+  }
+
+  /// `frame`, in Accessibility coordinates, in `root`'s.
+  private func local(_ frame: CGRect) -> CGRect {
+    frame.offsetBy(dx: -row.display.frame.minX, dy: -row.display.frame.minY)
   }
 
   /// The highlight around the card at its position, or between the two it is between, as the
   /// camera draws them; with a `move`, getting there over time.
   private func placeHighlight(camera: OverviewZoom.Camera, moving move: OverviewHighlightMove?) {
     guard let target = row.highlight(at: highlightPosition) else { return }
-    let origin = row.display.frame.origin
     func drawn(_ around: OverviewHighlight) -> OverviewHighlight {
       OverviewHighlight(
-        frame: camera.apply(around.frame).offsetBy(dx: -origin.x, dy: -origin.y),
+        frame: local(camera.apply(around.frame.offsetBy(dx: 0, dy: -scroll))),
         opacity: around.opacity)
     }
     let drawnMove: OverviewHighlightMove? =

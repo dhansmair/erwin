@@ -15,6 +15,9 @@ final class OverviewHighlightLayer {
     static let cornerRadius: CGFloat = 12
   }
 
+  /// How long the border takes to glide to the current workspace, in seconds: a column that
+  /// scrolls glides along with it.
+  static let glide = Border.glide
   let layer = CALayer()
   /// Counts the placements, so the second half of a hop is skipped once another has come.
   private var placements = 0

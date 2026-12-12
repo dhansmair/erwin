@@ -50,7 +50,7 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
   column's ID (a window arriving late after a restart). In other layouts it goes right after the
   focused window, and inside a column splits it.
 - Closing, minimizing or moving a window away makes its column one shorter. A window moved to
-  another workspace arrives as a column of its own: full if it was a full column, else half.
+  another workspace arrives as a column of its own, as wide as its column was.
   Hidden and floated windows keep their ID and come back into their column; if it is full by
   then, the window starts the next column, as the packing holds at most 4 (`StripColumns`). A lone
   window that changes width while a hidden one shares its ID takes a fresh ID, so the hidden one

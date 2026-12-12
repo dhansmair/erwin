@@ -257,11 +257,11 @@ Changes the focused window's column in the `strip` layout by one step and prints
 | The focused window's column | `window shrink` | `window grow` |
 |---|---|---|
 | the whole width, one window | half the width | already full: nothing changes |
-| wider than half, one window | half the width | the whole width |
+| wider than half but not the whole width, one window | half the width | the whole width |
+| wider than half, several windows | half the width | lets the bottom window out |
 | half the width or narrower, one window | pulls in the next column's top window | the whole width |
 | half the width or narrower, 2 or 3 windows | pulls in the next column's top window | lets the bottom window out |
-| 4 windows, half the width or narrower | at most 4: nothing changes | lets the bottom window out |
-| wider than half, several windows | half the width | lets the bottom window out |
+| half the width or narrower, 4 windows | at most 4: nothing changes | lets the bottom window out |
 
 The windows of a column are equally high unless you changed their heights with the mouse, in their order in the list, and the focused window keeps its place. A window pulled in takes the column's width. `window swap` moves windows through the columns without changing them, and a new window opens as a column of its own after the focused window's column. `shrink` pulls in the next column's top window whatever its width was; in the last column there is nothing to pull in. `grow` lets out the bottom window, even when it is the focused one, as a column of its own beside the column, half the width.
 

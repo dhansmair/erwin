@@ -16,7 +16,7 @@ user documentation has to make exceptions for it, and in several places the ment
   strip on screen that is out of the view. The mechanism is the same, but the concepts aren't.
 - The map in the menu bar shows only the windows in a strip's view, cut off at the edge. The
   overview shows the strip the same way.
-- `window size` only means something in the strip. (`layout ratio` only means something in `tall`,
+- `window shrink` and `grow` only mean something in the strip. (`layout ratio` only means something in `tall`,
   so there is a precedent for this.)
 - niri and PaperWM, where the strip comes from, put workspaces one **above** the other, so
   sideways always means "within the workspace" and up and down always means "between workspaces".
@@ -203,13 +203,13 @@ The commands are already free of direction, which keeps both axes consistent:
   out of view scrolls the view, so the keyboard already has what the sideways swipe does.
 - `window focus next --within display` goes on to the next workspace, which on the vertical axis
   is the one below. That's exactly niri's "focus down or the workspace below".
-- `window size` only applies to the strip, as `layout ratio` only applies to `tall`, and both say
-  so elsewhere.
+- `window shrink` and `grow` only apply to the strip, as `layout ratio` only applies to `tall`,
+  and both refuse elsewhere.
 
 **Is `erwin strip …` needed?** Probably not. Commands are grouped by what they act on (window,
 workspace, layout, display), not by feature. A `strip` group would be the only exception, and in a
-mixed setup it would act on a workspace that might not be a strip. If the strip gets more commands
-(explicit columns, #38), they act on windows (`window …`) or on the layout (`layout …`).
+mixed setup it would act on a workspace that might not be a strip. The strip's own commands act
+on windows (`window shrink`, `window grow`) or on the layout (`layout …`).
 
 **Open:** do we want directional commands (`window focus left|right|up|down`, as yabai and
 AeroSpace have)? They are the only thing for which the axis would show in the CLI. Without them,

@@ -48,7 +48,8 @@ package final class MacWindowStacking: WindowStacking {
     return (list as? [[String: Any]])?.isEmpty != true
   }
 
-  private struct Listed {
+  /// A window as the window server lists it.
+  struct Listed {
     let window: StackedWindow
     let frame: CGRect
     let ownerID: pid_t
@@ -58,7 +59,7 @@ package final class MacWindowStacking: WindowStacking {
 
   /// The on-screen windows, front to back, without the overlays clicks go through (the Dock's,
   /// Notification Centre's, the cursor while the screen is shared; see `PointerFocus.isOverlay`).
-  private static func onScreen() -> [Listed] {
+  static func onScreen() -> [Listed] {
     listed().filter { !$0.isOverlay }
   }
 

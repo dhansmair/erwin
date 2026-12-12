@@ -10,6 +10,7 @@ extension WindowManager {
       slideUnderWay: slide.flatMap { $0.canBeTakenOver ? $0.snapshot : nil },
       dragSession: drag?.session, crossingWindows: mover.crossing,
       isSettling: displaySettling.isPending, slideDuration: animator.duration,
+      canSlidePictures: slidePresenter?.canTakePictures ?? false,
       isPrimaryButtonDown: pointer?.isPrimaryButtonDown ?? false,
       mouseLocation: pointer?.location,
       allowsDrag: interaction.allowsDrag)
@@ -22,8 +23,8 @@ extension WindowManager {
     defer { if hasMoved { refreshGapCursor() } }
     for effect in effects {
       switch effect {
-      case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate, .preview,
-        .restoreOriginalFrames:
+      case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate,
+        .slidePictures, .preview, .restoreOriginalFrames:
         setbacks.unplaced += move(effect)
         hasMoved = true
       case .focus, .focusCurrentWorkspace:
@@ -40,7 +41,8 @@ extension WindowManager {
         setbacks.actionFailure = selectTab(index, of: group)
       case .findMissedWindows:
         windowSystem.trackUntrackedWindows()
-      case .showScreenNotice, .showOverview, .hideOverview, .stepOverview, .askForScreenRecording:
+      case .showScreenNotice, .showOverview, .hideOverview, .stepOverview, .askForScreenRecording,
+        .askToSlidePictures:
         setbacks.actionFailure = present(effect) ?? setbacks.actionFailure
       }
     }
@@ -61,8 +63,11 @@ extension WindowManager {
       return stepOverview(step)
     case .askForScreenRecording:
       overviewPresenter?.askForScreenRecording()
+    case .askToSlidePictures:
+      askToSlidePictures()
     case .endSlideOrSwipe, .forgetDrag, .reconcile, .place, .placeInPassing, .nudge, .carry,
-      .carryFrame, .animate, .preview, .focus, .focusCurrentWorkspace, .close, .selectTab,
+      .carryFrame, .animate, .slidePictures, .preview, .focus, .focusCurrentWorkspace, .close,
+      .selectTab,
       .restoreOriginalFrames, .rememberOriginalFrames, .applyPointerSettings, .releaseCrossings,
       .findMissedWindows:
       log.error("effect not presented - \(effect) - not one erwind shows")
@@ -80,14 +85,29 @@ extension WindowManager {
     case .nudge(let nudges): nudge(nudges)
     case .carry(let nudge): carry(nudge)
     case .carryFrame(let placement): carry(placement)
-    case .animate(let transition): animate(transition)
+    case .animate, .slidePictures: slide(effect)
     case .preview(let placements, let duration): preview(placements, over: duration)
     case .restoreOriginalFrames(let windowIDs): restoreOriginalFrames(of: windowIDs)
     case .focus, .focusCurrentWorkspace, .endSlideOrSwipe, .forgetDrag, .releaseCrossings,
       .applyPointerSettings, .rememberOriginalFrames, .close, .findMissedWindows,
-      .showScreenNotice, .showOverview, .askForScreenRecording, .hideOverview, .stepOverview,
-      .selectTab:
+      .showScreenNotice, .showOverview, .askForScreenRecording, .askToSlidePictures,
+      .hideOverview, .stepOverview, .selectTab:
       0
+    }
+  }
+
+  /// Returns how many windows could not be placed synchronously.
+  private func slide(_ effect: Effect) -> Int {
+    switch effect {
+    case .animate(let transition): return animate(transition)
+    case .slidePictures(let slide, let fallback): return slidePictures(slide, fallback: fallback)
+    case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .preview,
+      .restoreOriginalFrames, .focus, .focusCurrentWorkspace, .endSlideOrSwipe, .forgetDrag,
+      .releaseCrossings, .applyPointerSettings, .rememberOriginalFrames, .close,
+      .findMissedWindows, .showScreenNotice, .showOverview, .askForScreenRecording,
+      .askToSlidePictures, .hideOverview, .stepOverview, .selectTab:
+      log.error("effect not slid - \(effect) - not a slide")
+      return 0
     }
   }
 
@@ -101,11 +121,11 @@ extension WindowManager {
       }
     case .focusCurrentWorkspace:
       if let problem = focusCurrentWorkspace() { setbacks.unfocused = problem }
-    case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate, .preview,
-      .restoreOriginalFrames,
+    case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate,
+      .slidePictures, .preview, .restoreOriginalFrames,
       .endSlideOrSwipe, .forgetDrag, .releaseCrossings, .applyPointerSettings,
       .rememberOriginalFrames, .close, .findMissedWindows, .showScreenNotice, .showOverview,
-      .askForScreenRecording,
+      .askForScreenRecording, .askToSlidePictures,
       .hideOverview, .stepOverview, .selectTab:
       break
     }
@@ -118,10 +138,10 @@ extension WindowManager {
     case .releaseCrossings(let windowIDs): mover.release(windowIDs)
     case .rememberOriginalFrames(let frames): mover.remember(originalFrames: frames)
     case .applyPointerSettings: applyPointerSettings()
-    case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate, .preview,
-      .restoreOriginalFrames,
+    case .reconcile, .place, .placeInPassing, .nudge, .carry, .carryFrame, .animate,
+      .slidePictures, .preview, .restoreOriginalFrames,
       .focus, .focusCurrentWorkspace, .close, .findMissedWindows, .showScreenNotice, .showOverview,
-      .askForScreenRecording,
+      .askForScreenRecording, .askToSlidePictures,
       .hideOverview, .stepOverview, .selectTab:
       break
     }

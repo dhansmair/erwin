@@ -104,6 +104,15 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 | The workspaces underneath a window carried by `move-to-workspace --follow` | the first 85% of the slide |
 | The carried window | from 20% of the slide to its end, easing out |
 
+With `slides.mode = "pictures"`:
+
+| What | Value | Why |
+|---|---|---|
+| The panel's opacity | 0.99 | Behind an opaque panel an idle window stops drawing, and its picture, taken once it is in its slot under the panel, comes out empty (`macos-behaviour.md`, Slides as pictures) |
+| The safety timer lifts the panel | 2 s after the slide's own end | Whatever else goes wrong, the panel never stays over the display |
+| A display's desktop picture is kept for | 10 minutes, or until the display's frame changes | Taking it cost about 60 ms of each switch; a new wallpaper shows within the 10 minutes |
+| The leaving workspace shrinks to, the arriving one grows from | 0.9 (`slides.scale`) | Chosen by eye in `live-check snapshot-slide` |
+
 The carry's two spans were picked by eye on real windows: the workspaces start first and the
 window lands last, in the gap the new workspace brings in. The other way round (the window from
 0 to 60%, the workspaces from 20%) was tried first and read worse: the window reached its slot

@@ -10,7 +10,7 @@ final class WindowPictureTaker {
   /// Room for a window's shadow on each side of it, in points: measured at up to 111 on the
   /// right and 74 below for the focused window (`devdocs/macos-behaviour.md`).
   private static let shadowRoom: CGFloat = 140
-  private static let log = ErwinLog(category: "indicator")
+  nonisolated private static let log = ErwinLog(category: "indicator")
 
   /// ScreenCaptureKit's list of windows and displays, kept from one use to the next: fetching it
   /// took about 50 ms.
@@ -100,13 +100,23 @@ final class WindowPictureTaker {
       .map(WindowPicture.init(filling:))
   }
 
-  /// `size` in points, taken at the display's own scale.
+  /// A window `size` points large without its shadow, filling its picture, at `pixelsPerPoint`
+  /// or the display's own scale.
+  static func plainPicture(
+    of window: SCWindow, size: CGSize, pixelsPerPoint: CGFloat? = nil
+  ) async -> CGImage? {
+    await capture(
+      SCContentFilter(desktopIndependentWindow: window), size: size,
+      sourceRect: CGRect(origin: .zero, size: size), pixelsPerPoint: pixelsPerPoint)
+  }
+
+  /// `size` in points, taken at `pixelsPerPoint` or the display's own scale.
   private static func capture(
     _ filter: SCContentFilter, size: CGSize, sourceRect: CGRect? = nil,
-    shadow: Bool = false
+    shadow: Bool = false, pixelsPerPoint: CGFloat? = nil
   ) async -> CGImage? {
     let configuration = SCStreamConfiguration()
-    let pixels = CGFloat(filter.pointPixelScale)
+    let pixels = pixelsPerPoint ?? CGFloat(filter.pointPixelScale)
     configuration.width = max(1, Int(size.width * pixels))
     configuration.height = max(1, Int(size.height * pixels))
     if let sourceRect { configuration.sourceRect = sourceRect }

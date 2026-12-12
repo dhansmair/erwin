@@ -367,6 +367,26 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   display holding more of it. A carry onto another display can't be taken over: a carry on
   that display started while it runs lets it land first, so the window isn't read where the
   second command caught it (a floated window would stay there).
+- **Slides as pictures, opt-in (`slides.mode = "pictures"`).** A command's switch can cover the
+  display's visible frame with a panel of pictures (ScreenCaptureKit), place the real windows at
+  their ends under it, slide the pictures with Core Animation and lift the panel. It is smooth
+  whatever the apps do, and it slides on a display with a neighbour beside it too, since nothing
+  real crosses. It doesn't replace the windows' slide: the setting asks, the Screen Recording
+  permission can only bring it down to `windows`, and `windows` stays the default, as pictures
+  need the permission and freeze content for the slide (measured 2026-12-12: the first frame 26
+  to 56 ms after the command, 93 to 116 ms on the first switch after a start, about as quick as
+  the windows' slide and no different to the eye on one display). Decided in ErwinCore
+  (`SlideMode`, `PictureSlide`); the controller returns `.slidePictures` with the same plan's
+  `transition` as its fallback, for when the pictures can't be taken. A carry (`--follow`) and
+  an instant switch keep the windows' slide: a carried window can come from another display,
+  which the panel doesn't cover. The run is its own `Interaction` (`.slidingPictures`), its
+  windows counted as moving from the start, so no sync or reconcile moves them uncovered; ending
+  it early places what it hasn't placed yet, then lifts. The groups move by an offset vector and
+  a scale, so a vertical axis (`strip-concept.md`) passes another vector. Pictures of arriving
+  windows are taken once they are in their slots (a parked window captures blank), so the slide
+  starts on the leaving pictures and the arriving ones join their moving group as each comes.
+  Windows erwind doesn't track are pictured where they are, behind both groups, since they don't
+  move in the windows' slide either. Swipes still move the windows (`plans/picture-swipes.md`).
 - **A jump is part of the track.** The carried window's way is one `Track` with a `Jump` in it:
   `position(at:)` and `size(at:)` give a frame on one side of it or the other, never across,
   for whoever reads the track (the animator, a swipe, a run part of the way). Two tracks for one
@@ -955,14 +975,6 @@ The homepage's demo plays erwin's model on a drawn display, not a recording: ter
   would have the same two implementations, the system's and the test fake. One protocol with a
   single `watch(_:)` and a `canCapture` property is narrow enough.
 - **A vertical slide**: macOS clamps windows at the top and bottom of the screen.
-- **A snapshot overlay for slides** (ScreenCaptureKit): needs Screen Recording permission, and
-  the content is frozen during a slide. It was set aside for the permission; the overview now asks
-  for it, and `live-check snapshot-slide` showed it works on real windows, beside another display
-  too (`macos-behaviour.md`, Slides as pictures; #25). Reopen it when the cost of the permission or
-  of frozen content changes: it is the only way to slide next to another display, and smoother
-  with many windows. What it needs: the pictures of arriving windows are taken once they are on
-  screen, under a panel at 0.99 opacity, which makes a slide start about 0.24 s late; a swipe needs
-  pictures kept ahead.
 - **Private WindowServer API**: needs SIP off.
 - **A `Scrollable` protocol** for swipes: it would have one implementation per case; an enum is
   enough (`SwipeTarget`). `ScrollingLayout` is a different thing: what a layout answers about its

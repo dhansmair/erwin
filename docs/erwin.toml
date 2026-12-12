@@ -68,6 +68,10 @@ blur = 2.0      # points of blur on the wallpaper behind the overview, 0 to 30
 pictures = "still"   # "still": each window as it was when the overview opened; "live": moving, at some cost; "outlines": no pictures, no permission asked
 wrap-at = 4     # the most workspaces on one line of the overview, 1 to 12, shared out evenly over as few lines as fit; 0 keeps them on one line
 
+[slides]
+mode = "windows"   # "windows": the windows themselves slide between workspaces; "pictures": pictures of them slide over the display while they jump, also beside another display (needs the Screen Recording permission)
+scale = 0.9        # with pictures, the size the leaving workspace shrinks to as it slides out and the arriving one grows from, 0.5 to 1.0; 1.0 keeps their size
+
 [indicators.text]
 enabled = true   # the workspace numbers in the menu bar, like 1 [2] 3 4
 

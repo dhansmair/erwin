@@ -225,6 +225,11 @@ struct DragController {
       let position = context.tiling(of: model.rows).onScreenPosition(of: session.windowID)
     else { return nil }
     model.rows[position].current.endResize()
+    let workspace = model.rows[position].current
+    context.log.info(
+      "window resizing stopped - \(context.name(of: session.windowID))"
+        + (workspace.scrolls
+          ? " - columns \(workspace.layoutStates.strip.widths(of: workspace.windows))" : ""))
     return position
   }
 

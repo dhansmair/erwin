@@ -16,32 +16,65 @@ struct StripLayoutResizeTests {
     _ index: Int, to frame: CGRect, of windows: [WindowID], _ state: StripLayoutState
   ) -> StripLayoutState? {
     layout.state(
-      after: ResizedWindow(index: index, frame: frame), of: windows, state: state, in: area,
+      after: ResizedWindow(index: index, frame: frame, view: 0), of: windows, state: state,
+      in: area,
       gaps: LayoutGaps())
   }
 
-  @Test func aDraggedSideEdgeSetsTheColumnsWidth() throws {
+  @Test func theDividerBetweenTwoColumnsInViewTradesWidth() throws {
     let windows = windowIDs(count: 3)
     let state = try #require(
       resized(0, to: CGRect(x: 0, y: 0, width: 700, height: 600), of: windows, .init()))
-    #expect(frames(windows, state).map(\.minX) == [0, 700, 1200])
-    #expect(frames(windows, state).map(\.width) == [700, 500, 500])
+    #expect(frames(windows, state).map(\.minX) == [0, 700, 1000])
+    #expect(frames(windows, state).map(\.width) == [700, 300, 500])
     #expect(state.place(of: windows[0], in: windows)?.description == "70%")
   }
 
-  @Test func theLeftEdgeSetsTheWidthToo() throws {
+  @Test func theLeftEdgeOfTheSecondColumnIsTheSameDivider() throws {
     let windows = windowIDs(count: 2)
     let state = try #require(
       resized(1, to: CGRect(x: 300, y: 0, width: 700, height: 600), of: windows, .init()))
-    #expect(frames(windows, state)[1].width == 700)
+    #expect(frames(windows, state).map(\.width) == [300, 700])
   }
 
-  @Test(arguments: [(CGFloat(20), 100), (1400, 1000)])
-  func theWidthStaysWithinTheView(points: CGFloat, width: Int) throws {
+  /// The first column's left edge, and the right edge of the last column in view, which a parked
+  /// one follows, are outer edges: they change their column alone.
+  @Test(arguments: [
+    (0, CGRect(x: 100, y: 0, width: 400, height: 600), [400, 500, 500]),
+    (1, CGRect(x: 500, y: 0, width: 300, height: 600), [500, 300, 500]),
+    (1, CGRect(x: 500, y: 0, width: 700, height: 600), [500, 700, 500]),
+  ])
+  func anOuterEdgeChangesOneColumn(index: Int, frame: CGRect, widths: [Int]) throws {
+    let windows = windowIDs(count: 3)
+    let state = try #require(resized(index, to: frame, of: windows, .init()))
+    #expect(state.widths(of: windows) == widths)
+  }
+
+  @Test func theDividerNextToAColumnOutOfViewChangesOneColumn() throws {
+    let windows = windowIDs(count: 3)
+    let wide = StripLayoutState(columns: [], full: [windows[1]])
+    let state = try #require(
+      layout.state(
+        after: ResizedWindow(
+          index: 1, frame: CGRect(x: 200, y: 0, width: 800, height: 600), view: 1),
+        of: windows, state: wide, in: area, gaps: LayoutGaps()))
+    #expect(state.widths(of: windows) == [500, 800, 500])
+  }
+
+  @Test(arguments: [(CGFloat(20), [100, 900]), (CGFloat(1400), [900, 100])])
+  func theTradeStopsAtATenth(points: CGFloat, widths: [Int]) throws {
     let windows = windowIDs(count: 2)
     let state = try #require(
       resized(0, to: CGRect(x: 0, y: 0, width: points, height: 600), of: windows, .init()))
-    #expect(state.place(of: windows[0], in: windows)?.width == width)
+    #expect(state.widths(of: windows) == widths)
+  }
+
+  @Test(arguments: [(CGFloat(20), 100), (1400, 1000)])
+  func aLoneColumnStaysWithinTheView(points: CGFloat, width: Int) throws {
+    let windows = windowIDs(count: 1)
+    let state = try #require(
+      resized(0, to: CGRect(x: 0, y: 0, width: points, height: 600), of: windows, .init()))
+    #expect(state.widths(of: windows) == [width])
   }
 
   @Test(arguments: [CGFloat(500), 501, 499])
@@ -51,13 +84,21 @@ struct StripLayoutResizeTests {
       resized(0, to: CGRect(x: 0, y: 0, width: width, height: 600), of: windows, .init()) == nil)
   }
 
-  @Test func aStackedColumnKeepsItsWindowsTogetherAtItsNewWidth() throws {
+  @Test func aStackedColumnTradesWidthAsAWhole() throws {
     let windows = windowIDs(count: 3)
     let stacked = StripLayoutState(columns: [Array(windows[0..<2])])
     let state = try #require(
       resized(1, to: CGRect(x: 0, y: 300, width: 400, height: 300), of: windows, stacked))
-    #expect(frames(windows, state).map(\.width) == [400, 400, 500])
+    #expect(frames(windows, state).map(\.width) == [400, 400, 600])
     #expect(frames(windows, state)[2].minX == 400)
+  }
+
+  @Test func aColumnTradesWithAStackedOneAsAWhole() throws {
+    let windows = windowIDs(count: 3)
+    let stacked = StripLayoutState(columns: [Array(windows[1..<3])])
+    let state = try #require(
+      resized(0, to: CGRect(x: 0, y: 0, width: 600, height: 600), of: windows, stacked))
+    #expect(frames(windows, state).map(\.width) == [600, 400, 400])
   }
 
   @Test func aFullColumnNarrows() throws {

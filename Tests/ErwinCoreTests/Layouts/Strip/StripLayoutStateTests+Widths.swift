@@ -77,6 +77,19 @@ struct StripLayoutStateWidthsTests {
     #expect(workspace.stripColumns.map { $0.map(\.rawValue) } == [[1, 2, 3, 4], [5, 6]])
   }
 
+  @Test func twoColumnsWithOneIDTradeWidthApart() {
+    var workspace = makeWorkspace(1, 2, 3, 4, 5, 6)
+    workspace.setColumns([[1, 2, 3, 4, 5, 6]])
+    workspace.update(\.strip) { strip, windows in
+      strip.resize(
+        columnOf: WindowID(1), in: windows, width: 700, heights: [1, 1, 1, 1],
+        sharingWith: WindowID(5))
+    }
+    #expect(workspace.place(of: WindowID(1))?.width == 700)
+    #expect(workspace.place(of: WindowID(5))?.width == 300)
+    #expect(workspace.stripColumns.map { $0.map(\.rawValue) } == [[1, 2, 3, 4], [5, 6]])
+  }
+
   // MARK: - Saving
 
   @Test func widthsAndHeightsSurviveEncoding() throws {

@@ -28,7 +28,8 @@ extension Workspace {
   ) -> Bool {
     guard let index = windows.firstIndex(of: windowID),
       let updated = layout.bound.states(
-        after: ResizedWindow(index: index, frame: frame), of: windows, states: layoutStates,
+        after: ResizedWindow(index: index, frame: frame, view: viewIndex), of: windows,
+        states: layoutStates,
         in: area, gaps: gaps),
       updated != layoutStates
     else { return false }

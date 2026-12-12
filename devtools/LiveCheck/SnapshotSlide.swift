@@ -25,14 +25,18 @@ struct SnapshotOptions {
   /// Takes `--fade <ms>`, `--alpha <a>` and `--never-lift` out of `arguments`.
   init(taking arguments: inout [String]) throws(UsageError) {
     if let flag = arguments.firstIndex(of: "--fade") {
-      guard flag + 1 < arguments.count, let milliseconds = Double(arguments[flag + 1]) else {
-        throw UsageError("--fade needs milliseconds")
+      guard flag + 1 < arguments.count, let milliseconds = Double(arguments[flag + 1]),
+        milliseconds >= 0
+      else {
+        throw UsageError("--fade needs milliseconds, 0 or more")
       }
       fade = milliseconds / 1000
       arguments.removeSubrange(flag...(flag + 1))
     }
     if let flag = arguments.firstIndex(of: "--alpha") {
-      guard flag + 1 < arguments.count, let value = Double(arguments[flag + 1]) else {
+      guard flag + 1 < arguments.count, let value = Double(arguments[flag + 1]),
+        (0...1).contains(value)
+      else {
         throw UsageError("--alpha needs a number from 0 to 1")
       }
       alpha = value

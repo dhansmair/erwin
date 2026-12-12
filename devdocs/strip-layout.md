@@ -1,7 +1,7 @@
 # Strip layout: current state
 
 > **Experimental.** The strip layout is built, unit tested and merged into `main`, and has been
-> tried on real windows. Its design isn't settled yet (quarters in particular), several edge
+> tried on real windows. Its design isn't settled yet, several edge
 > cases aren't handled, and some behaviour hasn't been checked against real windows. Expect it to
 > change. The other layouts don't depend on it.
 
@@ -21,25 +21,37 @@ in the menu bar, and `erwin layout next` cycles tall → full → strip.
 
 ### Sizes and columns
 
-Each window has a size (`WindowSize`), set with `erwin window size half|full|quarter|next`:
+A column is a **run of the list**: each window holds the `ColumnID` of its column
+(`StripLayoutState`), and consecutive windows with the same ID share it, top to bottom in list
+order. A window without one is a half column of its own. A column is half the view wide, or the
+whole view for a single window marked full; its windows are `1/n` of its height each.
 
-| Size | Column width | Height |
+`erwin window shrink` and `grow` act on the focused window's column, one step per press:
+
+| Column | `shrink` | `grow` |
 |---|---|---|
-| `half` (default) | half the view | full |
-| `full` | the whole view | full |
-| `quarter` | half the view | half: two quarters next to each other in the list share a column |
+| full, 1 window | half | refused: already full |
+| half, 1 window | pulls in the next column's top window | full |
+| half, n < 4 windows | pulls in the next column's top window | lets the bottom window out |
+| half, 4 windows | refused: at most 4 | lets the bottom window out |
 
-- New windows are `half`, so two windows look exactly like `tall` at 50% (the frames are equal to
-  the point, gaps included).
-- Columns are **packed from the list**, not stored: `full` and `half` each make a column, and two
-  consecutive `quarter`s make one, the first on top. A lone `quarter` fills its column like
-  `half`.
-- `window size quarter` **pairs**: it makes the next window `quarter` too, or the previous one if
-  the next already shares a column or there is none. With neither free it is an error.
-- Leaving a pair puts the mate back to `half`. That happens on another size, closing, floating,
-  minimizing, or moving the window to another workspace (it arrives there as `half`).
-- Sizes are kept in every layout (`tall` and `full` ignore them) and survive `erwin restart`. A
-  window forgets its size when it leaves tiling.
+- New windows are half columns, so two windows look exactly like `tall` at 50% (the frames are
+  equal to the point, gaps included).
+- `shrink` pulls in the next column's top window whatever its width; in the last column it is
+  refused. `grow` lets out the bottom window even when it is the focused one, as a half column
+  right after; the window's old width isn't remembered. The focused window keeps its place in the
+  list.
+- Both are refused on a workspace in another layout, and print the focused window's place
+  (`half, 2nd of 3 in its column`).
+- **The shape belongs to the slots**: `window swap` trades the two windows' column IDs, so the
+  windows move through the columns and the columns stay.
+- A window joining the list (a new one, one coming back, a drop) lands **after the column** it
+  would fall into, never inside it (`StripLayoutState.insertionIndex`).
+- Closing, minimizing or moving a window away makes its column one shorter. A window moved to
+  another workspace arrives as a column of its own: full if it was a full column, else half.
+  Hidden and floated windows keep their ID and come back into their column.
+- The columns are kept in every layout and survive `erwin restart`. A state file from before
+  keeps `full` windows; its quarter pairs come back as half columns.
 
 ### The view
 
@@ -48,7 +60,7 @@ Each window has a size (`WindowSize`), set with `erwin window size half|full|qua
   layout through `ScrollingLayout` (`restingViews`, `fittedView`, `scrollTarget`); only the strip
   scrolls. Other layouts leave the view alone, and switching to the strip fits it to the focused
   window.
-- After every change (focus, insert, remove, swap, size), the view moves the least distance that
+- After every change (focus, insert, remove, swap, shrink, grow), the view moves the least distance that
   shows the focused window's column whole. It never shows empty space past the strip's end when
   one more column on the left would fit.
 - The columns follow each other without gaps, and the view always starts at a column boundary.
@@ -71,7 +83,7 @@ Each window has a size (`WindowSize`), set with `erwin window size half|full|qua
 
 ### Scrolling
 
-- `window focus`, `window swap`, `window size`, and a click or cmd-tab on a window out of view
+- `window focus`, `window swap`, `window shrink` and `grow`, and a click or cmd-tab on a window out of view
   **slide** the strip to the new view (`ScrollPlan`).
 - Windows coming in from the right start where they are parked. Windows leaving on the left stop
   at the edge (1 point visible, or a 56-point strip beside a left Dock), then park.
@@ -99,11 +111,11 @@ Each window has a size (`WindowSize`), set with `erwin window size half|full|qua
 
 | Piece | Where |
 |---|---|
-| `WindowSize`, `StripLayoutState` (sizes, pairing with `setSizeWithPartner`, `Codable`) | `Sources/ErwinCore/Layouts/Strip/StripLayoutState.swift` |
+| `StripLayoutState` (the column IDs, `shrink`, `grow`, the list hooks, `Codable`), `ColumnID`, `ColumnChange`, `ColumnPlace` | `Sources/ErwinCore/Layouts/Strip/` |
 | `StripLayout` (a `ScrollingLayout`) | `Sources/ErwinCore/Layouts/Strip/StripLayout.swift` |
 | `StripColumns` (packing, fit, end clamp, snap points), `StripGeometry` | `Sources/ErwinCore/Layouts/Strip/StripColumns.swift` |
 | `ScrollingLayout`, `LayoutStates.strip`, `LayoutKind.strip` | `Sources/ErwinCore/Layouts/Layout.swift` |
-| `Workspace.update(_:_:)` (changing a layout's state, then refitting), `adopt` (a window keeping its size on another workspace) | `Sources/ErwinCore/Workspaces/Workspace.swift` |
+| `Workspace.update(_:_:)` (changing a layout's state, then refitting), `adopt` (a window arriving from another workspace) | `Sources/ErwinCore/Workspaces/Workspace.swift` |
 | The view of any scrolling layout (`scrolls`, `refitView`, `scroll(toFirstVisible:)`, `views`) | `Sources/ErwinCore/Workspaces/Workspace+View.swift` |
 | `arrangement`, `placements` (in view only), `offView` | `Sources/ErwinCore/Workspaces/Workspace.swift` |
 | `restingPlacements` (parking what is out of view) | `Sources/ErwinCore/Placement/Workspace+Parking.swift` |
@@ -111,8 +123,8 @@ Each window has a size (`WindowSize`), set with `erwin window size half|full|qua
 | `ViewScroll` (a swipe: views, positions, segments) | `Sources/ErwinCore/Motion/ViewScroll.swift` |
 | `DisplayInfo.shows(_:)` (the in-view rule) | `Sources/ErwinCore/Displays/DisplayInfo.swift` |
 | The view in the state file | `Sources/ErwinCore/Lifecycle/SavedState.swift` |
-| `erwin window size` | `Sources/ErwinServer/Layouts/LayoutController.swift` |
+| `erwin window shrink`, `grow` | `Sources/ErwinServer/Layouts/LayoutController.swift` |
 | `SwipeTarget.view`, where a swipe along the view puts the windows and where it settles (`SwipeSession`) | `Sources/ErwinCore/Swipe/SwipeSession.swift` |
 | How a swipe begins and settles; the swipe in progress and its pacing | `Sources/ErwinServer/Swipe/SwipeController.swift`, `Swipe.swift`, `WindowManager+Swipe.swift` |
 | Scrolling when a command or a focus change moves the view | `Sources/ErwinServer/Tiling/TilingController.swift`, `Workspaces/WorkspaceController.swift` |
-| Tests | `Layouts/Strip/` (`StripColumnsTests`, `StripLayoutTests`, `WindowSizeTests`), `WorkspaceTests+View`, `ScrollPlanTests`, `ViewScrollTests`, `SwipeSessionTests` (ErwinCore); `StripScenarios`, `StripSwipeScenarios` (ErwinScenarioTests) |
+| Tests | `Layouts/Strip/` (`StripColumnsTests`, `StripLayoutTests`, `StripLayoutStateTests`), `WorkspaceTests+View`, `ScrollPlanTests`, `ViewScrollTests`, `SwipeSessionTests` (ErwinCore); `StripScenarios`, `StripSwipeScenarios` (ErwinScenarioTests) |

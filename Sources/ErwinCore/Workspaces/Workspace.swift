@@ -319,8 +319,21 @@ package struct Workspace: Equatable, Sendable {
     return true
   }
 
+  /// Where a window joining the list goes: right after the focused one, or at the end. In `tall`
+  /// it goes into the stack, never into the master section.
+  private var insertionIndex: Int {
+    let afterFocused = focusedIndex.map { $0 + 1 } ?? windows.count
+    return layout == .tall ? max(afterFocused, mainSectionCount) : afterFocused
+  }
+}
+
+/// Reordering the list. Here rather than in `Workspace+Order.swift`, so `members` can stay
+/// private to `Workspace`.
+extension Workspace {
   /// The two windows trade places in the list; flagged members stay where they are.
+  /// The view keeps its place: the windows move through it, as through every other slot.
   mutating func swapSlots(_ first: Int, _ second: Int) {
+    let view = firstVisible.flatMap(windows.firstIndex(of:))
     layoutStates.swap(windows[first], windows[second])
     if let firstPosition = members.firstIndex(of: windows[first]),
       let secondPosition = members.firstIndex(of: windows[second])
@@ -328,6 +341,7 @@ package struct Workspace: Equatable, Sendable {
       members.swapAt(firstPosition, secondPosition)
     }
     refreshWindows()
+    if let view { firstVisible = windows[view] }
     refitView()
   }
 
@@ -338,13 +352,6 @@ package struct Workspace: Equatable, Sendable {
     refreshWindows()
     _ = place(windowID, atSlotIndex: destination)
     refitView()
-  }
-
-  /// Where a window joining the list goes: right after the focused one, or at the end. In `tall`
-  /// it goes into the stack, never into the master section.
-  private var insertionIndex: Int {
-    let afterFocused = focusedIndex.map { $0 + 1 } ?? windows.count
-    return layout == .tall ? max(afterFocused, mainSectionCount) : afterFocused
   }
 }
 

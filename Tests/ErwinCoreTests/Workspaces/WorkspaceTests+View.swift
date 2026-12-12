@@ -49,8 +49,8 @@ struct WorkspaceViewTests {
   }
 
   /// A change to the list of `strip(1, 2, 3, 4, focus: 2)`. The view starts at a window (1 here),
-  /// so it moves with that window when the list is reordered, and refits when the focused window
-  /// leaves it.
+  /// so it stays with that window when windows join or leave; a swap keeps the view in its place,
+  /// the windows moving through it. It refits when the focused window leaves it.
   enum ListChange: String, Sendable, CaseIterable {
     case insertAfterTheFocus, append, insertBeforeTheFirst, swapNextTwice, swapWithTheLast
     case syncDroppingOne, syncAddingTwo
@@ -75,7 +75,7 @@ struct WorkspaceViewTests {
     (ListChange.append, [UInt32(1), 2]),
     (ListChange.insertBeforeTheFirst, [UInt32(1), 2]),
     (ListChange.swapNextTwice, [UInt32(4), 2]),
-    (ListChange.swapWithTheLast, [UInt32(2), 3]),
+    (ListChange.swapWithTheLast, [UInt32(4), 2]),
     (ListChange.syncDroppingOne, [UInt32(1), 3]),
     (ListChange.syncAddingTwo, [UInt32(1), 2]),
   ])
@@ -83,6 +83,12 @@ struct WorkspaceViewTests {
     var workspace = strip(1, 2, 3, 4, focus: 2)
     change.apply(to: &workspace)
     #expect(visible(workspace) == shown.map(WindowID.init))
+  }
+
+  @Test func swappingTheFirstWindowInViewKeepsTheView() {
+    var workspace = strip(1, 2, 3, 4, focus: 1)
+    workspace.swap(.next)
+    #expect(visible(workspace) == ids(2, 1))
   }
 
   @Test func aWindowGrowingToFullShowsAlone() {

@@ -1,8 +1,9 @@
 import CoreGraphics
 
-/// How the strip's windows move when its view scrolls: worked out up front from where every
-/// window is before and after, so a scroll or a trackpad swipe can run it forwards, part-way, or
-/// back. Windows out of view at both ends stay parked and take no part.
+/// How a workspace's windows move from one arrangement to another, in any layout: a retile, or
+/// the strip's view scrolling. Worked out up front from where every window is before and after,
+/// so a transition or a trackpad swipe can run it forwards, part-way, or back. Windows out of
+/// view at both ends stay parked and take no part.
 package struct ScrollPlan: Equatable, Sendable {
   /// Where the windows coming into view wait before they slide: resized for the view, off screen.
   package private(set) var start: [Placement] = []
@@ -11,24 +12,26 @@ package struct ScrollPlan: Equatable, Sendable {
   package private(set) var finals: [Placement] = []
   /// Where every window taking part goes back to if the scroll is called off.
   package private(set) var returns: [Placement] = []
-  /// Each track's window size: the size it has where it is in view, so a window keeps one size
-  /// for the whole scroll (half columns differ by a point between the two halves of the view).
+  /// Each track's window size where it keeps one: the size it has where it is in view.
   private var sizes: [CGSize] = []
 
-  /// `before` and `after` are the workspace's `arrangement` before and after its view moved.
-  /// Each window slides from one frame to the other, kept where macOS accepts a position, so a
-  /// window leaving or entering on the left waits at the edge instead of going further.
+  /// `before` and `after` are the workspace's `arrangement` before and after a change. Each
+  /// window slides from one frame to the other, kept where macOS accepts a position, so a window
+  /// leaving or entering on the left waits at the edge instead of going further. One in view at
+  /// both ends changes its size along the way.
   package init(from before: [Placement], to after: [Placement], on display: DisplayInfo) {
     let old = Dictionary(before.map { ($0.id, $0.frame) }, uniquingKeysWith: { first, _ in first })
     for placement in after {
-      guard let previous = old[placement.id] else { continue }
+      guard let previous = old[placement.id], previous != placement.frame else { continue }
       let target = placement.frame
       let wasShown = display.shows(previous)
       let isShown = display.shows(target)
       guard wasShown || isShown else { continue }
+      let resizes = wasShown && isShown && Self.isResize(from: previous.size, to: target.size)
       let track = Track(
         id: placement.id, start: previous.origin, end: target.origin,
-        allowedX: Parking.allowedX(width: target.width, on: display))
+        allowedX: Parking.allowedX(width: target.width, on: display),
+        sizes: resizes ? Track.Sizes(start: previous.size, end: target.size) : nil)
       tracks.append(track)
       if !wasShown {
         // Coming in from the right, this is where the window is parked already.
@@ -47,18 +50,27 @@ package struct ScrollPlan: Equatable, Sendable {
     }
   }
 
+  /// Slots that round differently differ by a point (the strip's half columns between the two
+  /// halves of the view, the rows of a stack): a window going from one to the other keeps its
+  /// size on the way and takes the new one at the end.
+  private static func isResize(from start: CGSize, to end: CGSize) -> Bool {
+    abs(start.width - end.width) > 1 || abs(start.height - end.height) > 1
+  }
+
   /// The windows taking part.
   package var windows: Set<WindowID> {
     Set(tracks.map(\.id))
   }
 
   /// Where the windows taking part are `progress` of the way along, following the fingers
-  /// exactly, at the size they have in view.
+  /// exactly.
   package func placements(at progress: Double) -> [Placement] {
     zip(tracks, sizes).map { track, size in
       Placement(
         id: track.id,
-        frame: CGRect(origin: track.position(at: progress, easing: Easing.linear), size: size))
+        frame: CGRect(
+          origin: track.position(at: progress, easing: Easing.linear),
+          size: track.size(at: progress, easing: Easing.linear) ?? size))
     }
   }
 }

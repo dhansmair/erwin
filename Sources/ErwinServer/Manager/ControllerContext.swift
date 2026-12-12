@@ -103,20 +103,29 @@ struct ControllerContext {
       .rowsRememberingFloatingFrames { slideUnderWay?.frames[$0] == nil ? frame(of: $0) : nil }
   }
 
-  /// The slots of the focused display's current workspace.
-  func focusedSlots(in rows: DisplayRows) -> [Placement] {
-    guard let position = rows.position(of: rows.focusedKey) else { return [] }
-    let tiling = tiling(of: rows)
-    return tiling.restingPlacements(at: position)
+  /// The frames of the focused display's current workspace (`Workspace.arrangement`): its
+  /// slots, and off the display for windows out of view.
+  func focusedArrangement(in rows: DisplayRows) -> [Placement] {
+    guard let display = display(for: rows.focusedKey) else { return [] }
+    return rows.focused.current.arrangement(in: display.visibleFrame, gaps: gaps)
+  }
+
+  /// The windows of the focused display's current workspace going from `before` to `after`,
+  /// taking `duration` (a slide's for `nil`); `nil` if none of them moves.
+  func retile(
+    from before: [Placement], to after: [Placement], in rows: DisplayRows, over duration: Duration?
+  ) -> Transition? {
+    guard let display = display(for: rows.focusedKey) else { return nil }
+    let retile = Transition(retiling: before, to: after, on: display, duration: duration)
+    return retile.tracks.isEmpty ? nil : retile
   }
 
   /// The windows slide from `before` into `after`, taking `duration`; with nothing to slide, they
   /// are put in place.
   func retiling(
-    from before: [Placement], to after: [Placement], over duration: Duration
+    from before: [Placement], to after: [Placement], in rows: DisplayRows, over duration: Duration
   ) -> Effect {
-    let retile = Transition(retiling: before, to: after, duration: duration)
-    return retile.tracks.isEmpty ? .reconcile() : .animate(retile)
+    retile(from: before, to: after, in: rows, over: duration).map(Effect.animate) ?? .reconcile()
   }
 
   func display(for key: DisplayKey) -> DisplayInfo? {
@@ -137,10 +146,5 @@ struct ControllerContext {
 
   func isInPlace(_ placement: Placement) -> Bool {
     moves(toward: [placement]).isEmpty
-  }
-
-  /// The focused display's current workspace before a change, to animate the change as a scroll.
-  func viewSnapshot(of rows: DisplayRows) -> ViewSnapshot? {
-    display(for: rows.focusedKey).map { ViewSnapshot(rows.focused.current, on: $0, gaps: gaps) }
   }
 }

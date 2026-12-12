@@ -17,13 +17,9 @@ struct TilingController {
     guard model.rows.focused.current.count >= 2 else {
       throw .error("need at least two tiled windows to swap")
     }
-    let before = context.viewSnapshot(of: model.rows)
-    let slots = context.focusedSlots(in: model.rows)
+    let slots = context.focusedArrangement(in: model.rows)
     guard model.rows.focused.current.swap(target) else {
       throw .error("no tiled window is focused")
-    }
-    if let scroll = before?.scroll(to: model.rows.focused.current) {
-      return Decision(effects: [.animate(scroll)])
     }
     return retiled(from: slots, model.rows, over: swapDuration)
   }
@@ -187,8 +183,8 @@ struct TilingController {
     guard model.rows.focusedWorkspaceOnlyLostWindows(since: before, apartFrom: change?.joining),
       !model.rows.focused.current.scrolls
     else { return sync.effects + [.endSlideOrSwipe, .reconcile()] }
-    var slotsBefore = context.focusedSlots(in: before)
-    var slotsAfter = context.focusedSlots(in: model.rows)
+    var slotsBefore = context.focusedArrangement(in: before)
+    var slotsAfter = context.focusedArrangement(in: model.rows)
     switch change {
     case .floats(let windowID, let frame):
       slotsAfter +=
@@ -200,7 +196,7 @@ struct TilingController {
     }
     let duration = Duration.milliseconds(context.config.animations.retile)
     return sync.effects + [.endSlideOrSwipe]
-      + retiled(from: slotsBefore, to: slotsAfter, over: duration).effects
+      + retiled(from: slotsBefore, to: slotsAfter, model.rows, over: duration).effects
   }
 
   /// Where a window floated from one of `slots` on the focused display goes.
@@ -251,13 +247,13 @@ struct TilingController {
   private func retiled(
     from slots: [Placement], _ rows: DisplayRows, over duration: Duration
   ) -> Decision {
-    retiled(from: slots, to: context.focusedSlots(in: rows), over: duration)
+    retiled(from: slots, to: context.focusedArrangement(in: rows), rows, over: duration)
   }
 
   private func retiled(
-    from before: [Placement], to after: [Placement], over duration: Duration
+    from before: [Placement], to after: [Placement], _ rows: DisplayRows, over duration: Duration
   ) -> Decision {
-    Decision(effects: [context.retiling(from: before, to: after, over: duration)])
+    Decision(effects: [context.retiling(from: before, to: after, in: rows, over: duration)])
   }
 
   /// The slots before a window changes section, once it is clear the focused workspace has one.
@@ -276,6 +272,6 @@ struct TilingController {
       throw .error("only the tall layout has a master section")
     }
     guard workspace.focused != nil else { throw .error("no tiled window is focused") }
-    return context.focusedSlots(in: rows)
+    return context.focusedArrangement(in: rows)
   }
 }

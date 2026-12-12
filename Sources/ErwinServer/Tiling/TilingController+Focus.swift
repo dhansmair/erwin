@@ -14,16 +14,20 @@ extension TilingController {
       return try WorkspaceController(context: context).enter(
         window, onWorkspace: number, going: target, model: &model)
     }
-    let before = context.viewSnapshot(of: model.rows)
+    let before = context.focusedArrangement(in: model.rows)
     guard
       let windowID = model.rows.focused.current.focus(target, skippingFloating: skipsFloating)
     else { throw noWindow }
-    // In a scrolling layout, focusing a window out of view scrolls to it.
-    let scroll = before?.scroll(to: model.rows.focused.current).map(Effect.animate)
-    return Decision(effects: (scroll.map { [$0] } ?? []) + [.focus(windowID)])
+    return Decision(effects: scroll(from: before, model.rows) + [.focus(windowID)])
   }
 
   private var noWindow: Refusal { .error("no window to focus") }
+
+  /// In a scrolling layout, focusing a window out of view scrolls to it.
+  private func scroll(from before: [Placement], _ rows: DisplayRows) -> [Effect] {
+    let after = context.focusedArrangement(in: rows)
+    return context.retile(from: before, to: after, in: rows, over: nil).map { [.animate($0)] } ?? []
+  }
 
   private func step(_ target: ListTarget, within scope: StepScope, model: Model) -> WindowStep {
     model.rows.windowStep(target, within: scope, skippingFloating: skipsFloating)
@@ -82,7 +86,7 @@ extension TilingController {
       return Decision(
         effects: entered.effects + (tab.map { [.selectTab($0, group: window)] } ?? []))
     }
-    let before = context.viewSnapshot(of: model.rows)
+    let before = context.focusedArrangement(in: model.rows)
     switch model.rows.focused.current.focus(target, tabs: tabs, skippingFloating: skipsFloating) {
     case nil:
       throw noWindow
@@ -90,12 +94,12 @@ extension TilingController {
       let front: [Effect] = context.registry.focusedID == group ? [] : [.focus(group)]
       return Decision(effects: front + [.selectTab(index, group: group)])
     case .window(let windowID, let tab):
-      let scroll = before?.scroll(to: model.rows.focused.current).map(Effect.animate)
+      let scroll = scroll(from: before, model.rows)
       let select = tab.map { [Effect.selectTab($0, group: windowID)] } ?? []
       // A lone group wraps onto itself: in front already, it only needs the tab.
       let isInFront = tab != nil && context.registry.focusedID == windowID
       let focus: [Effect] = isInFront ? [] : [.focus(windowID)]
-      return Decision(effects: (scroll.map { [$0] } ?? []) + focus + select)
+      return Decision(effects: scroll + focus + select)
     }
   }
 }

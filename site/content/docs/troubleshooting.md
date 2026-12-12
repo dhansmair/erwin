@@ -142,6 +142,8 @@ drag erwin's item further right.
 
 When the config file can't be read, at the start or on `erwin config reload`, erwin posts a macOS notification that says why, so the error doesn't go unseen when the command ran from a hotkey. Clicking it opens the config file. The same error within 10 seconds isn't posted again; another error is. Once the file is read again, the notification goes away.
 
+Each start also says what it took over, such as "Restored 4 workspaces, 11 windows (2 matched by app, 1 waiting)", or "Started afresh: no saved arrangement"; carrying on once the Accessibility permission is back, erwin only writes it to the log. "Waiting" windows are ones that weren't there yet at the start: an app that answers slowly, the windows behind a locked screen, or after the Mac restarted, a window its app hasn't opened again yet. erwin gives each its workspace when it appears; after a restart of the Mac, only within 3 minutes of the start.
+
 erwin posts them only when it runs as `Erwin.app`: a bare `erwind` in a terminal writes the error to its log and terminal instead. macOS asks for the permission at the first one, as a notification of its own: choose Allow there. Closing it with its × counts as Don't Allow, and macOS doesn't ask again; turn them on, or change how they show, in System Settings > Notifications > Erwin. To turn them off in erwin, set `notifications.enabled = false`; a file erwin can't read can't turn them off, so its error is posted all the same.
 
 ## `erwin overview` shows outlines, or asks for the Screen Recording permission

@@ -1,5 +1,6 @@
-/// A failure shown to the user as a macOS notification, for something they would otherwise not
-/// see: a command from a hotkey prints nowhere, and the log isn't read until something looks off.
+/// Something shown to the user as a macOS notification that they would otherwise not see: a
+/// failure, or what a start did. A command from a hotkey prints nowhere, and the log isn't read
+/// until something looks off.
 package struct Notice: Equatable, Sendable {
   /// What a click on the notice opens.
   package enum Opening: Equatable, Sendable {
@@ -7,7 +8,7 @@ package struct Notice: Equatable, Sendable {
     case log
   }
 
-  /// What failed, one kind of failure per key: a notice replaces the one with its key still on
+  /// What it is about, one kind per key: a notice replaces the one with its key still on
   /// screen, and `NoticeGate` holds back a repeat.
   package var key: String
   package var title: String

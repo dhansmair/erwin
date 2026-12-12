@@ -13,6 +13,7 @@ struct PermissionLossScenarios {
     let harness: ManagerHarness
     let gate: FakeGate
     let pointer: FakePointer
+    let notifier: FakeNotifier
     let clock: TestClock
     let task: Task<Void, Never>
 
@@ -27,9 +28,10 @@ struct PermissionLossScenarios {
   private func following() async -> Following {
     let gate = FakeGate(isTrusted: true)
     let pointer = FakePointer()
+    let notifier = FakeNotifier()
     let clock = TestClock()
     let harness = ManagerHarness(
-      windows: spread([1, 2, 3]), gate: gate, pointer: pointer, clock: clock)
+      windows: spread([1, 2, 3]), gate: gate, pointer: pointer, notifier: notifier, clock: clock)
     await harness.osFocus(3)
     _ = harness.manager.moveToWorkspace(.next, follow: false)
     await harness.settle()
@@ -37,7 +39,8 @@ struct PermissionLossScenarios {
     let manager = harness.manager
     let task = Task { await manager.followPermission(checkingEvery: .seconds(1)) {} }
     await settle()
-    return Following(harness: harness, gate: gate, pointer: pointer, clock: clock, task: task)
+    return Following(
+      harness: harness, gate: gate, pointer: pointer, notifier: notifier, clock: clock, task: task)
   }
 
   @Test func theNextCheckRemovesEveryTapAndLeavesTheWindowsAlone() async {
@@ -81,6 +84,21 @@ struct PermissionLossScenarios {
     #expect(following.harness.manager.state == .running)
     #expect(following.harness.workspaces() == [1: 1, 2: 1, 3: 2])
     #expect(following.harness.windowSystem.moves.isEmpty, "every window is still where it was")
+    await following.stop()
+  }
+
+  @Test func carryingOnOnceThePermissionIsBackPostsNoStartNotice() async {
+    let following = await following()
+    following.gate.isTrusted = false
+    following.gate.announceChange()
+    await settle()
+
+    following.gate.isTrusted = true
+    following.gate.announceChange()
+    await settle()
+
+    #expect(
+      following.notifier.startSummaries == [RestoreSummary.startedAfresh], "the first start's")
     await following.stop()
   }
 

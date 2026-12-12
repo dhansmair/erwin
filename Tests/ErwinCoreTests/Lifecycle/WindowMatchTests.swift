@@ -52,4 +52,20 @@ struct WindowMatchTests {
   @Test func aSavedWindowOfAnAppNotRunningStaysUnmatched() {
     #expect(WindowMatch.byApp(saved: saved(apps: ["a"]), current: [window(30, app: "b")]).isEmpty)
   }
+
+  @Test func theOneWindowOfAnAppWithNoWindowNowIsWaitedFor() {
+    let waiting = WindowMatch.waitingByApp(
+      saved: saved(apps: ["a", "b"]), current: [window(30, app: "b")])
+    #expect(waiting == [WindowID(1): "a"])
+  }
+
+  @Test func anAppWithSeveralSavedWindowsOrAWindowNowIsNotWaitedFor() {
+    let waiting = WindowMatch.waitingByApp(
+      saved: saved(apps: ["a", "a", "b", nil]), current: [window(30, app: "b", kind: .dialog)])
+    #expect(waiting == [WindowID(3): "b"], "a dialog of the app isn't a window of it")
+    #expect(
+      WindowMatch.waitingByApp(
+        saved: saved(apps: ["a"]), current: [window(30, app: "a"), window(31, app: "a")]
+      ).isEmpty)
+  }
 }

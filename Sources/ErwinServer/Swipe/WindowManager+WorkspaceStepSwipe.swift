@@ -10,10 +10,11 @@ extension WindowManager {
   func applyVertical(_ update: SwipeUpdate, at location: CGPoint) {
     switch update {
     case .verticalBegan(let direction):
-      switch SwipeRoute(.vertical, axis: config.workspaces.axis, scrolls: false) {
+      switch SwipeController(context: context).route(vertical: true, at: location, model: model) {
       case .overview: beginOverviewSwipe(direction)
       case .workspaces: beginWorkspaceStepSwipe(at: location)
-      case .view, .nothing: break
+      case .view, .nothing, nil:
+        log.debug("swipe up or down skipped - off, a drag runs, or no other workspace")
       }
     case .verticalMoved(let travel):
       if workspaceStepSwipe != nil {
@@ -38,9 +39,6 @@ extension WindowManager {
     }
     endSlideOrSwipe()
     workspaceStepSwipe = SwipeController(context: context).beginSteps(at: location, model: &model)
-    if workspaceStepSwipe == nil {
-      log.debug("workspace swipe skipped - swiping is off, a drag runs, or no other workspace")
-    }
   }
 
   private func endWorkspaceStepSwipe(velocity: Double) {

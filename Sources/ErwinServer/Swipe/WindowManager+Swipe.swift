@@ -26,8 +26,13 @@ extension WindowManager {
       log.info("swipe skipped - the overview is shown")
       return
     }
+    let controller = SwipeController(context: context)
+    guard let route = controller.route(vertical: false, at: location, model: model) else {
+      log.debug("swipe skipped - off, a drag runs, or nothing for it to move")
+      return
+    }
     endSlideOrSwipe()
-    let (session, effects) = SwipeController(context: context).begin(at: location, model: &model)
+    let (session, effects) = controller.begin(route, at: location, model: &model)
     run(effects)
     if let session { swipe = Swipe(session: session) }
   }

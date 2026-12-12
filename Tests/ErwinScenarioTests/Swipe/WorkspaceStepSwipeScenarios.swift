@@ -88,6 +88,33 @@ struct WorkspaceStepSwipeScenarios {
     #expect(scenario.shown == [2], "the release doesn't switch on from there")
   }
 
+  /// A switch whose pictures are still being taken, and a swipe that can't begin: the switch goes
+  /// on, its windows not placed early.
+  private func expectSlideGoesOn(config: Config, swipe: (Scenario) async -> Void) async {
+    var config = config
+    config.slides.mode = .pictures
+    let scenario = await scenario(config: config)
+    scenario.slides.holdsCover = true
+    await scenario.start("workspace focus next")
+    await scenario.runUntilQuiet()
+    await swipe(scenario)
+    #expect(scenario.windowSystem.moves.isEmpty, "the slide wasn't ended")
+    scenario.slides.releaseCover()
+    await scenario.runUntilQuiet()
+    #expect(scenario.isParked(1))
+    #expect(scenario.frame(of: 2) == scenario.rect(.full))
+  }
+
+  @Test func aSidewaysSwipeThatMovesNothingLeavesASlideAlone() async {
+    await expectSlideGoesOn(config: Self.vertical) { await $0.swipe(.left) }
+  }
+
+  @Test func aSwipeUpWithSwipingOffLeavesASlideAlone() async {
+    var config = Self.vertical
+    config.gestures.swipe = false
+    await expectSlideGoesOn(config: config) { await $0.swipe(.upward, travel: 0.2) }
+  }
+
   @Test func theOverviewSwipeIsOffOnThisAxis() async {
     var config = Self.vertical
     config.gestures.overview = true

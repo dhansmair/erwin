@@ -5,19 +5,15 @@ import Testing
 @Suite("SwipeRoute")
 struct SwipeRouteTests {
   @Test(arguments: [
-    // The way, the axis, whether the layout scrolls: what the swipe moves.
-    (SwipeRoute.Way.sideways, WorkspaceAxis.horizontal, false, SwipeRoute.workspaces),
-    (.sideways, .horizontal, true, .view),
-    (.sideways, .vertical, true, .view),
-    (.sideways, .vertical, false, .nothing),
-    (.vertical, .horizontal, false, .overview),
-    (.vertical, .horizontal, true, .overview),
-    (.vertical, .vertical, false, .workspaces),
-    (.vertical, .vertical, true, .workspaces),
+    // The way, the axis: what the swipe moves.
+    (SwipeRoute.Way.sideways(scrolls: false), WorkspaceAxis.horizontal, SwipeRoute.workspaces),
+    (.sideways(scrolls: true), .horizontal, .view),
+    (.sideways(scrolls: true), .vertical, .view),
+    (.sideways(scrolls: false), .vertical, .nothing),
+    (.vertical, .horizontal, .overview),
+    (.vertical, .vertical, .workspaces),
   ])
-  func aSwipeMovesWhatLiesAlongItsWay(
-    way: SwipeRoute.Way, axis: WorkspaceAxis, scrolls: Bool, route: SwipeRoute
-  ) {
-    #expect(SwipeRoute(way, axis: axis, scrolls: scrolls) == route)
+  func aSwipeMovesWhatLiesAlongItsWay(way: SwipeRoute.Way, axis: WorkspaceAxis, route: SwipeRoute) {
+    #expect(SwipeRoute(way, axis: axis) == route)
   }
 }

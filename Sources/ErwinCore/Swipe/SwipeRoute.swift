@@ -3,7 +3,8 @@
 /// swipe up or down is the overview's while workspaces lie side by side.
 package enum SwipeRoute: Equatable, Sendable {
   package enum Way: Equatable, Sendable {
-    case sideways
+    /// `scrolls`: the layout of the workspace the swipe is on has a view to scroll.
+    case sideways(scrolls: Bool)
     case vertical
   }
 
@@ -12,11 +13,10 @@ package enum SwipeRoute: Equatable, Sendable {
   case overview
   case nothing
 
-  /// `scrolls`: the layout of the workspace the swipe is on has a view to scroll.
-  package init(_ way: Way, axis: WorkspaceAxis, scrolls: Bool) {
+  package init(_ way: Way, axis: WorkspaceAxis) {
     switch (way, axis) {
-    case (.sideways, .horizontal): self = scrolls ? .view : .workspaces
-    case (.sideways, .vertical): self = scrolls ? .view : .nothing
+    case (.sideways(let scrolls), .horizontal): self = scrolls ? .view : .workspaces
+    case (.sideways(let scrolls), .vertical): self = scrolls ? .view : .nothing
     case (.vertical, .horizontal): self = .overview
     case (.vertical, .vertical): self = .workspaces
     }

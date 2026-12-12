@@ -4,7 +4,7 @@ import CoreGraphics
 /// and consecutive windows holding the same one share it. A window without one is a half column
 /// of its own.
 package struct StripLayoutState: LayoutState {
-  package static let maxPerColumn = 4
+  package static let maxPerColumn = StripColumns.maxPerColumn
 
   private var columnOf: [WindowID: ColumnID]
   private var fullColumns: Set<ColumnID>
@@ -63,9 +63,23 @@ package struct StripLayoutState: LayoutState {
     guard columns.columns.indices.contains(column + 1) else { return .nothingToPullIn }
     let id = columnOf[windows[members[0]]] ?? newColumnID()
     for member in members { columnOf[windows[member]] = id }
-    columnOf[windows[columns.columns[column + 1][0]]] = id
+    let pulled = columns.columns[column + 1][0]
+    columnOf[windows[pulled]] = id
+    separate(from: id, startingAt: pulled + 1, in: windows)
     forgetUnusedFullColumns()
     return .changed
+  }
+
+  /// Gives the run of windows holding `id` from `start` on an ID of its own. A part of the column
+  /// apart from it (split by a window put inside it in another layout, a window dragged away, a
+  /// hidden one let apart by `grow`) would otherwise join it once the window between is pulled in.
+  private mutating func separate(from id: ColumnID, startingAt start: Int, in windows: [WindowID]) {
+    let fresh = newColumnID()
+    var index = start
+    while index < windows.count, columnOf[windows[index]] == id {
+      columnOf[windows[index]] = fresh
+      index += 1
+    }
   }
 
   /// One step up the ladder: the column lets its bottom window out as a half column of its own;

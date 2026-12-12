@@ -97,6 +97,51 @@ struct StripLayoutStateTests {
     #expect(workspace.grow(WindowID(9)) == .notInList)
   }
 
+  // MARK: - Parts of a column apart
+
+  /// Put inside a column in another layout, a window splits it in two.
+  @Test func shrinkPullsInOneWindowEvenWithTheRestOfASplitColumnAfterIt() {
+    var workspace = makeWorkspace(1, 2, 3, 4, 5, focus: 1)
+    workspace.setColumns([[1, 2, 3, 4]])
+    workspace.layout = .full
+    workspace.insert(WindowID(9))
+    workspace.layout = .strip
+    #expect(columns(workspace) == [[1], [9], [2, 3, 4], [5]])
+    workspace.shrink(WindowID(1))
+    #expect(columns(workspace) == [[1, 9], [2, 3, 4], [5]])
+  }
+
+  @Test func aWindowDraggedOutOfAColumnIsNotPulledBackWithAnother() {
+    var workspace = makeWorkspace(1, 2, 3, 4, focus: 1)
+    workspace.layout = .strip
+    workspace.setColumns([[1, 2]])
+    workspace.move(WindowID(2), to: ListPlace(index: 3))
+    #expect(columns(workspace) == [[1], [3], [4], [2]])
+    workspace.shrink(WindowID(1))
+    workspace.shrink(WindowID(1))
+    #expect(columns(workspace) == [[1, 3, 4], [2]])
+  }
+
+  @Test func aHiddenWindowLeftApartByGrowIsNotPulledBackWithAnother() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.setColumns([[1, 2, 3]])
+    workspace.hide(WindowID(3))
+    workspace.grow(WindowID(1))
+    workspace.show(WindowID(3))
+    #expect(columns(workspace) == [[1], [2], [3]])
+    workspace.shrink(WindowID(1))
+    #expect(columns(workspace) == [[1, 2], [3]])
+  }
+
+  @Test func aHiddenWindowComingBackToAFullColumnStartsTheNextOne() {
+    var workspace = makeWorkspace(1, 2, 3, 4, 5)
+    workspace.setColumns([[1, 2]])
+    workspace.hide(WindowID(2))
+    for _ in 0..<3 { workspace.shrink(WindowID(1)) }
+    workspace.show(WindowID(2))
+    #expect(columns(workspace) == [[1, 2, 3, 4], [5]])
+  }
+
   // MARK: - Windows leaving and arriving
 
   @Test func aWindowThatLeavesMakesItsColumnShorter() {

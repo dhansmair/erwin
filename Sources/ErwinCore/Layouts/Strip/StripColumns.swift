@@ -4,14 +4,16 @@ import CoreGraphics
 /// which is two halves wide.
 struct StripColumns: Equatable {
   static let viewWidth = 2
+  static let maxPerColumn = 4
 
   /// Window indices per column, left to right.
   let columns: [[Int]]
   /// Each column's width: 1 (half) or 2 (full).
   let widths: [Int]
 
-  /// Consecutive windows with the same column ID share a column; a window without one is a
-  /// column of its own. A column is full if it holds one window and its ID is in `fullColumns`.
+  /// Consecutive windows with the same column ID share a column, up to `maxPerColumn` (a hidden
+  /// window coming back to a full column starts the next one); a window without one is a column
+  /// of its own. A column is full if it holds one window and its ID is in `fullColumns`.
   init(columnIDs: [ColumnID?], fullColumns: Set<ColumnID>) {
     var columns: [[Int]] = []
     var widths: [Int] = []
@@ -19,7 +21,9 @@ struct StripColumns: Equatable {
     while index < columnIDs.count {
       var end = index + 1
       if let id = columnIDs[index] {
-        while end < columnIDs.count, columnIDs[end] == id { end += 1 }
+        while end < columnIDs.count, columnIDs[end] == id, end - index < Self.maxPerColumn {
+          end += 1
+        }
       }
       columns.append(Array(index..<end))
       let isFull = end - index == 1 && columnIDs[index].map(fullColumns.contains) == true

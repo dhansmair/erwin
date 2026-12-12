@@ -51,7 +51,11 @@ whole view for a single window marked full; its windows are `1/n` of its height 
   focused window, and inside a column splits it.
 - Closing, minimizing or moving a window away makes its column one shorter. A window moved to
   another workspace arrives as a column of its own: full if it was a full column, else half.
-  Hidden and floated windows keep their ID and come back into their column.
+  Hidden and floated windows keep their ID and come back into their column; if it is full by
+  then, the window starts the next column, as the packing holds at most 4 (`StripColumns`).
+- Parts of a column can end up apart with the same ID (a window put inside it in another layout,
+  a window dragged away, a hidden window left apart by `grow`). `shrink` gives the part after the
+  window it pulls in an ID of its own, so one step never pulls in more than one window.
 - The columns are kept in every layout and survive `erwin restart`. A state file from before
   keeps `full` windows; its quarter pairs come back as half columns.
 

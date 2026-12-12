@@ -220,7 +220,11 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   windows' columns, so a swap moves windows through the shape without changing it. A window
   joining the list lands after the column it would fall into, never inside it, so only `shrink`
   makes a column longer; one that already holds that column's ID (arriving late after a restart)
-  goes back into it. Only in the strip: other layouts keep "right after the focused window", and
+  goes back into it. Parts of a column can still end up apart with the same ID (a window put
+  inside it in another layout, a window dragged away, a hidden one left apart by `grow`), so
+  `shrink` gives the part after the window it pulls in an ID of its own, and the packing caps a
+  column at four: one step never pulls in more than one window, and a hidden window coming back
+  to a full column starts the next one. Only in the strip: other layouts keep "right after the focused window", and
   a window put inside a column there splits it. A hidden or floated window keeps its ID and comes back into its column.
   Old saved sizes keep `full`; their quarter pairs come back as halves, since the state alone
   doesn't know the window order to pair them by. The windows slide into their new places as in a

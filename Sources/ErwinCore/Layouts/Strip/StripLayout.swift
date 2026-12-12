@@ -22,13 +22,54 @@ package struct StripLayout: ScrollingLayout {
       let columnWidth = columns.widths[column]
       let left = geometry.left(ofColumnAt: position, width: columnWidth)
       let width = geometry.width(of: columnWidth, at: position)
-      for (member, row) in zip(members, geometry.rows(count: members.count)) {
+      let weights = state.rowWeights(inColumnOf: windows[members[0]], count: members.count)
+      for (member, row) in zip(members, geometry.rows(weights: weights)) {
         frames[member] =
           IntegerBox(minX: left, minY: row.origin, width: width, height: row.length)
           .rect
       }
     }
     return frames
+  }
+
+  /// Follows a column's side edges, which set its width, and the dividers between its windows.
+  /// The column measures the same anywhere in the view, but for a point between the two halves.
+  package func state(
+    after resize: ResizedWindow, of windows: [WindowID], state: StripLayoutState, in area: CGRect,
+    gaps: LayoutGaps
+  ) -> StripLayoutState? {
+    let columns = state.columns(of: windows)
+    guard windows.indices.contains(resize.index), let column = columns.column(of: resize.index)
+    else { return nil }
+    let windowID = windows[resize.index]
+    let geometry = StripGeometry(area: area, gaps: gaps)
+    let oldWidth = columns.widths[column]
+    let widthMoved =
+      abs(resize.frame.width - CGFloat(geometry.width(of: oldWidth, at: 0))) > 1
+    let width = widthMoved ? geometry.columnWidth(spanning: resize.frame.width) : oldWidth
+    let members = columns.columns[column]
+    let oldHeights = state.rowWeights(inColumnOf: windowID, count: members.count)
+    let heights =
+      Self.heights(
+        afterResizing: resize.index - members[0], to: resize.frame, of: oldHeights, in: area,
+        gaps: gaps) ?? oldHeights
+    guard width != oldWidth || heights != oldHeights else { return nil }
+    var updated = state
+    updated.resize(columnOf: windowID, in: windows, width: width, heights: heights)
+    return updated
+  }
+
+  /// The row heights after `row` of a column is resized to `frame`, as `tall` follows the
+  /// dividers in one of its columns; `nil` when no divider moved.
+  private static func heights(
+    afterResizing row: Int, to frame: CGRect, of weights: [Double], in area: CGRect,
+    gaps: LayoutGaps
+  ) -> [Double]? {
+    let stack = ColumnLayout(rowCounts: [weights.count], columnWeights: [1], rowWeights: [weights])
+    let slot = stack.frames(in: area, gaps: gaps)[row]
+    let level = CGRect(x: slot.minX, y: frame.minY, width: slot.width, height: frame.height)
+    return stack.resize(index: row, to: level, in: area, gaps: gaps)?
+      .rows(inColumn: 0, count: weights.count)
   }
 }
 

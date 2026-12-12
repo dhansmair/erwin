@@ -56,11 +56,30 @@ extension WindowManager {
   /// answer late come within the attach retries (3 s).
   static let restoreSettlingTime: Duration = .seconds(5)
 
+  /// Tells the user what the start took over, and ends the wait for windows by their app after a
+  /// while.
+  func announceStart(restoring summary: RestoreSummary?) {
+    let message = summary?.message ?? RestoreSummary.startedAfresh
+    log.info("start summarized - \(message)")
+    notify(.start(message))
+    guard !model.lateHandOver.isEmpty, summary != nil else { return }
+    restoreTimers.appSlotExpiry.restart(after: Self.appSlotLifetime) { [weak self] in
+      guard let self else { return }
+      log.info("state waiting stopped - \(model.lateHandOver.count) windows not seen")
+      model.lateHandOver.expireAppSlots()
+    }
+  }
+
+  /// How long after a start a window of an app that had one before the Mac restarted still takes
+  /// that window's place: an app opens its windows over the first minutes of a login.
+  static let appSlotLifetime: Duration = .seconds(180)
+
   /// Forgets every window and goes back to waiting for permission, leaving windows alone.
   func tearDown() {
     stateSaving.cancel()
-    if restoreSettling.isPending {
-      restoreSettling.cancel()
+    restoreTimers.appSlotExpiry.cancel()
+    if restoreTimers.settling.isPending {
+      restoreTimers.settling.cancel()
       restoreGuard?.restoreFinished()
     }
     pump?.cancel()
@@ -103,29 +122,37 @@ extension WindowManager {
   /// Takes over the workspaces a previous erwind handed over; windows not there yet get their
   /// place back when they appear (`LateHandOver`). Runs once the registry holds the windows and
   /// before the first reconcile, which then finds the current workspace's windows already in
-  /// their slots and moves nothing. Returns whether there was anything to take over.
-  func restorePending() -> Bool {
-    guard let pending = pendingRestore else { return false }
+  /// their slots and moves nothing. Returns what it took over, if there was anything.
+  func restorePending() -> RestoreSummary? {
+    guard let pending = pendingRestore else { return nil }
     var saved = pending.state
     pendingRestore = nil
-    if !pending.isFromThisBoot {
+    let known = Set(registry.windows.map(\.id))
+    var matchedByApp = 0
+    if pending.isFromThisBoot {
+      model.lateHandOver = LateHandOver(saved, taken: known)
+    } else {
       let matches = WindowMatch.byApp(saved: saved, current: registry.windows)
+      let waiting = WindowMatch.waitingByApp(saved: saved, current: registry.windows)
       log.info(
         "state matching - \(saved.placedWindows.count) windows saved in another boot, "
-          + "\(matches.count) matched by app")
+          + "\(matches.count) matched by app, \(waiting.count) waited for by app")
+      model.lateHandOver = LateHandOver(saved, carriedOver: matches, waiting: waiting)
       saved = saved.carriedOver(by: matches)
+      matchedByApp = matches.count
     }
-    let known = Set(registry.windows.map(\.id))
     rows = saved.rows(count: config.workspaces.count) { known.contains($0) }
     rows.newLayout = config.layouts.initial
     rows.setConfigured(configuredNumbers(config))
     bookkeeping = WindowBookkeeping(restoring: saved, known: known)
-    model.lateHandOver = LateHandOver(saved, taken: known)
     mover.adopt(saved, known: known)
     tilingEnabled = saved.tilingEnabled
     log.info(
       "state restoring - \(rows.allWindows.count) windows taken over, "
         + "\(model.lateHandOver.count) waited for")
-    return true
+    return RestoreSummary(
+      workspaces: rows.entries.flatMap(\.row.workspaces).filter { !$0.members.isEmpty }.count,
+      windows: rows.allWindows.count, matchedByApp: matchedByApp,
+      waiting: model.lateHandOver.count)
   }
 }

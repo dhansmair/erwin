@@ -30,6 +30,12 @@ package final class TestClock: Clock, @unchecked Sendable {
   /// Whether something is waiting for the clock to advance.
   package var hasSleepers: Bool { lock.withLock { !sleepers.isEmpty } }
 
+  /// Whether something is due within `time`: a wait longer than that (the end of a late window's
+  /// wait) doesn't keep a scenario busy.
+  package func hasSleepers(dueWithin time: Duration) -> Bool {
+    lock.withLock { sleepers.contains { $0.deadline.offset <= current.offset + time } }
+  }
+
   package func sleep(until deadline: Instant, tolerance: Duration?) async throws {
     let id = UUID()
     try await withTaskCancellationHandler {

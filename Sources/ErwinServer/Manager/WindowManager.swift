@@ -122,8 +122,7 @@ package final class WindowManager {
   var pendingRestore: PendingRestore?
   let restoreGuard: (any RestoreGuard)?
   let stateSaving: StateSaving
-  /// Waits for the windows of a restore that appear late before the restore counts as done.
-  let restoreSettling: Debounce
+  let restoreTimers: RestoreTimers
 
   package init(
     windowSystem: any WindowSystem,
@@ -175,7 +174,7 @@ package final class WindowManager {
     pendingRestore = saved.map { PendingRestore(state: $0, isFromThisBoot: savedInThisBoot) }
     self.restoreGuard = restoreGuard
     stateSaving = StateSaving(store: stateStore, clock: clock)
-    restoreSettling = Debounce(clock: clock)
+    restoreTimers = RestoreTimers(clock: clock)
     model = Model(
       rows: DisplayRows(
         keys: DisplayArrangement.ordered(displays.displays).map(\.key),
@@ -206,7 +205,8 @@ package final class WindowManager {
     startDisplays()
     registry.replaceAll(windowSystem.snapshot())
     if pendingRestore != nil { restoreGuard?.restoreStarting() }
-    let restored = restorePending()
+    let summary = restorePending()
+    let restored = summary != nil
     bookkeeping.foundAtStart = Set(registry.windows.map(\.id))
     state = .running
     // The first sync holds the handed-over windows: one put back on another display than its
@@ -220,10 +220,11 @@ package final class WindowManager {
       parkHandedOverWindows()
     }
     if restored {
-      restoreSettling.restart(after: Self.restoreSettlingTime) { [weak self] in
+      restoreTimers.settling.restart(after: Self.restoreSettlingTime) { [weak self] in
         self?.restoreGuard?.restoreFinished()
       }
     }
+    announceStart(restoring: summary)
     if let focusedID = registry.focusedID {
       model.focusDisplay(of: focusedID, in: context)
       model.recordFocus(focusedID)

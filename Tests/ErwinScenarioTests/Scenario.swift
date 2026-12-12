@@ -329,7 +329,7 @@ struct Scenario {
   func runUntilQuiet() async {
     await harness.settle()
     for _ in 0..<1000 {
-      guard clock.hasSleepers else { return }
+      guard clock.hasSleepers(dueWithin: .seconds(60)) else { return }
       clock.advance(by: frameInterval)
       await harness.settle()
     }

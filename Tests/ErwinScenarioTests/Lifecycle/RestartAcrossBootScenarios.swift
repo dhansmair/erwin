@@ -64,3 +64,26 @@ extension RestartAcrossBootScenarios {
     #expect(store.saved.isEmpty)
   }
 }
+
+extension RestartAcrossBootScenarios {
+  @Test func anAppThatOpensItsWindowLaterFindsItsWorkspace() async {
+    let next = await arranged().restart(afterRebootWith: windows([11: "a"]))
+    await next.open(makeWindow(id: 12, bundleID: "b"))
+    #expect(next.workspaces[11] == 1)
+    #expect(next.workspaces[12] == 2)
+  }
+
+  @Test func afterThreeMinutesAWindowOfTheAppIsNew() async {
+    let next = await arranged().restart(afterRebootWith: windows([11: "a"]))
+    await next.wait(.seconds(181))
+    await next.open(makeWindow(id: 12, bundleID: "b"))
+    #expect(next.workspaces[12] == 1, "tiled on the workspace on screen")
+  }
+
+  @Test func theStartSaysWhatItTookOver() async {
+    let next = await arranged().restart(afterRebootWith: windows([11: "a"]))
+    #expect(
+      next.notifier.startSummaries
+        == ["Restored 1 workspace, 1 window (1 matched by app, 1 waiting)"])
+  }
+}

@@ -811,7 +811,7 @@ Commands are bound to keys through skhd, Karabiner or Raycast, which throw away 
   file and one standard window now (which window is which can't be told without titles, which are
   never matched on), and `SavedState.carriedOver` rewrites the file to the current IDs and drops
   every other window, so an ID that only coincides with an old one is never taken for it. By app
-  is not tried within a boot: IDs aren't reused there, so a saved window not found is gone. Where
+  is not tried within a boot: IDs aren't reused there, so a saved window not found is gone. The one window of an app that has none yet (the apps of a login open their windows over minutes) is waited for by its app (`LateHandOver`, `WindowMatch.waitingByApp`), 3 minutes from the start, and then the app's window is new. An app with a window now that wasn't matched (it has several) isn't waited for: its windows are there already. A written state doesn't carry the slots still waiting, so a restart in that time forgets them. Every start posts what it took over (`RestoreSummary`, key `start`); a bare erwind logs it. Where
   a matched window was before erwind first moved it is not kept, it was another window's frame. An
   erwind waiting for permission leaves another boot's file as it is, since the store would stamp
   it as this boot's. A file without a boot time is an older erwind's hand-over, read for a minute. A

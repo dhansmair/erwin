@@ -2,9 +2,11 @@ import CoreGraphics
 
 /// The part of a hand-over whose windows weren't there when the next erwind took it over: their
 /// app answered late, or the screen was locked (macOS then shows no windows at all). Each window
-/// gets its place back when it appears. Nothing expires: the state file is refused when older
-/// than `SavedState.maximumAge`, and a window that turns up with a handed-over ID but another
+/// gets its place back when it appears. A window that turns up with a handed-over ID but another
 /// app's process ID is a new window, which the state no longer waits for.
+///
+/// After a reboot no ID means anything: the one window an app had is waited for by the app
+/// instead, until `expireAppSlots`.
 package struct LateHandOver: Equatable, Sendable {
   /// What it did with the windows given to `restore`.
   package struct Outcome: Equatable, Sendable {
@@ -33,6 +35,7 @@ package struct LateHandOver: Equatable, Sendable {
   }
 
   private var expected: [WindowID: Expected] = [:]
+  private var expectedByApp: [String: Place] = [:]
 
   package init() {}
 
@@ -66,9 +69,36 @@ package struct LateHandOver: Equatable, Sendable {
     }
   }
 
-  package var isEmpty: Bool { expected.isEmpty }
+  /// What `saved`, written in another boot, names beyond the windows `matches` found: each
+  /// window of `waiting` is expected by its app. Where it goes after is given by the windows
+  /// after it that were matched.
+  package init(
+    _ saved: SavedState, carriedOver matches: [WindowID: WindowID], waiting: [WindowID: String]
+  ) {
+    for (number, workspace) in saved.numberedWorkspaces {
+      let all = workspace.allWindows
+      let floating = Dictionary(
+        (workspace.floating ?? []).map { ($0.id, $0.frame) },
+        uniquingKeysWith: { first, _ in first })
+      for (index, windowID) in all.enumerated() {
+        guard let bundleID = waiting[windowID] else { continue }
+        expectedByApp[bundleID] = Place(
+          number: number, followers: all[(index + 1)...].compactMap { matches[$0] },
+          wasFocused: workspace.focused == windowID || workspace.focusedFloating == windowID,
+          isFloating: floating.keys.contains(windowID),
+          floatingFrame: floating[windowID] ?? nil)
+      }
+    }
+  }
 
-  package var count: Int { expected.count }
+  package var isEmpty: Bool { expected.isEmpty && expectedByApp.isEmpty }
+
+  package var count: Int { expected.count + expectedByApp.count }
+
+  /// Stops waiting for windows by their app: a window that opens now is a new one.
+  package mutating func expireAppSlots() {
+    expectedByApp = [:]
+  }
 
   /// Puts the windows of `windows` that it waits for back: one floated on no workspace into
   /// `floatedWindows`, the others onto their workspace in `rows`. One that can't be tiled yet (it
@@ -80,6 +110,10 @@ package struct LateHandOver: Equatable, Sendable {
   ) -> Outcome {
     var outcome = Outcome()
     for window in windows {
+      if expected[window.id] == nil {
+        takeAppSlot(for: window, into: &rows, outcome: &outcome)
+        continue
+      }
       guard let expected = expected[window.id] else { continue }
       if let processID = expected.processID, processID != window.processID {
         self.expected[window.id] = nil
@@ -99,6 +133,18 @@ package struct LateHandOver: Equatable, Sendable {
       }
     }
     return outcome
+  }
+
+  /// A window of an app waited for that is on no workspace goes to the app's place.
+  private mutating func takeAppSlot(
+    for window: WindowInfo, into rows: inout DisplayRows, outcome: inout Outcome
+  ) {
+    guard let bundleID = window.bundleID, let place = expectedByApp[bundleID],
+      window.isTileable || (window.isAway && window.kind == .standard),
+      rows.location(holding: window.id) == nil
+    else { return }
+    expectedByApp[bundleID] = nil
+    if Self.put(window, back: place, into: &rows) { outcome.note(window.id, originalFrame: nil) }
   }
 
   private static func put(

@@ -284,7 +284,7 @@ let usage = """
     slide <seconds> <rounds> <out-ids> <in-id@x,y>... [--display <n>] [--park left|right]
                                   replay a workspace slide on real windows, then restore them
     snapshot-slide <seconds> <rounds> <out-ids> <in-id@x,y>... [--display <n>] [--park left|right]
-                                  [--fade <ms>] [--alpha <a>] [--never-lift]
+                                  [--fade <ms>] [--alpha <a>] [--scale <s>] [--vertical] [--never-lift]
                                   the same replay as pictures on a panel (needs Screen Recording)
     gestures <seconds>            log trackpad touches from an event tap and a global monitor
     display-events <seconds> [settle]

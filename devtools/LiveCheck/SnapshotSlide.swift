@@ -8,7 +8,7 @@ import ApplicationServices
 @preconcurrency import ScreenCaptureKit
 
 /// The options only `snapshot-slide` has.
-private struct SnapshotOptions {
+struct SnapshotOptions {
   /// How long the panel fades out once the windows are in place.
   var fade = 0.1
   /// The panel's opacity. Below 1, the windows under it keep drawing: behind an opaque panel an
@@ -16,6 +16,11 @@ private struct SnapshotOptions {
   var alpha = 0.99
   /// Skips lifting the panel, to see the safety timer do it.
   var neverLift = false
+  /// Slides up and down instead of left and right. The real windows still park sideways.
+  var isVertical = false
+  /// The size the leaving workspace shrinks to as it slides out, and the arriving one starts at
+  /// as it slides in; 1 for none.
+  var scale = 0.9
 
   /// Takes `--fade <ms>`, `--alpha <a>` and `--never-lift` out of `arguments`.
   init(taking arguments: inout [String]) throws(UsageError) {
@@ -33,6 +38,16 @@ private struct SnapshotOptions {
       alpha = value
       arguments.removeSubrange(flag...(flag + 1))
     }
+    if let flag = arguments.firstIndex(of: "--scale") {
+      guard flag + 1 < arguments.count, let value = Double(arguments[flag + 1]), value > 0
+      else { throw UsageError("--scale needs a number above 0, 1 for none") }
+      scale = value
+      arguments.removeSubrange(flag...(flag + 1))
+    }
+    if let flag = arguments.firstIndex(of: "--vertical") {
+      isVertical = true
+      arguments.remove(at: flag)
+    }
     if let flag = arguments.firstIndex(of: "--never-lift") {
       neverLift = true
       arguments.remove(at: flag)
@@ -41,15 +56,15 @@ private struct SnapshotOptions {
 }
 
 /// A window to take a picture of: where the picture starts and where the real window goes.
-private struct Move {
+struct Move {
   let mover: Mover
-  let fromX: CGFloat
+  let from: CGPoint
   let final: CGPoint
 }
 
 /// A window moving across the panel: its picture, where it starts (in Accessibility points) and
 /// where the real window goes once the panel covers it.
-private struct Piece {
+struct Piece {
   let mover: Mover
   let picture: CGImage
   let size: CGSize
@@ -58,13 +73,15 @@ private struct Piece {
 }
 
 /// `snapshot-slide <seconds> <rounds> <out-ids> <in-id@x,y>... [--display <n>] [--park left|right]
-/// [--fade <ms>] [--alpha <a>] [--never-lift]`: the same replay as `slide`, done with pictures.
-/// Prints how long each step takes. Needs the Screen Recording permission.
+/// [--fade <ms>] [--alpha <a>] [--scale <s>] [--vertical] [--never-lift]`: the same replay as
+/// `slide`, done with pictures. Prints how long each step takes. Needs the Screen Recording
+/// permission.
 @MainActor
 func snapshotSlide(_ given: [String]) throws(UsageError) {
   let syntax =
     "snapshot-slide <seconds> <rounds> <out-ids> <in-id@x,y>... [--display <n>] "
-    + "[--park left|right] [--fade <ms>] [--alpha <a>] [--never-lift]"
+    + "[--park left|right] [--fade <ms>] [--alpha <a>] [--scale <s>] [--vertical] "
+    + "[--never-lift]"
   var arguments = given
   let extra = try SnapshotOptions(taking: &arguments)
   let setup = try SlideSetup(parsing: arguments, syntax: syntax)
@@ -90,14 +107,19 @@ func snapshotSlide(_ given: [String]) throws(UsageError) {
     sleep(1)
   }
 
-  let width = display.visible.width
+  let distance = extra.isVertical ? display.visible.height : display.visible.width
   let cover = Cover(display: display, wallpaper: wallpaper, options: extra)
   for round in 1...max(1, setup.rounds) {
-    print("round \(round): out to the left, in from the right")
-    cover.slide(setup.moves(leaving: true), by: -width, over: setup.seconds)
+    print("round \(round): the leaving windows out, the arriving ones in")
+    cover.slide(
+      setup.moves(leaving: true, vertical: extra.isVertical),
+      by: extra.isVertical ? distance : -distance,
+      over: setup.seconds)
     usleep(1_500_000)
     print("round \(round): back")
-    cover.slide(setup.moves(leaving: false), by: width, over: setup.seconds)
+    cover.slide(
+      setup.moves(leaving: false, vertical: extra.isVertical),
+      by: extra.isVertical ? -distance : distance, over: setup.seconds)
     if round < setup.rounds { sleep(1) }
   }
   report(all)
@@ -107,7 +129,7 @@ func snapshotSlide(_ given: [String]) throws(UsageError) {
 
 /// Takes each window's picture where it is now, all at once, and prints how long that took.
 @MainActor
-private func pieces(_ moves: [Move]) -> [Piece] {
+func pieces(_ moves: [Move]) -> [Piece] {
   let started = ContinuousClock.now
   guard let content = freshList() else { return [] }
   let sizes = moves.map { Accessibility.size(of: $0.mover.element) }
@@ -138,7 +160,7 @@ private func pieces(_ moves: [Move]) -> [Piece] {
     let move = moves[index]
     return Piece(
       mover: move.mover, picture: image, size: size,
-      from: CGPoint(x: move.fromX, y: move.mover.slot.y), finalOrigin: move.final)
+      from: move.from, finalOrigin: move.final)
   }
 }
 
@@ -201,156 +223,24 @@ private func wait<Value: Sendable>(for work: @escaping @Sendable () async -> Val
   return outcome.value!
 }
 
-/// The panel over the display, and the one slide of pictures it shows.
-@MainActor
-private final class Cover {
-  private let display: Display
-  private let wallpaper: CGImage?
-  private let options: SnapshotOptions
-  private let panel: NSPanel
-
-  init(display: Display, wallpaper: CGImage?, options: SnapshotOptions) {
-    self.display = display
-    self.wallpaper = wallpaper
-    self.options = options
-    let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
-    let visible = display.visible
-    panel = NSPanel(
-      contentRect: CGRect(
-        x: visible.minX, y: primaryHeight - visible.maxY, width: visible.width,
-        height: visible.height),
-      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-    panel.isOpaque = true
-    panel.backgroundColor = .black
-    panel.hasShadow = false
-    panel.level = .statusBar
-    panel.animationBehavior = .none
-    panel.ignoresMouseEvents = true
-    panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-    panel.contentView = NSView(frame: CGRect(origin: .zero, size: visible.size))
-    panel.contentView?.wantsLayer = true
-    panel.contentView?.layer?.masksToBounds = true
-  }
-
-  /// Takes the pictures of the windows that are on screen, puts the panel up, moves every real
-  /// window to where it ends up under the panel, takes the pictures of the windows that arrive
-  /// (a window off screen draws nothing, so it can only be taken once it is on screen), slides
-  /// them all by `delta` over `seconds`, then lifts the panel.
-  func slide(
-    _ moves: (staying: [Move], arriving: [Move]), by delta: CGFloat, over seconds: Double
-  ) {
-    let started = ContinuousClock.now
-    var layers = show(pieces(moves.staying))
-    // Whatever else happens, the panel doesn't stay.
-    let safety = Timer.scheduledTimer(withTimeInterval: seconds + 3, repeats: false) { _ in
-      MainActor.assumeIsolated {
-        print("  safety timer: lifting")
-        self.panel.orderOut(nil)
-      }
-    }
-    print("  panel up after \(ContinuousClock.now - started)")
-    for move in moves.staying + moves.arriving {
-      Accessibility.setOrigin(move.final, of: move.mover.element)
-    }
-    layers += add(pieces(moves.arriving))
-    print("  windows moved, arriving ones taken, after \(ContinuousClock.now - started)")
-
-    var finished = false
-    animate(layers, by: delta, over: seconds) { finished = true }
-    let begun = ContinuousClock.now
-    let deadline = Date(timeIntervalSinceNow: seconds + 1)
-    while !finished && Date() < deadline {
-      RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.005))
-    }
-    print("  animation \(finished ? "finished" : "TIMED OUT") after \(ContinuousClock.now - begun)")
-    if options.neverLift {
-      while safety.isValid { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
-    } else {
-      lift()
-    }
-    safety.invalidate()
-    print("  total \(ContinuousClock.now - started)")
-  }
-
-  /// Lays the wallpaper and the pieces on the panel and orders it front; the layers of the pieces.
-  private func show(_ pieces: [Piece]) -> [CALayer] {
-    panel.contentView?.layer?.sublayers = nil
-    if let wallpaper, let root = panel.contentView?.layer {
-      let layer = CALayer()
-      layer.contents = wallpaper
-      layer.frame = local(display.frame)
-      root.addSublayer(layer)
-    }
-    let layers = add(pieces)
-    panel.alphaValue = options.alpha
-    panel.orderFrontRegardless()
-    CATransaction.flush()
-    return layers
-  }
-
-  private func add(_ pieces: [Piece]) -> [CALayer] {
-    guard let root = panel.contentView?.layer else { return [] }
-    return pieces.map { piece in
-      let layer = CALayer()
-      layer.contents = piece.picture
-      layer.frame = local(CGRect(origin: piece.from, size: piece.size))
-      layer.contentsGravity = .resize
-      root.addSublayer(layer)
-      return layer
-    }
-  }
-
-  private func animate(
-    _ layers: [CALayer], by delta: CGFloat, over seconds: Double,
-    completion: @escaping () -> Void
-  ) {
-    CATransaction.begin()
-    CATransaction.setCompletionBlock(completion)
-    for layer in layers {
-      let animation = CABasicAnimation(keyPath: "position.x")
-      animation.fromValue = layer.position.x
-      animation.toValue = layer.position.x + delta
-      animation.duration = seconds
-      animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-      animation.fillMode = .forwards
-      animation.isRemovedOnCompletion = false
-      layer.add(animation, forKey: "slide")
-    }
-    CATransaction.commit()
-    CATransaction.flush()
-  }
-
-  /// Fades the panel out and orders it out.
-  private func lift() {
-    NSAnimationContext.runAnimationGroup { context in
-      context.duration = options.fade
-      panel.animator().alphaValue = 0
-    }
-    RunLoop.main.run(until: Date(timeIntervalSinceNow: options.fade + 0.02))
-    panel.orderOut(nil)
-  }
-
-  /// A rectangle in Accessibility points as the panel's layer coordinates (y up from its bottom).
-  private func local(_ rect: CGRect) -> CGRect {
-    CGRect(
-      x: rect.minX - display.visible.minX,
-      y: display.visible.height - (rect.maxY - display.visible.minY), width: rect.width,
-      height: rect.height)
-  }
-}
-
 extension SlideSetup {
   /// What a slide takes pictures of. Leaving, the `out` windows stay on the panel where they are
   /// and are then parked, and the `in` ones come into their slots from the right; going back,
   /// the other way round.
-  fileprivate func moves(leaving: Bool) -> (staying: [Move], arriving: [Move]) {
-    let width = display.visible.width
+  fileprivate func moves(leaving: Bool, vertical: Bool) -> (staying: [Move], arriving: [Move]) {
     let edge = options.edge
     let (staying, arriving) = leaving ? (outgoing, incoming) : (incoming, outgoing)
-    let arrivingX: (Mover) -> CGFloat = { leaving ? $0.slot.x + width : $0.slot.x - width }
+    // Leaving, the windows on screen go left (or up) and the arriving ones come in from the
+    // right (or from below); going back, the other way round.
+    let offset = vertical ? display.visible.height : display.visible.width
+    let shift = leaving ? offset : -offset
+    let arrivingFrom: (Mover) -> CGPoint = {
+      vertical
+        ? CGPoint(x: $0.slot.x, y: $0.slot.y + shift) : CGPoint(x: $0.slot.x + shift, y: $0.slot.y)
+    }
     return (
-      staying.map { Move(mover: $0, fromX: $0.slot.x, final: edge.parked($0, on: display)) },
-      arriving.map { Move(mover: $0, fromX: arrivingX($0), final: $0.slot) }
+      staying.map { Move(mover: $0, from: $0.slot, final: edge.parked($0, on: display)) },
+      arriving.map { Move(mover: $0, from: arrivingFrom($0), final: $0.slot) }
     )
   }
 }

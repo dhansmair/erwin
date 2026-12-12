@@ -82,8 +82,6 @@ struct SwipeController {
     return (.windows(SwipeSession(target: target)), sync.effects)
   }
 
-  /// The fingers lifted at `velocity`: the windows settle on a neighbouring workspace or view,
-  /// or back where they began, and focus moves into the view if it left it.
   /// The fingers lifted at `velocity` on a swipe shown with pictures: where the pictures settle,
   /// and the focus moving into the workspace if the swipe switched.
   func end(
@@ -96,6 +94,8 @@ struct SwipeController {
     return (ending, [.focusCurrentWorkspace])
   }
 
+  /// The fingers lifted at `velocity`: the windows settle on a neighbouring workspace or view,
+  /// or back where they began, and focus moves into the view if it left it.
   func end(_ session: SwipeSession, velocity: Double, model: inout Model) -> [Effect] {
     var session = session
     guard

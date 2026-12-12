@@ -11,15 +11,31 @@ extension WindowManager {
     }
     registry.apply(event)
     let focusLeftBefore = interpreter.previousFocused
-    // What was on screen: an intent before the sync can move the strip's view in the model only
-    // (focus handed on from a closing window still in the list), and the windows would slide
-    // from a view never shown.
-    let rowsBefore = model.rows
+    var shown = model.rows
     for intent in interpreter.intents(for: event, known: known, displays: displays.displays) {
       logLeaving(intent, known: known)
-      apply(intent, since: rowsBefore)
+      apply(intent, since: shown)
+      shown = Self.shown(after: intent, was: shown, now: model.rows)
     }
     noteFocusLeft(since: focusLeftBefore)
+  }
+
+  /// The rows on screen once `intent` is carried out, for the sync after it to retile from. Focus
+  /// handed on from a closing window still in the list changes the model only, until the sync
+  /// takes the window out: in the strip it moves the view to one never shown, so the rows before
+  /// it stay, on the display it focused. Forgetting a window moves none. The other intents move
+  /// what they change.
+  private static func shown(
+    after intent: WindowEventInterpreter.Intent, was shown: DisplayRows, now rows: DisplayRows
+  ) -> DisplayRows {
+    switch intent {
+    case .closedWithFocus:
+      var shown = shown
+      shown.focus(rows.focusedKey)
+      return shown
+    case .closed, .tabbed: return shown
+    case .moved, .listsMayHaveChanged, .focused, .replaced: return rows
+    }
   }
 
   /// A window that leaves erwind's lists, named from `known`: the event's window as the registry

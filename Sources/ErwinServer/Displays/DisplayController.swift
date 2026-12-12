@@ -91,7 +91,7 @@ struct DisplayController {
   /// Windows erwind missed meanwhile are looked for too.
   func displaysSettled(model: inout Model) -> [Effect] {
     guard context.isRunning else { return [] }
-    let ending = [.findMissedWindows] + context.endInteractionEffects(model)
+    let ending = [.findMissedWindows] + context.endInteractionEffects(&model)
     let context = context.endingInteraction
     context.log.info(
       "displays changed - \(context.displays.map(\.key.rawValue).joined(separator: ", "))")

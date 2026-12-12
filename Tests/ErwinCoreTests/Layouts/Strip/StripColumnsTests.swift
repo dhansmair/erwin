@@ -13,7 +13,7 @@ private let viewWidth = StripColumns.viewWidth
 private let halfWidth = StripColumns.halfWidth
 
 private func packed(_ columnIDs: [ColumnID?]) -> StripColumns {
-  StripColumns(columnIDs: columnIDs, fullColumns: [full])
+  StripColumns(columnIDs: columnIDs, widths: [full: viewWidth])
 }
 
 @Suite("Strip layout: columns")
@@ -36,8 +36,16 @@ struct StripColumnsTests {
     #expect(packed([full, first, first, half]).widths == [viewWidth, halfWidth, halfWidth])
   }
 
-  @Test func onlyASingleWindowMakesAFullColumn() {
-    #expect(packed([full, full, half]).widths == [halfWidth, halfWidth])
+  @Test func aColumnOfSeveralWindowsTakesItsWidth() {
+    #expect(packed([full, full, half]).widths == [viewWidth, halfWidth])
+  }
+
+  @Test func aColumnCanBeAnyWidth() {
+    let columns = StripColumns(
+      columnIDs: [first, second, half], widths: [first: 300, second: 600])
+    #expect(columns.widths == [300, 600, halfWidth])
+    #expect(columns.visible(from: 0) == 0..<2)
+    #expect(columns.visible(from: 1) == 1..<2, "600 and 500 don't fit together")
   }
 
   @Test(

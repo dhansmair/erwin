@@ -45,7 +45,7 @@ extension WindowManager {
   /// moved.
   func endDrag() {
     guard var session = drag?.session else { return }
-    let effects = DragController(context: context).endingEffects(&session, model: model)
+    let effects = DragController(context: context).endingEffects(&session, model: &model)
     forgetDrag()
     run(effects)
   }

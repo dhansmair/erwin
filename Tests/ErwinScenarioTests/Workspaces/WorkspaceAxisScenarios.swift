@@ -31,6 +31,26 @@ struct WorkspaceAxisScenarios {
     #expect(scenario.frame(of: 2) == scenario.rect(.rightHalf))
   }
 
+  @Test func aWindowSentToAnotherWorkspaceJumpsOutOnTheVerticalAxis() async {
+    let scenario = await scenario(axis: .vertical)
+    await scenario.focus(2)
+    scenario.windowSystem.clearRecordedCalls()
+    await scenario.start("window move-to-workspace next")
+    await scenario.runUntilQuiet()
+    #expect(!scenario.windowSystem.nudges.contains { $0.id == WindowID(2) }, "it doesn't slide")
+    #expect(scenario.isParked(2))
+  }
+
+  @Test func aWindowSentToAnotherWorkspaceSlidesOutSideBySide() async {
+    let scenario = await scenario(axis: .horizontal)
+    await scenario.focus(2)
+    scenario.windowSystem.clearRecordedCalls()
+    await scenario.start("window move-to-workspace next")
+    await scenario.runUntilQuiet()
+    #expect(scenario.windowSystem.nudges.contains { $0.id == WindowID(2) })
+    #expect(scenario.isParked(2))
+  }
+
   @Test func workspacesSideBySideStillSlide() async {
     let scenario = await scenario(axis: .horizontal)
     scenario.windowSystem.clearRecordedCalls()

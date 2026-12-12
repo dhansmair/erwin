@@ -9,7 +9,8 @@ struct ConfigOverviewTests {
     let config = try Config.parse("")
     #expect(
       config.overview
-        == Config.Overview(shrink: 0.85, spread: 1.1, blur: 2, pictures: .still, wrapAt: 4))
+        == Config.Overview(
+          shrink: 0.85, spread: 1.1, blur: 2, pictures: .still, wrapAt: 4, columnLength: 3))
     #expect(config.animations.overview == 300)
   }
 
@@ -22,13 +23,15 @@ struct ConfigOverviewTests {
       blur = 0
       pictures = "live"
       wrap-at = 0
+      column-length = 5
 
       [animations]
       overview = 0
       """)
     #expect(
       config.overview
-        == Config.Overview(shrink: 0.9, spread: 1, blur: 0, pictures: .live, wrapAt: 0))
+        == Config.Overview(
+          shrink: 0.9, spread: 1, blur: 0, pictures: .live, wrapAt: 0, columnLength: 5))
     #expect(config.animations.overview == 0)
   }
 
@@ -47,12 +50,18 @@ struct ConfigOverviewTests {
       blur = 10
       pictures = "live"
       wrap-at = 3
+      column-length = 4
+
+      [workspaces]
+      axis = "vertical"
 
       [animations]
       overview = 250
       """)
     let style = OverviewStyle(config)
     #expect(style.wrapAt == 3)
+    #expect(style.columnLength == 4)
+    #expect(style.axis == .vertical)
     #expect(style.pictures == .live)
     #expect(style.shrink == 0.7)
     #expect(style.spread == 1.2)
@@ -69,6 +78,14 @@ struct ConfigOverviewTests {
     ("[overview]\nwrap-at = 13", "overview.wrap-at must be a whole number of workspaces, 0 to 12"),
     ("[overview]\nwrap-at = 2.5", "overview.wrap-at must be a whole number of workspaces, 0 to 12"),
     (
+      "[overview]\ncolumn-length = 0",
+      "overview.column-length must be a whole number of workspaces, 1 to 12"
+    ),
+    (
+      "[overview]\ncolumn-length = 13",
+      "overview.column-length must be a whole number of workspaces, 1 to 12"
+    ),
+    (
       "[animations]\noverview = 1001",
       "animations.overview must be a whole number of milliseconds, 0 to 1000"
     ),
@@ -82,12 +99,12 @@ struct ConfigOverviewTests {
     ),
     (
       "[overview]\nzoom = 2",
-      "unknown setting 'overview.zoom' (use shrink, spread, blur, pictures or wrap-at)"
+      "unknown setting 'overview.zoom' (use shrink, spread, blur, pictures, wrap-at or column-length)"
     ),
     // Taken out before a release: darkening the blurred wallpaper changed its contrast.
     (
       "[overview]\ndim = 0.06",
-      "unknown setting 'overview.dim' (use shrink, spread, blur, pictures or wrap-at)"
+      "unknown setting 'overview.dim' (use shrink, spread, blur, pictures, wrap-at or column-length)"
     ),
   ])
   func rejectsWhatItCantUse(text: String, message: String) {

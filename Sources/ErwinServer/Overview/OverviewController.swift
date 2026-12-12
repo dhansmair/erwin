@@ -115,7 +115,7 @@ struct OverviewController {
       switching.summary, effects: switching.effects + [showCurrent(&selection, model: model)])
   }
 
-  /// A sideways swipe while the overview is shown moves the current workspace of the display
+  /// A swipe along the workspaces while the overview is shown moves the current workspace of the display
   /// under the pointer (`location`), as it does outside the overview, from the selected card if
   /// it is on that display: no session if sideways swipes are off or the row has one workspace.
   func beginRowSwipe(
@@ -128,7 +128,8 @@ struct OverviewController {
     if let position { model.focusDisplay(at: position) }
     let selected = selection.selected.flatMap { row.numbers.firstIndex(of: $0) }
     return OverviewRowSwipe(
-      display: model.rows.focusedKey, start: selected ?? row.currentIndex, count: row.count)
+      display: model.rows.focusedKey, start: selected ?? row.currentIndex, count: row.count,
+      axis: context.config.workspaces.axis)
   }
 
   func moveRowSwipe(_ swipe: inout OverviewRowSwipe, offset: Double) -> Effect {

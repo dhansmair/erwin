@@ -42,6 +42,12 @@ struct OverviewZoomTests {
     #expect(drawn.isClose(to: display.frame))
   }
 
+  @Test func atZeroTheTargetMovedUpByTheScrollCoversTheDisplay() throws {
+    let zoom = OverviewZoom(row: row, target: 2, scroll: 120)
+    let drawn = zoom.camera(at: 0).apply(try card(2).frame.offsetBy(dx: 0, dy: -120))
+    #expect(drawn.isClose(to: display.frame))
+  }
+
   @Test func atZeroTheOtherCardsWaitOffScreenBesideTheTarget() throws {
     let camera = OverviewZoom(row: row, target: 2).camera(at: 0)
     #expect(camera.apply(try card(1).frame).maxX < display.frame.minX)

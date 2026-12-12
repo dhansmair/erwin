@@ -113,13 +113,13 @@ extension WindowManager {
     if let effect { run([effect]) }
   }
 
-  /// A sideways swipe while the overview is shown.
+  /// A swipe along the workspaces while the overview is shown.
   func beginOverviewRowSwipe(at location: CGPoint) {
     guard let selection = overviewSelection,
       let swipe = overviewController.beginRowSwipe(
         at: location, selection: selection, model: &model)
     else {
-      log.debug("overview swipe skipped - sideways - off, or one workspace")
+      log.debug("overview swipe skipped - along the workspaces - off, or one workspace")
       return
     }
     overviewRowSwipe = swipe
@@ -146,7 +146,7 @@ extension WindowManager {
     let decision = overviewController.endRowSwipe(
       swipe, velocity: velocity, selection: &selection, model: &model)
     overviewSelection = selection
-    log.info("overview swipe ended - sideways - \(decision.summary ?? "stayed")")
+    log.info("overview swipe ended - along the workspaces - \(decision.summary ?? "stayed")")
     run(decision.effects)
   }
 
@@ -193,6 +193,8 @@ extension WindowManager {
       _ = close(into: number)
     case .dismissed:
       run(overviewController.hide().effects)
+    case .confirmed:
+      _ = setOverview(.hide)
     }
   }
 

@@ -138,6 +138,47 @@ struct OverviewSceneHighlightTests {
     #expect(row(count: 2, current: current).highlightMove(from: Double(from)) == .glide)
   }
 
+  // MARK: - Down a column
+
+  /// Three cards 100 × 60, 40 apart, one above the other, on the vertical axis.
+  private func column(current: Int = 0) -> OverviewScene.Row {
+    let cards = (0..<3).map { index in
+      OverviewScene.Card(
+        number: index + 1, isCurrent: index == current,
+        frame: CGRect(x: 400, y: 50 + 100 * CGFloat(index), width: 100, height: 60), windows: [])
+    }
+    return OverviewScene.Row(display: display, cards: cards, lines: [0..<3], axis: .vertical)
+  }
+
+  @Test func downAColumnItGlidesBetweenTwoCards() {
+    #expect(
+      column().highlight(at: 0.5)
+        == OverviewHighlight(frame: CGRect(x: 400, y: 100, width: 100, height: 60)))
+    #expect(column(current: 2).highlightMove(from: 0) == .glide)
+  }
+
+  /// Past the last card it slides on down, gone halfway, and comes in from above at the first.
+  @Test(arguments: [(2.25, 2, 0.25, 0.5), (2.75, 0, -0.25, 0.5), (-0.25, 0, -0.25, 0.5)])
+  func pastTheEndOfAColumnItSlidesDownAndInFromAbove(
+    _ position: Double, _ card: Int, _ share: Double, _ opacity: Double
+  ) throws {
+    let highlight = try #require(column().highlight(at: position))
+    let frame = column().cards[card].frame
+    #expect(highlight.frame.isClose(to: frame.offsetBy(dx: 0, dy: 60 * share)))
+    #expect(abs(highlight.opacity - opacity) < 1e-9)
+  }
+
+  @Test func roundFromTheLastCardOfAColumnItHopsDownAndInFromAbove() {
+    let column = column(current: 0)
+    #expect(
+      column.highlightMove(from: 2.3)
+        == .hop(
+          leaving: OverviewHighlight(
+            frame: column.cards[2].frame.offsetBy(dx: 0, dy: 30), opacity: 0),
+          arriving: OverviewHighlight(
+            frame: column.cards[0].frame.offsetBy(dx: 0, dy: -30), opacity: 0)))
+  }
+
   @Test func aRowOfNoCardsHasNoLines() {
     #expect(OverviewScene.Row(display: display, cards: []).lines.isEmpty)
   }

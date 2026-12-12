@@ -32,4 +32,22 @@ struct OverviewRowSwipeTests {
   func onReleaseItSettlesOnACard(_ offset: Double, _ velocity: Double, _ card: Int) {
     #expect(swipe(offset: offset).end(velocity: velocity, distance: distance) == card)
   }
+
+  /// On the vertical axis fingers going up, which the trackpad counts positive, bring in the next
+  /// workspace, and it goes round as it does sideways.
+  @Test(arguments: [(0.15, 1.5), (-0.15, 0.5), (0.9, 4.0)])
+  func onTheVerticalAxisFingersUpMoveToTheNextCard(_ offset: Double, _ position: Double) {
+    var swipe = OverviewRowSwipe(display: DisplayKey("laptop"), start: 1, count: 4, axis: .vertical)
+    swipe.move(offset: offset, distance: distance)
+    #expect(abs(swipe.position - position) < 1e-9)
+  }
+
+  @Test(arguments: [(0.2, 0.0, 2), (0.05, 1.0, 2), (-0.05, -1.0, 0), (0.9, 0.0, 0)])
+  func onTheVerticalAxisItSettlesTheWayTheFingersWent(
+    _ offset: Double, _ velocity: Double, _ card: Int
+  ) {
+    var swipe = OverviewRowSwipe(display: DisplayKey("laptop"), start: 1, count: 4, axis: .vertical)
+    swipe.move(offset: offset, distance: distance)
+    #expect(swipe.end(velocity: velocity, distance: distance) == card)
+  }
 }

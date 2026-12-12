@@ -32,17 +32,40 @@ package struct OverviewScene: Equatable, Sendable {
     package let cards: [Card]
     /// The cards of each line, top to bottom (`OverviewLayout.lines`).
     package let lines: [Range<Int>]
+    /// Which way the lines run: across, or on the vertical axis down the one column.
+    package let axis: WorkspaceAxis
+    private let columnScroll: OverviewColumnScroll
 
     /// `lines` nil puts every card on one line.
-    package init(display: DisplayInfo, cards: [Card], lines: [Range<Int>]? = nil) {
+    package init(
+      display: DisplayInfo, cards: [Card], lines: [Range<Int>]? = nil,
+      axis: WorkspaceAxis = .horizontal, columnScroll: OverviewColumnScroll = OverviewColumnScroll()
+    ) {
       self.display = display
       self.cards = cards
       self.lines = lines ?? (cards.isEmpty ? [] : [0..<cards.count])
+      self.axis = axis
+      self.columnScroll = columnScroll
     }
 
     /// Where the card of workspace `number` is along the row, in cards; nil if it has none.
     package func position(ofCard number: Int) -> Double? {
       cards.firstIndex { $0.number == number }.map(Double.init)
+    }
+
+    /// What a column that scrolls is seen through, in Accessibility coordinates; nil when every
+    /// card is in view.
+    package var viewport: CGRect? { columnScroll.viewport }
+
+    /// How far the cards are moved up with the border at `position` along the row, in cards; nil
+    /// is the current card.
+    package func scroll(at position: Double?) -> CGFloat {
+      columnScroll.offset(at: position ?? Double(currentIndex))
+    }
+
+    /// The scroll to close into the card at `index` with: `scroll` if it is in view there.
+    package func scroll(showing index: Int, from scroll: CGFloat) -> CGFloat {
+      columnScroll.offset(showing: index, from: scroll)
     }
   }
 
@@ -72,13 +95,20 @@ package struct OverviewScene: Equatable, Sendable {
     rows.flatMap { $0.cards.flatMap(\.windows) }
   }
 
-  /// The card under `point`, in Accessibility coordinates, or under the windows that overshoot
-  /// it.
+  /// The card drawn under `point`, in Accessibility coordinates, or under the windows that
+  /// overshoot it. A column that scrolls is drawn at its current card's scroll, and shows nothing
+  /// past its viewport.
   package func card(at point: CGPoint) -> Card? {
     let overshoot = OverviewStyle.overshoot
-    return rows.lazy.flatMap(\.cards).first {
-      $0.frame.insetBy(dx: -overshoot.width, dy: -overshoot.height).contains(point)
+    for row in rows where row.viewport?.contains(point) ?? true {
+      let unscrolled = CGPoint(x: point.x, y: point.y + row.scroll(at: nil))
+      if let card = row.cards.first(where: {
+        $0.frame.insetBy(dx: -overshoot.width, dy: -overshoot.height).contains(unscrolled)
+      }) {
+        return card
+      }
     }
+    return nil
   }
 
   private struct Builder {
@@ -109,7 +139,9 @@ package struct OverviewScene: Equatable, Sendable {
         return Card(
           number: row.number(at: index), isCurrent: isCurrent, frame: frame, windows: windows)
       }
-      return Row(display: display, cards: cards, lines: layout.lines)
+      return Row(
+        display: display, cards: cards, lines: layout.lines, axis: style.axis,
+        columnScroll: layout.columnScroll)
     }
 
     /// Back to front; the unlisted beneath, in the order they came.

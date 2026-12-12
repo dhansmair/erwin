@@ -35,6 +35,18 @@ struct OverviewLayoutTests {
     #expect(abs(row.midY - below.midY) < 0.001)
   }
 
+  @Test func theNumberSitsBelowItsCardClearOfItsFan() {
+    let layout = OverviewLayout(display: Self.laptop, count: 3, style: style)
+    #expect(layout.viewport == nil)
+    for card in layout.cards {
+      let label = style.labelFrame(of: card)
+      #expect(label.maxY == card.maxY + OverviewStyle.labelRoom)
+      #expect(label.minY > card.maxY + OverviewStyle.overshoot.height)
+      #expect(label.minX == card.minX)
+      #expect(label.width == card.width)
+    }
+  }
+
   @Test func fewCardsAreHeldToAShareOfTheHeight() throws {
     let card = try #require(
       OverviewLayout(display: Self.laptop, count: 1, style: style).cards.first)

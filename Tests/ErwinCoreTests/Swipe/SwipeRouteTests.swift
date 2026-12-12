@@ -16,4 +16,22 @@ struct SwipeRouteTests {
   func aSwipeMovesWhatLiesAlongItsWay(way: SwipeRoute.Way, axis: WorkspaceAxis, route: SwipeRoute) {
     #expect(SwipeRoute(way, axis: axis) == route)
   }
+
+  @Test(arguments: [
+    // The way, the axis: what the swipe moves while the overview is shown.
+    (
+      SwipeRoute.Way.sideways(scrolls: false), WorkspaceAxis.horizontal,
+      SwipeRoute.overviewWorkspaces
+    ),
+    (.sideways(scrolls: true), .horizontal, .overviewWorkspaces),
+    (.vertical, .horizontal, .overview),
+    (.vertical, .vertical, .overviewWorkspaces),
+    (.sideways(scrolls: false), .vertical, .nothing),
+    (.sideways(scrolls: true), .vertical, .nothing),
+  ])
+  func inTheOverviewASwipeAlongTheWorkspacesMovesTheBorder(
+    way: SwipeRoute.Way, axis: WorkspaceAxis, route: SwipeRoute
+  ) {
+    #expect(SwipeRoute(way, axis: axis, isShowingOverview: true) == route)
+  }
 }

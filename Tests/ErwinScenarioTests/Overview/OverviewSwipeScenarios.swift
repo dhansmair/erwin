@@ -242,4 +242,31 @@ struct OverviewSwipeScenarios {
 
     #expect(scenario.overview.isShown)
   }
+
+  /// On the vertical axis the cards make a column: a swipe up brings in the next workspace, as it
+  /// does outside the overview, and the overview stays open on it.
+  @Test func onTheVerticalAxisASwipeUpMovesTheBorderToTheNextWorkspace() async {
+    var config = Config()
+    config.workspaces.axis = .vertical
+    let scenario = await makeScenario(config: config)
+    await scenario.command("overview show")
+
+    await scenario.swipe(.upward, travel: 0.18)
+
+    #expect(scenario.overview.isShown)
+    #expect(scenario.shown == [2, 5])
+  }
+
+  @Test func onTheVerticalAxisASidewaysSwipeInTheOverviewDoesNothing() async {
+    var config = Config()
+    config.workspaces.axis = .vertical
+    let scenario = await makeScenario(config: config)
+    await scenario.command("overview show")
+
+    await scenario.swipe(.left)
+
+    #expect(scenario.overview.isShown)
+    #expect(scenario.overview.highlighted.isEmpty)
+    #expect(scenario.shown == [1, 5])
+  }
 }

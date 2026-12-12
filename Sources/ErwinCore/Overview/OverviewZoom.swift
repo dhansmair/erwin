@@ -38,8 +38,9 @@ package struct OverviewZoom: Equatable, Sendable {
   private let fixedPoint: CGPoint
 
   /// `target` is the number of the card to zoom out of or into; the row's current card if the
-  /// row has no card of that number.
-  package init(row: OverviewScene.Row, target: Int?) {
+  /// row has no card of that number. `scroll` is how far a column that scrolls is moved up
+  /// (`OverviewScene.Row.scroll`): the camera takes the cards where they are drawn, moved.
+  package init(row: OverviewScene.Row, target: Int?, scroll: CGFloat = 0) {
     let card =
       row.cards.first { $0.number == target }
       ?? row.cards.first(where: \.isCurrent) ?? row.cards.first
@@ -50,12 +51,13 @@ package struct OverviewZoom: Equatable, Sendable {
       return
     }
     let display = row.display.frame
-    let scale = display.width / card.frame.width
+    let frame = card.frame.offsetBy(dx: 0, dy: -scroll)
+    let scale = display.width / frame.width
     // The point that `scale` about it takes the card's corner to the display's.
     fullScale = scale
     fixedPoint = CGPoint(
-      x: (card.frame.minX * scale - display.minX) / (scale - 1),
-      y: (card.frame.minY * scale - display.minY) / (scale - 1))
+      x: (frame.minX * scale - display.minX) / (scale - 1),
+      y: (frame.minY * scale - display.minY) / (scale - 1))
   }
 
   /// The camera at `progress`. The scale goes evenly in log scale, so each frame zooms out by the

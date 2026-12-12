@@ -92,6 +92,31 @@ struct OverviewSelectScenarios {
     #expect(scenario.focused == 1)
   }
 
+  /// Return closes as `overview hide` does: into the selected card, or the current workspace.
+  @Test func returnClosesIntoTheSelectedCard() async throws {
+    let scenario = await shownScenario()
+    await scenario.movePointer(to: try middle(of: 2, in: scenario))
+
+    scenario.overview.send(.confirmed)
+    await scenario.runUntilQuiet()
+
+    #expect(!scenario.overview.isShown)
+    #expect(scenario.overview.hidden == [2])
+    #expect(scenario.shown == [2, 5])
+  }
+
+  @Test func returnWithNothingSelectedClosesIntoTheCurrentWorkspace() async {
+    let scenario = await shownScenario()
+
+    scenario.overview.send(.confirmed)
+    await scenario.runUntilQuiet()
+
+    #expect(!scenario.overview.isShown)
+    #expect(scenario.overview.hidden == [nil])
+    #expect(scenario.shown == [1, 5])
+    #expect(scenario.focused == 1)
+  }
+
   @Test func selectingTheCurrentCardClosesIntoIt() async throws {
     let scenario = await shownScenario()
     await scenario.movePointer(to: try middle(of: 2, in: scenario))
@@ -216,5 +241,28 @@ struct OverviewSelectScenarios {
 
     await scenario.command("overview hide")
     #expect(!scenario.pointer.watchesMoves)
+  }
+
+  /// On the vertical axis, six workspaces in a column showing three: after a switch to the fifth,
+  /// the column is moved up to show it, and the pointer selects the card drawn under it.
+  @Test func inAColumnThatScrollsThePointerSelectsTheCardDrawnThere() async throws {
+    var config = Config()
+    config.workspaces.axis = .vertical
+    config.workspaces.count = 6
+    config.overview.columnLength = 3
+    let scenario = await shownScenario(config: config)
+    await scenario.command("workspace focus 5")
+
+    let scene = try #require(scenario.overview.refreshed.last)
+    let row = try #require(scene.rows.first { $0.cards.contains { $0.number == 5 } })
+    let five = try #require(row.cards.first { $0.number == 5 }).frame
+    // The pointer rests mid-display, where card 5 is drawn now: it moves away clearly first.
+    await scenario.movePointer(to: row.display.frame.origin)
+    await scenario.movePointer(to: CGPoint(x: five.midX, y: five.midY - row.scroll(at: nil)))
+    await scenario.command("overview hide")
+
+    #expect(row.scroll(at: nil) > 0)
+    #expect(scenario.overview.selected == [5])
+    #expect(scenario.overview.hidden == [5])
   }
 }

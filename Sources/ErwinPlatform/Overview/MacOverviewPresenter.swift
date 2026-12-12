@@ -17,6 +17,8 @@ package final class MacOverviewPresenter: OverviewPresenter {
 
   private static let log = ErwinLog(category: "indicator")
   private static let escape: UInt16 = 53
+  /// Return, and Enter on the keypad.
+  private static let returnKeys: Set<UInt16> = [36, 76]
 
   package let events: AsyncStream<OverviewEvent>
   private let continuation: AsyncStream<OverviewEvent>.Continuation
@@ -171,9 +173,13 @@ package final class MacOverviewPresenter: OverviewPresenter {
     continuation.yield(scene.card(at: point).map { .picked($0.number) } ?? .dismissed)
   }
 
-  /// Whether the overview took the key: Esc, or the number of one of its workspaces.
+  /// Whether the overview took the key: Return, Esc, or the number of one of its workspaces.
   private func pressed(_ event: NSEvent) -> Bool {
     guard let scene else { return false }
+    if Self.returnKeys.contains(event.keyCode) {
+      continuation.yield(.confirmed)
+      return true
+    }
     if event.keyCode == Self.escape {
       continuation.yield(.dismissed)
       return true

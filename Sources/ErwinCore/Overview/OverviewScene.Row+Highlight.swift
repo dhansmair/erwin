@@ -5,7 +5,8 @@ extension OverviewScene.Row {
   /// cards, or between the two it is between (1.5 is halfway between the second and the third);
   /// without a position, the current card. The row goes round: past the last card comes the
   /// first. Between two cards on a line it glides; from the end of a line, or the last card, it
-  /// slides on past it, fading out, and fades in sliding in at the next card. Nil for no cards.
+  /// slides on past it (down, in a column), fading out, and fades in sliding in at the next card.
+  /// Nil for no cards.
   package func highlight(at position: Double?) -> OverviewHighlight? {
     guard !cards.isEmpty else { return nil }
     let position = position ?? Double(currentIndex)
@@ -17,7 +18,7 @@ extension OverviewScene.Row {
         frame: cards[first].frame.interpolated(to: cards[second].frame, by: CGFloat(share)))
     }
     return share < 0.5
-      ? Self.slid(cards[first].frame, by: share) : Self.slid(cards[second].frame, by: share - 1)
+      ? slid(cards[first].frame, by: share) : slid(cards[second].frame, by: share - 1)
   }
 
   /// How the highlight goes from `position` (where a swipe left it, or a card) to the card at
@@ -34,13 +35,13 @@ extension OverviewScene.Row {
     if !hasGoneRound, line(of: from) == line(of: current) { return .glide }
     if current == (from + 1) % cards.count, isBreak(after: from) {
       return .hop(
-        leaving: Self.slid(cards[from].frame, by: 0.5),
-        arriving: Self.slid(cards[current].frame, by: -0.5))
+        leaving: slid(cards[from].frame, by: 0.5),
+        arriving: slid(cards[current].frame, by: -0.5))
     }
     if from == (current + 1) % cards.count, isBreak(after: current) {
       return .hop(
-        leaving: Self.slid(cards[from].frame, by: -0.5),
-        arriving: Self.slid(cards[current].frame, by: 0.5))
+        leaving: slid(cards[from].frame, by: -0.5),
+        arriving: slid(cards[current].frame, by: 0.5))
     }
     if line(of: from) == line(of: current) { return .glide }
     return .hop(
@@ -69,10 +70,16 @@ extension OverviewScene.Row {
     lines.firstIndex { $0.contains(index) }
   }
 
-  /// `frame` slid along its line by `share` of its width, fading out as it goes: gone halfway.
-  private static func slid(_ frame: CGRect, by share: Double) -> OverviewHighlight {
-    OverviewHighlight(
-      frame: frame.offsetBy(dx: frame.width * CGFloat(share), dy: 0),
+  /// `frame` slid along its line by `share` of its width, or down its column by `share` of its
+  /// height, fading out as it goes: gone halfway.
+  private func slid(_ frame: CGRect, by share: Double) -> OverviewHighlight {
+    let offset =
+      switch axis {
+      case .horizontal: CGSize(width: frame.width * CGFloat(share), height: 0)
+      case .vertical: CGSize(width: 0, height: frame.height * CGFloat(share))
+      }
+    return OverviewHighlight(
+      frame: frame.offsetBy(dx: offset.width, dy: offset.height),
       opacity: max(0, 1 - 2 * abs(share)))
   }
 }

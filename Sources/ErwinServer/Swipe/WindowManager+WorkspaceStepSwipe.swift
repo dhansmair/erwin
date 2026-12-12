@@ -6,12 +6,16 @@ import ErwinCore
 /// the fingers lift. `SwipeController` decides how it begins, `WorkspaceStepSwipe` how it ends.
 extension WindowManager {
   /// A swipe up or down is the overview's while workspaces lie side by side, and switches them
-  /// when they lie one above the other. Its later updates go to the one it began.
+  /// when they lie one above the other, in the overview as well. Its later updates go to the one
+  /// it began.
   func applyVertical(_ update: SwipeUpdate, at location: CGPoint) {
     switch update {
     case .verticalBegan(let direction):
-      switch SwipeController(context: context).route(vertical: true, at: location, model: model) {
+      switch SwipeController(context: context).route(
+        vertical: true, at: location, isShowingOverview: isShowingOverview, model: model)
+      {
       case .overview: beginOverviewSwipe(direction)
+      case .overviewWorkspaces: beginOverviewRowSwipe(at: location)
       case .workspaces: beginVerticalSwipe(at: location)
       case .view, .nothing, nil:
         log.debug("swipe up or down skipped - off, a drag runs, or no other workspace")
@@ -23,7 +27,9 @@ extension WindowManager {
   }
 
   private func moveVertical(_ travel: Double) {
-    if pictureSwipe != nil {
+    if overviewRowSwipe != nil {
+      moveOverviewRowSwipe(to: travel)
+    } else if pictureSwipe != nil {
       movePictureSwipe(to: travel)
     } else if workspaceStepSwipe != nil {
       workspaceStepSwipe?.move(travel: travel)
@@ -33,7 +39,9 @@ extension WindowManager {
   }
 
   private func endVertical(_ velocity: Double) {
-    if pictureSwipe != nil {
+    if overviewRowSwipe != nil {
+      endOverviewRowSwipe(velocity: velocity)
+    } else if pictureSwipe != nil {
       endPictureSwipe(velocity: velocity)
     } else if workspaceStepSwipe != nil {
       endWorkspaceStepSwipe(velocity: velocity)

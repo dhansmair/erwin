@@ -65,6 +65,7 @@ struct ConfigDocumentTests {
     blur = 12
     pictures = "live"
     wrap-at = 6
+    column-length = 5
 
     [slides]
     mode = "pictures"

@@ -29,7 +29,10 @@ struct SwipeControllerTests {
 
   /// A sideways swipe at the middle of the display, as the manager begins it.
   private func start(_ controller: SwipeController, _ model: inout Model) -> SwipeStart? {
-    guard let route = controller.route(vertical: false, at: Self.middle, model: model) else {
+    guard
+      let route = controller.route(
+        vertical: false, at: Self.middle, isShowingOverview: false, model: model)
+    else {
       return nil
     }
     return controller.begin(route, at: Self.middle, model: &model).start
@@ -115,15 +118,21 @@ struct SwipeControllerTests {
     var config = Config()
     config.gestures.swipe = false
     let (controller, model) = setUp(config)
-    #expect(controller.route(vertical: true, at: Self.middle, model: model) == .overview)
+    #expect(
+      controller.route(
+        vertical: true, at: Self.middle, isShowingOverview: false, model: model) == .overview)
   }
 
   @Test func aSwipeUpOrDownSwitchesWorkspacesWhenTheyLieOneAboveTheOther() {
     var config = Config()
     config.workspaces.axis = .vertical
     let (controller, model) = setUp(config)
-    #expect(controller.route(vertical: true, at: Self.middle, model: model) == .workspaces)
-    #expect(controller.route(vertical: false, at: Self.middle, model: model) == nil)
+    #expect(
+      controller.route(
+        vertical: true, at: Self.middle, isShowingOverview: false, model: model) == .workspaces)
+    #expect(
+      controller.route(
+        vertical: false, at: Self.middle, isShowingOverview: false, model: model) == nil)
   }
 
   @Test func aSwipeAcrossAScrollingLayoutScrollsItOnEitherAxis() {
@@ -133,19 +142,28 @@ struct SwipeControllerTests {
       let (controller, setUpModel) = setUp(config)
       var model = setUpModel
       model.rows.focused.current.layout = .strip
-      #expect(controller.route(vertical: false, at: Self.middle, model: model) == .view)
+      #expect(
+        controller.route(
+          vertical: false, at: Self.middle, isShowingOverview: false, model: model) == .view)
     }
   }
 
   @Test func noRouteWithoutAWorkspaceToGoTo() {
     var (controller, model) = setUp()
     model.rows = DisplayRows(keys: [Self.display.key], configured: [[1]])
-    #expect(controller.route(vertical: false, at: Self.middle, model: model) == nil)
-    #expect(controller.route(vertical: true, at: Self.middle, model: model) == .overview)
+    #expect(
+      controller.route(
+        vertical: false, at: Self.middle, isShowingOverview: false, model: model) == nil)
+    #expect(
+      controller.route(
+        vertical: true, at: Self.middle, isShowingOverview: false, model: model) == .overview)
   }
 
   @Test func noRouteOffTheDisplays() {
     let (controller, model) = setUp()
-    #expect(controller.route(vertical: false, at: CGPoint(x: 5000, y: 5000), model: model) == nil)
+    #expect(
+      controller.route(
+        vertical: false, at: CGPoint(x: 5000, y: 5000), isShowingOverview: false, model: model)
+        == nil)
   }
 }

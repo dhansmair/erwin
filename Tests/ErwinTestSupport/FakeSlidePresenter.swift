@@ -26,6 +26,8 @@ package final class FakeSlidePresenter: SlidePresenter {
   package private(set) var permissionPrompts = 0
   /// Whether the panel is up: from a cover that was done until the lift.
   package private(set) var isCovering = false
+  /// Runs at each `lift`, before the panel is gone, so a test can see what it covered.
+  package var onLift: (() -> Void)?
   private var heldCover: CheckedContinuation<Bool, Never>?
   private var heldSlide: CheckedContinuation<Void, Never>?
 
@@ -74,6 +76,7 @@ package final class FakeSlidePresenter: SlidePresenter {
   }
 
   package func lift() {
+    onLift?()
     steps.append(.lift)
     isCovering = false
     heldCover?.resume(returning: false)

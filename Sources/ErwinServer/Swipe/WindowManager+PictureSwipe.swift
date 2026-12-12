@@ -72,11 +72,12 @@ extension WindowManager {
     run(effects)
   }
 
-  /// Ends the swipe early, every window back where it was when it began, and lifts the panel.
+  /// Ends the swipe early, every window back where it was when it began, and lifts the panel
+  /// once they are, so the other workspace's windows never show.
   func abandonPictureSwipe() {
     guard let swiping = pictureSwipe else { return }
-    forgetPictureSwipe()
     place(swiping.swipe.abandon())
+    forgetPictureSwipe()
   }
 
   /// Forgets the swipe and lifts the panel, leaving the windows where they are.

@@ -98,6 +98,15 @@ struct PictureSwipeScenarios {
     #expect(scenario.isParked(3))
   }
 
+  @Test func aCommandDuringTheSwipePutsTheWindowsBackBeforeThePanelLifts() async {
+    let scenario = await scenario()
+    await swipe(.began, .moved(offset: -0.15), in: scenario)
+    var wasParkedAtLift: Bool?
+    scenario.slides.onLift = { wasParkedAtLift = scenario.isParked(3) }
+    await scenario.command("layout set tall")
+    #expect(wasParkedAtLift == true, "the next workspace's window never shows")
+  }
+
   @Test func withoutPicturesTheWindowsFollowTheFingers() async {
     let scenario = await scenario()
     scenario.slides.canCover = false

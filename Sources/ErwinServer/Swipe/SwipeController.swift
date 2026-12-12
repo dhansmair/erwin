@@ -26,27 +26,23 @@ struct SwipeController {
     }
   }
 
-  /// A sideways swipe of `route`, which `route(vertical:at:model:)` found, acts on the display
-  /// under the pointer (`location`), which becomes the focused display. On a workspace whose
-  /// layout scrolls, it scrolls the view and never switches workspaces. No session if there is
-  /// nowhere to go.
+  /// A swipe of `route`, which `route(vertical:at:model:)` found, acts on the display under the
+  /// pointer (`location`), which becomes the focused display. On a workspace whose layout
+  /// scrolls, it scrolls the view and never switches workspaces. Between workspaces, pictures
+  /// move instead of the windows where `slides.mode` gets them; without, a swipe up or down
+  /// steps. No start if there is nowhere to go.
   func begin(
     _ route: SwipeRoute, at location: CGPoint, model: inout Model
-  ) -> (session: SwipeSession?, effects: [Effect]) {
+  ) -> (start: SwipeStart?, effects: [Effect]) {
     model.focusDisplay(under: location, in: context)
     guard let display = context.display(for: model.rows.focusedKey) else { return (nil, []) }
     switch route {
-    case .view: return beginView(on: display, model: &model)
+    case .view:
+      let (session, effects) = beginView(on: display, model: &model)
+      return (session.map(SwipeStart.windows), effects)
     case .workspaces: return beginRow(on: display, model: &model)
     case .overview, .nothing: return (nil, [])
     }
-  }
-
-  /// A swipe up or down on workspaces one above the other acts on the display under the pointer,
-  /// which becomes the focused display.
-  func beginSteps(at location: CGPoint, model: inout Model) -> WorkspaceStepSwipe {
-    model.focusDisplay(under: location, in: context)
-    return WorkspaceStepSwipe()
   }
 
   private func beginView(
@@ -62,17 +58,40 @@ struct SwipeController {
 
   private func beginRow(
     on display: DisplayInfo, model: inout Model
-  ) -> (session: SwipeSession?, effects: [Effect]) {
+  ) -> (start: SwipeStart?, effects: [Effect]) {
     guard model.rows.focused.count > 1, let prev = model.rows.focused.index(of: .prev),
       let next = model.rows.focused.index(of: .next)
     else { return (nil, []) }
     let sync = SyncController(context: context).sync(model: &model)
     let workspaces = WorkspaceController(context: context)
     model.rows = context.rowsRememberingFloatingFrames(model.rows)
+    if let prev = workspaces.pictureSwipeSide(
+      to: prev, direction: .prev, on: display, rows: model.rows),
+      let next = workspaces.pictureSwipeSide(
+        to: next, direction: .next, on: display, rows: model.rows)
+    {
+      let axis = context.config.workspaces.axis
+      return (.pictures(PictureSwipe(prev: prev, next: next, axis: axis)), sync.effects)
+    }
+    if context.config.workspaces.axis == .vertical {
+      return (.steps(WorkspaceStepSwipe()), sync.effects)
+    }
     let target = SwipeTarget.workspaceRow(
       prev: workspaces.slidePlan(to: prev, direction: .prev, on: display, rows: model.rows),
       next: workspaces.slidePlan(to: next, direction: .next, on: display, rows: model.rows))
-    return (SwipeSession(target: target), sync.effects)
+    return (.windows(SwipeSession(target: target)), sync.effects)
+  }
+
+  /// The fingers lifted at `velocity` on a swipe shown with pictures: where the pictures settle,
+  /// and the focus moving into the workspace if the swipe switched.
+  func end(
+    _ swipe: PictureSwipe, velocity: Double, model: inout Model
+  ) -> (ending: PictureSwipe.Ending, effects: [Effect]) {
+    var swipe = swipe
+    let ending = swipe.end(velocity: velocity, distance: context.config.gestures.swipeDistance)
+    guard let target = ending.target else { return (ending, []) }
+    model.rows.focused.select(target)
+    return (ending, [.focusCurrentWorkspace])
   }
 
   /// The fingers lifted at `velocity`: the windows settle on a neighbouring workspace or view,

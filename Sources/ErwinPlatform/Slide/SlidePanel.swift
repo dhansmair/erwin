@@ -19,7 +19,7 @@ final class SlidePanel: NSPanel {
     ignoresMouseEvents = true
     // Behind an opaque panel an idle window stops drawing, and its picture, taken once it is in
     // its slot under the panel, comes out empty (`devdocs/macos-behaviour.md`, Slides as pictures).
-    alphaValue = 0.99
+    alphaValue = 0.999
     level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
     collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
     let content = NSView(frame: CGRect(origin: .zero, size: frame.size))

@@ -81,6 +81,19 @@ struct PictureSlideTests {
     #expect(slide?.enteringMotion.endScale == 1)
   }
 
+  @Test(arguments: [
+    (0.0, CGVector(dx: 1745, dy: 0), 0.5), (0.25, CGVector(dx: 1308.75, dy: 0), 0.625),
+    (1, .zero, 1),
+  ])
+  func aGroupPartOfTheWayIsThatShareFromItsStart(
+    progress: Double, offset: CGVector, scale: Double
+  ) throws {
+    let motion = try #require(
+      slide(PictureSlide.Request(direction: .next), scale: 0.5)?.enteringMotion)
+    #expect(motion.offset(at: progress) == offset)
+    #expect(motion.scale(at: progress) == scale)
+  }
+
   @Test func theWindowsEndWhereThePlanPutsThem() {
     var plan = plan(on: display)
     let unseen = Placement(id: WindowID(4), frame: CGRect(x: 300, y: 38, width: 800, height: 600))

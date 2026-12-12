@@ -25,11 +25,12 @@ package final class MacSlidePresenter: SlidePresenter {
 
   /// The slide on screen: from a cover until the lift.
   private struct Shown {
-    let slide: PictureSlide
+    /// A swipe's changes with the side it reveals.
+    var slide: PictureSlide
     let seconds: Double
-    let list: SCShareableContent
     let panel: SlidePanel
     let leaving: PictureGroup
+    var entering: PictureGroup?
     let safety: Timer
     let started: ContinuousClock.Instant
   }
@@ -37,28 +38,30 @@ package final class MacSlidePresenter: SlidePresenter {
   private static let log = ErwinLog(category: "indicator")
   /// How long the panel may stay past the slide's own duration before the timer lifts it.
   private static let safetyMargin = 2.0
+  /// How long a swipe's panel may stay with the fingers holding still before the timer lifts it.
+  private static let swipeHoldMargin = 10.0
 
   package let canTakePictures: Bool
-  private let options: Options
-  private let taker = WindowPictureTaker()
-  private let desktops = KeptDesktops()
+  private let pictures: SlidePictureTaker
   private var hasAsked = false
   private var shown: Shown?
   /// Counts the lifts, so a cover or a picture that comes in after one is dropped.
   private var generation = 0
   private var finishing: CheckedContinuation<Void, Never>?
+  /// Counts the runs, so the end of one another took over doesn't end that one.
+  private var runs = 0
   /// Taking the entering windows' pictures, while the slide runs.
   private var arriving: Task<Void, Never>?
 
   package init(options: Options = Options()) {
-    self.options = options
-    canTakePictures = taker.isPermitted
+    pictures = SlidePictureTaker(isOnePixelPerPoint: options.isOnePixelPerPoint)
+    canTakePictures = pictures.isPermitted
   }
 
   package func askForScreenRecording() -> Bool {
     guard !hasAsked else { return false }
     hasAsked = true
-    taker.askForPermission()
+    pictures.askForPermission()
     return true
   }
 
@@ -66,13 +69,13 @@ package final class MacSlidePresenter: SlidePresenter {
     lift()
     let generation = generation
     let started = ContinuousClock.now
-    let staying = Self.untracked(by: slide)
+    let staying = SlidePictureTaker.untracked(by: slide)
     let windows = (slide.leaving + slide.entering + staying).map(\.id)
-    guard let (list, isKept) = await taker.list(holding: windows, displays: [slide.display.id])
+    guard let (list, isKept) = await pictures.list(holding: windows, displays: [slide.display.id])
     else { return false }
     let listed = isKept ? "list kept" : "listed in \(ContinuousClock.now - started)"
-    let taken = await take(slide, staying, in: list)
-    if isKept { taker.renewList() }
+    let taken = await pictures.take(slide, staying, in: list)
+    if isKept { pictures.renewList() }
     guard generation == self.generation else {
       Self.log.debug("slide pictures dropped - lifted while they were taken")
       return false
@@ -89,109 +92,95 @@ package final class MacSlidePresenter: SlidePresenter {
     panel.orderFrontRegardless()
     CATransaction.flush()
     shown = Shown(
-      slide: slide, seconds: duration.seconds, list: list, panel: panel, leaving: leaving,
+      slide: slide, seconds: duration.seconds, panel: panel, leaving: leaving,
       safety: safetyTimer(after: duration.seconds + Self.safetyMargin), started: started)
     Self.log.debug("slide pictures covered - panel up after \(ContinuousClock.now - started)")
     return true
   }
 
-  /// What the panel shows before the slide starts. Each list is front first.
-  private struct Taken {
-    var leaving: [(Placement, CGImage)] = []
-    /// The windows that don't move, at their frames.
-    var staying: [(Placement, CGImage)] = []
-    var stayingCount = 0
-    var desktop: (picture: CGImage, isKept: Bool)?
-
-    func summary(of slide: PictureSlide) -> String {
-      let desktop = desktop == nil ? "missing" : desktop?.isKept == true ? "kept" : "taken"
-      return "\(leaving.count) of \(slide.leaving.count) leaving windows, "
-        + "\(staying.count) of \(stayingCount) untracked windows, desktop \(desktop)"
-    }
-  }
-
-  /// Takes the leaving windows', the `staying` windows' and the desktop's pictures side by side.
-  private func take(
-    _ slide: PictureSlide, _ staying: [Placement], in list: SCShareableContent
-  ) async -> Taken {
-    var taken = Taken(stayingCount: staying.count)
-    let windows = slide.leaving + staying
-    let pictures = await pictures(of: windows, in: list) {
-      await self.desktops.desktop(of: slide.display) {
-        await WindowPictureTaker.desktop(of: slide.display, in: list)
-      }
-    }
-    taken.desktop = pictures.desktop
-    for (index, image) in pictures.windows {
-      if index < slide.leaving.count {
-        taken.leaving.append((windows[index], image))
-      } else {
-        taken.staying.append((windows[index], image))
-      }
-    }
-    return taken
-  }
-
-  /// The pictures of `windows`, each at its frame's size, by index in `windows`, in that order,
-  /// leaving out those not taken; and, taken beside them, what `desktop` gives.
-  ///
-  /// One task each, awaited here, as `WindowCapture` takes the overview's: ScreenCaptureKit's
-  /// values aren't `Sendable`, so a task group's children can't take them, while these tasks
-  /// stay on the main actor; the capturing itself runs off it.
-  private func pictures(
-    of windows: [Placement], in list: SCShareableContent,
-    desktop: @escaping @MainActor () async -> (picture: CGImage, isKept: Bool)? = { nil }
-  ) async -> (windows: [(Int, CGImage)], desktop: (picture: CGImage, isKept: Bool)?) {
-    let pixelsPerPoint: CGFloat? = options.isOnePixelPerPoint ? 1 : nil
-    let tasks = Self.shareable(windows, in: list).map { index, window in
-      (
-        index,
-        Task {
-          await WindowPictureTaker.plainPicture(
-            of: window, size: windows[index].frame.size, pixelsPerPoint: pixelsPerPoint)
-        }
-      )
-    }
-    let desktopTask = Task { await desktop() }
-    var taken: [(Int, CGImage)] = []
-    for (index, task) in tasks {
-      if let image = await task.value { taken.append((index, image)) }
-    }
-    return (taken, await desktopTask.value)
-  }
-
-  /// The ScreenCaptureKit window of each of `windows` that has one, by its index in `windows`.
-  private static func shareable(
-    _ windows: [Placement], in list: SCShareableContent
-  ) -> [(Int, SCWindow)] {
-    let byID = Dictionary(
-      list.windows.map { ($0.windowID, $0) }, uniquingKeysWith: { first, _ in first })
-    return windows.enumerated().compactMap { index, placement in
-      guard let window = byID[placement.id.rawValue] else {
-        log.debug("slide picture skipped - #\(placement.id.rawValue) - not shareable")
-        return nil
-      }
-      return (index, window)
-    }
-  }
-
   package func slide() async {
-    guard let shown, let root = shown.panel.contentView?.layer else { return }
+    guard let shown, let entering = bringIn(shown.slide) else {
+      Self.log.debug("slide pictures sliding skipped - the panel isn't up")
+      return
+    }
+    await run {
+      shown.leaving.start(over: shown.seconds)
+      entering.start(over: shown.seconds)
+      Self.log.debug(
+        "slide pictures sliding - first frame after \(ContinuousClock.now - shown.started)")
+    }
+  }
+
+  package func reveal(_ slide: PictureSlide) {
+    guard let current = shown else {
+      Self.log.debug("slide pictures revealing skipped - the panel isn't up")
+      return
+    }
+    arriving?.cancel()
+    current.entering?.remove()
+    current.leaving.follow(slide.leavingMotion)
+    shown?.slide = slide
+    _ = bringIn(slide)
+    rearmSafety(after: Self.swipeHoldMargin)
+    Self.log.debug(
+      "slide pictures revealed - \(slide.entering.count) entering windows, after "
+        + "\(ContinuousClock.now - current.started)")
+  }
+
+  package func show(progress: Double) -> Bool {
+    guard let shown else {
+      Self.log.debug("slide pictures showing skipped - the panel isn't up")
+      return false
+    }
+    shown.leaving.show(at: progress)
+    shown.entering?.show(at: progress)
+    rearmSafety(after: Self.swipeHoldMargin)
+    return true
+  }
+
+  package func settle(to progress: Double, over duration: Duration) async {
+    guard let shown else {
+      Self.log.debug("slide pictures settling skipped - the panel isn't up")
+      return
+    }
+    rearmSafety(after: duration.seconds + Self.safetyMargin)
+    await run {
+      shown.leaving.settle(to: progress, over: duration.seconds)
+      shown.entering?.settle(to: progress, over: duration.seconds)
+    }
+  }
+
+  /// Starts the animations `start` adds in one transaction, and returns once they have run, the
+  /// panel is lifted or another run takes over.
+  private func run(_ start: () -> Void) async {
     let generation = generation
-    let entering = PictureGroup(on: root, motion: shown.slide.enteringMotion)
+    runs += 1
+    let run = runs
+    finishing?.resume()
     await withCheckedContinuation { continuation in
       finishing = continuation
       CATransaction.begin()
       CATransaction.setCompletionBlock { [weak self] in
-        MainActor.assumeIsolated { self?.finish(generation) }
+        MainActor.assumeIsolated { self?.finish(generation, run: run) }
       }
-      shown.leaving.start(over: shown.seconds)
-      entering.start(over: shown.seconds)
+      start()
       CATransaction.commit()
-      Self.log.debug(
-        "slide pictures sliding - first frame after \(ContinuousClock.now - shown.started)")
-      bring(shown.slide.entering, into: entering, of: shown, generation)
     }
+  }
+
+  /// A group for `slide`'s entering windows, where its motion starts, their pictures joining it
+  /// as each is taken.
+  private func bringIn(_ slide: PictureSlide) -> PictureGroup? {
+    guard let shown, let root = shown.panel.contentView?.layer else { return nil }
+    let entering = PictureGroup(on: root, motion: slide.enteringMotion)
+    self.shown?.entering = entering
+    bring(slide.entering, into: entering, on: slide.display, since: shown.started)
+    return entering
+  }
+
+  /// Moves the one timer rather than making another: a swipe calls this at each finger move.
+  private func rearmSafety(after seconds: Double) {
+    shown?.safety.fireDate = Date(timeIntervalSinceNow: seconds)
   }
 
   package func lift() {
@@ -211,19 +200,23 @@ package final class MacSlidePresenter: SlidePresenter {
 
   /// Lays the desktop, the pictures that stay and the leaving pictures on `panel`; the leaving
   /// group.
-  private func lay(_ slide: PictureSlide, _ taken: Taken, on panel: SlidePanel) -> PictureGroup? {
+  private func lay(_ slide: PictureSlide, _ taken: SlidePictureTaker.Taken, on panel: SlidePanel)
+    -> PictureGroup?
+  {
     guard let root = panel.contentView?.layer else { return nil }
     let visible = slide.display.visibleFrame
     if let desktop = taken.desktop?.picture {
       root.addSublayer(Self.still(desktop, at: Self.local(slide.display.frame, in: visible)))
     }
-    for (placement, image) in taken.staying.reversed() {
-      root.addSublayer(Self.still(image, at: Self.local(placement.frame, in: visible)))
+    for (placement, picture) in taken.staying.reversed() {
+      root.addSublayer(
+        Self.still(
+          picture.image, at: Self.local(picture.frame(showing: placement.frame), in: visible)))
     }
     let leaving = PictureGroup(on: root, motion: slide.leavingMotion)
-    for (placement, image) in taken.leaving {
+    for (placement, picture) in taken.leaving {
       leaving.add(
-        image, at: Self.local(placement.frame, in: visible),
+        picture.image, at: Self.local(picture.frame(showing: placement.frame), in: visible),
         rank: slide.leaving.firstIndex { $0.id == placement.id } ?? 0)
     }
     return leaving
@@ -247,40 +240,37 @@ package final class MacSlidePresenter: SlidePresenter {
   /// Takes the entering windows' pictures side by side and adds them to `group`, each at its
   /// place in the stacking order.
   private func bring(
-    _ entering: [Placement], into group: PictureGroup, of shown: Shown, _ generation: Int
+    _ entering: [Placement], into group: PictureGroup, on display: DisplayInfo,
+    since started: ContinuousClock.Instant
   ) {
-    let visible = shown.slide.display.visibleFrame
+    let generation = generation
+    let visible = display.visibleFrame
     arriving = Task {
+      // The cover's list, kept: a swipe's other side may have windows it doesn't hold.
+      guard let (list, _) = await pictures.list(holding: entering.map(\.id), displays: [])
+      else {
+        Self.log.debug("slide pictures arriving failed - no list of the windows")
+        return
+      }
       var taken = 0
-      for (index, image) in await pictures(of: entering, in: shown.list).windows {
+      for (index, picture) in await pictures.pictures(of: entering, in: list).windows {
         let placement = entering[index]
         guard generation == self.generation, !Task.isCancelled else { return }
-        group.add(image, at: Self.local(placement.frame, in: visible), rank: index)
+        group.add(
+          picture.image, at: Self.local(picture.frame(showing: placement.frame), in: visible),
+          rank: index)
         taken += 1
       }
       Self.log.debug(
         "slide pictures arrived - \(taken) of \(entering.count) entering windows, after "
-          + "\(ContinuousClock.now - shown.started)")
+          + "\(ContinuousClock.now - started)")
     }
   }
 
-  private func finish(_ generation: Int) {
-    guard generation == self.generation else { return }
+  private func finish(_ generation: Int, run: Int) {
+    guard generation == self.generation, run == runs else { return }
     finishing?.resume()
     finishing = nil
-  }
-
-  /// The windows on screen on the slide's display that erwind doesn't track, at the normal layer,
-  /// front first, where the window server has them now: they don't move with the windows
-  /// sliding, so their pictures don't either. They are drawn behind both groups, as a window
-  /// erwind doesn't move most often is behind the ones it tiles.
-  private static func untracked(by slide: PictureSlide) -> [Placement] {
-    MacWindowStacking.onScreen().filter { listed in
-      !listed.isOwn && listed.window.layer == PointerFocus.normalLayer
-        && !slide.tracked.contains(listed.window.id)
-        && listed.frame.width > 1 && listed.frame.height > 1
-        && listed.frame.intersects(slide.display.visibleFrame)
-    }.map { Placement(id: $0.window.id, frame: $0.frame) }
   }
 
   private static func still(_ picture: CGImage, at frame: CGRect) -> CALayer {

@@ -77,6 +77,26 @@ extension WorkspaceController {
       on: display, rows: rows)
   }
 
+  /// The switch to the workspace at `index` from `direction` as a side of a swipe shown with
+  /// pictures; nil where `slides.mode` doesn't get them.
+  func pictureSwipeSide(
+    to index: Int, direction: ScrollDirection, on display: DisplayInfo, rows: DisplayRows
+  ) -> PictureSwipe.Side? {
+    guard
+      context.config.slides.mode.resolved(canTakePictures: context.canSlidePictures) == .pictures
+    else { return nil }
+    let windows = slideWindows(to: index, on: display, rows: rows)
+    let plan = slidePlan(windows, to: index, direction: direction, on: display, rows: rows)
+    let request = PictureSlide.Request(
+      direction: direction, axis: context.config.workspaces.axis)
+    guard
+      let pictures = PictureSlide(
+        plan: plan, windows: windows, request: request, scale: context.config.slides.scale,
+        on: display)
+    else { return nil }
+    return PictureSwipe.Side(plan: plan, pictures: pictures)
+  }
+
   private func slidePlan(
     _ windows: PictureSlide.Windows, to index: Int, direction: ScrollDirection,
     on display: DisplayInfo, rows: DisplayRows

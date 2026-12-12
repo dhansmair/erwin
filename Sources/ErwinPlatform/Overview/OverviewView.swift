@@ -59,7 +59,7 @@ final class OverviewView: NSView {
   /// Drawn where the fingers are, each time they move, rather than catching up with them.
   private var isFollowing = false
   /// Shown part of the way into a swipe up: where the fingers were then is its first frame.
-  private var lateStart: OverviewLateStart?
+  private var lateStart: LateStart?
   private var run: Run?
   private var link: CADisplayLink?
   /// For a picture that comes in late.
@@ -180,13 +180,13 @@ final class OverviewView: NSView {
 
   /// Draws it where the fingers are, at `progress`, zoomed out of this display's current
   /// workspace. Shown for the first time part of the way into a swipe up, that is its first frame
-  /// (`OverviewLateStart`); after a settle cut short, it catches up over a short motion rather
+  /// (`LateStart`); after a settle cut short, it catches up over a short motion rather
   /// than jumping.
   func follow(_ progress: Double) {
     aim(at: nil)
     cardLift.drop()
     if run == nil, !isFollowing, self.progress == 0 {
-      lateStart = OverviewLateStart(at: progress)
+      lateStart = LateStart(at: progress)
       isFollowing = true
     }
     let drawn = lateStart?.drawn(at: progress) ?? progress

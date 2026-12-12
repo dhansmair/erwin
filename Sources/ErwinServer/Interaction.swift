@@ -11,6 +11,8 @@ enum Interaction {
   /// A workspace slide shown with pictures over the display.
   case slidingPictures(PictureSlideRun)
   case swiping(Swipe)
+  /// A swipe between workspaces shown with pictures, until the fingers lift.
+  case swipingPictures(PictureSwipeRun)
   /// A swipe up or down between workspaces lying one above the other: nothing moves until the
   /// fingers lift.
   case steppingWorkspaces(WorkspaceStepSwipe)
@@ -27,6 +29,7 @@ enum Interaction {
     case .sliding: "sliding"
     case .slidingPictures: "sliding pictures"
     case .swiping: "swiping"
+    case .swipingPictures: "swiping pictures"
     case .steppingWorkspaces: "workspace swipe"
     case .dragging: "dragging"
     case .showingOverview: "overview"
@@ -42,7 +45,9 @@ enum Interaction {
   var isOverview: Bool {
     switch self {
     case .showingOverview, .swipingOverview: true
-    case .idle, .sliding, .slidingPictures, .swiping, .steppingWorkspaces, .dragging: false
+    case .idle, .sliding, .slidingPictures, .swiping, .swipingPictures, .steppingWorkspaces,
+      .dragging:
+      false
     }
   }
 
@@ -51,8 +56,8 @@ enum Interaction {
   var allowsDrag: Bool {
     switch self {
     case .idle, .dragging: true
-    case .sliding, .slidingPictures, .swiping, .steppingWorkspaces, .showingOverview,
-      .swipingOverview:
+    case .sliding, .slidingPictures, .swiping, .swipingPictures, .steppingWorkspaces,
+      .showingOverview, .swipingOverview:
       false
     }
   }
@@ -84,6 +89,15 @@ extension WindowManager {
       if case .swiping(let session) = interaction { session } else { nil }
     }
     set { setInteraction(newValue.map(Interaction.swiping), wasRunning: swipe != nil) }
+  }
+
+  var pictureSwipe: PictureSwipeRun? {
+    get {
+      if case .swipingPictures(let run) = interaction { run } else { nil }
+    }
+    set {
+      setInteraction(newValue.map(Interaction.swipingPictures), wasRunning: pictureSwipe != nil)
+    }
   }
 
   var workspaceStepSwipe: WorkspaceStepSwipe? {
@@ -186,6 +200,7 @@ extension WindowManager {
       case .sliding: "slide"
       case .slidingPictures: "picture slide"
       case .swiping: "swipe"
+      case .swipingPictures: "picture swipe"
       case .steppingWorkspaces: "workspace swipe"
       case .dragging: "drag"
       case .showingOverview: "overview"

@@ -70,7 +70,7 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 | Falling back after a short overview swipe takes at least | 0.6 of `animations.overview` | As the sideways swipe's return: settles visibly rather than snaps |
 | A sideways swipe in the overview moves the highlight one workspace per | `swipe-distance` | The sideways swipe's, so the same fingers go as far in the overview as outside it |
 | The pointer selects a card in the overview once it is this far from where it was when the overview opened (or at the last switch) | 24 points, straight from there, not added up along the way | A pointer at rest on a card isn't a choice, a move is; fingers lifting off the trackpad after the swipe up moved the pointer not at all (`devdocs/macos-behaviour.md`, Events and taps), so it only needs to clear jitter and a hand settling on the mouse. Felt right in use (`OverviewSelection.threshold`) |
-| A swipe up shows the overview once the current workspaces' pictures are in | 60 to 100 ms after it locks, measured with two to four windows | Its first frame must be the display as it is. Where the fingers are then is its first frame and the rest of their way opens it the whole way (`OverviewLateStart`): catching up with them showed as a jump |
+| A swipe up shows the overview once the current workspaces' pictures are in | 60 to 100 ms after it locks, measured with two to four windows | Its first frame must be the display as it is. Where the fingers are then is its first frame and the rest of their way opens it the whole way (`LateStart`): catching up with them showed as a jump |
 | Going back takes at least | 60% of a slide | Settles visibly instead of snapping |
 | Smoothing filter | 2 Hz when slow, up to about 30 Hz at quick speed | Steady when slow, responsive when fast |
 
@@ -108,8 +108,10 @@ With `slides.mode = "pictures"`:
 
 | What | Value | Why |
 |---|---|---|
-| The panel's opacity | 0.99 | Behind an opaque panel an idle window stops drawing, and its picture, taken once it is in its slot under the panel, comes out empty (`macos-behaviour.md`, Slides as pictures) |
+| The panel's opacity | 0.999 | Behind an opaque panel an idle window stops drawing, and its picture, taken once it is in its slot under the panel, comes out empty (`macos-behaviour.md`, Slides as pictures). At 0.99 the windows behind showed through, faintly, and at 0.996 still slightly; at 0.999 not, by eye, and an idle terminal's picture had its content |
 | The safety timer lifts the panel | 2 s after the slide's own end | Whatever else goes wrong, the panel never stays over the display |
+| A swipe with pictures draws once the panel is up | 35 to 80 ms after it locks (measured, `macos-behaviour.md`) | Its first frame is the screen as it is, wherever the fingers are then, and the rest of their way on that side goes the whole way (`LateStart`): catching up with them showed as a jump at the start |
+| During a swipe with pictures, the safety timer lifts the panel | 10 s after the fingers last moved, 2 s after its settle's end | Fingers resting on the trackpad mid-swipe hold the panel up; a lost end of the swipe doesn't. The next move after such a lift ends the swipe with the windows back; until one comes, the other workspace's windows show in their slots. A timeout in erwind itself would close that gap; not built, since neither case has turned up in the log |
 | A display's desktop picture is kept for | 10 minutes, or until the display's frame changes | Taking it cost about 60 ms of each switch; a new wallpaper shows within the 10 minutes |
 | The leaving workspace shrinks to, the arriving one grows from | 0.9 (`slides.scale`) | Chosen by eye in `live-check snapshot-slide` |
 

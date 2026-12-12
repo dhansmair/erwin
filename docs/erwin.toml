@@ -49,7 +49,7 @@ modifier = "option"    # held while dragging a window: left button moves it, rig
 gap-resize = true      # dragging the gap between two windows moves the divider
 
 [gestures]
-swipe = true           # a sideways trackpad swipe moves between workspaces
+swipe = true           # a trackpad swipe moves between workspaces: sideways, or up and down on the vertical axis
 fingers = 3            # fingers for that swipe, 3 or 4
 swipe-distance = 0.3   # trackpad widths (heights, up or down on vertical workspaces) to swipe a whole workspace across, 0.1 to 1.0
 overview = false       # a swipe up with those fingers shows the overview, down hides it; first give Mission Control four fingers
@@ -70,7 +70,7 @@ pictures = "still"   # "still": each window as it was when the overview opened; 
 wrap-at = 4     # the most workspaces on one line of the overview, 1 to 12, shared out evenly over as few lines as fit; 0 keeps them on one line
 
 [slides]
-mode = "windows"   # "windows": the windows themselves slide between workspaces; "pictures": pictures of them slide over the display while they jump, also beside another display (needs the Screen Recording permission)
+mode = "windows"   # "windows": the windows themselves slide between workspaces; "pictures": pictures of them slide over the display while they jump, also beside another display, and follow a swipe between workspaces (needs the Screen Recording permission)
 scale = 0.9        # with pictures, the size the leaving workspace shrinks to as it slides out and the arriving one grows from, 0.5 to 1.0; 1.0 keeps their size
 
 [indicators.text]

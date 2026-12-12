@@ -638,7 +638,10 @@ windows, 0.25 to 4 s a slide.
   display under a panel at `alphaValue = 1`, captured with its title bar and border only, still
   after 0.4 s of waiting; moved onto the display with no panel, it captured in full at once.
   Windows that animate (htop, a matrix animation, a browser) were fine. At `alphaValue = 0.99` every
-  picture of eight windows had its content. This is what the overview found too.
+  picture of eight windows had its content. This is what the overview found too. In erwind
+  (2026-12-12, macOS 27.2.1), the windows behind a panel at 0.99 showed through, faintly, when
+  looked for, at 0.996 still slightly, and at 0.999 not at all, by eye; an idle terminal moved
+  into its slot under a panel at 0.999 still captured with its content.
 - **Timings:** the pictures of up to eight windows, taken side by side, took 65 to 160 ms; the
   panel was up within 2 ms of them, the animation started within 1 ms of the panel, and moving
   four real windows took 3 to 4 ms (their move is a request, not what the apps do with it).
@@ -660,6 +663,15 @@ windows, 0.25 to 4 s a slide.
   switch had been instant), every switch on either display slid pictures, first frame 31 to 121
   ms after the command, and nothing of a slide showed on the other display, by eye. Not checked:
   whether the menu bar's screen-recording indicator shows at each switch.
+- **Swipes with pictures** (2026-12-12, macOS 27.2.1, a built-in display and an external one,
+  up to four windows a workspace, sideways and on the vertical axis): without shadows the panel
+  was up 34 to 69 ms after the swipe locked (84 ms once the window list had to be fetched), the
+  first side's windows placed under it 6 to 18 ms later and their pictures in 25 to 57 ms after
+  that. With shadows the leaving pictures took 48 to 82 ms and the panel was up 58 to 77 ms
+  after the lock (once 133 ms), the arriving pictures in 57 to 181 ms after it. By the time the
+  panel was up the fingers had gone 0 to 6% of the way, mostly 2 to 3%. Every window was found
+  in its shadowed picture. Moving the windows under the panel took 2 to 6 writes a swipe, 3 to
+  18 ms in all. No swipe fell back to the windows.
 
 ## Raising without focusing
 

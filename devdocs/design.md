@@ -402,7 +402,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   windows are taken once they are in their slots (a parked window captures blank), so the slide
   starts on the leaving pictures and the arriving ones join their moving group as each comes.
   Windows erwind doesn't track are pictured where they are, behind both groups, since they don't
-  move in the windows' slide either.
+  move in the windows' slide either. Every picture is taken with the window's shadow, as the overview
+  takes the current workspaces' (`WindowPicture`), so the panel's first frame is the screen as it
+  is, corners and shadows included; every window pictured is on screen when taken.
 - **Swipes as pictures, the slide a step at a time.** With `slides.mode = "pictures"`, a sideways
   swipe on the row covers the display with the current workspace's pictures at its first touch;
   the pictures follow the fingers, and when a side first shows its plan's `finals` are placed

@@ -38,9 +38,9 @@ final class SlidePictureTaker {
 
   /// What the panel shows before the slide starts. Each list is front first.
   struct Taken {
-    var leaving: [(Placement, CGImage)] = []
+    var leaving: [(Placement, WindowPicture)] = []
     /// The windows that don't move, at their frames.
-    var staying: [(Placement, CGImage)] = []
+    var staying: [(Placement, WindowPicture)] = []
     var stayingCount = 0
     var desktop: (picture: CGImage, isKept: Bool)?
 
@@ -73,8 +73,9 @@ final class SlidePictureTaker {
     return taken
   }
 
-  /// The pictures of `windows`, each at its frame's size, by index in `windows`, in that order,
-  /// leaving out those not taken; and, taken beside them, what `desktop` gives.
+  /// The pictures of `windows`, each at its frame's size with its shadow, as on screen, by index
+  /// in `windows`, in that order, leaving out those not taken; and, taken beside them, what
+  /// `desktop` gives. Every window is on screen when taken: a parked window captures blank.
   ///
   /// One task each, awaited here, as `WindowCapture` takes the overview's: ScreenCaptureKit's
   /// values aren't `Sendable`, so a task group's children can't take them, while these tasks
@@ -82,19 +83,20 @@ final class SlidePictureTaker {
   func pictures(
     of windows: [Placement], in list: SCShareableContent,
     desktop: @escaping @MainActor () async -> (picture: CGImage, isKept: Bool)? = { nil }
-  ) async -> (windows: [(Int, CGImage)], desktop: (picture: CGImage, isKept: Bool)?) {
+  ) async -> (windows: [(Int, WindowPicture)], desktop: (picture: CGImage, isKept: Bool)?) {
     let pixelsPerPoint: CGFloat? = isOnePixelPerPoint ? 1 : nil
     let tasks = Self.shareable(windows, in: list).map { index, window in
       (
         index,
         Task {
-          await WindowPictureTaker.plainPicture(
-            of: window, size: windows[index].frame.size, pixelsPerPoint: pixelsPerPoint)
+          await WindowPictureTaker.picture(
+            of: window, size: windows[index].frame.size, shadow: true,
+            pixelsPerPoint: pixelsPerPoint)
         }
       )
     }
     let desktopTask = Task { await desktop() }
-    var taken: [(Int, CGImage)] = []
+    var taken: [(Int, WindowPicture)] = []
     for (index, task) in tasks {
       if let image = await task.value { taken.append((index, image)) }
     }

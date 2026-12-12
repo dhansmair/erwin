@@ -27,6 +27,17 @@ struct WindowPicture {
     hasShadow = true
   }
 
+  /// Where the whole picture goes for the window to be at `frame`, its shadow around it: in
+  /// `frame`'s points, from the top left.
+  func frame(showing frame: CGRect) -> CGRect {
+    guard window.width > 0, window.height > 0 else { return frame }
+    let scaleX = frame.width / window.width
+    let scaleY = frame.height / window.height
+    return CGRect(
+      x: frame.minX - window.minX * scaleX, y: frame.minY - window.minY * scaleY,
+      width: CGFloat(image.width) * scaleX, height: CGFloat(image.height) * scaleY)
+  }
+
   /// Most of a shadow's alpha is well under this, a window's at 1.
   private static let opaque: UInt8 = 230
   /// How far, in pixels, a run may be from the window's size: apps round their frames.

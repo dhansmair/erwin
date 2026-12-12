@@ -23,9 +23,9 @@ final class PictureGroup {
     CATransaction.commit()
   }
 
-  /// `frame` in the panel's layer coordinates: the window's at no offset, a leaving one where it
-  /// was, an entering one in its slot. `rank` is its place in the stacking order, 0 in front, so
-  /// pictures can be added in any order.
+  /// `frame` in the panel's layer coordinates: the picture's, shadow included, at no offset, with
+  /// a leaving window where it was, an entering one in its slot. `rank` is its place in the
+  /// stacking order, 0 in front, so pictures can be added in any order.
   func add(_ picture: CGImage, at frame: CGRect, rank: Int) {
     let piece = CALayer()
     piece.zPosition = -CGFloat(rank)

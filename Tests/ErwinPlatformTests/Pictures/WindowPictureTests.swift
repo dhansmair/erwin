@@ -27,6 +27,23 @@ struct WindowPictureTests {
     return try #require(context.makeImage())
   }
 
+  @Test(arguments: [
+    (1.0, CGRect(x: 70, y: 80, width: 400, height: 300)),
+    (0.5, CGRect(x: 85, y: 90, width: 200, height: 150)),
+  ])
+  func theWholePictureGoesWhereItPutsTheWindowAtItsFrame(scale: CGFloat, expected: CGRect) throws {
+    let shown = try #require(
+      WindowPicture(shadowed: picture(), windowSize: Self.window.size))
+    let frame = CGRect(x: 100, y: 100, width: 200 * scale, height: 120 * scale)
+    #expect(shown.frame(showing: frame) == expected)
+  }
+
+  @Test func aPictureTheWindowFillsGoesAtItsFrame() throws {
+    let shown = WindowPicture(filling: try picture())
+    let frame = CGRect(x: 100, y: 100, width: 400, height: 300)
+    #expect(shown.frame(showing: frame) == frame)
+  }
+
   @Test func findsTheWindowInItsShadow() throws {
     let found = try #require(
       WindowPicture(shadowed: try picture(), windowSize: Self.window.size))

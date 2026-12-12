@@ -195,13 +195,15 @@ package final class MacSlidePresenter: SlidePresenter {
     if let desktop = taken.desktop?.picture {
       root.addSublayer(Self.still(desktop, at: Self.local(slide.display.frame, in: visible)))
     }
-    for (placement, image) in taken.staying.reversed() {
-      root.addSublayer(Self.still(image, at: Self.local(placement.frame, in: visible)))
+    for (placement, picture) in taken.staying.reversed() {
+      root.addSublayer(
+        Self.still(
+          picture.image, at: Self.local(picture.frame(showing: placement.frame), in: visible)))
     }
     let leaving = PictureGroup(on: root, motion: slide.leavingMotion)
-    for (placement, image) in taken.leaving {
+    for (placement, picture) in taken.leaving {
       leaving.add(
-        image, at: Self.local(placement.frame, in: visible),
+        picture.image, at: Self.local(picture.frame(showing: placement.frame), in: visible),
         rank: slide.leaving.firstIndex { $0.id == placement.id } ?? 0)
     }
     return leaving
@@ -235,10 +237,12 @@ package final class MacSlidePresenter: SlidePresenter {
       guard let (list, _) = await pictures.list(holding: entering.map(\.id), displays: [])
       else { return }
       var taken = 0
-      for (index, image) in await pictures.pictures(of: entering, in: list).windows {
+      for (index, picture) in await pictures.pictures(of: entering, in: list).windows {
         let placement = entering[index]
         guard generation == self.generation, !Task.isCancelled else { return }
-        group.add(image, at: Self.local(placement.frame, in: visible), rank: index)
+        group.add(
+          picture.image, at: Self.local(picture.frame(showing: placement.frame), in: visible),
+          rank: index)
         taken += 1
       }
       Self.log.debug(

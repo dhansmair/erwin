@@ -83,12 +83,16 @@ final class WindowPictureTaker {
   /// display: ScreenCaptureKit shrinks a window and its shadow to fit the size asked for and
   /// doesn't say where the window is, so the picture has room around it and the window is found
   /// in it. Without, or where it can't be found, the window is taken without its shadow, filling
-  /// its picture.
-  static func picture(of window: SCWindow, size: CGSize, shadow: Bool) async -> WindowPicture? {
+  /// its picture. At `pixelsPerPoint`, or the display's own scale.
+  static func picture(
+    of window: SCWindow, size: CGSize, shadow: Bool, pixelsPerPoint: CGFloat? = nil
+  ) async -> WindowPicture? {
     let filter = SCContentFilter(desktopIndependentWindow: window)
-    let pixels = CGFloat(filter.pointPixelScale)
+    let pixels = pixelsPerPoint ?? CGFloat(filter.pointPixelScale)
     let room = CGSize(width: size.width + 2 * shadowRoom, height: size.height + 2 * shadowRoom)
-    if shadow, let shadowed = await capture(filter, size: room, shadow: true),
+    if shadow,
+      let shadowed = await capture(
+        filter, size: room, shadow: true, pixelsPerPoint: pixelsPerPoint),
       let picture = WindowPicture(
         shadowed: shadowed,
         windowSize: CGSize(width: size.width * pixels, height: size.height * pixels))
@@ -96,18 +100,11 @@ final class WindowPictureTaker {
       return picture
     }
     log.debug("window picture without its shadow - #\(window.windowID)")
-    return await capture(filter, size: size, sourceRect: CGRect(origin: .zero, size: size))
-      .map(WindowPicture.init(filling:))
-  }
-
-  /// A window `size` points large without its shadow, filling its picture, at `pixelsPerPoint`
-  /// or the display's own scale.
-  static func plainPicture(
-    of window: SCWindow, size: CGSize, pixelsPerPoint: CGFloat? = nil
-  ) async -> CGImage? {
-    await capture(
-      SCContentFilter(desktopIndependentWindow: window), size: size,
-      sourceRect: CGRect(origin: .zero, size: size), pixelsPerPoint: pixelsPerPoint)
+    return await capture(
+      filter, size: size, sourceRect: CGRect(origin: .zero, size: size),
+      pixelsPerPoint: pixelsPerPoint
+    )
+    .map(WindowPicture.init(filling:))
   }
 
   /// `size` in points, taken at `pixelsPerPoint` or the display's own scale.

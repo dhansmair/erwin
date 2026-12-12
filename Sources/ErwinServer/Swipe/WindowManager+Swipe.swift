@@ -9,7 +9,6 @@ extension WindowManager {
   func apply(_ update: SwipeUpdate, at location: CGPoint) {
     switch update {
     case .verticalBegan, .verticalMoved, .verticalEnded: applyVertical(update, at: location)
-    case .began where isShowingOverview: beginOverviewRowSwipe(at: location)
     case .began: beginSwipe(at: location)
     case .moved(let offset) where overviewRowSwipe != nil: moveOverviewRowSwipe(to: offset)
     case .moved(let travel) where pictureSwipe != nil: movePictureSwipe(to: travel)
@@ -26,12 +25,18 @@ extension WindowManager {
   }
 
   private func beginSwipe(at location: CGPoint) {
+    let controller = SwipeController(context: context)
+    let route = controller.route(
+      vertical: false, at: location, isShowingOverview: isShowingOverview, model: model)
+    if route == .overviewWorkspaces {
+      beginOverviewRowSwipe(at: location)
+      return
+    }
     guard !isShowingOverview, overviewSwipe == nil else {
       log.info("swipe skipped - the overview is shown")
       return
     }
-    let controller = SwipeController(context: context)
-    guard let route = controller.route(vertical: false, at: location, model: model) else {
+    guard let route else {
       log.debug("swipe skipped - off, a drag runs, or nothing for it to move")
       return
     }

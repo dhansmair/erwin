@@ -10,9 +10,16 @@ struct SwipeController {
   /// anything, so one that can't begin leaves a running slide and the focused display alone. Nil
   /// where it can't: swiping is off, tiling is off, a drag runs, no display lies under the
   /// pointer, there is no other workspace to go to, or a sideways swipe has nothing to move. The
-  /// overview's swipe has its own switch (`gestures.overview`) and needs none of these.
-  func route(vertical: Bool, at location: CGPoint, model: Model) -> SwipeRoute? {
+  /// overview's swipes have their own checks and need none of these: opening and closing it has
+  /// its own switch (`gestures.overview`), and moving its border checks when it begins.
+  func route(
+    vertical: Bool, at location: CGPoint, isShowingOverview: Bool, model: Model
+  ) -> SwipeRoute? {
     let axis = context.config.workspaces.axis
+    if isShowingOverview {
+      return SwipeRoute(
+        vertical ? .vertical : .sideways(scrolls: false), axis: axis, isShowingOverview: true)
+    }
     if vertical, SwipeRoute(.vertical, axis: axis) == .overview { return .overview }
     guard context.config.gestures.swipe, context.isTiling(model), context.draggedWindow == nil,
       let position = model.displayPosition(under: location, in: context)
@@ -22,11 +29,11 @@ struct SwipeController {
     switch SwipeRoute(way, axis: axis) {
     case .workspaces: return row.count > 1 ? .workspaces : nil
     case .view: return .view
-    case .overview, .nothing: return nil
+    case .overview, .overviewWorkspaces, .nothing: return nil
     }
   }
 
-  /// A swipe of `route`, which `route(vertical:at:model:)` found, acts on the display under the
+  /// A swipe of `route`, which `route(vertical:at:isShowingOverview:model:)` found, acts on the display under the
   /// pointer (`location`), which becomes the focused display. On a workspace whose layout
   /// scrolls, it scrolls the view and never switches workspaces. Between workspaces, pictures
   /// move instead of the windows where `slides.mode` gets them; without, a swipe up or down
@@ -41,7 +48,7 @@ struct SwipeController {
       let (session, effects) = beginView(on: display, model: &model)
       return (session.map(SwipeStart.windows), effects)
     case .workspaces: return beginRow(on: display, model: &model)
-    case .overview, .nothing: return (nil, [])
+    case .overview, .overviewWorkspaces, .nothing: return (nil, [])
     }
   }
 

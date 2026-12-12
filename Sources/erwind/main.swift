@@ -82,7 +82,10 @@ do {
   if !restoreWasInterrupted {
     handedOver = try SavedState.read(from: statePath, bootSession: bootSession)
   }
-  if handedOver != nil { announce("state handed over - \(statePath)") }
+  if let handedOver {
+    let origin = handedOver.isFromBoot(bootSession) ? "" : " (from before the Mac last started)"
+    announce("state handed over - \(statePath)\(origin)")
+  }
 } catch {
   warn("state reading failed - \(error); starting afresh")
 }

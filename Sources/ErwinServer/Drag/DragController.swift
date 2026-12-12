@@ -61,7 +61,8 @@ struct DragController {
 
   /// The layout follows `windowID` having been resized to `frame`, and every other window now
   /// out of its slot moves, parking if the resize pushed it out of view. A grabbed window moves
-  /// too (`movesItself` is false): no app is resizing it.
+  /// too (`movesItself` is false): no app is resizing it. It never parks: it stays under the
+  /// pointer, reaching past the display's edge if it must, until the resize ends.
   func follow(
     _ windowID: WindowID, to frame: CGRect, movesItself: Bool, model: inout Model
   ) -> [Effect] {
@@ -71,10 +72,15 @@ struct DragController {
       model.rows[position].current.resize(
         windowID, to: frame, in: display.visibleFrame, gaps: context.gaps)
     else { return [] }
-    let placements = model.rows[position].current.restingPlacements(
-      on: display, gaps: context.gaps)
-    let moves = context.moves(toward: placements.filter { $0.id != windowID || !movesItself })
-    return [.placeInPassing(moves)]
+    let workspace = model.rows[position].current
+    let others = workspace.restingPlacements(on: display, gaps: context.gaps)
+      .filter { $0.id != windowID }
+    let resized =
+      movesItself
+      ? []
+      : workspace.arrangement(in: display.visibleFrame, gaps: context.gaps)
+        .filter { $0.id == windowID }
+    return [.placeInPassing(context.moves(toward: others + resized))]
   }
 
   /// Windows move only when the target changes, not with every step of the pointer. Their moves

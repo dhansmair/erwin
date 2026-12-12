@@ -11,11 +11,14 @@ import Testing
 @Suite("Resizing in the strip")
 @MainActor
 struct StripResizeScenarios {
-  private static func scenario(_ ids: [UInt32] = [1, 2, 3]) async -> Scenario {
+  private static func scenario(
+    _ ids: [UInt32] = [1, 2, 3], displays: [DisplayInfo] = [FakeDisplays.main]
+  ) async -> Scenario {
     var config = Config()
     config.gaps.inner = 10
     config.mouse.gapResize = true
-    let scenario = await Scenario(workspaces: [1: ids], layout: .strip, config: config)
+    let scenario = await Scenario(
+      displays: displays, workspaces: [1: ids], layout: .strip, config: config)
     scenario.windowSystem.clearRecordedCalls()
     return scenario
   }
@@ -72,6 +75,19 @@ struct StripResizeScenarios {
     scenario.pointer.isPrimaryButtonDown = true
     await scenario.windowSystem.userMoves(1, to: area)
     #expect(scenario.isParked(2), "window 2 is pushed past the right edge")
+  }
+
+  /// Past an edge with a neighbouring display, a column parks rather than reach onto it; the one
+  /// being resized stays under the pointer until the resize ends.
+  @Test func theWindowBeingResizedStaysWhileItReachesPastTheEdge() async {
+    let scenario = await Self.scenario(displays: [FakeDisplays.main, FakeDisplays.right])
+    let before = scenario.frame(of: 2) ?? .null
+    let start = CGPoint(x: before.minX + 50, y: before.midY)
+    scenario.pointer.beginGrab(.resize, at: start)
+    scenario.pointer.moveGrab(to: CGPoint(x: start.x - 300, y: start.y))
+    await scenario.harness.settle()
+    #expect(scenario.frame(of: 2)?.minX == before.minX, "not parked")
+    #expect(abs((scenario.frame(of: 2)?.width ?? 0) - (before.width + 300)) <= 1)
   }
 
   @Test func theViewFitsTheFocusedWindowOnceTheDragEnds() async {

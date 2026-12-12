@@ -86,6 +86,19 @@ extension LateHandOverTests {
       #expect(rows[0][1].floatingFrame(of: WindowID(41)) == frame)
     }
 
+    @Test func aWindowFloatedOnNoWorkspaceIsFloatedAgain() {
+      var state = saved()
+      state.floated = [WindowID(5)]
+      state.apps?.append(SavedState.WindowApp(id: WindowID(5), processID: 1, bundleID: "e"))
+      var rows = state.rows(count: 2) { _ in false }
+      var late = LateHandOver(state, carriedOver: [:], waiting: [WindowID(5): "e"])
+      var floated: Set<WindowID> = []
+      let outcome = late.restore([window(51, app: "e")], into: &rows, floated: &floated)
+      #expect(outcome.restored == [WindowID(51)])
+      #expect(floated == [WindowID(51)])
+      #expect(late.isEmpty)
+    }
+
     @Test func afterTheSlotsExpireAWindowOfTheAppIsNew() {
       var (rows, late) = start()
       var floated: Set<WindowID> = []

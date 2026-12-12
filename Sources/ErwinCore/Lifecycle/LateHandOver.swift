@@ -48,8 +48,13 @@ package struct LateHandOver: Equatable, Sendable {
     }
   }
 
+  private enum AppSlot: Equatable, Sendable {
+    case workspace(Place)
+    case floatedOnNoWorkspace
+  }
+
   private var expected: [WindowID: Expected] = [:]
-  private var expectedByApp: [String: Place] = [:]
+  private var expectedByApp: [String: AppSlot] = [:]
 
   package init() {}
 
@@ -84,10 +89,15 @@ package struct LateHandOver: Equatable, Sendable {
       let all = workspace.allWindows
       for (index, windowID) in all.enumerated() {
         guard let bundleID = waiting[windowID] else { continue }
-        expectedByApp[bundleID] = Place(
-          windowID, number: number, in: workspace,
-          followers: all[(index + 1)...].compactMap { matches[$0] })
+        expectedByApp[bundleID] = .workspace(
+          Place(
+            windowID, number: number, in: workspace,
+            followers: all[(index + 1)...].compactMap { matches[$0] }))
       }
+    }
+    for windowID in saved.floatedOnNoWorkspace {
+      guard let bundleID = waiting[windowID] else { continue }
+      expectedByApp[bundleID] = .floatedOnNoWorkspace
     }
   }
 
@@ -111,7 +121,7 @@ package struct LateHandOver: Equatable, Sendable {
     var outcome = Outcome()
     for window in windows {
       guard let expected = expected[window.id] else {
-        takeAppSlot(for: window, into: &rows, outcome: &outcome)
+        takeAppSlot(for: window, into: &rows, floated: &floatedWindows, outcome: &outcome)
         continue
       }
       if let processID = expected.processID, processID != window.processID {
@@ -136,14 +146,23 @@ package struct LateHandOver: Equatable, Sendable {
 
   /// A window of an app waited for that is on no workspace goes to the app's place.
   private mutating func takeAppSlot(
-    for window: WindowInfo, into rows: inout DisplayRows, outcome: inout Outcome
+    for window: WindowInfo, into rows: inout DisplayRows,
+    floated floatedWindows: inout Set<WindowID>, outcome: inout Outcome
   ) {
-    guard let bundleID = window.bundleID, let place = expectedByApp[bundleID],
-      window.isTileable || (window.isAway && window.kind == .standard),
-      rows.location(holding: window.id) == nil
+    guard let bundleID = window.bundleID, let slot = expectedByApp[bundleID],
+      rows.location(holding: window.id) == nil, !floatedWindows.contains(window.id)
     else { return }
-    expectedByApp[bundleID] = nil
-    if Self.put(window, back: place, into: &rows) { outcome.note(window.id, originalFrame: nil) }
+    switch slot {
+    case .floatedOnNoWorkspace:
+      guard window.kind == .standard else { return }
+      expectedByApp[bundleID] = nil
+      floatedWindows.insert(window.id)
+      outcome.note(window.id, originalFrame: nil)
+    case .workspace(let place):
+      guard window.isTileable || (window.isAway && window.kind == .standard) else { return }
+      expectedByApp[bundleID] = nil
+      if Self.put(window, back: place, into: &rows) { outcome.note(window.id, originalFrame: nil) }
+    }
   }
 
   private static func put(

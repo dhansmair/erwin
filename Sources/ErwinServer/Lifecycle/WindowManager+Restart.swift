@@ -4,6 +4,14 @@ import ErwinCore
 /// Restarting without losing the arrangement: a stopping erwind hands its workspaces over as a
 /// `SavedState` and leaves the windows where they are, and the next one starts from it.
 extension WindowManager {
+  /// Stops observing without moving any window, keeping the workspaces to carry on with once the
+  /// Accessibility permission is back.
+  func handOverUntilPermissionIsBack() {
+    pendingRestore = handOver().map {
+      PendingRestore(state: $0, isFromThisBoot: true, resumesAfterPermissionLoss: true)
+    }
+  }
+
   /// Stops observing without moving any window, and keeps and returns what the next erwind needs
   /// to carry on: a slide in progress is finished first, so the windows are where the state says.
   /// Before permission it passes on the state it was itself handed, if any.
@@ -57,11 +65,11 @@ extension WindowManager {
   static let restoreSettlingTime: Duration = .seconds(5)
 
   /// Tells the user what the start took over, and ends the wait for windows by their app after a
-  /// while.
-  func announceStart(restoring summary: RestoreSummary?) {
+  /// while. Carrying on once the permission is back is only logged: the user didn't start erwin.
+  func announceStart(restoring summary: RestoreSummary?, isResuming: Bool) {
     let message = summary?.message ?? RestoreSummary.startedAfresh
     log.info("start summarized - \(message)")
-    notify(.start(message))
+    if !isResuming { notify(.start(message)) }
     guard model.lateHandOver.appSlotCount > 0 else { return }
     restoreTimers.appSlotExpiry.restart(after: Self.appSlotLifetime) { [weak self] in
       guard let self else { return }
@@ -127,6 +135,7 @@ extension WindowManager {
   /// their slots and moves nothing. Returns what it took over, if there was anything.
   func restorePending() -> RestoreSummary? {
     guard let pending = pendingRestore else { return nil }
+    restoreGuard?.restoreStarting()
     var saved = pending.state
     pendingRestore = nil
     let known = Set(registry.windows.map(\.id))

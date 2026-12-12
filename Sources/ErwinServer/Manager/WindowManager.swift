@@ -204,7 +204,7 @@ package final class WindowManager {
     startOverview()
     startDisplays()
     registry.replaceAll(windowSystem.snapshot())
-    if pendingRestore != nil { restoreGuard?.restoreStarting() }
+    let isResuming = pendingRestore?.resumesAfterPermissionLoss == true
     let summary = restorePending()
     let restored = summary != nil
     bookkeeping.foundAtStart = Set(registry.windows.map(\.id))
@@ -224,7 +224,7 @@ package final class WindowManager {
         self?.restoreGuard?.restoreFinished()
       }
     }
-    announceStart(restoring: summary)
+    announceStart(restoring: summary, isResuming: isResuming)
     if let focusedID = registry.focusedID {
       model.focusDisplay(of: focusedID, in: context)
       model.recordFocus(focusedID)
@@ -279,7 +279,7 @@ package final class WindowManager {
     case .running:
       guard !gate.isTrusted else { return }
       log.warning("permission lost - Accessibility - event taps removed, waiting for it again")
-      pendingRestore = handOver().map { PendingRestore(state: $0, isFromThisBoot: true) }
+      handOverUntilPermissionIsBack()
       accessBeforeStart = .notTrusted
     }
   }

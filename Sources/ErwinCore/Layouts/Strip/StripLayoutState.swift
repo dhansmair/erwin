@@ -78,6 +78,19 @@ package struct StripLayoutState: LayoutState {
     return .changed
   }
 
+  /// Whether `windowID` holds the column ID of `other`'s column.
+  func isInColumn(_ windowID: WindowID, with other: WindowID) -> Bool {
+    columnOf[windowID] != nil && columnOf[windowID] == columnOf[other]
+  }
+
+  /// Trades the two windows' columns, so the columns stay where they are and the windows move
+  /// through them.
+  package mutating func swap(_ first: WindowID, _ second: WindowID) {
+    let firstColumn = columnOf[first]
+    columnOf[first] = columnOf[second]
+    columnOf[second] = firstColumn
+  }
+
   /// The window leaves its column, and the column one shorter.
   package mutating func remove(_ windowID: WindowID, from windows: [WindowID]) {
     columnOf[windowID] = nil

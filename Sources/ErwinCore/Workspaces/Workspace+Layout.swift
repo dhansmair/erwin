@@ -36,6 +36,11 @@ extension Workspace {
     return true
   }
 
+  /// Where `windowID`, joining the list at `index`, goes: the strip moves it out of a column.
+  func joiningIndex(of windowID: WindowID, at index: Int) -> Int {
+    layout.bound.insertionIndex(for: windowID, at: index, of: windows, states: layoutStates)
+  }
+
   /// Switches to the layout after this one in `cycle` (see `LayoutKind.next(in:)`).
   package mutating func cycleLayout(through cycle: [LayoutKind] = LayoutKind.defaultCycle) {
     layout = layout.next(in: cycle)

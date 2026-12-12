@@ -46,7 +46,9 @@ whole view for a single window marked full; its windows are `1/n` of its height 
 - **The shape belongs to the slots**: `window swap` trades the two windows' column IDs, so the
   windows move through the columns and the columns stay.
 - A window joining the list (a new one, one coming back, a drop) lands **after the column** it
-  would fall into, never inside it (`StripLayoutState.insertionIndex`).
+  would fall into, never inside it (`StripLayout.insertionIndex`), unless it already holds that
+  column's ID (a window arriving late after a restart). In other layouts it goes right after the
+  focused window, and inside a column splits it.
 - Closing, minimizing or moving a window away makes its column one shorter. A window moved to
   another workspace arrives as a column of its own: full if it was a full column, else half.
   Hidden and floated windows keep their ID and come back into their column.

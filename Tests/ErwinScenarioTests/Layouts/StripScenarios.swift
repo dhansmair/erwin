@@ -137,6 +137,24 @@ struct StripScenarios {
     #expect(scenario.frame(of: 1) == halves[0])
   }
 
+  @Test func aSwapMovesWindowsThroughTheColumns() async {
+    let scenario = await strip()
+    await scenario.command("window shrink")
+    await scenario.focus(2)
+    await scenario.command("window swap next")
+    #expect(scenario.frame(of: 3)?.minY == scenario.frame(of: 1)?.maxY, "3 takes 2's place below 1")
+    #expect(scenario.frame(of: 2) == halves[1], "and 2 the column of its own")
+  }
+
+  @Test func aNewWindowOpensAfterTheFocusedColumn() async {
+    let scenario = await strip()
+    await scenario.command("window shrink")
+    await scenario.open(makeWindow(id: 9))
+    #expect(scenario.frame(of: 1)?.maxY == scenario.frame(of: 2)?.minY, "the column stays")
+    #expect(scenario.frame(of: 9) == halves[1])
+    #expect(scenario.isParked(3))
+  }
+
   @Test func shrinkNeedsAFocusedTiledWindow() async {
     let scenario = await Scenario(openAtStart: spread([1, 2]))
     await scenario.command("layout set strip")

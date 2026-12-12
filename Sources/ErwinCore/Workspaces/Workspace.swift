@@ -238,10 +238,12 @@ package struct Workspace: Equatable, Sendable {
     return true
   }
 
-  /// Puts a new member where it takes the slot at `index`: right after the tiled window before
-  /// it, so a flagged member stays before the window it came before.
-  private mutating func place(_ windowID: WindowID, atSlotIndex index: Int) {
+  /// Puts a new member where it takes the slot at `index`, or where the layout moves it to:
+  /// right after the tiled window before it, so a flagged member stays before the window it came
+  /// before.
+  private mutating func place(_ windowID: WindowID, atSlotIndex requested: Int) {
     departures.joined(windowID)
+    let index = joiningIndex(of: windowID, at: requested)
     let position = index == 0 ? 0 : (members.firstIndex(of: windows[index - 1]) ?? -1) + 1
     members.insert(windowID, at: position)
     refreshWindows()
@@ -320,6 +322,7 @@ package struct Workspace: Equatable, Sendable {
 
   /// The two windows trade places in the list; flagged members stay where they are.
   mutating func swapSlots(_ first: Int, _ second: Int) {
+    layoutStates.swap(windows[first], windows[second])
     if let firstPosition = members.firstIndex(of: windows[first]),
       let secondPosition = members.firstIndex(of: windows[second])
     {

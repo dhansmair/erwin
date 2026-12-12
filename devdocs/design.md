@@ -201,9 +201,10 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   dispatches. Each layout lives in a folder of its own under `Sources/ErwinCore/Layouts/`.
 - **State kept per window** (the strip's columns) is keyed by `WindowID` and implements
   `LayoutState`'s hooks: `remove(_:from:)` when a window leaves the list, `adopt(_:from:)` when it
-  arrives from another workspace, `swap(_:_:)` when two windows trade slots, and
-  `insertionIndex(_:in:)`, which may move the place a window joins the list. So nothing outside
-  the layout knows about it.
+  arrives from another workspace and `swap(_:_:)` when two windows trade slots. A scrolling layout
+  may also move the place a window joins the list (`ScrollingLayout.insertionIndex`), asked
+  in the one place a window joins it (`Workspace.place`). So nothing outside the layout knows
+  about it.
 - **Commands for one layout** (`layout ratio`, `window shrink` and `grow`) change that layout's
   state through `Workspace.update(_:_:)`, which refits the view after. They refuse on a workspace
   in another layout: they act on what the user sees. What the user is told stays in the server.
@@ -218,7 +219,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   cases and stopped at two windows. The shape belongs to the slots: `swap` trades the two
   windows' columns, so a swap moves windows through the shape without changing it. A window
   joining the list lands after the column it would fall into, never inside it, so only `shrink`
-  makes a column longer. A hidden or floated window keeps its ID and comes back into its column.
+  makes a column longer; one that already holds that column's ID (arriving late after a restart)
+  goes back into it. Only in the strip: other layouts keep "right after the focused window", and
+  a window put inside a column there splits it. A hidden or floated window keeps its ID and comes back into its column.
   Old saved sizes keep `full`; their quarter pairs come back as halves, since the state alone
   doesn't know the window order to pair them by.
 - **`tall`'s master section is a count over the list**, as xmonad's `nmaster`: the first

@@ -26,4 +26,8 @@ protocol BoundLayout {
   func scrollTarget(
     startingAt index: Int, of windows: [WindowID], states: LayoutStates, focused: Int?
   ) -> ScrollTarget?
+
+  func insertionIndex(
+    for windowID: WindowID, at index: Int, of windows: [WindowID], states: LayoutStates
+  ) -> Int
 }

@@ -261,7 +261,7 @@ Changes the focused window's column in the `strip` layout by one step and prints
 | half the width, 2 or 3 windows | pulls in the next column's top window | lets the bottom window out |
 | half the width, 4 windows | at most 4: nothing changes | lets the bottom window out |
 
-The windows of a column are equally high, in their order in the list, and the focused window keeps its place. `shrink` pulls in the next column's top window whatever its width was; in the last column there is nothing to pull in. `grow` lets out the bottom window, even when it is the focused one, as a column of its own beside the column, half the width.
+The windows of a column are equally high, in their order in the list, and the focused window keeps its place. `window swap` moves windows through the columns without changing them, and a new window opens as a column of its own after the focused window's column. `shrink` pulls in the next column's top window whatever its width was; in the last column there is nothing to pull in. `grow` lets out the bottom window, even when it is the focused one, as a column of its own beside the column, half the width.
 
 A window that closes, is minimized or moves to another workspace leaves its column, which gets one shorter; one that floats or whose app is hidden comes back into its column when it tiles again. A window moved to another workspace arrives as a column of its own, the whole width if it was a full column there. In a layout other than `strip` both commands do nothing and say so; the columns are kept for when the workspace switches back.
 

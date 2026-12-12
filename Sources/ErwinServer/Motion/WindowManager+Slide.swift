@@ -7,7 +7,8 @@ extension WindowManager {
   /// Windows that are sliding right now (or about to be placed at the end of a slide), or that
   /// a trackpad swipe may move.
   var animatingWindows: Set<WindowID> {
-    Set(slide?.finals.map(\.id) ?? []).union(swipingWindows)
+    Set(slide?.finals.map(\.id) ?? []).union(pictureSlide?.finals.map(\.id) ?? [])
+      .union(swipingWindows)
       .union(drag?.preview?.finals.map(\.id) ?? [])
   }
 
@@ -47,8 +48,10 @@ extension WindowManager {
     return failures
   }
 
-  /// Ends a slide early: the windows jump to where the slide would have left them.
+  /// Ends a slide early: the windows jump to where the slide would have left them, and the
+  /// pictures of one shown with them go.
   func finishSlide() {
+    finishPictureSlide()
     guard let running = slide else { return }
     slide = nil
     running.stop()
@@ -68,6 +71,7 @@ extension WindowManager {
 
   /// Stops a slide and leaves the windows wherever they are.
   func cancelSlide() {
+    cancelPictureSlide()
     slide?.stop()
     slide = nil
   }

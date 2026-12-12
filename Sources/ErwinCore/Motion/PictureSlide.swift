@@ -3,7 +3,7 @@ import CoreGraphics
 /// A workspace slide shown with pictures: a panel covers `display` with pictures of the
 /// `leaving` windows, the windows are placed at `finals` under it, pictures of the `entering`
 /// ones join, and the two groups move as `leavingMotion` and `enteringMotion` say before the
-/// panel lifts. Each group is in stacking order, front first.
+/// panel lifts. Each group is drawn front first once `stack(_:)` has ordered it.
 package struct PictureSlide: Equatable, Sendable {
   /// The windows in the pictures: the leaving ones where they are, the entering ones in their
   /// slots.
@@ -14,21 +14,6 @@ package struct PictureSlide: Equatable, Sendable {
     package init(leaving: [Placement], entering: [Placement]) {
       self.leaving = leaving
       self.entering = entering
-    }
-
-    /// Each group front first as `frontToBack` has them; a window it doesn't list goes behind,
-    /// in the order given.
-    package func stacked(_ frontToBack: [WindowID]) -> Windows {
-      let rank = Dictionary(
-        frontToBack.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-      func ordered(_ group: [Placement]) -> [Placement] {
-        group.enumerated()
-          .sorted {
-            (rank[$0.element.id] ?? .max, $0.offset) < (rank[$1.element.id] ?? .max, $1.offset)
-          }
-          .map(\.element)
-      }
-      return Windows(leaving: ordered(leaving), entering: ordered(entering))
     }
   }
 
@@ -55,8 +40,8 @@ package struct PictureSlide: Equatable, Sendable {
   }
 
   package let display: DisplayInfo
-  package let leaving: [Placement]
-  package let entering: [Placement]
+  package private(set) var leaving: [Placement]
+  package private(set) var entering: [Placement]
   /// Where every window of the switch ends up, the unseen ones included.
   package let finals: [Placement]
   package let leavingMotion: GroupMotion
@@ -93,5 +78,21 @@ package struct PictureSlide: Equatable, Sendable {
     self.init(
       windows, finals: plan.finals, on: display, offset: CGVector(dx: offset, dy: 0),
       scale: scale)
+  }
+
+  /// Orders each group front first as `frontToBack` has them; a window it doesn't list goes
+  /// behind, in the order it had.
+  package mutating func stack(_ frontToBack: [WindowID]) {
+    let rank = Dictionary(
+      frontToBack.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+    func ordered(_ group: [Placement]) -> [Placement] {
+      group.enumerated()
+        .sorted {
+          (rank[$0.element.id] ?? .max, $0.offset) < (rank[$1.element.id] ?? .max, $1.offset)
+        }
+        .map(\.element)
+    }
+    leaving = ordered(leaving)
+    entering = ordered(entering)
   }
 }

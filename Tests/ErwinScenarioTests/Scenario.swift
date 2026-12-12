@@ -23,6 +23,7 @@ struct Scenario {
   let gapCursor = FakeGapCursor()
   let screenNotice = FakeScreenNotice()
   let overview = FakeOverviewPresenter()
+  let slides = FakeSlidePresenter()
   /// The notifications erwind posted.
   let notifier = FakeNotifier()
   let restoreGuard = FakeRestoreGuard()
@@ -82,7 +83,7 @@ struct Scenario {
         ? Animator(duration: slide, frameInterval: frameInterval, clock: clock) : .snap,
       config: config, configFile: configFile,
       pointer: pointer, stacking: stacking, gapCursor: gapCursor, screenNotice: screenNotice,
-      overviewPresenter: overview, notifier: notifier,
+      overviewPresenter: overview, slidePresenter: slides, notifier: notifier,
       indicator: indicator,
       clock: clock,
       restoring: saved)
@@ -113,7 +114,7 @@ struct Scenario {
         ? Animator(duration: slide, frameInterval: frameInterval, clock: clock) : .snap,
       config: config, configFile: configFile,
       pointer: pointer, stacking: stacking, gapCursor: gapCursor, screenNotice: screenNotice,
-      overviewPresenter: overview, notifier: notifier,
+      overviewPresenter: overview, slidePresenter: slides, notifier: notifier,
       indicator: indicator,
       clock: clock,
       stateStore: savesState ? stateStore : nil, clearRecordedCalls: false)
@@ -133,7 +134,7 @@ struct Scenario {
     harness = ManagerHarness(
       windows: windows, displays: displays, gate: gate, config: config,
       pointer: pointer, stacking: stacking, gapCursor: gapCursor, screenNotice: screenNotice,
-      overviewPresenter: overview, notifier: notifier,
+      overviewPresenter: overview, slidePresenter: slides, notifier: notifier,
       indicator: indicator,
       clock: clock,
       restoring: saved, savedInThisBoot: savedInThisBoot, restoreGuard: restoreGuard,

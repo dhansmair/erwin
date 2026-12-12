@@ -2,6 +2,26 @@ import ErwinCore
 import ErwinProtocol
 
 extension WindowManager {
+  /// Every switch over requests lists every case, with no `default:`, so the compiler points at
+  /// each one a new request must be added to. (It is split in four to stay within SwiftLint's
+  /// complexity limit.)
+  package func handle(_ request: Request) -> Response {
+    switch request {
+    case .ping: .pong
+    // `CommandRouter` answers these: it holds the process facts and how erwind opens an editor.
+    case .status, .configEdit: .error("\(request) is answered by the router")
+    case .list: windows()
+    case .close: closeWindow()
+    case .reload, .configGet, .configSet: handleConfigRequest(request)
+    case .tiling(let mode): setTiling(mode)
+    case .retile, .focus, .focusTab, .swap, .promote, .demote, .layout, .size, .ratio, .float:
+      handleTilingRequest(request)
+    case .workspace, .moveToWorkspace, .overview: handleWorkspaceRequest(request)
+    case .display, .moveToDisplay, .moveWorkspaceToDisplay: handleDisplayRequest(request)
+    case .debugAt, .debugWindows: handleDebugRequest(request)
+    }
+  }
+
   /// Every command that changes windows starts here: it ends any slide in progress (jumping to
   /// its final state) and forgets any mouse drag, then checks that tiling can run. Windows still
   /// on their way to another display are let go: a move the app refused is never reported, and

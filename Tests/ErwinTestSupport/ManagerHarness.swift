@@ -31,6 +31,7 @@ package struct ManagerHarness {
     gapCursor: FakeGapCursor? = nil,
     screenNotice: FakeScreenNotice? = nil,
     overviewPresenter: FakeOverviewPresenter? = nil,
+    slidePresenter: FakeSlidePresenter? = nil,
     notifier: FakeNotifier? = nil,
     indicator: FakeIndicator? = nil,
     clock: any Clock<Duration> = ContinuousClock(),
@@ -49,7 +50,7 @@ package struct ManagerHarness {
       animator: animator, config: config,
       configSource: configFile?.source, indicator: indicator, pointer: pointer, stacking: stacking,
       gapCursor: gapCursor, screenNotice: screenNotice, overviewPresenter: overviewPresenter,
-      notifier: notifier, clock: clock,
+      slidePresenter: slidePresenter, notifier: notifier, clock: clock,
       logOutput: logOutput, restoring: saved, savedInThisBoot: savedInThisBoot,
       restoreGuard: restoreGuard,
       stateStore: stateStore)

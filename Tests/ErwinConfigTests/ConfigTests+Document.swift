@@ -66,6 +66,9 @@ struct ConfigDocumentTests {
     pictures = "live"
     wrap-at = 6
 
+    [slides]
+    mode = "pictures"
+
     [workspaces]
     count = 6
     notice = true

@@ -90,9 +90,11 @@ struct PictureSlideTests {
   @Test func eachGroupIsFrontFirstWithUnlistedWindowsBehindInTheirOrder() {
     let floating = Placement(
       id: WindowID(5), frame: CGRect(x: 300, y: 300, width: 400, height: 300))
-    let windows = PictureSlide.Windows(leaving: [left, right, floating], entering: [slot])
-    let stacked = windows.stacked([WindowID(9), WindowID(2), WindowID(3)])
-    #expect(stacked.leaving.map(\.id) == [WindowID(2), WindowID(1), WindowID(5)])
-    #expect(stacked.entering == [slot])
+    var slide = PictureSlide(
+      PictureSlide.Windows(leaving: [left, right, floating], entering: [slot]), finals: [],
+      on: display, offset: CGVector(dx: -1800, dy: 0), scale: 1)
+    slide.stack([WindowID(9), WindowID(2), WindowID(3)])
+    #expect(slide.leaving.map(\.id) == [WindowID(2), WindowID(1), WindowID(5)])
+    #expect(slide.entering == [slot])
   }
 }

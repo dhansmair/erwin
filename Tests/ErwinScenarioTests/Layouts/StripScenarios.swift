@@ -179,6 +179,15 @@ struct StripScenarios {
     scenario.windowSystem.nudges.filter { $0.id == WindowID(window) }.map(\.origin.x)
   }
 
+  @Test func shrinkSlidesTheWindowsIntoTheirNewSlots() async {
+    let scenario = await animated()
+    #expect(
+      await scenario.command("window shrink") == .message("half, 1st of 2 in its column"))
+    #expect(
+      scenario.windowSystem.frameSteps.contains { $0.id == WindowID(2) }, "it shrinks on the way")
+    #expect(scenario.windowSystem.frameSteps.contains { $0.id == WindowID(3) })
+  }
+
   @Test func focusingAWindowOutOfViewSlidesTheStrip() async throws {
     let scenario = await animated()
     let parked = try #require(scenario.frame(of: 3))

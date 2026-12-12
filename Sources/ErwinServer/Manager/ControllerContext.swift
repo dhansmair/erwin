@@ -110,6 +110,15 @@ struct ControllerContext {
     return tiling.restingPlacements(at: position)
   }
 
+  /// The windows slide from `before` into `after`, taking `duration`; with nothing to slide, they
+  /// are put in place.
+  func retiling(
+    from before: [Placement], to after: [Placement], over duration: Duration
+  ) -> Effect {
+    let retile = Transition(retiling: before, to: after, duration: duration)
+    return retile.tracks.isEmpty ? .reconcile() : .animate(retile)
+  }
+
   func display(for key: DisplayKey) -> DisplayInfo? {
     displays.first { $0.key == key }
   }

@@ -223,7 +223,10 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   goes back into it. Only in the strip: other layouts keep "right after the focused window", and
   a window put inside a column there splits it. A hidden or floated window keeps its ID and comes back into its column.
   Old saved sizes keep `full`; their quarter pairs come back as halves, since the state alone
-  doesn't know the window order to pair them by.
+  doesn't know the window order to pair them by. The windows slide into their new places as in a
+  swap (`animations.swap`), or the strip scrolls when the step moves the view: with the view in
+  place, no window leaves it on the left, the one move a straight slide can't make (the reason
+  the strip jumps when a window leaves the list).
 - **`tall`'s master section is a count over the list**, as xmonad's `nmaster`: the first
   `mainCount` windows (`TallLayoutState`, 1 by default) are stacked in the left column. A
   workspace stays one ordered list, so `focus`, `swap` and the other layouts are unchanged, and

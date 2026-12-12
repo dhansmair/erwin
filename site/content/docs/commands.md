@@ -252,7 +252,7 @@ erwin window shrink   # full → half → 2, 3, 4 windows in the column
 erwin window grow     # back: one window fewer in the column, then half → full
 ```
 
-Changes the focused window's column in the `strip` layout by one step and prints where the window is now, such as `half, 2nd of 3 in its column`. Like the strip layout, these commands are experimental and may change.
+Changes the focused window's column in the `strip` layout by one step and prints where the window is now, such as `half, 2nd of 3 in its column`. The windows slide into their new places as in a swap, changing size on the way, over `animations.swap` milliseconds; when the step moves the view, the strip scrolls instead. Like the strip layout, these commands are experimental and may change.
 
 | The focused window's column | `window shrink` | `window grow` |
 |---|---|---|

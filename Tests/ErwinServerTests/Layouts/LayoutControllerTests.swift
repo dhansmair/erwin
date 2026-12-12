@@ -84,6 +84,18 @@ struct LayoutControllerTests {
     #expect(model == before)
   }
 
+  @Test func aStepThatKeepsTheViewSlidesTheWindowsIntoTheirSlots() throws {
+    var (controller, model) = setUp(.strip)
+    let decision = try controller.shrink(model: &model)
+    guard case .animate(let retile) = try #require(decision.effects.first),
+      decision.effects.count == 1
+    else {
+      Issue.record("expected one retile, got \(decision.effects)")
+      return
+    }
+    #expect(Set(retile.tracks.map(\.id)) == [WindowID(1), WindowID(2), WindowID(3)])
+  }
+
   @Test func aStepThatMovesTheStripsViewScrollsIt() throws {
     var (controller, model) = setUp(.strip, focused: 2)
     let decision = try controller.grow(model: &model)

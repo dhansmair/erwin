@@ -65,8 +65,9 @@ package final class FakeSlidePresenter: SlidePresenter {
     steps.append(.reveal(slide))
   }
 
-  package func show(progress: Double) {
+  package func show(progress: Double) -> Bool {
     steps.append(.show(progress: progress))
+    return isCovering
   }
 
   /// Held like `slide`, by `holdsSlide`.

@@ -88,11 +88,17 @@ extension WindowManager {
     slidePresenter?.lift()
   }
 
+  /// A panel lifted by its safety timer (the fingers held still too long, or the swipe's end was
+  /// lost) ends the swipe at the next move, with the windows back where they were.
   private func showPictureSwipe(_ swiping: PictureSwipeRun) {
     let step = swiping.step()
     place(step.placements)
     if let revealed = step.revealed { slidePresenter?.reveal(revealed) }
-    slidePresenter?.show(progress: step.progress)
+    guard slidePresenter?.show(progress: step.progress) == true else {
+      log.info("picture swipe abandoned - the panel was lifted")
+      abandonPictureSwipe()
+      return
+    }
   }
 
   /// The pictures couldn't be taken, or the fingers lifted before they were: the windows swipe

@@ -121,11 +121,12 @@ package final class MacSlidePresenter: SlidePresenter {
         + "\(ContinuousClock.now - current.started)")
   }
 
-  package func show(progress: Double) {
-    guard let shown else { return }
+  package func show(progress: Double) -> Bool {
+    guard let shown else { return false }
     shown.leaving.show(at: progress)
     shown.entering?.show(at: progress)
     rearmSafety(after: Self.swipeHoldMargin)
+    return true
   }
 
   package func settle(to progress: Double, over duration: Duration) async {

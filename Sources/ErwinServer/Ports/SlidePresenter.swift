@@ -22,8 +22,9 @@ package protocol SlidePresenter: AnyObject {
   /// under the panel now, into a group of their own in place of any shown before, and moves both
   /// groups along `slide`'s motions from here on. Its leaving windows are the cover's.
   func reveal(_ slide: PictureSlide)
-  /// Puts both groups `progress` of the way along their motions at once, 0 where the cover began.
-  func show(progress: Double)
+  /// Puts both groups `progress` of the way along their motions at once, 0 where the cover began;
+  /// false if the panel is no longer up (its safety timer lifted it).
+  func show(progress: Double) -> Bool
   /// Moves both groups from where they are shown to `progress` over `duration`; returns once
   /// there. The panel stays up until `lift`.
   func settle(to progress: Double, over duration: Duration) async

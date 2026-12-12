@@ -68,36 +68,21 @@ package final class MacSlidePresenter: SlidePresenter {
     guard let (list, isKept) = await taker.list(holding: windows, displays: [slide.display.id])
     else { return false }
     let listed = isKept ? "list kept" : "listed in \(ContinuousClock.now - started)"
-    let pictures = slide.leaving.map { placement in
-      (
-        placement,
-        Task { await self.picture(of: placement.id, size: placement.frame.size, in: list) }
-      )
-    }
-    let desktop = await desktops.desktop(of: slide.display) {
-      await WindowPictureTaker.desktop(of: slide.display, in: list)
-    }
-    var taken: [(Placement, CGImage)] = []
-    for (placement, task) in pictures {
-      if let image = await task.value { taken.append((placement, image)) }
-    }
+    let taken = await take(slide, in: list)
     if isKept { taker.renewList() }
     guard generation == self.generation else {
       Self.log.debug("slide pictures dropped - lifted while they were taken")
       return false
     }
-    guard !taken.isEmpty || slide.leaving.isEmpty else {
+    guard !taken.leaving.isEmpty || slide.leaving.isEmpty else {
       Self.log.info("slide pictures failed - none of \(slide.leaving.count) leaving windows taken")
       return false
     }
     Self.log.debug(
-      "slide pictures taken - \(taken.count) of \(slide.leaving.count) leaving windows, desktop "
-        + "\(desktop == nil ? "missing" : desktop?.isKept == true ? "kept" : "taken"), in "
-        + "\(ContinuousClock.now - started) (\(listed))")
+      "slide pictures taken - \(taken.summary(of: slide)), in \(ContinuousClock.now - started) "
+        + "(\(listed))")
     let panel = SlidePanel(frame: Self.appKitFrame(of: slide.display.visibleFrame))
-    guard let leaving = lay(slide, taken, desktop: desktop?.picture, on: panel) else {
-      return false
-    }
+    guard let leaving = lay(slide, taken, on: panel) else { return false }
     panel.orderFrontRegardless()
     CATransaction.flush()
     shown = Shown(
@@ -105,6 +90,45 @@ package final class MacSlidePresenter: SlidePresenter {
       safety: safetyTimer(after: duration.seconds + Self.safetyMargin), started: started)
     Self.log.debug("slide pictures covered - panel up after \(ContinuousClock.now - started)")
     return true
+  }
+
+  /// What the panel shows before the slide starts.
+  private struct Taken {
+    var leaving: [(Placement, CGImage)] = []
+    /// The windows that don't move, at their frames, front first.
+    var staying: [(CGRect, CGImage)] = []
+    var stayingCount = 0
+    var desktop: (picture: CGImage, isKept: Bool)?
+
+    func summary(of slide: PictureSlide) -> String {
+      let desktop = desktop == nil ? "missing" : desktop?.isKept == true ? "kept" : "taken"
+      return "\(leaving.count) of \(slide.leaving.count) leaving windows, "
+        + "\(staying.count) of \(stayingCount) untracked windows, desktop \(desktop)"
+    }
+  }
+
+  /// Takes the leaving windows', the untracked windows' and the desktop's pictures side by side.
+  private func take(_ slide: PictureSlide, in list: SCShareableContent) async -> Taken {
+    let leaving = slide.leaving.map { placement in
+      (
+        placement,
+        Task { await self.picture(of: placement.id, size: placement.frame.size, in: list) }
+      )
+    }
+    let staying = Self.untracked(by: slide, in: list).map { window in
+      (window, Task { await WindowPictureTaker.plainPicture(of: window, size: window.frame.size) })
+    }
+    var taken = Taken(stayingCount: staying.count)
+    taken.desktop = await desktops.desktop(of: slide.display) {
+      await WindowPictureTaker.desktop(of: slide.display, in: list)
+    }
+    for (placement, task) in leaving {
+      if let image = await task.value { taken.leaving.append((placement, image)) }
+    }
+    for (window, task) in staying {
+      if let image = await task.value { taken.staying.append((window.frame, image)) }
+    }
+    return taken
   }
 
   package func slide() async {
@@ -139,22 +163,20 @@ package final class MacSlidePresenter: SlidePresenter {
     finishing = nil
   }
 
-  /// Lays the desktop and the leaving pictures on `panel`; the leaving group.
-  private func lay(
-    _ slide: PictureSlide, _ taken: [(Placement, CGImage)], desktop: CGImage?,
-    on panel: SlidePanel
-  ) -> PictureGroup? {
+  /// Lays the desktop, the pictures that stay and the leaving pictures on `panel`; the leaving
+  /// group.
+  private func lay(_ slide: PictureSlide, _ taken: Taken, on panel: SlidePanel) -> PictureGroup? {
     guard let root = panel.contentView?.layer else { return nil }
     let visible = slide.display.visibleFrame
-    if let desktop {
-      let layer = CALayer()
-      layer.contents = desktop
-      layer.frame = Self.local(slide.display.frame, in: visible)
-      root.addSublayer(layer)
+    if let desktop = taken.desktop?.picture {
+      root.addSublayer(Self.still(desktop, at: Self.local(slide.display.frame, in: visible)))
+    }
+    for (frame, image) in taken.staying.reversed() {
+      root.addSublayer(Self.still(image, at: Self.local(frame, in: visible)))
     }
     let leaving = PictureGroup(on: root, motion: slide.leavingMotion)
     // Front first in the slide, so the last added is the frontmost.
-    for (placement, image) in taken.reversed() {
+    for (placement, image) in taken.leaving.reversed() {
       leaving.add(image, at: Self.local(placement.frame, in: visible))
     }
     return leaving
@@ -215,6 +237,28 @@ package final class MacSlidePresenter: SlidePresenter {
     }
     return await WindowPictureTaker.plainPicture(
       of: window, size: size, pixelsPerPoint: options.isOnePixelPerPoint ? 1 : nil)
+  }
+
+  /// The windows on screen on the slide's display that erwind doesn't track, at the normal layer:
+  /// they don't move with the windows sliding, so their pictures don't either. They are drawn
+  /// behind both groups, as a window erwind doesn't move most often is behind the ones it tiles.
+  private static func untracked(by slide: PictureSlide, in list: SCShareableContent) -> [SCWindow] {
+    let own = ProcessInfo.processInfo.processIdentifier
+    return list.windows.filter { window in
+      window.isOnScreen && window.windowLayer == 0
+        && window.owningApplication?.processID != own
+        && !slide.tracked.contains(WindowID(window.windowID))
+        && window.frame.width > 1 && window.frame.height > 1
+        && window.frame.intersects(slide.display.visibleFrame)
+    }
+  }
+
+  private static func still(_ picture: CGImage, at frame: CGRect) -> CALayer {
+    let layer = CALayer()
+    layer.contents = picture
+    layer.contentsGravity = .resize
+    layer.frame = frame
+    return layer
   }
 
   /// `rect` in Accessibility's points as AppKit's, whose y grows upwards from the primary display's

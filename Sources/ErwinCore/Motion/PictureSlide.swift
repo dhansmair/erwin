@@ -44,6 +44,10 @@ package struct PictureSlide: Equatable, Sendable {
   package private(set) var entering: [Placement]
   /// Where every window of the switch ends up, the unseen ones included.
   package let finals: [Placement]
+  /// Every window erwind tracks, on any workspace. The other windows on the display stay where
+  /// they are through the slide, as they would with the windows sliding, so their pictures stay
+  /// in place.
+  package var tracked: Set<WindowID> = []
   package let leavingMotion: GroupMotion
   package let enteringMotion: GroupMotion
 

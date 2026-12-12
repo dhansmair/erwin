@@ -12,6 +12,7 @@ extension WindowManager {
     }
     var pictures = pictures
     if let stacking { pictures.stack(stacking.appWindowsFrontToBack) }
+    pictures.tracked = Set(registry.windows.map(\.id))
     slideCount += 1
     let run = PictureSlideRun(id: slideCount, finals: pictures.finals)
     let duration = animator.duration

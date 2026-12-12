@@ -181,6 +181,12 @@ struct PictureSlideScenarios {
     #expect(scenario.slides.covered.first?.enteringMotion.startScale == 0.75)
   }
 
+  @Test func thePresenterKnowsEveryTrackedWindowSoItLeavesThemToTheSlide() async {
+    let scenario = await scenario([1: [1, 2], 2: [3], 3: [4]])
+    await scenario.command("workspace focus next")
+    #expect(scenario.slides.covered.first?.tracked == Set([1, 2, 3, 4].map(WindowID.init)))
+  }
+
   @Test func eachGroupIsInTheWindowServersStackingOrder() async {
     let scenario = await scenario([1: [1, 2, 4], 2: [3]])
     scenario.stacking.front = [2, 4]

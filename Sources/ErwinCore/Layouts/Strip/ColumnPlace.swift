@@ -17,7 +17,8 @@ package struct ColumnPlace: Equatable, Sendable, CustomStringConvertible {
     switch width {
     case StripColumns.viewWidth: "full"
     case StripColumns.halfWidth: "half"
-    default: "\(Int((Double(width) / 10).rounded()))%"
+    default:
+      width.isMultiple(of: 10) ? "\(width / 10)%" : "\(width / 10).\(width % 10)%"
     }
   }
 

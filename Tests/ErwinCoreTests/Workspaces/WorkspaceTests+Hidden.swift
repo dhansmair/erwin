@@ -163,17 +163,15 @@ struct WorkspaceHiddenTests {
     #expect(hidden.layoutStates.tall == shown.layoutStates.tall)
   }
 
-  @Test func hidingAndShowingKeepsStripSizes() {
+  @Test func hidingAndShowingKeepsTheStripColumns() {
     var workspace = makeWorkspace(1, 2, 3)
-    workspace.update(\.strip) { state, _ in
-      state.setSize(.full, of: WindowID(1))
-      state.setSize(.quarter, of: WindowID(2))
-      state.setSize(.quarter, of: WindowID(3))
-    }
+    workspace.setColumns([[2, 3]], full: [1])
     let before = workspace.layoutStates
     workspace.hide(WindowID(2))
+    #expect(workspace.stripColumns == [ids(1), ids(3)])
     workspace.show(WindowID(2))
     #expect(workspace.layoutStates == before)
+    #expect(workspace.stripColumns == [ids(1), ids(2, 3)])
   }
 
   @Test func aWindowItHoldsIsNotHandedOverAgain() {

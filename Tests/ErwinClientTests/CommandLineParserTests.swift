@@ -60,7 +60,7 @@ struct CommandLineParserTests {
   @Test(arguments: [
     (
       ["window"],
-      "missing window command (use list, focus, swap, promote, demote, float, close, size, "
+      "missing window command (use list, focus, swap, promote, demote, float, close, shrink, grow, "
         + "move-to-workspace, move-to-display)"
     ),
     (["workspace", "3"], "unknown workspace command '3' (use focus, move-to-display, retile)"),
@@ -126,8 +126,8 @@ struct CommandLineParserTests {
       window demote                  move the focused window out of the master section
       window float on|off|toggle     float the focused window, or tile it again
       window close                   close the focused window
-      window size half|full|quarter|next
-                                     size the focused window in the strip layout
+      window shrink                  fit one more window into the focused strip column
+      window grow                    fit one window fewer into the focused strip column
       window move-to-workspace prev|next|<n> [--follow] [--within display|all]
                                      send the focused window to another workspace
       window move-to-display prev|next|<n> [--follow]

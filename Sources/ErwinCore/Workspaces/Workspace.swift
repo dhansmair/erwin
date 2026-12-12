@@ -93,7 +93,7 @@ package struct Workspace: Equatable, Sendable {
   @discardableResult
   package mutating func insert(_ windowID: WindowID) -> Bool {
     guard !holds(windowID) else { return false }
-    place(windowID, atSlotIndex: insertionIndex)
+    _ = place(windowID, atSlotIndex: insertionIndex)
     refitView()
     return true
   }
@@ -102,7 +102,7 @@ package struct Workspace: Equatable, Sendable {
   @discardableResult
   package mutating func append(_ windowID: WindowID) -> Bool {
     guard !holds(windowID) else { return false }
-    place(windowID, atSlotIndex: windows.count)
+    _ = place(windowID, atSlotIndex: windows.count)
     refitView()
     return true
   }
@@ -124,14 +124,13 @@ package struct Workspace: Equatable, Sendable {
   package mutating func insert(_ windowID: WindowID, before other: WindowID?) -> Bool {
     guard !holds(windowID) else { return false }
     let index = other.flatMap { windows.firstIndex(of: $0) } ?? windows.count
-    place(windowID, atSlotIndex: index)
+    _ = place(windowID, atSlotIndex: index)
     refitView()
     return true
   }
 
   /// Removes a window. If it had focus, focus moves to the window that took its place (or the
-  /// new last window), and so does the strip's view if it started at that window. A `quarter`
-  /// window's column mate goes back to `half`.
+  /// new last window), and so does the strip's view if it started at that window.
   @discardableResult
   package mutating func remove(_ windowID: WindowID) -> Bool {
     if flags[windowID] != nil {
@@ -169,7 +168,7 @@ package struct Workspace: Equatable, Sendable {
     return true
   }
 
-  /// The window stays a member but takes no slot. It keeps its layout state (a strip size, its
+  /// The window stays a member but takes no slot. It keeps its layout state (its strip column, its
   /// place in tall's main section), so it comes back as it was. A floating window can be hidden
   /// too, and floats again when it is shown.
   @discardableResult
@@ -238,13 +237,16 @@ package struct Workspace: Equatable, Sendable {
     return true
   }
 
-  /// Puts a new member where it takes the slot at `index`: right after the tiled window before
-  /// it, so a flagged member stays before the window it came before.
-  private mutating func place(_ windowID: WindowID, atSlotIndex index: Int) {
+  /// Puts a new member where it takes the slot at `index`, or where the layout moves it to:
+  /// right after the tiled window before it, so a flagged member stays before the window it came
+  /// before. Returns the slot it took.
+  private mutating func place(_ windowID: WindowID, atSlotIndex requested: Int) -> Int {
     departures.joined(windowID)
+    let index = joiningIndex(of: windowID, at: requested)
     let position = index == 0 ? 0 : (members.firstIndex(of: windows[index - 1]) ?? -1) + 1
     members.insert(windowID, at: position)
     refreshWindows()
+    return index
   }
 
   private mutating func refreshWindows() {
@@ -288,8 +290,7 @@ package struct Workspace: Equatable, Sendable {
       if floating.contains(windowID) {
         insert(windowID, flagged: .floating, before: nil)
       } else {
-        place(windowID, atSlotIndex: insertionPoint)
-        insertionPoint += 1
+        insertionPoint = place(windowID, atSlotIndex: insertionPoint) + 1
       }
       changed = true
     }
@@ -320,6 +321,7 @@ package struct Workspace: Equatable, Sendable {
 
   /// The two windows trade places in the list; flagged members stay where they are.
   mutating func swapSlots(_ first: Int, _ second: Int) {
+    layoutStates.swap(windows[first], windows[second])
     if let firstPosition = members.firstIndex(of: windows[first]),
       let secondPosition = members.firstIndex(of: windows[second])
     {
@@ -334,7 +336,7 @@ package struct Workspace: Equatable, Sendable {
     let windowID = windows[index]
     members.removeAll { $0 == windowID }
     refreshWindows()
-    place(windowID, atSlotIndex: destination)
+    _ = place(windowID, atSlotIndex: destination)
     refitView()
   }
 
@@ -358,7 +360,7 @@ extension Workspace {
       return insert(windowID)
     }
     let count = count
-    place(windowID, atSlotIndex: returning.index)
+    _ = place(windowID, atSlotIndex: returning.index)
     if returning.isInMainSection {
       update(\.tall) { state, _ in state.growMainSection(of: count) }
     }

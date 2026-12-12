@@ -38,21 +38,32 @@ extension Layout {
 }
 
 extension Workspace {
-  func size(of windowID: WindowID) -> WindowSize {
-    layoutStates.strip.size(of: windowID)
+  /// Sets the strip's columns: windows listed together share a column, and `full` ones are full
+  /// columns.
+  mutating func setColumns(_ columns: [[UInt32]] = [], full: [UInt32] = []) {
+    update(\.strip) { strip, _ in
+      strip = StripLayoutState(
+        columns: columns.map { $0.map(WindowID.init) }, full: Set(full.map(WindowID.init)))
+    }
+  }
+
+  /// The strip's columns, each as its windows.
+  var stripColumns: [[WindowID]] {
+    layoutStates.strip.columns(of: windows).columns.map { $0.map { windows[$0] } }
+  }
+
+  func place(of windowID: WindowID) -> ColumnPlace? {
+    layoutStates.strip.place(of: windowID, in: windows)
   }
 
   @discardableResult
-  mutating func setSize(_ size: WindowSize, of windowID: WindowID) -> Bool {
-    guard tiles(windowID) else { return false }
-    return update(\.strip) { strip, _ in strip.setSize(size, of: windowID) }
+  mutating func shrink(_ windowID: WindowID) -> ColumnChange {
+    update(\.strip) { strip, windows in strip.shrink(windowID, in: windows) }
   }
 
   @discardableResult
-  mutating func setSizeWithPartner(
-    _ size: WindowSize, of windowID: WindowID
-  ) -> StripLayoutState.SizeChange {
-    update(\.strip) { strip, windows in strip.setSizeWithPartner(size, of: windowID, in: windows) }
+  mutating func grow(_ windowID: WindowID) -> ColumnChange {
+    update(\.strip) { strip, windows in strip.grow(windowID, in: windows) }
   }
 
   @discardableResult

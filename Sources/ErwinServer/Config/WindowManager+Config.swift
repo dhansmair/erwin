@@ -13,7 +13,7 @@ extension WindowManager {
     case .ping, .status, .list, .configEdit, .tiling, .overview, .retile, .focus, .focusTab, .swap,
       .promote,
       .demote,
-      .layout, .size,
+      .layout, .shrink, .grow,
       .ratio, .float,
       .close, .workspace, .moveToWorkspace, .display, .moveToDisplay, .moveWorkspaceToDisplay,
       .debugAt, .debugWindows:

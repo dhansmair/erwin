@@ -43,4 +43,10 @@ struct Bound<L: Layout>: BoundLayout {
   ) -> ScrollTarget? {
     nil
   }
+
+  func insertionIndex(
+    for windowID: WindowID, at index: Int, of windows: [WindowID], states: LayoutStates
+  ) -> Int {
+    index
+  }
 }

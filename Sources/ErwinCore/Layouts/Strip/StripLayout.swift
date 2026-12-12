@@ -22,8 +22,7 @@ package struct StripLayout: ScrollingLayout {
       let halves = columns.widths[column]
       let left = geometry.left(ofColumnAt: position, halves: halves)
       let width = geometry.width(of: halves, at: position)
-      let rows = members.count == 2 ? geometry.halfRows : [geometry.fullRow]
-      for (member, row) in zip(members, rows) {
+      for (member, row) in zip(members, geometry.rows(count: members.count)) {
         frames[member] =
           IntegerBox(minX: left, minY: row.origin, width: width, height: row.length)
           .rect
@@ -70,5 +69,19 @@ extension StripLayout {
     let nearest = focusedColumn < visible.lowerBound ? visible.lowerBound : visible.upperBound - 1
     return ScrollTarget(
       firstVisible: columns.columns[start][0], focused: columns.columns[nearest][0])
+  }
+
+  /// A window joining the list lands after the column it would fall into, never inside it, so
+  /// only `shrink` makes a column longer; a window that already belongs to that column (one
+  /// arriving late after a restart) goes back into it.
+  package func insertionIndex(
+    for windowID: WindowID, at index: Int, of windows: [WindowID], state: StripLayoutState
+  ) -> Int {
+    let columns = state.columns(of: windows)
+    guard let column = columns.column(of: index), let first = columns.columns[column].first,
+      let last = columns.columns[column].last, first < index,
+      !state.isInColumn(windowID, with: windows[first])
+    else { return index }
+    return last + 1
   }
 }

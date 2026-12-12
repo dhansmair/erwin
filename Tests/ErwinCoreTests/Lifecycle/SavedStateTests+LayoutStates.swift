@@ -26,14 +26,14 @@ struct SavedStateLayoutStatesTests {
       SavedState.SavedWorkspace(
         windows: ids(1, 2, 3), focused: WindowID(1), layout: .grid, mainRatio: 0.6,
         rowWeights: [[], [2, 1]],
-        sizes: [SavedState.SavedSize(id: WindowID(2), size: .full)],
+        sizes: [SavedState.SavedSize(id: WindowID(2), size: "full")],
         grid: ColumnWeights(columns: [2, 1])))
     #expect(
       workspace.layoutStates
         == LayoutStates(
           tall: TallLayoutState(mainRatio: 0.6, rowWeights: [[], [2, 1]]),
           grid: GridLayoutState(weights: ColumnWeights(columns: [2, 1])),
-          strip: StripLayoutState(sizes: [WindowID(2): .full])))
+          strip: StripLayoutState(columns: [], full: [WindowID(2)])))
   }
 
   @Test func aFileFromBeforeRowWeightsGivesEqualRows() throws {
@@ -73,12 +73,12 @@ struct SavedStateLayoutStatesTests {
   }
 
   /// A window that closed while erwind restarted leaves its states as a closed window does: its
-  /// quarter's column mate goes back to half.
+  /// column gets one shorter.
   @Test func aWindowGoneAfterARestartLeavesItsStates() {
     var workspace = makeWorkspace(1, 2, 3)
-    workspace.setSizeWithPartner(.quarter, of: WindowID(1))
+    workspace.setColumns([[1, 2, 3]], full: [])
     let saved = SavedState.SavedWorkspace(workspace)
     let restored = saved.workspace { $0 != WindowID(1) }
-    #expect(restored.layoutStates.strip.sizes.isEmpty)
+    #expect(restored.stripColumns == [ids(2, 3)])
   }
 }

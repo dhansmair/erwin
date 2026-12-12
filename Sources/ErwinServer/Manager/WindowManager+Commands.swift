@@ -14,7 +14,8 @@ extension WindowManager {
     case .close: closeWindow()
     case .reload, .configGet, .configSet: handleConfigRequest(request)
     case .tiling(let mode): setTiling(mode)
-    case .retile, .focus, .focusTab, .swap, .promote, .demote, .layout, .size, .ratio, .float:
+    case .retile, .focus, .focusTab, .swap, .promote, .demote, .layout, .shrink, .grow, .ratio,
+      .float:
       handleTilingRequest(request)
     case .workspace, .moveToWorkspace, .overview: handleWorkspaceRequest(request)
     case .display, .moveToDisplay, .moveWorkspaceToDisplay: handleDisplayRequest(request)
@@ -45,7 +46,7 @@ extension WindowManager {
     case .swap(let target): swap(target)
     case .promote: promote()
     case .demote: demote()
-    case .layout, .size, .ratio: handleLayoutRequest(request)
+    case .layout, .shrink, .grow, .ratio: handleLayoutRequest(request)
     case .float(let mode): setFloat(mode)
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
       .close,
@@ -59,7 +60,8 @@ extension WindowManager {
   private func handleLayoutRequest(_ request: Request) -> Response {
     switch request {
     case .layout(let choice): setLayout(choice)
-    case .size(let choice): setSize(choice)
+    case .shrink: shrinkColumn()
+    case .grow: growColumn()
     case .ratio(let delta): adjustRatio(by: delta)
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
       .retile,
@@ -131,9 +133,14 @@ extension WindowManager {
     }
   }
 
-  package func setSize(_ choice: SizeChoice) -> Response {
+  package func shrinkColumn() -> Response {
     if let failure = beginCommand() { return failure }
-    return respond { () throws(Refusal) in try layoutController.setSize(choice, model: &model) }
+    return respond { () throws(Refusal) in try layoutController.shrink(model: &model) }
+  }
+
+  package func growColumn() -> Response {
+    if let failure = beginCommand() { return failure }
+    return respond { () throws(Refusal) in try layoutController.grow(model: &model) }
   }
 
   func handleWorkspaceRequest(_ request: Request) -> Response {
@@ -145,7 +152,8 @@ extension WindowManager {
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling,
       .retile,
       .focus, .focusTab, .swap, .promote, .demote,
-      .layout, .size, .ratio, .float, .close, .display, .moveToDisplay, .moveWorkspaceToDisplay,
+      .layout, .shrink, .grow, .ratio, .float, .close, .display, .moveToDisplay,
+      .moveWorkspaceToDisplay,
       .debugAt,
       .debugWindows:
       .error("not a workspace request")
@@ -187,7 +195,7 @@ extension WindowManager {
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
       .retile,
       .focus, .focusTab, .swap, .promote, .demote,
-      .layout, .size, .ratio, .float, .close, .workspace, .moveToWorkspace, .debugAt,
+      .layout, .shrink, .grow, .ratio, .float, .close, .workspace, .moveToWorkspace, .debugAt,
       .debugWindows:
       .error("not a display request")
     }

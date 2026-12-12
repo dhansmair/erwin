@@ -41,4 +41,11 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     layout.scrollTarget(
       startingAt: index, of: windows, state: states[keyPath: state], focused: focused)
   }
+
+  func insertionIndex(
+    for windowID: WindowID, at index: Int, of windows: [WindowID], states: LayoutStates
+  ) -> Int {
+    layout.insertionIndex(
+      for: windowID, at: index, of: windows, state: states[keyPath: state])
+  }
 }

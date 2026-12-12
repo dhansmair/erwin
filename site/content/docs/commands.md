@@ -30,7 +30,8 @@ Commands are grouped by what they act on: `erwin window focus next` focuses a wi
 | `window demote` | Move the focused window out of the master section of `tall` |
 | `window float on\|off\|toggle` | Float the focused window, or tile it again |
 | `window close` | Close the focused window |
-| `window size half\|full\|quarter\|next` | Size the focused window in the strip layout |
+| `window shrink` | Fit one more window into the focused window's column in the strip layout |
+| `window grow` | Fit one window fewer into the focused window's column in the strip layout |
 | `window move-to-workspace prev\|next\|<n> [--follow] [--within display\|all]` | Send the focused window to another workspace |
 | `window move-to-display prev\|next\|<n> [--follow]` | Send the focused window to another display |
 | `workspace focus prev\|next\|<n> [--within display\|all]` | Switch to another workspace |
@@ -244,18 +245,25 @@ erwin window close
 
 Closes the focused window, as its close button does: the app keeps running, and an app with unsaved changes may first ask whether to save them. The rest of the workspace re-tiles once the window is gone, the windows sliding into their new slots over `animations.retile` milliseconds, and the window that takes its place in the list gets the focus (the new last window if it was last), whichever window its app would pick. A floated window hands the focus to its workspace's focused window, and a workspace left empty keeps none. The same goes however the focused window closes: its close button, cmd-W or its app quitting. With tiling off, macOS decides which window gets the focus next. It closes any focused window, tiled, floated or never tiled, and works with tiling off. A window without a close button (some panels) can't be closed this way.
 
-## window size
+## window shrink, window grow
 
 ```bash
-erwin window size half     # half the width, the full height (the default)
-erwin window size full     # the whole width and height
-erwin window size quarter  # stack it with the next window: half the width, half the height each
-erwin window size next     # cycle: half, full, quarter, half, ...
+erwin window shrink   # full → half → 2, 3, 4 windows in the column
+erwin window grow     # back: one window fewer in the column, then half → full
 ```
 
-Sets the focused window's size in the `strip` layout and prints it. Like the strip layout, this command is experimental and may change. `quarter` stacks two windows in one column: the focused window on top and the next window below it. If the next window already shares a column (or there is none), the previous window goes on top instead. Setting either window of a stacked pair to `half` or `full` puts the other back to `half`, and so does closing, floating or moving one of them away.
+Changes the focused window's column in the `strip` layout by one step and prints where the window is now, such as `half, 2nd of 3 in its column`. The windows slide into their new places as in a swap, changing size on the way, over `animations.swap` milliseconds; when the step moves the view, the strip scrolls instead. Like the strip layout, these commands are experimental and may change.
 
-Other layouts ignore the size but keep it for when the workspace switches to `strip`. A window forgets its size when it leaves tiling (minimized, closed), and keeps it while it floats, while its app is hidden and when it moves to another workspace (a `quarter` arrives as `half`).
+| The focused window's column | `window shrink` | `window grow` |
+|---|---|---|
+| the whole width, one window | half the width | already full: nothing changes |
+| half the width, one window | pulls in the next column's top window | the whole width |
+| half the width, 2 or 3 windows | pulls in the next column's top window | lets the bottom window out |
+| half the width, 4 windows | at most 4: nothing changes | lets the bottom window out |
+
+The windows of a column are equally high, in their order in the list, and the focused window keeps its place. `window swap` moves windows through the columns without changing them, and a new window opens as a column of its own after the focused window's column. `shrink` pulls in the next column's top window whatever its width was; in the last column there is nothing to pull in. `grow` lets out the bottom window, even when it is the focused one, as a column of its own beside the column, half the width.
+
+A window that closes, is minimized or moves to another workspace leaves its column, which gets one shorter; one that floats or whose app is hidden comes back into its column when it tiles again, or starts the next column if that one holds 4 windows by then. A window moved to another workspace arrives as a column of its own, the whole width if it was a full column there. In a layout other than `strip` both commands do nothing and say so; the columns are kept for when the workspace switches back.
 
 ## window move-to-workspace
 

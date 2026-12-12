@@ -54,18 +54,52 @@ struct LayoutControllerTests {
     #expect(model == before)
   }
 
-  @Test func aSizeSetInTallWaitsForTheStrip() throws {
-    var (controller, model) = setUp()
-    let decision = try controller.setSize(.set(.full), model: &model)
-    #expect(model.rows.focused.current.layoutStates.strip.size(of: WindowID(1)) == .full)
-    #expect(decision.summary == "size full (used by the strip layout)")
-    #expect(decision.effects == [.reconcile()])
+  @Test(arguments: LayoutKind.allCases.filter { $0 != .strip })
+  func onlyTheStripShrinksAndGrows(layout: LayoutKind) {
+    var (controller, model) = setUp(layout)
+    let before = model
+    #expect(
+      throws: Refusal.message(
+        "shrink works in the strip layout, and this workspace is \(layout.rawValue)")
+    ) {
+      try controller.shrink(model: &model)
+    }
+    #expect(model == before)
   }
 
-  @Test func aSizeThatMovesTheStripsViewScrollsIt() throws {
+  @Test func shrinkSaysWhereTheWindowIsNow() throws {
+    var (controller, model) = setUp(.strip)
+    let decision = try controller.shrink(model: &model)
+    #expect(decision.summary == "half, 1st of 2 in its column")
+  }
+
+  @Test func aRefusedStepChangesNothing() {
+    var (controller, model) = setUp(.strip, focused: 3)
+    let before = model
+    #expect(
+      throws: Refusal.message("there is no column after this one to pull a window from")
+    ) {
+      try controller.shrink(model: &model)
+    }
+    #expect(model == before)
+  }
+
+  @Test func aStepThatKeepsTheViewSlidesTheWindowsIntoTheirSlots() throws {
+    var (controller, model) = setUp(.strip)
+    let decision = try controller.shrink(model: &model)
+    guard case .animate(let retile) = try #require(decision.effects.first),
+      decision.effects.count == 1
+    else {
+      Issue.record("expected one retile, got \(decision.effects)")
+      return
+    }
+    #expect(Set(retile.tracks.map(\.id)) == [WindowID(1), WindowID(2), WindowID(3)])
+  }
+
+  @Test func aStepThatMovesTheStripsViewScrollsIt() throws {
     var (controller, model) = setUp(.strip, focused: 2)
-    let decision = try controller.setSize(.set(.full), model: &model)
-    #expect(decision.summary == "size full")
+    let decision = try controller.grow(model: &model)
+    #expect(decision.summary == "full")
     guard case .animate(let scroll) = try #require(decision.effects.first),
       decision.effects.count == 1
     else {

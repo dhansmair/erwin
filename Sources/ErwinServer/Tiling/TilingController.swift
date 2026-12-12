@@ -257,8 +257,7 @@ struct TilingController {
   private func retiled(
     from before: [Placement], to after: [Placement], over duration: Duration
   ) -> Decision {
-    let retile = Transition(retiling: before, to: after, duration: duration)
-    return Decision(effects: [retile.tracks.isEmpty ? .reconcile() : .animate(retile)])
+    Decision(effects: [context.retiling(from: before, to: after, over: duration)])
   }
 
   /// The slots before a window changes section, once it is clear the focused workspace has one.

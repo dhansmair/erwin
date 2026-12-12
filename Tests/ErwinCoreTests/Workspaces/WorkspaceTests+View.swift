@@ -87,7 +87,7 @@ struct WorkspaceViewTests {
 
   @Test func aWindowGrowingToFullShowsAlone() {
     var workspace = strip(1, 2, 3, focus: 2)
-    workspace.setSize(.full, of: WindowID(2))
+    workspace.setColumns(full: [2])
     #expect(visible(workspace) == ids(2))
   }
 
@@ -108,7 +108,7 @@ struct WorkspaceViewTests {
 
   @Test func aWindowPartlyInViewShowsWhatFits() {
     var workspace = strip(1, 2, 3, focus: 1)
-    workspace.setSize(.full, of: WindowID(2))
+    workspace.setColumns(full: [2])
     #expect(visible(workspace) == ids(1, 2))
     #expect(
       workspace.restingPlacements(on: display, gaps: gaps)[1].frame
@@ -121,7 +121,7 @@ struct WorkspaceViewTests {
     display.neighbours = [.right]
     display.parkingEdge = .left
     var workspace = strip(1, 2, 3, focus: 1)
-    workspace.setSize(.full, of: WindowID(2))
+    workspace.setColumns(full: [2])
     #expect(workspace.placements(on: display, gaps: gaps).map(\.id) == ids(1))
     #expect(
       workspace.restingPlacements(on: display, gaps: gaps)[1].frame
@@ -158,8 +158,7 @@ struct WorkspaceViewTests {
   @Test func theViewSurvivesARestart() {
     var row = WorkspaceRow()
     var workspace = strip(1, 2, 3, 4, focus: 1)
-    workspace.setSize(.full, of: WindowID(2))
-    workspace.setSize(.quarter, of: WindowID(3))
+    workspace.setColumns([[3, 4]], full: [2])
     workspace.scroll(toFirstVisible: WindowID(3))
     row[0] = workspace
     let saved = SavedState(row: row, floated: [], tilingEnabled: true, originalFrames: [:])
@@ -170,7 +169,7 @@ struct WorkspaceViewTests {
     let saved = SavedState.SavedWorkspace(
       windows: ids(1, 2), focused: WindowID(2), layout: .tall, mainRatio: 0.5)
     var workspace = saved.workspace { _ in true }
-    #expect(workspace.layoutStates.strip.sizes.isEmpty)
+    #expect(workspace.layoutStates.strip == StripLayoutState())
     workspace.layout = .strip
     #expect(workspace.firstVisible == WindowID(1))
   }

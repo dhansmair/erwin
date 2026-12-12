@@ -21,6 +21,11 @@ package protocol ScrollingLayout: Layout {
   func scrollTarget(
     startingAt index: Int, of windows: [WindowID], state: State, focused: Int?
   ) -> ScrollTarget?
+
+  /// Where `windowID`, joining the list at `index`, goes instead.
+  func insertionIndex(
+    for windowID: WindowID, at index: Int, of windows: [WindowID], state: State
+  ) -> Int
 }
 
 extension ScrollingLayout {

@@ -44,10 +44,7 @@ struct SavedStateTests {
   @Test func aHiddenWindowThatClosedLeavesTheLayoutAsAShownOneWould() {
     var row = WorkspaceRow(count: 1)
     row[0].sync(eligible: [WindowID(1), WindowID(2), WindowID(3)])
-    row[0].update(\.strip) { state, _ in
-      state.setSize(.quarter, of: WindowID(2))
-      state.setSize(.quarter, of: WindowID(3))
-    }
+    row[0].setColumns([[2, 3]])
     var hidden = row
     hidden[0].hide(WindowID(2))
     let restored = saved(hidden).row(count: 1) { $0 != WindowID(2) }
@@ -92,7 +89,7 @@ struct SavedStateTests {
   }
 
   /// One workspace holding the state of every layout at once comes back whole from the file:
-  /// tall's ratio and rows, the grid's and the stacks' sizes, the strip's sizes and its view.
+  /// tall's ratio and rows, the grid's and the stacks' sizes, the strip's columns and its view.
   @Test func everyLayoutsStateComesBackFromTheFile() throws {
     let path = NSTemporaryDirectory() + "erwin-state-\(UUID().uuidString).json"
     defer { try? FileManager.default.removeItem(atPath: path) }
@@ -104,8 +101,7 @@ struct SavedStateTests {
         hstack: StackLayoutState(weights: ColumnWeights(columns: [1, 2, 3])),
         vstack: StackLayoutState(weights: ColumnWeights(rows: [[3, 1]]))))
     for raw in [1, 2, 3, 4, 5, 6] as [UInt32] { workspace.append(WindowID(raw)) }
-    workspace.setSize(.full, of: WindowID(1))
-    workspace.setSizeWithPartner(.quarter, of: WindowID(3))
+    workspace.setColumns([[3, 4]], full: [1])
     // Through 6 and back to 5 leaves the view at 5, further right than refitting it from the
     // left would put it.
     workspace.setFocus(WindowID(6))

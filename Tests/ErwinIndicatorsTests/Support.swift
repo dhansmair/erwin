@@ -21,8 +21,9 @@ func snapshot(
 }
 
 extension Workspace {
-  mutating func setSize(_ size: WindowSize, of windowID: WindowID) {
-    update(\.strip) { strip, _ in strip.setSize(size, of: windowID) }
+  /// Turns a single half column full.
+  mutating func makeFull(_ windowID: WindowID) {
+    update(\.strip) { strip, windows in _ = strip.grow(windowID, in: windows) }
   }
 
   mutating func adjustRatio(by delta: Double) {

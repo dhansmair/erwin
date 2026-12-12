@@ -52,6 +52,15 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     strip.replace(old, with: new)
   }
 
+  mutating func swap(_ first: WindowID, _ second: WindowID) {
+    tall.swap(first, second)
+    grid.swap(first, second)
+    full.swap(first, second)
+    hstack.swap(first, second)
+    vstack.swap(first, second)
+    strip.swap(first, second)
+  }
+
   mutating func adopt(_ windowID: WindowID, from other: LayoutStates) {
     tall.adopt(windowID, from: other.tall)
     grid.adopt(windowID, from: other.grid)

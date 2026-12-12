@@ -42,12 +42,11 @@ struct WorkspaceReplaceTests {
     #expect(workspace.windows == ids(1, 3))
   }
 
-  @Test func theStripSizeGoesWithIt() {
+  @Test func theStripColumnGoesWithIt() {
     var workspace = makeWorkspace(1, 2)
-    workspace.layoutStates.strip.setSize(.full, of: WindowID(2))
+    workspace.setColumns(full: [2])
     workspace.replace(WindowID(2), with: WindowID(9))
-    #expect(workspace.layoutStates.strip.size(of: WindowID(9)) == .full)
-    #expect(workspace.layoutStates.strip.sizes[WindowID(2)] == nil)
+    #expect(workspace.layoutStates.strip == StripLayoutState(columns: [], full: [WindowID(9)]))
   }
 
   @Test func theViewStartsAtItIfItStartedAtTheOldOne() {

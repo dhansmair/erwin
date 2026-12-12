@@ -135,9 +135,9 @@ One display unless the action says otherwise.
 
 | Manual | Id | Action | Expected | Why | Logic in |
 |---|---|---|---|---|---|
-| | STRIP-SCROLL | `layout set strip` with more windows than fit; `window focus next` to the end and back; `window size quarter`, `half`, `full` | The view scrolls to the focused window and the rest wait parked; a `full` window after a `half` one shows its first half at the right edge; scrolling back brings every window back | clamp | StripScenarios |
+| | STRIP-SCROLL | `layout set strip` with more windows than fit; `window focus next` to the end and back; `window shrink` to 4 windows in a column and `window grow` back to full; `window swap` across columns; a new window opened inside a column | The view scrolls to the focused window and the rest wait parked; a `full` window after a `half` one shows its first half at the right edge; scrolling back brings every window back; a column's windows are equally high; a swap keeps the columns; the new window opens after the column | clamp | StripScenarios |
 | | STRIP-DOCK | With the Dock on the left, scroll windows out on the left | They stop beside the Dock, park at the right edge (`strip-layout.md`) and come back | clamp | StripScenarios |
-| | STRIP-QUARTER-MIN | `window size quarter` on System Settings and its neighbour | No window overlaps another; `window list` shows the real frames | clamp | |
+| | STRIP-COLUMN-MIN | `window shrink` to 3 and 4 windows in a column holding System Settings | Windows that take their slot don't overlap; an app with a minimum height (System Settings: 470 pt) keeps it and reaches over the window below (#22); `window list` shows the real frames | clamp | |
 | | STRIP-CLICK | Click a parked window's sliver, and the partly visible window | Each scrolls into view | tap | StripScenarios |
 | | STRIP-SIDE | Beside a display on the right, scroll windows out | The partly visible window parks instead | clamp | StripScenarios |
 

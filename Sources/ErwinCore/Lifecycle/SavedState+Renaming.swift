@@ -32,7 +32,7 @@ extension SavedState {
 extension SavedState.SavedWorkspace {
   /// The workspace with each window `renamed` gives a window for, in the same order, and without
   /// the others. Its windows, focus and layout carry over; the layout's state (the main column's
-  /// width, the strip's sizes), where its windows floated and its view start afresh.
+  /// width, the strip's columns), where its windows floated and its view start afresh.
   func renaming(_ renamed: (WindowID) -> WindowID?) -> SavedState.SavedWorkspace {
     var workspace = self
     workspace.windows = windows.compactMap(renamed)

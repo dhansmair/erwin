@@ -11,7 +11,7 @@ extension WindowManager {
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
       .retile,
       .focus, .focusTab, .swap, .promote, .demote,
-      .layout, .size, .ratio, .float, .close, .workspace, .moveToWorkspace, .display,
+      .layout, .shrink, .grow, .ratio, .float, .close, .workspace, .moveToWorkspace, .display,
       .moveToDisplay, .moveWorkspaceToDisplay:
       .error("not a debug request")
     }

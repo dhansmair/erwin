@@ -314,10 +314,11 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   never how you get from one to another (`strip-concept.md`). On the vertical axis the windows
   jump (they can't leave through the top or bottom), and pictures slide up or down when
   `slides.mode` allows them.
-- **A swipe up or down on the vertical axis steps, it doesn't follow.** It switches once the
-  fingers lift, past half of `gestures.swipe-distance` or on a flick (`WorkspaceStepSwipe`),
-  as the command does: nothing can follow the fingers until pictures do (`plans/picture-swipes.md`
-  is the next step), and doing it through the command keeps one meaning for the input. It has an
+- **A swipe up or down on the vertical axis steps without pictures, it doesn't follow.** It
+  switches once the fingers lift, past half of `gestures.swipe-distance` or on a flick
+  (`WorkspaceStepSwipe`), as the command does: windows can't follow the fingers vertically, and
+  doing it through the command keeps one meaning for the input. With pictures, they follow (see
+  "Swipes as pictures"). It has an
   interaction of its own (`steppingWorkspaces`), because it places no windows. The overview's
   swipe, which takes up and down on the horizontal axis, is off there until a gesture is chosen
   for it (a pinch, if the gesture tap can read one).
@@ -417,7 +418,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   nothing to cache until the log shows the arriving pictures come too late. Steps before the
   panel is up only move the offset; its first frame is where the fingers are then. Pictures
   that can't be taken, or fingers lifted before the panel is up, hand over to the windows'
-  swipe from where the fingers are. The swipe up or down on the vertical axis still steps.
+  swipe from where the fingers are. On the vertical axis the same `PictureSwipe` takes a swipe up
+  or down (fingers up bring in the next workspace), its pictures moving vertically; without
+  pictures it steps (`PictureSwipe.Fallback`).
 - **A jump is part of the track.** The carried window's way is one `Track` with a `Jump` in it:
   `position(at:)` and `size(at:)` give a frame on one side of it or the other, never across,
   for whoever reads the track (the animator, a swipe, a run part of the way). Two tracks for one

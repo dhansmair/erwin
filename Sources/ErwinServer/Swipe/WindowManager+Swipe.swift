@@ -38,9 +38,15 @@ extension WindowManager {
     endSlideOrSwipe()
     let (start, effects) = controller.begin(route, at: location, model: &model)
     run(effects)
+    begin(start)
+  }
+
+  /// Runs the swipe that `SwipeController.begin` started.
+  func begin(_ start: SwipeStart?) {
     switch start {
     case .windows(let session): swipe = Swipe(session: session)
     case .pictures(let pictures): beginPictureSwipe(pictures)
+    case .steps(let steps): workspaceStepSwipe = steps
     case nil: break
     }
   }

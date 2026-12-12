@@ -117,6 +117,39 @@ struct PictureSwipeScenarios {
     #expect(scenario.frame(of: 3) == scenario.rect(.full))
   }
 
+  private static var verticalPictures: Config {
+    var config = pictures
+    config.workspaces.axis = .vertical
+    return config
+  }
+
+  @Test func oneAboveTheOtherThePicturesFollowFingersGoingUpAndSettleOnTheNext() async {
+    let scenario = await scenario(config: Self.verticalPictures)
+    await scenario.beginSwipe(.upward)
+    await swipe(.verticalMoved(travel: 0.09), in: scenario)
+    #expect(shows(scenario.slides.steps).last == 0.3)
+    let revealed = scenario.slides.steps.compactMap {
+      if case .reveal(let slide) = $0 { slide } else { nil }
+    }
+    #expect(
+      revealed.first?.leavingMotion.endOffset
+        == CGVector(dx: 0, dy: -FakeDisplays.main.visibleFrame.height))
+    #expect(scenario.frame(of: 3) == scenario.rect(.full), "in its slot, under the panel")
+    await swipe(.verticalMoved(travel: 0.2), .verticalEnded(velocity: 0), in: scenario)
+    #expect(scenario.shown == [2])
+    #expect(scenario.slides.steps.suffix(2) == [.settle(progress: 1), .lift])
+  }
+
+  @Test func oneAboveTheOtherWithoutPicturesItStepsAsTheFingersLift() async {
+    let scenario = await scenario(config: Self.verticalPictures)
+    scenario.slides.canCover = false
+    await scenario.beginSwipe(.upward)
+    await swipe(.verticalMoved(travel: 0.2), in: scenario)
+    #expect(scenario.windowSystem.moves.isEmpty, "nothing follows the fingers")
+    await scenario.endSwipe()
+    #expect(scenario.shown == [2])
+  }
+
   @Test func withWindowsNoPanelIsShown() async {
     let scenario = await scenario(config: Config())
     await swipe(.began, .moved(offset: -0.15), .ended(velocity: 0), in: scenario)

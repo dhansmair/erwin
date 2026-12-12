@@ -8,7 +8,7 @@ extension WindowManager {
   func beginPictureSwipe(_ pictures: PictureSwipe) {
     guard let slidePresenter else {
       log.error("picture swipe skipped - no slide presenter")
-      beginWindowsSwipe(pictures.windowsSwipe, travel: 0)
+      fallBack(to: pictures.fallback, travel: 0)
       return
     }
     var pictures = pictures
@@ -43,7 +43,11 @@ extension WindowManager {
     guard let swiping = pictureSwipe, let slidePresenter else { return }
     guard swiping.isCovered else {
       fallBack(from: swiping)
-      endSwipe(velocity: velocity)
+      if workspaceStepSwipe != nil {
+        endWorkspaceStepSwipe(velocity: velocity)
+      } else {
+        endSwipe(velocity: velocity)
+      }
       return
     }
     pictureSwipe = nil
@@ -90,10 +94,21 @@ extension WindowManager {
   }
 
   /// The pictures couldn't be taken, or the fingers lifted before they were: the windows swipe
-  /// from where the fingers are.
+  /// from where the fingers are, or a swipe up or down steps.
   private func fallBack(from swiping: PictureSwipeRun) {
     log.info("picture swipe fell back - the pictures weren't up")
     forgetPictureSwipe()
-    beginWindowsSwipe(swiping.swipe.windowsSwipe, travel: swiping.travel)
+    fallBack(to: swiping.swipe.fallback, travel: swiping.travel)
+  }
+
+  private func fallBack(to fallback: PictureSwipe.Fallback, travel: Double) {
+    switch fallback {
+    case .windows(let target):
+      beginWindowsSwipe(target, travel: travel)
+    case .steps:
+      var steps = WorkspaceStepSwipe()
+      steps.move(travel: travel)
+      workspaceStepSwipe = steps
+    }
   }
 }

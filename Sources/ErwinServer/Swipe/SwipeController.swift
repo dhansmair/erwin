@@ -26,11 +26,11 @@ struct SwipeController {
     }
   }
 
-  /// A sideways swipe of `route`, which `route(vertical:at:model:)` found, acts on the display
-  /// under the pointer (`location`), which becomes the focused display. On a workspace whose
-  /// layout scrolls, it scrolls the view and never switches workspaces. Along the row, pictures
-  /// move instead of the windows where `slides.mode` gets them. No start if there is nowhere to
-  /// go.
+  /// A swipe of `route`, which `route(vertical:at:model:)` found, acts on the display under the
+  /// pointer (`location`), which becomes the focused display. On a workspace whose layout
+  /// scrolls, it scrolls the view and never switches workspaces. Between workspaces, pictures
+  /// move instead of the windows where `slides.mode` gets them; without, a swipe up or down
+  /// steps. No start if there is nowhere to go.
   func begin(
     _ route: SwipeRoute, at location: CGPoint, model: inout Model
   ) -> (start: SwipeStart?, effects: [Effect]) {
@@ -43,13 +43,6 @@ struct SwipeController {
     case .workspaces: return beginRow(on: display, model: &model)
     case .overview, .nothing: return (nil, [])
     }
-  }
-
-  /// A swipe up or down on workspaces one above the other acts on the display under the pointer,
-  /// which becomes the focused display.
-  func beginSteps(at location: CGPoint, model: inout Model) -> WorkspaceStepSwipe {
-    model.focusDisplay(under: location, in: context)
-    return WorkspaceStepSwipe()
   }
 
   private func beginView(
@@ -77,7 +70,11 @@ struct SwipeController {
       let next = workspaces.pictureSwipeSide(
         to: next, direction: .next, on: display, rows: model.rows)
     {
-      return (.pictures(PictureSwipe(prev: prev, next: next)), sync.effects)
+      let axis = context.config.workspaces.axis
+      return (.pictures(PictureSwipe(prev: prev, next: next, axis: axis)), sync.effects)
+    }
+    if context.config.workspaces.axis == .vertical {
+      return (.steps(WorkspaceStepSwipe()), sync.effects)
     }
     let target = SwipeTarget.workspaceRow(
       prev: workspaces.slidePlan(to: prev, direction: .prev, on: display, rows: model.rows),

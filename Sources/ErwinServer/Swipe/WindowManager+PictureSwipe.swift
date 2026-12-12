@@ -1,6 +1,6 @@
 import ErwinCore
 
-/// A swipe along the row shown with pictures: the panel covers the display, the pictures follow
+/// A swipe between workspaces shown with pictures: the panel covers the display, the pictures follow
 /// the fingers and the windows move only under it; on release the pictures settle as a picture
 /// slide and the panel lifts. `SwipeController` decides how it begins and ends, `PictureSwipe`
 /// each step.
@@ -25,7 +25,6 @@ extension WindowManager {
           return
         }
         swiping.noteCovered()
-        swiping.swipe.startDrawing()
         log.debug(
           "picture swipe covered - the fingers \(Int(abs(swiping.swipe.offset) * 100))% of the way")
         showPictureSwipe(swiping)
@@ -35,8 +34,7 @@ extension WindowManager {
 
   func movePictureSwipe(to travel: Double) {
     guard let swiping = pictureSwipe else { return }
-    swiping.travel = travel
-    swiping.swipe.move(travel: travel, distance: config.gestures.swipeDistance)
+    swiping.move(travel: travel, distance: config.gestures.swipeDistance)
     if swiping.isCovered { showPictureSwipe(swiping) }
   }
 
@@ -90,7 +88,7 @@ extension WindowManager {
   }
 
   private func showPictureSwipe(_ swiping: PictureSwipeRun) {
-    let step = swiping.swipe.step()
+    let step = swiping.step()
     place(step.placements)
     if let revealed = step.revealed { slidePresenter?.reveal(revealed) }
     slidePresenter?.show(progress: step.progress)

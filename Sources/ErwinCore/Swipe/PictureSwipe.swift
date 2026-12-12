@@ -1,4 +1,4 @@
-/// A trackpad swipe along the row of workspaces shown with pictures (`slides.mode = "pictures"`):
+/// A trackpad swipe between workspaces shown with pictures (`slides.mode = "pictures"`):
 /// a panel covers the display with the current workspace's pictures, which follow the fingers,
 /// and the windows only move under it. When a side first shows, its windows go to their slots
 /// (a parked window's picture is blank) and the current ones park, the plan's `finals`; turning

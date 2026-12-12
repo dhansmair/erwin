@@ -11,7 +11,7 @@ enum Interaction {
   /// A workspace slide shown with pictures over the display.
   case slidingPictures(PictureSlideRun)
   case swiping(Swipe)
-  /// A swipe along the row shown with pictures, until the fingers lift.
+  /// A swipe between workspaces shown with pictures, until the fingers lift.
   case swipingPictures(PictureSwipeRun)
   /// A swipe up or down between workspaces lying one above the other: nothing moves until the
   /// fingers lift.

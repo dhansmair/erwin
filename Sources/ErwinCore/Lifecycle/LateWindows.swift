@@ -1,13 +1,13 @@
 import CoreGraphics
 
-/// The part of a hand-over whose windows weren't there when the next erwind took it over: their
-/// app answered late, or the screen was locked (macOS then shows no windows at all). Each window
-/// gets its place back when it appears. A window that turns up with a handed-over ID but another
-/// app's process ID is a new window, which the state no longer waits for.
+/// The windows of a saved arrangement that weren't there when erwind started: their app answered
+/// late, or the screen was locked (macOS then shows no windows at all). Each window gets its place
+/// back when it appears. A window that turns up with a saved ID but another app's process ID is a
+/// new window, which is no longer waited for.
 ///
 /// After a reboot no ID means anything: the one window an app had is waited for by the app
 /// instead, until `expireAppSlots`.
-package struct LateHandOver: Equatable, Sendable {
+package struct LateWindows: Equatable, Sendable {
   /// What it did with the windows given to `restore`.
   package struct Outcome: Equatable, Sendable {
     /// The windows put back.
@@ -216,7 +216,7 @@ package struct LateHandOver: Equatable, Sendable {
   }
 }
 
-extension LateHandOver.Outcome {
+extension LateWindows.Outcome {
   fileprivate mutating func note(_ windowID: WindowID, originalFrame: CGRect?) {
     restored.append(windowID)
     originalFrames[windowID] = originalFrame

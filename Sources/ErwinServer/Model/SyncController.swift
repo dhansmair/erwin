@@ -99,7 +99,7 @@ struct SyncController {
 
   /// Puts windows a previous erwind handed over that appeared only now back where they were.
   private func restoreLateWindows(model: inout Model) -> [Effect] {
-    let late = model.lateHandOver.restore(
+    let late = model.lateWindows.restore(
       context.registry.windows, into: &model.rows, floated: &model.bookkeeping.floated)
     model.bookkeeping.seen.formUnion(late.restored)
     return late.originalFrames.isEmpty ? [] : [.rememberOriginalFrames(late.originalFrames)]

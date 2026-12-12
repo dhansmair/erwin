@@ -3,8 +3,8 @@ import Testing
 
 @testable import ErwinCore
 
-extension LateHandOverTests {
-  @Suite("LateHandOver by app")
+extension LateWindowsTests {
+  @Suite("LateWindows by app")
   struct ByApp {
     /// Windows 1 (app a), 2 (app b) and 3 (app c) on workspace 1, 4 (app d, focused) on
     /// workspace 2, written in another boot.
@@ -28,12 +28,12 @@ extension LateHandOverTests {
     }
 
     /// Window 2 (app b) matched to 22; the apps a and d are waited for.
-    private func start() -> (DisplayRows, LateHandOver) {
+    private func start() -> (DisplayRows, LateWindows) {
       let state = saved()
       let matches = [WindowID(2): WindowID(22)]
       let waiting = [WindowID(1): "a", WindowID(4): "d"]
       let rows = state.carriedOver(by: matches).rows(count: 2) { $0 == WindowID(22) }
-      return (rows, LateHandOver(state, carriedOver: matches, waiting: waiting))
+      return (rows, LateWindows(state, carriedOver: matches, waiting: waiting))
     }
 
     @Test func aWindowOfTheAppTakesItsPlaceUnderItsNewID() {
@@ -80,7 +80,7 @@ extension LateHandOverTests {
         SavedState.FloatingMember(id: WindowID(4), frame: frame)
       ]
       var rows = state.rows(count: 2) { _ in false }
-      var late = LateHandOver(state, carriedOver: [:], waiting: [WindowID(4): "d"])
+      var late = LateWindows(state, carriedOver: [:], waiting: [WindowID(4): "d"])
       var floated: Set<WindowID> = []
       late.restore([window(41, app: "d")], into: &rows, floated: &floated)
       #expect(rows[0][1].floatingFrame(of: WindowID(41)) == frame)
@@ -91,7 +91,7 @@ extension LateHandOverTests {
       state.floated = [WindowID(5)]
       state.apps?.append(SavedState.WindowApp(id: WindowID(5), processID: 1, bundleID: "e"))
       var rows = state.rows(count: 2) { _ in false }
-      var late = LateHandOver(state, carriedOver: [:], waiting: [WindowID(5): "e"])
+      var late = LateWindows(state, carriedOver: [:], waiting: [WindowID(5): "e"])
       var floated: Set<WindowID> = []
       let outcome = late.restore([window(51, app: "e")], into: &rows, floated: &floated)
       #expect(outcome.restored == [WindowID(51)])
@@ -102,7 +102,7 @@ extension LateHandOverTests {
     @Test func windowsThatOpenInReverseKeepTheirOrder() {
       let state = saved()
       var rows = state.rows(count: 2) { _ in false }
-      var late = LateHandOver(
+      var late = LateWindows(
         state, carriedOver: [:], waiting: [WindowID(1): "a", WindowID(2): "b"])
       var floated: Set<WindowID> = []
       late.restore([window(32, app: "b")], into: &rows, floated: &floated)

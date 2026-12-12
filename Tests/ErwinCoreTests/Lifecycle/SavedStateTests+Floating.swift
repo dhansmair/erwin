@@ -54,7 +54,7 @@ struct SavedStateFloatingTests {
   }
 
   @Test func aLateFloatingWindowGoesBackFloatingInItsPlace() {
-    var late = LateHandOver(saved(), taken: Set(ids(1, 3)))
+    var late = LateWindows(saved(), taken: Set(ids(1, 3)))
     var rows = DisplayRows(keys: [display], configured: [[1, 2]])
     rows[0][0].sync(eligible: ids(1, 3))
     var floated: Set<WindowID> = []

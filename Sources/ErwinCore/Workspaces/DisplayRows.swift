@@ -237,8 +237,8 @@ package struct DisplayRows: Equatable, Sendable {
 
   /// Moves a window from its workspace to the one numbered `number`, on any display, where it
   /// becomes focused (see `Workspace.receive`): a tiled one goes back to where it was sent away
-  /// from, or in after the focused window, keeping its strip size (a `quarter` arrives as
-  /// `half`), a floating one last, still floating. Returns false if the window is on no
+  /// from, or in after the focused window, arriving as a strip column of its own (a full
+  /// one stays full), a floating one last, still floating. Returns false if the window is on no
   /// workspace, already on that one, or there is no such workspace.
   @discardableResult
   package mutating func moveWindow(_ windowID: WindowID, toNumber number: Int) -> Bool {

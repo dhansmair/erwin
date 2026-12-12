@@ -262,7 +262,7 @@ package struct SavedState: Codable, Equatable, Sendable {
   }
 
   /// A row of `count` workspaces holding the saved windows of a version 1 file that still exist
-  /// (`exists`), in their saved order, with their focus, layout, ratio, row weights, strip sizes
+  /// (`exists`), in their saved order, with their focus, layout, ratio, row weights, strip columns
   /// and view. Saved workspaces beyond `count` are merged into the last one, as
   /// `WorkspaceRow.setCount` does.
   package func row(count: Int, keeping exists: (WindowID) -> Bool) -> WorkspaceRow {

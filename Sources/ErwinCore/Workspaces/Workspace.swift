@@ -130,8 +130,7 @@ package struct Workspace: Equatable, Sendable {
   }
 
   /// Removes a window. If it had focus, focus moves to the window that took its place (or the
-  /// new last window), and so does the strip's view if it started at that window. A `quarter`
-  /// window's column mate goes back to `half`.
+  /// new last window), and so does the strip's view if it started at that window.
   @discardableResult
   package mutating func remove(_ windowID: WindowID) -> Bool {
     if flags[windowID] != nil {
@@ -169,7 +168,7 @@ package struct Workspace: Equatable, Sendable {
     return true
   }
 
-  /// The window stays a member but takes no slot. It keeps its layout state (a strip size, its
+  /// The window stays a member but takes no slot. It keeps its layout state (its strip column, its
   /// place in tall's main section), so it comes back as it was. A floating window can be hidden
   /// too, and floats again when it is shown.
   @discardableResult

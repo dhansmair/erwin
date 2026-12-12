@@ -32,22 +32,28 @@ package struct StripLayoutState: LayoutState {
     StripColumns(columnIDs: windows.map { columnOf[$0] }, fullColumns: fullColumns)
   }
 
-  package func place(of windowID: WindowID, in windows: [WindowID]) -> ColumnPlace? {
-    guard let index = windows.firstIndex(of: windowID) else { return nil }
+  /// The columns of `windows`, and which one `windowID` is in.
+  private func locate(
+    _ windowID: WindowID, in windows: [WindowID]
+  ) -> (columns: StripColumns, column: Int)? {
     let columns = columns(of: windows)
-    guard let column = columns.column(of: index) else { return nil }
+    guard let index = windows.firstIndex(of: windowID), let column = columns.column(of: index)
+    else { return nil }
+    return (columns, column)
+  }
+
+  package func place(of windowID: WindowID, in windows: [WindowID]) -> ColumnPlace? {
+    guard let (columns, column) = locate(windowID, in: windows) else { return nil }
     let members = columns.columns[column]
     return ColumnPlace(
       isFull: columns.widths[column] == StripColumns.viewWidth,
-      position: members.firstIndex(of: index) ?? 0, count: members.count)
+      position: members.firstIndex { windows[$0] == windowID } ?? 0, count: members.count)
   }
 
   /// One step down the ladder: a full column turns half; a half one pulls in the next column's
   /// top window.
   package mutating func shrink(_ windowID: WindowID, in windows: [WindowID]) -> ColumnChange {
-    guard let index = windows.firstIndex(of: windowID) else { return .notInList }
-    let columns = columns(of: windows)
-    guard let column = columns.column(of: index) else { return .notInList }
+    guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
     if columns.widths[column] == StripColumns.viewWidth {
       if let id = columnOf[windowID] { fullColumns.remove(id) }
       return .changed
@@ -65,9 +71,7 @@ package struct StripLayoutState: LayoutState {
   /// One step up the ladder: the column lets its bottom window out as a half column of its own;
   /// a single half window turns full.
   package mutating func grow(_ windowID: WindowID, in windows: [WindowID]) -> ColumnChange {
-    guard let index = windows.firstIndex(of: windowID) else { return .notInList }
-    let columns = columns(of: windows)
-    guard let column = columns.column(of: index) else { return .notInList }
+    guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
     guard columns.widths[column] != StripColumns.viewWidth else { return .alreadyFull }
     let members = columns.columns[column]
     if let bottom = members.last, members.count > 1 {

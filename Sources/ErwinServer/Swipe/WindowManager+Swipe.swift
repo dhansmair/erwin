@@ -66,6 +66,7 @@ extension WindowManager {
 
   /// Ends a swipe early, every window back where it was when the swipe began.
   func abandonSwipe() {
+    workspaceStepSwipe = nil
     guard let session = swipe?.session else { return }
     forgetSwipe()
     place(session.abandon())

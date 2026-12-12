@@ -78,6 +78,16 @@ struct WorkspaceStepSwipeScenarios {
     #expect(scenario.shown == [2], "the release doesn't switch again")
   }
 
+  @Test func aSwitchThatStartsMeanwhileEndsTheSwipe() async {
+    let scenario = await scenario()
+    await scenario.beginSwipe(.upward)
+    scenario.pointer.swipe(.verticalMoved(travel: 0.25))
+    await scenario.focus(2)
+    #expect(scenario.shown == [2], "a window on another workspace took the focus")
+    await scenario.endSwipe()
+    #expect(scenario.shown == [2], "the release doesn't switch on from there")
+  }
+
   @Test func theOverviewSwipeIsOffOnThisAxis() async {
     var config = Self.vertical
     config.gestures.overview = true

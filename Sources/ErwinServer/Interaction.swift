@@ -212,7 +212,6 @@ extension WindowManager {
     endDrag()
     abandonOverviewSwipe()
     abandonOverviewRowSwipe()
-    workspaceStepSwipe = nil
     if isShowingOverview, !keepingOverview {
       run(OverviewController(context: context).hide().effects)
     }

@@ -100,6 +100,8 @@ whole view for a single window marked full; its windows are `1/n` of its height 
 - Windows coming in from the right start where they are parked, sized for their slot already. Windows leaving on the left stop
   at the edge (1 point visible, or a 56-point strip beside a left Dock), then park.
 - Windows out of view at both ends of a scroll stay parked.
+- A window closing, floating or sent to another workspace leaves a gap the others close over
+  `animations.retile`, one out of view sliding in from where it is parked.
 - The focus event a scroll causes doesn't interrupt it.
 
 ### Swiping

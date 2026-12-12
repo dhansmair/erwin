@@ -13,12 +13,14 @@ import Testing
 @MainActor
 struct SendAwayAnimationScenarios {
   private func sendingThird(
-    retile milliseconds: Int = 250, displays: [DisplayInfo] = [FakeDisplays.main]
+    retile milliseconds: Int = 250, displays: [DisplayInfo] = [FakeDisplays.main],
+    layout: LayoutKind = .tall, windows: [UInt32] = [1, 2, 3]
   ) async -> Scenario {
     var config = Config()
     config.animations.retile = milliseconds
     let scenario = await Scenario(
-      displays: displays, workspaces: [1: [1, 2, 3]], config: config, animates: true)
+      displays: displays, workspaces: [1: windows], layout: layout, config: config,
+      animates: true)
     await scenario.focus(3)
     scenario.harness.windowSystem.clearRecordedCalls()
     await scenario.command("window move-to-workspace next")
@@ -45,6 +47,18 @@ struct SendAwayAnimationScenarios {
     #expect(scenario.isParked(3))
     #expect(scenario.frame(of: 1) == scenario.rect(.leftHalf))
     #expect(steps(of: 1, in: scenario).isEmpty, "its slot stays")
+  }
+
+  /// The strip shows 2 and 3, with 1 out of view on the left and 4 on the right.
+  @Test func inTheStripAWindowOutOfViewSlidesIntoTheGap() async throws {
+    let scenario = await sendingThird(layout: .strip, windows: [1, 2, 3, 4])
+    let gap = scenario.rect(.rightHalf)
+
+    #expect(!nudges(of: 4, in: scenario).isEmpty, "it slides in")
+    #expect(scenario.frame(of: 4) == gap)
+    #expect(!nudges(of: 3, in: scenario).isEmpty, "the window sent away slides off")
+    #expect(scenario.isParked(3))
+    #expect(nudges(of: 2, in: scenario).isEmpty, "its slot stays")
   }
 
   @Test func aZeroDurationMakesTheOthersJump() async {

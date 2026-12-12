@@ -11,9 +11,13 @@ extension WindowManager {
     }
     registry.apply(event)
     let focusLeftBefore = interpreter.previousFocused
+    // What was on screen: an intent before the sync can move the strip's view in the model only
+    // (focus handed on from a closing window still in the list), and the windows would slide
+    // from a view never shown.
+    let rowsBefore = model.rows
     for intent in interpreter.intents(for: event, known: known, displays: displays.displays) {
       logLeaving(intent, known: known)
-      apply(intent)
+      apply(intent, since: rowsBefore)
     }
     noteFocusLeft(since: focusLeftBefore)
   }
@@ -32,13 +36,13 @@ extension WindowManager {
     }
   }
 
-  private func apply(_ intent: WindowEventInterpreter.Intent) {
+  private func apply(_ intent: WindowEventInterpreter.Intent, since rowsBefore: DisplayRows) {
     switch intent {
     case .moved(let window, let previous):
       followDrag(of: window, from: previous)
       updateIndicator(afterMoving: window.id)
     case .listsMayHaveChanged:
-      reconcile()
+      reconcile(since: rowsBefore)
     case .focused(let windowID, let isEcho, let previous):
       log.debug(
         "window focused - \(named(windowID)) - "
@@ -66,8 +70,8 @@ extension WindowManager {
     mover.forget(windowID)
   }
 
-  func reconcile(holding held: Set<WindowID> = []) {
+  func reconcile(since before: DisplayRows? = nil, holding held: Set<WindowID> = []) {
     guard isTiling else { return }
-    run(tilingController.reconcile(model: &model, holding: held))
+    run(tilingController.reconcile(model: &model, since: before, holding: held))
   }
 }

@@ -1,0 +1,96 @@
+import CoreGraphics
+import Testing
+
+@testable import ErwinCore
+
+/// A laptop display, 1800 × 1169 with a 38-point menu bar, and a wide external display, with the
+/// workspaces one above the other.
+@Suite("OverviewLayout: column")
+struct OverviewLayoutColumnTests {
+  private static let laptop = DisplayInfo(
+    id: 1, frame: CGRect(x: 0, y: 0, width: 1800, height: 1169),
+    visibleFrame: CGRect(x: 0, y: 38, width: 1800, height: 1131))
+  private static let wide = DisplayInfo(
+    id: 2, frame: CGRect(x: -545, y: -1440, width: 2560, height: 1440),
+    visibleFrame: CGRect(x: -545, y: -1415, width: 2560, height: 1415))
+
+  private static func below(_ display: DisplayInfo) -> CGRect {
+    CGRect(
+      x: display.frame.minX, y: display.visibleFrame.minY, width: display.frame.width,
+      height: display.frame.maxY - display.visibleFrame.minY)
+  }
+
+  private static func layout(_ display: DisplayInfo, count: Int, columnLength: Int)
+    -> OverviewLayout
+  {
+    OverviewLayout(
+      display: display, count: count,
+      style: OverviewStyle(wrapAt: 2, axis: .vertical, columnLength: columnLength))
+  }
+
+  @Test(arguments: [laptop, wide], [(1, 3), (3, 3), (4, 3), (6, 3), (9, 3), (5, 1), (4, 6)])
+  func theCardsStackTopToBottomClearOfEachOthersFans(
+    display: DisplayInfo, sizes: (count: Int, columnLength: Int)
+  ) {
+    let layout = Self.layout(display, count: sizes.count, columnLength: sizes.columnLength)
+    let cards = layout.cards
+    #expect(cards.count == sizes.count)
+    #expect(layout.lines == [0..<sizes.count], "one column, whatever wrapAt says")
+    let overshoot = OverviewStyle.overshoot
+    for card in cards {
+      #expect(card.minX == cards[0].minX)
+      #expect(abs(card.width / card.height - display.frame.width / display.frame.height) < 0.001)
+    }
+    for (upper, lower) in zip(cards, cards.dropFirst()) {
+      #expect(upper.maxY + overshoot.height < lower.minY - overshoot.height)
+    }
+  }
+
+  @Test(arguments: [laptop, wide], [(4, 3), (6, 3), (12, 3), (2, 1), (8, 5)])
+  func aLongColumnShowsItsFirstCardsThroughAViewportWithinTheMargins(
+    display: DisplayInfo, sizes: (count: Int, columnLength: Int)
+  ) throws {
+    let layout = Self.layout(display, count: sizes.count, columnLength: sizes.columnLength)
+    let viewport = try #require(layout.viewport)
+    let style = layout.style
+    let overshoot = OverviewStyle.overshoot
+    #expect(Self.below(display).insetBy(dx: style.margin, dy: style.margin).contains(viewport))
+    for card in layout.cards.prefix(sizes.columnLength) {
+      #expect(viewport.contains(card.insetBy(dx: -overshoot.width, dy: -overshoot.height)))
+    }
+    let next = layout.cards[sizes.columnLength]
+    #expect(
+      abs(viewport.maxY - next.minY - OverviewStyle.peek) < 0.001, "a sliver of the next card shows"
+    )
+    #expect(abs(viewport.midY - Self.below(display).midY) < 0.001)
+  }
+
+  @Test(arguments: [laptop, wide], [(1, 3), (3, 3), (4, 4), (4, 12)])
+  func aColumnThatFitsHasNoViewportAndIsCentred(
+    display: DisplayInfo, sizes: (count: Int, columnLength: Int)
+  ) {
+    let layout = Self.layout(display, count: sizes.count, columnLength: sizes.columnLength)
+    #expect(layout.viewport == nil)
+    let below = Self.below(display)
+    let column = layout.cards[0].union(layout.cards[sizes.count - 1])
+    #expect(below.insetBy(dx: layout.style.margin, dy: layout.style.margin).contains(column))
+    #expect(abs(column.midY - below.midY) < 0.001)
+    let withLabels = column.union(layout.style.labelFrame(of: layout.cards[0]))
+    #expect(abs(withLabels.midX - below.midX) < 0.001)
+  }
+
+  @Test func theNumberSitsLeftOfItsCardClearOfItsFan() {
+    let layout = Self.layout(Self.laptop, count: 3, columnLength: 3)
+    for card in layout.cards {
+      let label = layout.style.labelFrame(of: card)
+      #expect(label.maxX < card.minX - OverviewStyle.overshoot.width)
+      #expect(abs(label.midY - card.midY) < 0.001)
+    }
+  }
+
+  @Test func noWorkspacesNoCards() {
+    let layout = Self.layout(Self.laptop, count: 0, columnLength: 3)
+    #expect(layout.cards.isEmpty)
+    #expect(layout.viewport == nil)
+  }
+}

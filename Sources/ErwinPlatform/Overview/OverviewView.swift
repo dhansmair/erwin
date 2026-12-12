@@ -124,7 +124,7 @@ final class OverviewView: NSView {
       attributes: [
         .font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: NSColor.white,
       ])
-    card.label.alignmentMode = .center
+    card.label.alignmentMode = style.axis == .vertical ? .right : .center
     card.label.contentsScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
     layer?.addSublayer(card.label)
   }
@@ -284,9 +284,9 @@ final class OverviewView: NSView {
         drawnWindow.layer.transform = CATransform3D(
           moving: window.miniature, to: zoom.frame(of: window, at: progress))
       }
+      let label = style.labelFrame(of: drawn)
       card.label.frame = CGRect(
-        x: drawn.minX, y: bounds.height - drawn.maxY - OverviewStyle.labelRoom,
-        width: drawn.width, height: 20)
+        x: label.minX, y: bounds.height - label.maxY, width: label.width, height: label.height)
       card.label.opacity = Float(progress.clamped(to: 0...1))
     }
     placeHighlight(camera: camera, moving: move)

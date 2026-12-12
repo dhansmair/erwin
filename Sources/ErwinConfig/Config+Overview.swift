@@ -7,6 +7,7 @@ extension Config {
     static let spreadRange = 1.0...1.5
     static let blurRange = 0.0...30.0
     static let wrapAtRange = 0...12
+    static let columnLengthRange = 1...12
 
     /// The share of its size each window keeps in a card.
     package var shrink: Double
@@ -17,18 +18,21 @@ extension Config {
     package var pictures: OverviewPictures
     /// The most workspaces on one line of the overview; 0 never wraps.
     package var wrapAt: Int
+    /// How many workspaces the overview's column shows on the vertical axis.
+    package var columnLength: Int
 
     /// The defaults are the style's, so the two can't drift apart.
     package init(
       shrink: Double = OverviewStyle().shrink, spread: Double = OverviewStyle().spread,
       blur: Double = OverviewStyle().blur, pictures: OverviewPictures = OverviewStyle().pictures,
-      wrapAt: Int = OverviewStyle().wrapAt
+      wrapAt: Int = OverviewStyle().wrapAt, columnLength: Int = OverviewStyle().columnLength
     ) {
       self.shrink = shrink
       self.spread = spread
       self.blur = blur
       self.pictures = pictures
       self.wrapAt = wrapAt
+      self.columnLength = columnLength
     }
   }
 }
@@ -65,6 +69,12 @@ extension Config.Overview {
       read: { overview, value, name throws(ConfigError) in
         overview.wrapAt = try Section.integer(value, name, in: wrapAtRange, unit: "workspaces")
       }, write: { .integer($0.wrapAt) }),
+    Setting(
+      "column-length",
+      read: { overview, value, name throws(ConfigError) in
+        overview.columnLength = try Section.integer(
+          value, name, in: columnLengthRange, unit: "workspaces")
+      }, write: { .integer($0.columnLength) }),
   ]
 }
 
@@ -73,6 +83,7 @@ extension OverviewStyle {
     self.init(
       shrink: config.overview.shrink, spread: config.overview.spread, blur: config.overview.blur,
       pictures: config.overview.pictures, duration: .milliseconds(config.animations.overview),
-      wrapAt: config.overview.wrapAt)
+      wrapAt: config.overview.wrapAt, axis: config.workspaces.axis,
+      columnLength: config.overview.columnLength)
   }
 }

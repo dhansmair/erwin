@@ -18,20 +18,34 @@ package struct OverviewStyle: Equatable, Sendable {
   package var spacing: Double
   /// The largest share of the display's height a card may take.
   package var heightShare: Double
-  /// The most cards on one line before a display's row wraps onto another; 0 never wraps.
+  /// The most cards on one line before a display's row wraps onto another; 0 never wraps. The
+  /// vertical axis has one column whatever it is.
   package var wrapAt: Int
+  /// The workspaces lie one above the other on the vertical axis, so the cards make a column.
+  package var axis: WorkspaceAxis
+  /// How many cards the column shows on the vertical axis; past that, it scrolls.
+  package var columnLength: Int
 
   /// How far a fan of windows on top of each other reaches past its card on every side, in
   /// points: further up and down than across, so the fan runs steeper than the card's diagonal.
   package static let overshoot = CGSize(width: 7, height: 14)
   /// The space below a card that its workspace's number takes, in points, below the overshoot.
   package static let labelRoom = 30.0 + overshoot.height
+  /// The space left of a card in a column that its workspace's number takes, in points, left of
+  /// the overshoot.
+  package static let sideLabelRoom = 30.0 + overshoot.width
+  /// How much of the card past either end of a column that scrolls shows, in points: there is
+  /// more that way.
+  package static let peek = 24.0
+  /// The height of a workspace's number.
+  private static let labelHeight = 20.0
 
   package init(
     shrink: Double = 0.85, spread: Double = 1.1, blur: Double = 2,
     pictures: OverviewPictures = .still, duration: Duration = .milliseconds(300),
     margin: Double = 56, spacing: Double = 36,
-    heightShare: Double = 0.62, wrapAt: Int = 4
+    heightShare: Double = 0.62, wrapAt: Int = 4,
+    axis: WorkspaceAxis = .horizontal, columnLength: Int = 3
   ) {
     self.shrink = shrink
     self.spread = spread
@@ -42,5 +56,22 @@ package struct OverviewStyle: Equatable, Sendable {
     self.spacing = spacing
     self.heightShare = heightShare
     self.wrapAt = wrapAt
+    self.axis = axis
+    self.columnLength = columnLength
+  }
+
+  /// Where the number of the workspace whose card is drawn at `card` goes: below it, or on the
+  /// vertical axis left of it, against the card and centred on its height.
+  package func labelFrame(of card: CGRect) -> CGRect {
+    switch axis {
+    case .horizontal:
+      CGRect(
+        x: card.minX, y: card.maxY + Self.labelRoom - Self.labelHeight, width: card.width,
+        height: Self.labelHeight)
+    case .vertical:
+      CGRect(
+        x: card.minX - Self.sideLabelRoom, y: card.midY - Self.labelHeight / 2,
+        width: Self.sideLabelRoom - 2 * Self.overshoot.width, height: Self.labelHeight)
+    }
   }
 }

@@ -232,7 +232,10 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   swap, through the one retile (`animations.swap`; see "One retile for every layout").
 - **The strip's widths are free, in thousandths of the view**: a mouse resize sets a column's
   width to any share of the view (at least a tenth), as niri's does, and the dividers between the
-  windows of a column move as in `tall`. Whole thousandths rather than a fraction keep "does the
+  windows of a column move as in `tall`. Unlike niri's, the edge between two columns both in
+  view trades width between them, as `tall`'s divider does: two columns that fill the view keep
+  filling it, so focusing one never scrolls the other away. An outer edge, or one next to a
+  column out of view, changes its column alone, and the columns after it move along. Whole thousandths rather than a fraction keep "does the
   next column fit" exact; one geometry rule (that share of a page, halves of a point rounded up,
   as `IntegerBox.split` rounds two halves) gives halves and full columns their old frames to the
   point. The width and the row heights belong to the column's ID, so `swap` keeps them with the

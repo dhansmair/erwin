@@ -214,7 +214,8 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   half, then 2, 3 and 4 windows in the column, `1/n` high each), changing one thing per press:
   `shrink` pulls the next column's top window in, `grow` lets the bottom one out as a half column
   of its own. One ladder rather than niri's separate width and consume/expel commands, because one
-  key pair covers the use; a full-width column of several windows is the shape given up. It
+  key pair covers the use; a full-width column of several windows is out of the commands' reach
+  (a mouse resize gives one). It
   replaces `window size half|full|quarter`, whose pairing of two consecutive quarters had special
   cases and stopped at two windows. The shape belongs to the slots: `swap` trades the two
   windows' columns, so a swap moves windows through the shape without changing it. A window
@@ -229,6 +230,18 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   Old saved sizes keep `full`; their quarter pairs come back as halves, since the state alone
   doesn't know the window order to pair them by. The windows go to their new places as in a
   swap, through the one retile (`animations.swap`; see "One retile for every layout").
+- **The strip's widths are free, in thousandths of the view**: a mouse resize sets a column's
+  width to any share of the view (at least a tenth), as niri's does, and the dividers between the
+  windows of a column move as in `tall`. Whole thousandths rather than a fraction keep "does the
+  next column fit" exact; one geometry rule (that share of a page, halves of a point rounded up,
+  as `IntegerBox.split` rounds two halves) gives halves and full columns their old frames to the
+  point. The width and the row heights belong to the column's ID, so `swap` keeps them with the
+  slots. The commands keep their ladder over the free widths: `shrink` turns anything wider than
+  half half, `grow` a lone window of any width full; presets between them (niri's ⅓, ½, ⅔) are
+  left out. A column's width is measured the same anywhere in the view, so the layout follows a
+  resize without being told where the view is. The view isn't refitted while the edges move (it
+  would scroll the dragged edge away from the pointer), only when the resize ends; meanwhile a
+  column pushed out of view parks, as the drag moves windows toward their resting places.
 - **`tall`'s master section is a count over the list**, as xmonad's `nmaster`: the first
   `mainCount` windows (`TallLayoutState`, 1 by default) are stacked in the left column. A
   workspace stays one ordered list, so `focus`, `swap` and the other layouts are unchanged, and

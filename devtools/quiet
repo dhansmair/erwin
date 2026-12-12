@@ -1,17 +1,19 @@
 #!/bin/bash
-# Runs a command and prints only what a failure needs: a one-line "ok" when it passes, and the
-# lines that name the failure (or the tail of the output) when it doesn't. The full output of a
-# run goes to a log file whose path is printed, so nothing is lost. `make check VERBOSE=1` skips
-# this and shows everything.
+# Usage: quiet <label> <command...>. Runs the command and prints only what a failure needs: a
+# one-line "ok" (the label, not the command) when it passes, and the lines that name the failure
+# (or the tail of the output) when it doesn't. The full output of a run goes to a log file whose
+# path is printed, so nothing is lost. `make check VERBOSE=1` skips this and shows everything.
 set -u
+label=$1
+shift
 log=$(mktemp "${TMPDIR:-/tmp}/erwin-quiet.XXXXXX")
 if "$@" >"$log" 2>&1; then
-  echo "ok: $*"
+  echo "ok: $label"
   grep -E 'Test run with' "$log" | sed 's/^/  /'
   rm -f "$log"
 else
   status=$?
-  echo "FAILED ($status): $*"
+  echo "FAILED ($status): $label"
   if grep -qE 'error:|✘|Issue recorded|warning:' "$log"; then
     grep -E 'error:|✘|Issue recorded|warning:' "$log" | head -60
   else

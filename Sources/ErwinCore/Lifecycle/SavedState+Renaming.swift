@@ -7,8 +7,8 @@ extension SavedState {
   }
 
   /// The state for another boot's windows: each window `matches` names becomes its current
-  /// window, with its place, focus and layout state; every other window is gone, as a closed one
-  /// is. Where a matched window was before erwind first moved it isn't kept: that was another
+  /// window, on its workspace and in its order; every other window is gone, as a closed one is.
+  /// Where a matched window was before erwind first moved it isn't kept: that was another
   /// window's frame.
   package func carriedOver(by matches: [WindowID: WindowID]) -> SavedState {
     var state = self
@@ -30,33 +30,25 @@ extension SavedState {
 }
 
 extension SavedState.SavedWorkspace {
-  /// The workspace with each window `renamed` gives a window for, and without the others, which
-  /// leave their layout states as a closed window does.
+  /// The workspace with each window `renamed` gives a window for, in the same order, and without
+  /// the others. Its windows, focus and layout carry over; the layout's state (the main column's
+  /// width, the strip's sizes), where its windows floated and its view start afresh.
   func renaming(_ renamed: (WindowID) -> WindowID?) -> SavedState.SavedWorkspace {
-    var states = self.states
-    var remaining = allWindows
-    for windowID in allWindows where renamed(windowID) == nil {
-      states.remove(windowID, from: allWindows.filter { remaining.contains($0) || $0 == windowID })
-      remaining.removeAll { $0 == windowID }
-    }
-    states.strip = StripLayoutState(
-      sizes: Dictionary(
-        states.strip.sizes.compactMap { windowID, size in renamed(windowID).map { ($0, size) } },
-        uniquingKeysWith: { first, _ in first }))
-    func id(_ windowID: WindowID?) -> WindowID? { windowID.flatMap(renamed) }
-    func member(_ member: SavedState.FloatingMember) -> SavedState.FloatingMember? {
-      renamed(member.id).map { SavedState.FloatingMember(id: $0, frame: member.frame) }
-    }
     var workspace = self
     workspace.windows = windows.compactMap(renamed)
     workspace.members = members?.compactMap(renamed)
-    workspace.floating = floating?.compactMap(member)
-    workspace.floatingWindows = floatingWindows?.compactMap(member)
-    workspace.focused = id(focused)
-    workspace.focusedFloating = id(focusedFloating)
-    workspace.firstVisible = id(firstVisible)
-    workspace.layoutStates = states
+    workspace.floating = floating?.compactMap { member in
+      renamed(member.id).map { SavedState.FloatingMember(id: $0, frame: nil) }
+    }
+    workspace.floatingWindows = nil
+    workspace.focused = focused.flatMap(renamed)
+    workspace.focusedFloating = focusedFloating.flatMap(renamed)
+    workspace.firstVisible = nil
+    workspace.layoutStates = nil
+    workspace.mainRatio = nil
+    workspace.rowWeights = nil
     workspace.sizes = nil
+    workspace.grid = nil
     return workspace
   }
 }

@@ -85,20 +85,22 @@ package struct SavedState: Codable, Equatable, Sendable {
 
     var states: LayoutStates {
       if let layoutStates { return layoutStates }
-      var strip = StripLayoutState()
-      for saved in sizes ?? [] { strip.setSize(saved.size, of: saved.id) }
+      let strip = StripLayoutState(
+        columns: [], full: Set((sizes ?? []).filter { $0.size == "full" }.map(\.id)))
       return LayoutStates(
         tall: TallLayoutState(mainRatio: mainRatio ?? 0.5, rowWeights: rowWeights ?? []),
         grid: GridLayoutState(weights: grid ?? ColumnWeights()), strip: strip)
     }
   }
 
-  /// A window's size in the strip layout (versions 1 and 2).
+  /// A window's size in the strip layout (versions 1 and 2), from before the strip had columns.
+  /// Only `full` is kept: pairing the quarters needs the window order.
   package struct SavedSize: Codable, Equatable, Sendable {
     package var id: WindowID
-    package var size: WindowSize
+    /// `half`, `full` or `quarter`.
+    package var size: String
 
-    package init(id: WindowID, size: WindowSize) {
+    package init(id: WindowID, size: String) {
       self.id = id
       self.size = size
     }

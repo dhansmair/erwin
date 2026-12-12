@@ -3,37 +3,51 @@ import Testing
 
 @testable import ErwinCore
 
-private let half = WindowSize.half
-private let full = WindowSize.full
-private let quarter = WindowSize.quarter
+/// A window that is a half column of its own.
+private let half: ColumnID? = nil
+/// The column ID of the full windows.
+private let full = ColumnID(9)
+private let first = ColumnID(1)
+private let second = ColumnID(2)
+
+private func packed(_ columnIDs: [ColumnID?]) -> StripColumns {
+  StripColumns(columnIDs: columnIDs, fullColumns: [full])
+}
 
 @Suite("Strip layout: columns")
 struct StripColumnsTests {
-  @Test(arguments: [
-    ([half, half, half], [[0], [1], [2]], [1, 1, 1]),
-    ([quarter, quarter, half], [[0, 1], [2]], [1, 1]),
-    ([quarter, half, quarter], [[0], [1], [2]], [1, 1, 1]),
-    ([quarter, quarter, quarter], [[0, 1], [2]], [1, 1]),
-    ([full, quarter, quarter, quarter, quarter], [[0], [1, 2], [3, 4]], [2, 1, 1]),
-    ([], [], []),
-  ])
-  func windowsArePackedIntoColumnsInListOrder(
-    sizes: [WindowSize], columns: [[Int]], widths: [Int]
-  ) {
-    let packed = StripColumns(sizes: sizes)
-    #expect(packed.columns == columns)
-    #expect(packed.widths == widths)
+  @Test(
+    arguments: [
+      ([half, half, half], [[0], [1], [2]]),
+      ([first, first, half], [[0, 1], [2]]),
+      ([first, first, first, half], [[0, 1, 2], [3]]),
+      ([first, half, first], [[0], [1], [2]]),
+      ([first, first, second, second], [[0, 1], [2, 3]]),
+      ([first, first, second, second, second, second], [[0, 1], [2, 3, 4, 5]]),
+      ([], []),
+    ] as [([ColumnID?], [[Int]])])
+  func consecutiveWindowsWithTheSameColumnShareIt(columnIDs: [ColumnID?], columns: [[Int]]) {
+    #expect(packed(columnIDs).columns == columns)
   }
 
-  @Test(arguments: [
-    ([half, half, half], 0, 0..<2),
-    ([half, half, half], 2, 2..<3),
-    ([half, full, half], 0, 0..<1),
-    ([half, full, half], 1, 1..<2),
-    ([full, full], 0, 0..<1),
-  ])
-  func theViewShowsTheWholeColumnsThatFit(sizes: [WindowSize], start: Int, visible: Range<Int>) {
-    #expect(StripColumns(sizes: sizes).visible(from: start) == visible)
+  @Test func aSingleWindowWithAFullColumnIsTwoHalvesWide() {
+    #expect(packed([full, first, first, half]).widths == [2, 1, 1])
+  }
+
+  @Test func onlyASingleWindowMakesAFullColumn() {
+    #expect(packed([full, full, half]).widths == [1, 1])
+  }
+
+  @Test(
+    arguments: [
+      (([half, half, half], 0), 0..<2),
+      (([half, half, half], 2), 2..<3),
+      (([half, full, half], 0), 0..<1),
+      (([half, full, half], 1), 1..<2),
+      (([full, half], 0), 0..<1),
+    ] as [(([ColumnID?], Int), Range<Int>)])
+  func theViewShowsTheWholeColumnsThatFit(strip: ([ColumnID?], start: Int), visible: Range<Int>) {
+    #expect(packed(strip.0).visible(from: strip.start) == visible)
   }
 
   @Test(arguments: [
@@ -48,26 +62,27 @@ struct StripColumnsTests {
   func scrollingShowsTheFocusedColumnWithTheLeastMovement(
     previous: Int, focused: Int?, start: Int
   ) {
-    let columns = StripColumns(sizes: [half, half, half, half])
+    let columns = packed([half, half, half, half])
     #expect(columns.fittedStart(previous: previous, focused: focused) == start)
   }
 
   @Test func aFullColumnIsShownOnItsOwn() {
-    let columns = StripColumns(sizes: [half, full, half])
+    let columns = packed([half, full, half])
     #expect(columns.fittedStart(previous: 0, focused: 1) == 1)
     #expect(columns.fittedStart(previous: 0, focused: 2) == 2, "the full one can't share the view")
   }
 
-  @Test(arguments: [
-    ([half, half, half, half], [0, 1, 2]),
-    ([half, full, half], [0, 1, 2]),
-    ([half, half], [0]),
-    ([full], [0]),
-    ([], []),
-  ])
+  @Test(
+    arguments: [
+      ([half, half, half, half], [0, 1, 2]),
+      ([half, full, half], [0, 1, 2]),
+      ([half, half], [0]),
+      ([full], [0]),
+      ([], []),
+    ] as [([ColumnID?], [Int])])
   func theViewCanStartAtEveryColumnThatLeavesNoSpaceAfterTheEnd(
-    sizes: [WindowSize], starts: [Int]
+    columnIDs: [ColumnID?], starts: [Int]
   ) {
-    #expect(StripColumns(sizes: sizes).starts == starts)
+    #expect(packed(columnIDs).starts == starts)
   }
 }

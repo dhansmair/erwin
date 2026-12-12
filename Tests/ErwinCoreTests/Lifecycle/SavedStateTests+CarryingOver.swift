@@ -8,16 +8,14 @@ extension SavedStateTests {
   struct CarryingOver {
     private let frame = CGRect(x: 1, y: 2, width: 300, height: 200)
 
-    /// Workspace 1, in the strip: windows 1, 2, 3 (2 focused, 3 a quarter); workspace 2: window 4;
+    /// Workspace 1, in the strip: windows 1, 2, 3 (2 focused, 2 and 3 sharing a column); workspace 2: window 4;
     /// window 9 floated on none.
     private func state() -> SavedState {
       var row = WorkspaceRow(count: 2)
       for raw in [1, 2, 3] as [UInt32] { row[0].insert(WindowID(raw)) }
       row[0].setFocus(WindowID(2))
       row[0].layout = .strip
-      row[0].update(\.strip) { state, _ in
-        state.setSize(.quarter, of: WindowID(3))
-      }
+      row[0].setColumns([[2, 3]])
       row[1].insert(WindowID(4))
       return SavedState(
         row: row, floated: [WindowID(9)], tilingEnabled: true,

@@ -107,8 +107,8 @@ so a float workspace shows empty there.
 
 {{< layout-demo strip >}}
 
-> **Experimental.** The strip works and is used daily, but its design isn't settled (the `quarter`
-> size in particular), some cases aren't handled, and it may change in any release.
+> **Experimental.** The strip works and is used daily, but its design isn't settled, some cases
+> aren't handled, and it may change in any release.
 
 The windows form one long row of columns without gaps that scrolls left and right, as in niri or
 PaperWM. The display shows a view of the row, so a column can be partly in view: a `full` window
@@ -116,11 +116,14 @@ after a `half` one shows its first half at the right edge. Windows wholly out of
 the edge of the display, like the windows of other workspaces. At an edge with another display beside
 it, a partly visible window is parked too, so it never reaches onto that display.
 
-- **Sizes.** Each window has a size, set with `erwin window size`: `half` (half the width, the full
-  height: the default, so two windows look like `tall`), `full` (the whole area), or `quarter` (two
-  windows stacked in one half-width column). Other layouts ignore the size but keep it.
+- **Columns.** A window opens as a column of its own, half the width and the full height, so two
+  windows look like `tall`. `erwin window shrink` and `erwin window grow` change the focused
+  window's column one step at a time: from the whole area to half the width, then two, three or
+  four windows stacked in the column, equally high (see
+  [window shrink](commands.md#window-shrink-window-grow)). Other layouts ignore the columns but
+  keep them.
 - **Scrolling.** Focusing a window out of view (`erwin window focus`, a click, Cmd-Tab) scrolls just
-  far enough to show its whole column. `erwin window swap` and `erwin window size` scroll too, when
+  far enough to show its whole column. `erwin window swap`, `shrink` and `grow` scroll too, when
   they need to.
 - **Swiping.** On a strip workspace a sideways swipe scrolls the strip, and never switches
   workspaces: use `erwin workspace focus` to leave it. With workspaces one above the other

@@ -10,20 +10,23 @@ struct StripGeometry {
   private let secondHalf: (origin: Int, length: Int)
   private let areaMinX: Int
   private let areaMaxX: Int
-  let fullRow: (origin: Int, length: Int)
-  let halfRows: [(origin: Int, length: Int)]
+  private let gap: Int
 
   init(area: CGRect, gaps: LayoutGaps) {
     box = IntegerBox(area, inset: gaps.outer)
     areaMinX = Int(area.minX.rounded(.down))
     areaMaxX = Int(area.maxX.rounded(.up))
-    let gap = Int(gaps.inner.rounded())
+    gap = Int(gaps.inner.rounded())
     page = box.width + gap
     let halves = IntegerBox.split(origin: box.minX, length: box.width, weights: [1, 1], gap: gap)
     firstHalf = halves[0]
     secondHalf = halves[1]
-    fullRow = (box.minY, box.height)
-    halfRows = IntegerBox.split(origin: box.minY, length: box.height, weights: [1, 1], gap: gap)
+  }
+
+  /// The rows of a column holding `count` windows, equally high.
+  func rows(count: Int) -> [(origin: Int, length: Int)] {
+    IntegerBox.split(
+      origin: box.minY, length: box.height, weights: Array(repeating: 1, count: count), gap: gap)
   }
 
   /// The left edge of a column that starts `position` halves from the view's left edge.

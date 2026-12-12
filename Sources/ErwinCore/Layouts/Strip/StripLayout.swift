@@ -22,8 +22,7 @@ package struct StripLayout: ScrollingLayout {
       let halves = columns.widths[column]
       let left = geometry.left(ofColumnAt: position, halves: halves)
       let width = geometry.width(of: halves, at: position)
-      let rows = members.count == 2 ? geometry.halfRows : [geometry.fullRow]
-      for (member, row) in zip(members, rows) {
+      for (member, row) in zip(members, geometry.rows(count: members.count)) {
         frames[member] =
           IntegerBox(minX: left, minY: row.origin, width: width, height: row.length)
           .rect

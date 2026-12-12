@@ -1,7 +1,7 @@
 import ErwinCore
 
 /// The layout commands, on the focused display's current workspace: its layout, tall's master
-/// ratio and the strip's window sizes.
+/// ratio and the strip's columns.
 struct LayoutController {
   let context: ControllerContext
 
@@ -31,29 +31,49 @@ struct LayoutController {
     return Decision(effects: [.reconcile()])
   }
 
-  /// `quarter` pairs the window with a neighbour (see `StripLayoutState.setSizeWithPartner`).
-  /// Other layouts keep the size for when the workspace turns to the strip.
-  func setSize(_ choice: SizeChoice, model: inout Model) throws(Refusal) -> Decision {
+  func shrink(model: inout Model) throws(Refusal) -> Decision {
+    try changeColumn("shrink", model: &model) { strip, windowID, windows in
+      strip.shrink(windowID, in: windows)
+    }
+  }
+
+  func grow(model: inout Model) throws(Refusal) -> Decision {
+    try changeColumn("grow", model: &model) { strip, windowID, windows in
+      strip.grow(windowID, in: windows)
+    }
+  }
+
+  private func changeColumn(
+    _ command: String, model: inout Model,
+    _ change: (inout StripLayoutState, WindowID, [WindowID]) -> ColumnChange
+  ) throws(Refusal) -> Decision {
+    let layout = model.rows.focused.current.layout
+    guard layout == .strip else {
+      throw .message(
+        "\(command) works in the strip layout, and this workspace is \(layout.rawValue)")
+    }
     guard let windowID = context.registry.focusedID,
       model.rows.focused.current.tiles(windowID)
     else { throw .error("the focused window is not tiled") }
-    let size =
-      switch choice {
-      case .set(let chosen): chosen
-      case .next: model.rows.focused.current.layoutStates.strip.size(of: windowID).next
-      }
     let before = context.viewSnapshot(of: model.rows)
-    let change = model.rows.focused.current.update(\.strip) { strip, windows in
-      strip.setSizeWithPartner(size, of: windowID, in: windows)
+    let result = model.rows.focused.current.update(\.strip) { strip, windows in
+      change(&strip, windowID, windows)
     }
-    if change == .noPartner {
-      throw .error(
-        "a quarter window shares its column with the next or previous window, and neither is free")
+    if let refusal = Self.refusal(for: result) { throw refusal }
+    let workspace = model.rows.focused.current
+    let place = workspace.layoutStates.strip.place(of: windowID, in: workspace.windows)
+    let scroll = before?.scroll(to: workspace)
+    return Decision(place?.description, effects: [scroll.map(Effect.animate) ?? .reconcile()])
+  }
+
+  private static func refusal(for change: ColumnChange) -> Refusal? {
+    switch change {
+    case .changed: nil
+    case .alreadyFull: .message("the window is already full")
+    case .nothingToPullIn: .message("there is no column after this one to pull a window from")
+    case .columnFull:
+      .message("a column holds at most \(StripLayoutState.maxPerColumn) windows")
+    case .notInList: .error("the focused window is not tiled")
     }
-    let scroll = before?.scroll(to: model.rows.focused.current)
-    let summary =
-      model.rows.focused.current.layout == .strip
-      ? "size \(size.rawValue)" : "size \(size.rawValue) (used by the strip layout)"
-    return Decision(summary, effects: [scroll.map(Effect.animate) ?? .reconcile()])
   }
 }

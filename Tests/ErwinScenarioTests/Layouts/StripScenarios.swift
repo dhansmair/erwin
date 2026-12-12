@@ -81,58 +81,66 @@ struct StripScenarios {
     #expect(next.frame(of: 3) == halves[1])
   }
 
-  // MARK: - Sizes
+  // MARK: - Shrink and grow
 
-  @Test func aFullWindowFillsTheViewAlone() async {
+  @Test func growMakesAFullWindowThatFillsTheViewAlone() async {
     let scenario = await strip()
-    #expect(await scenario.command("window size full") == .message("size full"))
+    #expect(await scenario.command("window grow") == .message("full"))
     #expect(scenario.frame(of: 1) == FakeDisplays.main.visibleFrame)
     #expect(scenario.isParked(2))
     #expect(scenario.isParked(3))
   }
 
-  @Test func aQuarterStacksWithTheNextWindow() async {
+  @Test func shrinkPullsTheNextWindowIntoTheColumn() async {
     let scenario = await strip()
-    #expect(await scenario.command("window size quarter") == .message("size quarter"))
+    #expect(
+      await scenario.command("window shrink") == .message("half, 1st of 2 in its column"))
     let top = scenario.frame(of: 1)
     #expect(top?.minX == scenario.frame(of: 2)?.minX)
     #expect(top?.maxY == scenario.frame(of: 2)?.minY, "window 2 goes below window 1")
     #expect(scenario.frame(of: 3) == halves[1], "window 3 comes into view beside them")
   }
 
-  @Test func aQuarterWithoutANeighbourIsAnError() async {
-    let scenario = await Scenario(openAtStart: spread([1]))
-    await scenario.focus(1)
-    await scenario.command("layout set strip")
-    #expect(
-      await scenario.command("window size quarter")
-        == .error(
-          "a quarter window shares its column with the next or previous window, and neither is free"
-        ))
-  }
-
-  @Test func nextCyclesTheSize() async {
+  @Test func threeWindowsShareAColumnAThirdHighEach() async {
     let scenario = await strip()
-    #expect(await scenario.command("window size next") == .message("size full"))
-    #expect(await scenario.command("window size next") == .message("size quarter"))
-    #expect(await scenario.command("window size next") == .message("size half"))
+    await scenario.command("window shrink")
+    #expect(
+      await scenario.command("window shrink") == .message("half, 1st of 3 in its column"))
+    let frames = [1, 2, 3].compactMap { scenario.frame(of: $0) }
+    #expect(frames.count == 3)
+    #expect(frames.allSatisfy { $0.minX == halves[0].minX && $0.width == halves[0].width })
+    #expect(frames.map(\.height).allSatisfy { abs($0 - halves[0].height / 3) <= 1 })
   }
 
-  @Test func otherLayoutsKeepTheSizeForTheStrip() async {
+  @Test func growLetsTheBottomWindowOutAgain() async {
+    let scenario = await strip()
+    await scenario.command("window shrink")
+    #expect(await scenario.command("window grow") == .message("half"))
+    #expect(scenario.frame(of: 1) == halves[0])
+    #expect(scenario.frame(of: 2) == halves[1])
+  }
+
+  @Test func theLastColumnHasNothingToPullIn() async {
+    let scenario = await strip()
+    await scenario.focus(3)
+    #expect(
+      await scenario.command("window shrink")
+        == .message("there is no column after this one to pull a window from"))
+  }
+
+  @Test func shrinkAndGrowWorkOnlyInTheStrip() async {
     let scenario = await Scenario(openAtStart: spread([1, 2]))
     await scenario.focus(1)
     #expect(
-      await scenario.command("window size full")
-        == .message("size full (used by the strip layout)"))
-    #expect(scenario.frame(of: 1) == halves[0], "tall ignores it")
-    await scenario.command("layout set strip")
-    #expect(scenario.frame(of: 1) == FakeDisplays.main.visibleFrame)
+      await scenario.command("window grow")
+        == .message("grow works in the strip layout, and this workspace is tall"))
+    #expect(scenario.frame(of: 1) == halves[0])
   }
 
-  @Test func sizeNeedsAFocusedTiledWindow() async {
+  @Test func shrinkNeedsAFocusedTiledWindow() async {
     let scenario = await Scenario(openAtStart: spread([1, 2]))
-    #expect(
-      await scenario.command("window size full") == .error("the focused window is not tiled"))
+    await scenario.command("layout set strip")
+    #expect(await scenario.command("window shrink") == .error("the focused window is not tiled"))
   }
 
   // MARK: - Scrolling

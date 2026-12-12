@@ -65,7 +65,7 @@ struct WorkspaceMapTests {
 
   @Test func aStripWindowPartlyInViewIsCutAtTheThumbnailsEdge() throws {
     var strip = snapshot(counts: [3], layout: .strip)
-    strip.row[0].setSize(.full, of: WindowID(2))
+    strip.row[0].makeFull(WindowID(2))
     let map = try #require(WorkspaceMap(strip, height: 14))
     let windows = map.thumbnails[0].windows.map(\.frame)
     #expect(windows.count == 2)

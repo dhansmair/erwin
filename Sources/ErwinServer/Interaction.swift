@@ -11,6 +11,9 @@ enum Interaction {
   /// A workspace slide shown with pictures over the display.
   case slidingPictures(PictureSlideRun)
   case swiping(Swipe)
+  /// A swipe up or down between workspaces lying one above the other: nothing moves until the
+  /// fingers lift.
+  case steppingWorkspaces(WorkspaceStepSwipe)
   case dragging(Drag)
   /// With the card the pointer selected, and the sideways swipe moving the current workspace's
   /// highlight while one runs.
@@ -24,6 +27,7 @@ enum Interaction {
     case .sliding: "sliding"
     case .slidingPictures: "sliding pictures"
     case .swiping: "swiping"
+    case .steppingWorkspaces: "workspace swipe"
     case .dragging: "dragging"
     case .showingOverview: "overview"
     case .swipingOverview: "overview swipe"
@@ -38,7 +42,7 @@ enum Interaction {
   var isOverview: Bool {
     switch self {
     case .showingOverview, .swipingOverview: true
-    case .idle, .sliding, .slidingPictures, .swiping, .dragging: false
+    case .idle, .sliding, .slidingPictures, .swiping, .steppingWorkspaces, .dragging: false
     }
   }
 
@@ -47,7 +51,9 @@ enum Interaction {
   var allowsDrag: Bool {
     switch self {
     case .idle, .dragging: true
-    case .sliding, .slidingPictures, .swiping, .showingOverview, .swipingOverview: false
+    case .sliding, .slidingPictures, .swiping, .steppingWorkspaces, .showingOverview,
+      .swipingOverview:
+      false
     }
   }
 }
@@ -78,6 +84,16 @@ extension WindowManager {
       if case .swiping(let session) = interaction { session } else { nil }
     }
     set { setInteraction(newValue.map(Interaction.swiping), wasRunning: swipe != nil) }
+  }
+
+  var workspaceStepSwipe: WorkspaceStepSwipe? {
+    get {
+      if case .steppingWorkspaces(let swipe) = interaction { swipe } else { nil }
+    }
+    set {
+      setInteraction(
+        newValue.map(Interaction.steppingWorkspaces), wasRunning: workspaceStepSwipe != nil)
+    }
   }
 
   var drag: Drag? {
@@ -170,6 +186,7 @@ extension WindowManager {
       case .sliding: "slide"
       case .slidingPictures: "picture slide"
       case .swiping: "swipe"
+      case .steppingWorkspaces: "workspace swipe"
       case .dragging: "drag"
       case .showingOverview: "overview"
       case .swipingOverview: "overview swipe"
@@ -195,6 +212,7 @@ extension WindowManager {
     endDrag()
     abandonOverviewSwipe()
     abandonOverviewRowSwipe()
+    workspaceStepSwipe = nil
     if isShowingOverview, !keepingOverview {
       run(OverviewController(context: context).hide().effects)
     }

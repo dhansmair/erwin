@@ -15,7 +15,7 @@ Commands act on the *focused display*: the display of the focused window, or the
 
 ## Workspace
 
-A set of windows with its own tiling list, layout and master ratio. A display has four workspaces by default (`workspaces.count` in the [config file](configuration.md)), side by side in a row like pages. Workspace numbers are shared by all displays and run from left to right: with four each, the main display has 1 to 4 and a second display 5 to 8. Every tiled window belongs to exactly one workspace.
+A set of windows with its own tiling list, layout and master ratio. A display has four workspaces by default (`workspaces.count` in the [config file](configuration.md)), side by side in a row like pages (or one above the other, with `workspaces.axis = "vertical"`: the order and every command are the same). Workspace numbers are shared by all displays and run from left to right: with four each, the main display has 1 to 4 and a second display 5 to 8. Every tiled window belongs to exactly one workspace.
 
 Exactly one workspace per display is on screen. Switching to another one (`erwin workspace focus`, a [swipe](features.md#swiping-between-workspaces), a click in the menu bar) slides its windows into view: going to the next workspace, the current windows leave to the left and the next ones come in from the right.
 

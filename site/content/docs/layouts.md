@@ -123,7 +123,9 @@ it, a partly visible window is parked too, so it never reaches onto that display
   far enough to show its whole column. `erwin window swap` and `erwin window size` scroll too, when
   they need to.
 - **Swiping.** On a strip workspace a sideways swipe scrolls the strip, and never switches
-  workspaces: use `erwin workspace focus` to leave it. When you lift your fingers, the strip settles
+  workspaces: use `erwin workspace focus` to leave it. With workspaces one above the other
+  (`workspaces.axis = "vertical"`), a swipe up or down switches workspaces instead, and the sideways
+  swipe only scrolls. When you lift your fingers, the strip settles
   on the nearest whole column; a flick goes on to the next one.
 
 What the strip doesn't handle yet is in the

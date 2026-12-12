@@ -294,7 +294,7 @@ erwin workspace focus 3     # workspace 3 (workspaces are numbered from 1)
 erwin workspace focus next --within all  # past the display's last workspace, on to the next display
 ```
 
-Switches to another workspace. The current windows slide out and are parked, the target workspace's windows slide in, and focus goes to the window that last had focus there, floated or tiled. On an empty workspace no window has focus (erwin itself becomes the active app), so what you type doesn't reach a parked window. Floated windows slide out and in with their workspace; on a workspace with only floated windows, focus goes to one of them.
+Switches to another workspace. The current windows slide out and are parked, the target workspace's windows slide in (with `workspaces.axis = "vertical"`, the windows jump and, with `slides.mode = "pictures"`, pictures of them slide up or down), and focus goes to the window that last had focus there, floated or tiled. On an empty workspace no window has focus (erwin itself becomes the active app), so what you type doesn't reach a parked window. Floated windows slide out and in with their workspace; on a workspace with only floated windows, focus goes to one of them.
 
 `next` and `prev` reach as far as `--within` says: `display`, the default, keeps them on the focused display's row; `all` goes on along every display's row, display after display. Past the last workspace of a display, `next --within all` focuses the next display and shows its first workspace there, switching to it if that display shows another one; past the last display it goes back to the first workspace of display 1. With one display both are the same. To go to another display whatever it shows, use [`display focus`](#display-focus).
 

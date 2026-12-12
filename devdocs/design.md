@@ -305,6 +305,22 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   height, with 1 point inside the visible frame (macOS pulls it back if it is further out; see
   `macos-behaviour.md`). The edge is the right one, or the left one if only the right side has a
   neighbouring display (`DisplayArrangement`).
+- **The workspace axis** (`workspaces.axis`, `WorkspaceAxis`): a display's workspaces lie side by
+  side (the default) or one above the other. The model, the commands and the order don't change:
+  only where a switch and a swipe go does, so it is a value given to the slide plan
+  (`SlideMotion`), the picture slide's offset and the swipe's route (`SwipeRoute`), never part of
+  Tiling's state. It exists so the strip, whose view scrolls sideways, doesn't compete with the
+  workspaces for the horizontal axis: a layout decides how windows lie inside a workspace, and
+  never how you get from one to another (`strip-concept.md`). On the vertical axis the windows
+  jump (they can't leave through the top or bottom), and pictures slide up or down when
+  `slides.mode` allows them.
+- **A swipe up or down on the vertical axis steps, it doesn't follow.** It switches once the
+  fingers lift, past half of `gestures.swipe-distance` or on a flick (`WorkspaceStepSwipe`),
+  as the command does: nothing can follow the fingers until pictures do (`plans/picture-swipes.md`
+  is the next step), and doing it through the command keeps one meaning for the input. It has an
+  interaction of its own (`steppingWorkspaces`), because it places no windows. The overview's
+  swipe, which takes up and down on the horizontal axis, is off there until a gesture is chosen
+  for it (a pinch, if the gesture tap can read one).
 - **The slide is horizontal**, because macOS won't let a window leave through the top or bottom.
   `next` moves the current windows out to the left while the next workspace's come in from the
   right. Every window moves by the same offset, its x kept within `Parking.allowedX`.
@@ -974,7 +990,8 @@ The homepage's demo plays erwin's model on a drawn display, not a recording: ter
 - **`PointerInput` as three protocols** (the events, what to watch, the capture decision): each
   would have the same two implementations, the system's and the test fake. One protocol with a
   single `watch(_:)` and a `canCapture` property is narrow enough.
-- **A vertical slide**: macOS clamps windows at the top and bottom of the screen.
+- **A vertical slide of the windows**: macOS clamps windows at the top and bottom of the screen.
+  Pictures of them slide vertically on the vertical axis instead (`workspaces.axis`).
 - **Private WindowServer API**: needs SIP off.
 - **A `Scrollable` protocol** for swipes: it would have one implementation per case; an enum is
   enough (`SwipeTarget`). `ScrollingLayout` is a different thing: what a layout answers about its

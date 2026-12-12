@@ -6,9 +6,10 @@ import ErwinCore
 struct SwipeController {
   let context: ControllerContext
 
-  /// A swipe acts on the display under the pointer (`location`), which becomes the focused
-  /// display. On a workspace whose layout scrolls, it scrolls the view and never switches
-  /// workspaces. No session if swiping is off, a drag runs, or there is nowhere to go.
+  /// A sideways swipe acts on the display under the pointer (`location`), which becomes the
+  /// focused display. On a workspace whose layout scrolls, it scrolls the view and never
+  /// switches workspaces; with workspaces one above the other, it moves nothing else. No session
+  /// if swiping is off, a drag runs, or there is nowhere to go.
   func begin(
     at location: CGPoint, model: inout Model
   ) -> (session: SwipeSession?, effects: [Effect]) {
@@ -16,14 +17,38 @@ struct SwipeController {
     else { return (nil, []) }
     model.focusDisplay(under: location, in: context)
     guard let display = context.display(for: model.rows.focusedKey) else { return (nil, []) }
-    if model.rows.focused.current.scrolls {
-      let sync = SyncController(context: context).sync(model: &model)
-      let row = model.rows.focused
-      let scroll = ViewScroll(
-        views: row.current.views(in: display.visibleFrame, gaps: context.gaps),
-        current: row.current.firstVisible, on: display)
-      return (scroll.map { SwipeSession(target: .view($0)) }, sync.effects)
+    let route = SwipeRoute(
+      .sideways, axis: context.config.workspaces.axis, scrolls: model.rows.focused.current.scrolls)
+    switch route {
+    case .view: return beginView(on: display, model: &model)
+    case .workspaces: return beginRow(on: display, model: &model)
+    case .overview, .nothing: return (nil, [])
     }
+  }
+
+  /// A swipe up or down on workspaces one above the other: the display under the pointer becomes
+  /// the focused display. Nil if swiping is off, a drag runs, or there is no other workspace.
+  func beginSteps(at location: CGPoint, model: inout Model) -> WorkspaceStepSwipe? {
+    guard context.config.gestures.swipe, context.isTiling(model), context.draggedWindow == nil
+    else { return nil }
+    model.focusDisplay(under: location, in: context)
+    return model.rows.focused.count > 1 ? WorkspaceStepSwipe() : nil
+  }
+
+  private func beginView(
+    on display: DisplayInfo, model: inout Model
+  ) -> (session: SwipeSession?, effects: [Effect]) {
+    let sync = SyncController(context: context).sync(model: &model)
+    let row = model.rows.focused
+    let scroll = ViewScroll(
+      views: row.current.views(in: display.visibleFrame, gaps: context.gaps),
+      current: row.current.firstVisible, on: display)
+    return (scroll.map { SwipeSession(target: .view($0)) }, sync.effects)
+  }
+
+  private func beginRow(
+    on display: DisplayInfo, model: inout Model
+  ) -> (session: SwipeSession?, effects: [Effect]) {
     guard model.rows.focused.count > 1, let prev = model.rows.focused.index(of: .prev),
       let next = model.rows.focused.index(of: .next)
     else { return (nil, []) }

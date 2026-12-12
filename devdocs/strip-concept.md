@@ -261,7 +261,8 @@ as early as possible. And the axis doesn't wait on the prototype (#274), whose q
 before the first frame, the hand-over to real windows) are still open. The cost: until the overlay
 lands, a vertical swipe can't follow the fingers. It switches once it passes the threshold.
 
-1. **The axis, a thin slice:** `workspaces.axis`, turned into a domain value; the swipe mapping in
+1. **The axis, a thin slice** (built in #284, with the vertical slide through the overlay, which
+   the merged picture slides made possible): `workspaces.axis`, turned into a domain value; the swipe mapping in
    one place (on the vertical axis, a swipe up or down switches workspaces instantly once it
    passes the threshold, and a sideways swipe scrolls the view); the overview swipe off on the
    vertical axis until 2 is in; the docs.

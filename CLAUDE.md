@@ -75,6 +75,7 @@ These guide every change: modularity, abstraction, grouping what belongs togethe
 - **A new feature is a new type, not another `extension WindowManager`.** It is a controller in its own folder, with its decisions in ErwinCore. What stays `extension WindowManager` is the feature's input handling and pacing, never a decision.
 - **One name per concept, the one users see.** Code uses the words of the user documentation, `site/content/docs/` (a display is a display, not a monitor). Rename when the two drift apart.
 - **Name a type after its responsibility, not its technology.** Only the lowest layer, whose responsibility is a technology, is named after it (`AXBridge`, `AXClient`). A port's real implementation is `Mac<Port>`, its fake `Fake<Port>`; the ports live in `ErwinServer/Ports/`, and ErwinPlatform has a folder per port.
+- **Layouts share their mechanisms.** What works in one layout works in all of them through the same code: a layout's own behaviour (the strip's view, its parked windows) extends the shared mechanism (the retile, the resize, the carry) instead of running beside it. A `scrolls` check or a per-layout branch that turns a feature off is a gap to close, not a design; when fixing one, look for the general mechanism first.
 - **Abstractions earn their place.** A protocol needs two real implementations or a test seam. Prefer concrete `final class`es and structs, and keep the hot paths (each frame of a slide or swipe, each pointer move) free of existentials and allocation.
 
 ## Coding guidelines

@@ -656,7 +656,10 @@ windows, 0.25 to 4 s a slide.
   about 60 ms, both kept for the next switch. With them kept, the leaving pictures and the panel
   were up 15 to 45 ms after the command, the first frame 16 to 56 ms after it, and the arriving
   pictures in 22 to 45 ms into the slide; placing the real windows under the panel took 6 to 9 ms.
-  Not checked: whether the menu bar's screen-recording indicator shows at each switch.
+  With the external display beside the built-in one (each parking at its free edge, where every
+  switch had been instant), every switch on either display slid pictures, first frame 31 to 121
+  ms after the command, and nothing of a slide showed on the other display, by eye. Not checked:
+  whether the menu bar's screen-recording indicator shows at each switch.
 
 ## Raising without focusing
 

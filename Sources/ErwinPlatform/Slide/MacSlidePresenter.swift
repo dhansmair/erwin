@@ -99,7 +99,10 @@ package final class MacSlidePresenter: SlidePresenter {
   }
 
   package func slide() async {
-    guard let shown, let entering = bringIn(shown.slide) else { return }
+    guard let shown, let entering = bringIn(shown.slide) else {
+      Self.log.debug("slide pictures sliding skipped - the panel isn't up")
+      return
+    }
     await run {
       shown.leaving.start(over: shown.seconds)
       entering.start(over: shown.seconds)
@@ -109,7 +112,10 @@ package final class MacSlidePresenter: SlidePresenter {
   }
 
   package func reveal(_ slide: PictureSlide) {
-    guard let current = shown else { return }
+    guard let current = shown else {
+      Self.log.debug("slide pictures revealing skipped - the panel isn't up")
+      return
+    }
     arriving?.cancel()
     current.entering?.remove()
     current.leaving.follow(slide.leavingMotion)
@@ -122,7 +128,10 @@ package final class MacSlidePresenter: SlidePresenter {
   }
 
   package func show(progress: Double) -> Bool {
-    guard let shown else { return false }
+    guard let shown else {
+      Self.log.debug("slide pictures showing skipped - the panel isn't up")
+      return false
+    }
     shown.leaving.show(at: progress)
     shown.entering?.show(at: progress)
     rearmSafety(after: Self.swipeHoldMargin)
@@ -130,7 +139,10 @@ package final class MacSlidePresenter: SlidePresenter {
   }
 
   package func settle(to progress: Double, over duration: Duration) async {
-    guard let shown else { return }
+    guard let shown else {
+      Self.log.debug("slide pictures settling skipped - the panel isn't up")
+      return
+    }
     rearmSafety(after: duration.seconds + Self.safetyMargin)
     await run {
       shown.leaving.settle(to: progress, over: duration.seconds)
@@ -236,7 +248,10 @@ package final class MacSlidePresenter: SlidePresenter {
     arriving = Task {
       // The cover's list, kept: a swipe's other side may have windows it doesn't hold.
       guard let (list, _) = await pictures.list(holding: entering.map(\.id), displays: [])
-      else { return }
+      else {
+        Self.log.debug("slide pictures arriving failed - no list of the windows")
+        return
+      }
       var taken = 0
       for (index, picture) in await pictures.pictures(of: entering, in: list).windows {
         let placement = entering[index]

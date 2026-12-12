@@ -62,10 +62,12 @@ extension WindowManager {
     let message = summary?.message ?? RestoreSummary.startedAfresh
     log.info("start summarized - \(message)")
     notify(.start(message))
-    guard !model.lateHandOver.isEmpty, summary != nil else { return }
+    guard model.lateHandOver.appSlotCount > 0 else { return }
     restoreTimers.appSlotExpiry.restart(after: Self.appSlotLifetime) { [weak self] in
       guard let self else { return }
-      log.info("state waiting stopped - \(model.lateHandOver.count) windows not seen")
+      log.info(
+        "state waiting stopped - \(model.lateHandOver.appSlotCount) windows waited for by app "
+          + "not seen")
       model.lateHandOver.expireAppSlots()
     }
   }

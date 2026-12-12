@@ -142,6 +142,11 @@ struct RestartScenarios {
     #expect(next.frame(of: 3) == ManagerHarness.originalFrame(index: 2), "stop puts it back")
   }
 
+  @Test func aWindowWhoseAppAnswersLateIsWaitedForWithoutEnd() async {
+    let next = await arranged().restart(closing: [3])
+    #expect(!next.harness.manager.restoreTimers.appSlotExpiry.isPending)
+  }
+
   @Test func aRestartOnALockedScreenGetsEveryWorkspaceBackAsTheWindowsAppear() async {
     let scenario = await arranged()
     let next = await scenario.restart(closing: [1, 2, 3])

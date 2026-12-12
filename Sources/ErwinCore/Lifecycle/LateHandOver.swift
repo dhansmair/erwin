@@ -117,6 +117,8 @@ package struct LateHandOver: Equatable, Sendable {
 
   package var count: Int { expected.count + expectedByApp.count }
 
+  package var appSlotCount: Int { expectedByApp.count }
+
   /// Stops waiting for windows by their app: a window that opens now is a new one.
   package mutating func expireAppSlots() {
     expectedByApp = [:]

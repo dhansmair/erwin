@@ -2,7 +2,6 @@
 /// the workspaces it switches them, across them it scrolls the view of a layout that scrolls. A
 /// swipe up or down is the overview's while workspaces lie side by side.
 package enum SwipeRoute: Equatable, Sendable {
-  /// Which way the fingers went on the trackpad.
   package enum Way: Equatable, Sendable {
     case sideways
     case vertical

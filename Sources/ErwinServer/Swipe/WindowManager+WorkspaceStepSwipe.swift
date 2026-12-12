@@ -38,6 +38,9 @@ extension WindowManager {
     }
     endSlideOrSwipe()
     workspaceStepSwipe = SwipeController(context: context).beginSteps(at: location, model: &model)
+    if workspaceStepSwipe == nil {
+      log.debug("workspace swipe skipped - swiping is off, a drag runs, or no other workspace")
+    }
   }
 
   private func endWorkspaceStepSwipe(velocity: Double) {

@@ -42,7 +42,7 @@ Keep the executables thin. Logic goes in the libraries, and anything that touche
 
 ```bash
 make build     # swift build
-make test      # swift test with the flags below; use this, not plain `swift test`
+make test      # swift test with the flags below; use this, not plain `swift test`. Quiet like `check`: VERBOSE=1 for everything
 make test-unit / make test-scenario   # one layer of tests (devdocs/testing-strategy.md)
 make test-scenario FILTER=WorkspaceSwitch   # only the tests whose name matches; works with all three
 make install   # release build, copied to ~/.local/bin (site/content/docs/installation.md)

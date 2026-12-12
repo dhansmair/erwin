@@ -87,7 +87,7 @@ Test at the lowest layer where the bug could show: a unit test for one decision,
 
 ## Working mode
 
-- **Work in small increments.** One self-contained change at a time (a fix, one slice of a feature, a doc update), each building, tested and documented on its own; one pull request per fix, feature slice or backlog item.
+- **Work in small increments, as commits.** One self-contained change at a time (a fix, one slice of a feature, a doc update), each building, tested and documented on its own, each its own commit; the pre-commit hook runs the deterministic checks on every one. **A pull request is the unit of review**, and the `code-review` skill is expensive, so a feature's increments go into one PR, not one each (see Pull requests).
 - **Refactor behind tests.** Before a refactoring, add tests for any behaviour it touches that the tests don't clearly cover, in a commit of their own, so the refactoring commit changes no test (only setup). Check that each new test can fail: break the guarded code on purpose, see the test fail, and put the code back. `devdocs/REFACTORING.md` is the backlog.
 - **Review a feature once it works.** When the last increment of a feature (or a fix that took several) is in, re-read everything its branch changed (`git diff main...HEAD`) against the design principles below: a decision that ended up in the server instead of ErwinCore, the same code written twice, state without one owner, names that no longer fit what a type does, comments the code already says. Do the small finds right away, each as its own refactoring commit behind the tests, and put larger ones in `devdocs/REFACTORING.md`. The feature isn't done until this pass is. Features built one increment at a time drift: each step looks fine alone, and only the whole diff shows what to tidy.
 - **One commit per increment**, made as soon as it is done and the checks pass, with a message that says what changed and why. Don't bundle unrelated changes. If the working tree already holds other changes (the user's, or an earlier increment's), keep them out of the commit.
@@ -109,9 +109,9 @@ A fix built on a guessed cause gets in the way once the real cause turns up, and
 
 Every change reaches `main` through a PR, from a branch in a worktree (`devtools/worktree <kind>/<name>`, kind `fix/`, `feature/`, `refactor/` or `docs/`). The full workflow, with the steps for review, push, merge and cleanup, is in `devdocs/workflow.md` ("Pull requests in full"); read it before opening or merging one. The rules that matter every time:
 
-- Keep a PR small and focused; open it as a draft early (`gh pr create --draft`); mark it ready once `make check` and the review pass pass.
+- A PR is one fix, one feature or one backlog item, its increments as commits. Split a PR off only where it saves review: moved code or a refactoring that stands alone (reviewed at `low`, so the feature's diff stays readable). A plan lists its PRs, not a PR per increment. Open it as a draft early (`gh pr create --draft`); mark it ready once `make check` and the review pass pass.
 - The description carries the reasoning (problem, cause and evidence, where it sits in the architecture, tests, what was checked on real windows). Put `Fixes #<n>` in it.
-- Run the `code-review` skill with the PR number before asking for review: `low` for small follow-ups, `medium` at the end of a feature.
+- Run the `code-review` skill once per PR, with its number, when the PR is otherwise ready (not after each commit): `low` for a fix, a small follow-up or a refactoring, `medium` for a feature.
 - One outward action (push, `gh` write) per Bash call. Push with the branch named: `git push -u origin <kind>/<name>`.
 - Only the maintainer merges code ("Squash and merge"). A documentation-only PR the agent merges itself.
 

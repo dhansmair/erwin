@@ -92,6 +92,31 @@ struct OverviewSelectScenarios {
     #expect(scenario.focused == 1)
   }
 
+  /// Return closes as `overview hide` does: into the selected card, or the current workspace.
+  @Test func returnClosesIntoTheSelectedCard() async throws {
+    let scenario = await shownScenario()
+    await scenario.movePointer(to: try middle(of: 2, in: scenario))
+
+    scenario.overview.send(.confirmed)
+    await scenario.runUntilQuiet()
+
+    #expect(!scenario.overview.isShown)
+    #expect(scenario.overview.hidden == [2])
+    #expect(scenario.shown == [2, 5])
+  }
+
+  @Test func returnWithNothingSelectedClosesIntoTheCurrentWorkspace() async {
+    let scenario = await shownScenario()
+
+    scenario.overview.send(.confirmed)
+    await scenario.runUntilQuiet()
+
+    #expect(!scenario.overview.isShown)
+    #expect(scenario.overview.hidden == [nil])
+    #expect(scenario.shown == [1, 5])
+    #expect(scenario.focused == 1)
+  }
+
   @Test func selectingTheCurrentCardClosesIntoIt() async throws {
     let scenario = await shownScenario()
     await scenario.movePointer(to: try middle(of: 2, in: scenario))

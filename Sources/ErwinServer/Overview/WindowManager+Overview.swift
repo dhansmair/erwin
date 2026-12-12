@@ -193,6 +193,8 @@ extension WindowManager {
       _ = close(into: number)
     case .dismissed:
       run(overviewController.hide().effects)
+    case .confirmed:
+      _ = setOverview(.hide)
     }
   }
 

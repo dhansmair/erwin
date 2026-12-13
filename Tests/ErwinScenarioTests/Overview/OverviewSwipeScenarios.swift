@@ -15,7 +15,7 @@ struct OverviewSwipeScenarios {
   /// The overview's swipe turned on (`gestures.overview`), as it is off by default.
   private static var swiping: Config {
     var config = Config()
-    config.gestures.overview = true
+    config.gestures.bindings[.overview] = [.swipe3]
     return config
   }
 
@@ -209,10 +209,9 @@ struct OverviewSwipeScenarios {
 
   @Test func withItsSwipeTurnedOffASwipeUpDoesNothing() async {
     var config = Config()
-    config.gestures.overview = false
-    config.gestures.swipe = false
+    config.gestures.bindings = GestureBindings(workspaces: [], scroll: [])
     let scenario = await makeScenario(config: config)
-    #expect(scenario.pointer.swipeFingers == nil, "no swipe is watched")
+    #expect(scenario.pointer.swipeFingers == [], "no swipe is watched")
 
     await scenario.swipe(.upward)
 
@@ -232,9 +231,10 @@ struct OverviewSwipeScenarios {
   /// The swipes are watched for the overview alone; sideways ones switch nothing.
   @Test func withSidewaysSwipesOffASwipeUpStillShowsIt() async {
     var config = Self.swiping
-    config.gestures.swipe = false
+    config.gestures.bindings[.workspaces] = []
+    config.gestures.bindings[.scroll] = []
     let scenario = await makeScenario(config: config)
-    #expect(scenario.pointer.swipeFingers == 3, "watched for the overview")
+    #expect(scenario.pointer.swipeFingers == [3], "watched for the overview")
 
     await scenario.swipe(.left)
     #expect(scenario.shown == [1, 5])

@@ -31,6 +31,9 @@ package final class MacSlidePresenter: SlidePresenter {
     let panel: SlidePanel
     let leaving: PictureGroup
     var entering: PictureGroup?
+    /// A swipe's entering groups by their windows: crossing back to a side shows its pictures
+    /// again rather than taking them anew.
+    var sides: [[WindowID]: PictureGroup] = [:]
     let safety: Timer
     let started: ContinuousClock.Instant
   }
@@ -50,8 +53,9 @@ package final class MacSlidePresenter: SlidePresenter {
   private var finishing: CheckedContinuation<Void, Never>?
   /// Counts the runs, so the end of one another took over doesn't end that one.
   private var runs = 0
-  /// Taking the entering windows' pictures, while the slide runs.
-  private var arriving: Task<Void, Never>?
+  /// Taking the entering windows' pictures, while the slide runs: one for each side a swipe has
+  /// shown, which may still be coming in when it shows the other.
+  private var arriving: [Task<Void, Never>] = []
 
   package init(options: Options = Options()) {
     pictures = SlidePictureTaker(isOnePixelPerPoint: options.isOnePixelPerPoint)
@@ -116,12 +120,21 @@ package final class MacSlidePresenter: SlidePresenter {
       Self.log.debug("slide pictures revealing skipped - the panel isn't up")
       return
     }
-    arriving?.cancel()
-    current.entering?.remove()
+    current.entering?.isHidden = true
     current.leaving.follow(slide.leavingMotion)
     shown?.slide = slide
-    _ = bringIn(slide)
     rearmSafety(after: Self.swipeHoldMargin)
+    let side = slide.entering.map(\.id)
+    if let kept = current.sides[side] {
+      kept.follow(slide.enteringMotion)
+      kept.isHidden = false
+      shown?.entering = kept
+      Self.log.debug("slide pictures revealed again - \(slide.entering.count) entering windows")
+      return
+    }
+    // Apart: `bringIn` sets `shown` too, and both in one statement is an overlapping access.
+    let entering = bringIn(slide)
+    shown?.sides[side] = entering
     Self.log.debug(
       "slide pictures revealed - \(slide.entering.count) entering windows, after "
         + "\(ContinuousClock.now - current.started)")
@@ -185,8 +198,8 @@ package final class MacSlidePresenter: SlidePresenter {
 
   package func lift() {
     generation += 1
-    arriving?.cancel()
-    arriving = nil
+    for task in arriving { task.cancel() }
+    arriving = []
     if let shown {
       shown.safety.invalidate()
       shown.panel.orderOut(nil)
@@ -245,26 +258,27 @@ package final class MacSlidePresenter: SlidePresenter {
   ) {
     let generation = generation
     let visible = display.visibleFrame
-    arriving = Task {
-      // The cover's list, kept: a swipe's other side may have windows it doesn't hold.
-      guard let (list, _) = await pictures.list(holding: entering.map(\.id), displays: [])
-      else {
-        Self.log.debug("slide pictures arriving failed - no list of the windows")
-        return
-      }
-      var taken = 0
-      for (index, picture) in await pictures.pictures(of: entering, in: list).windows {
-        let placement = entering[index]
-        guard generation == self.generation, !Task.isCancelled else { return }
-        group.add(
-          picture.image, at: Self.local(picture.frame(showing: placement.frame), in: visible),
-          rank: index)
-        taken += 1
-      }
-      Self.log.debug(
-        "slide pictures arrived - \(taken) of \(entering.count) entering windows, after "
-          + "\(ContinuousClock.now - started)")
-    }
+    arriving.append(
+      Task {
+        // The cover's list, kept: a swipe's other side may have windows it doesn't hold.
+        guard let (list, _) = await pictures.list(holding: entering.map(\.id), displays: [])
+        else {
+          Self.log.debug("slide pictures arriving failed - no list of the windows")
+          return
+        }
+        var taken = 0
+        for (index, picture) in await pictures.pictures(of: entering, in: list).windows {
+          let placement = entering[index]
+          guard generation == self.generation, !Task.isCancelled else { return }
+          group.add(
+            picture.image, at: Self.local(picture.frame(showing: placement.frame), in: visible),
+            rank: index)
+          taken += 1
+        }
+        Self.log.debug(
+          "slide pictures arrived - \(taken) of \(entering.count) entering windows, after "
+            + "\(ContinuousClock.now - started)")
+      })
   }
 
   private func finish(_ generation: Int, run: Int) {

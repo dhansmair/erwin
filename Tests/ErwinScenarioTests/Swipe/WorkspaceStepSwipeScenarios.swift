@@ -111,17 +111,19 @@ struct WorkspaceStepSwipeScenarios {
 
   @Test func aSwipeUpWithSwipingOffLeavesASlideAlone() async {
     var config = Self.vertical
-    config.gestures.swipe = false
+    config.gestures.bindings = GestureBindings(workspaces: [], scroll: [])
     await expectSlideGoesOn(config: config) { await $0.swipe(.upward, travel: 0.2) }
   }
 
-  @Test func theOverviewSwipeIsOffOnThisAxis() async {
+  @Test func theOverviewOnFourFingersLeavesTheSwipeUpWithThreeToTheWorkspaces() async throws {
     var config = Self.vertical
-    config.gestures.overview = true
+    config.gestures.bindings[.overview] = [try #require(GestureBinding(fingers: 4))]
     let scenario = await scenario(config: config)
     await scenario.swipe(.upward, travel: 0.2)
     #expect(scenario.shown == [2])
     #expect(scenario.overview.prepared.isEmpty)
+    await scenario.swipe(.upward, fingers: 4)
+    #expect(!scenario.overview.prepared.isEmpty)
   }
 
   @Test func aSidewaysSwipeMovesNothingOnALayoutThatDoesntScroll() async {
@@ -145,7 +147,7 @@ struct WorkspaceStepSwipeScenarios {
 
   @Test func withSideBySideWorkspacesASwipeUpStillOpensTheOverview() async {
     var config = Config()
-    config.gestures.overview = true
+    config.gestures.bindings[.overview] = [.swipe3]
     let scenario = await scenario(config: config)
     await scenario.swipe(.upward)
     #expect(!scenario.overview.prepared.isEmpty)

@@ -49,11 +49,14 @@ modifier = "option"    # held while dragging a window: left button moves it, rig
 gap-resize = true      # dragging the gap between two windows moves the divider
 
 [gestures]
-swipe = true           # a trackpad swipe moves between workspaces: sideways, or up and down on the vertical axis
-fingers = 3            # fingers for that swipe, 3 or 4
-swipe-distance = 0.3   # trackpad widths (heights, up or down on vertical workspaces) to swipe a whole workspace across, 0.1 to 1.0
-overview = false       # a swipe up with those fingers shows the overview, down hides it; first give Mission Control four fingers
-overview-distance = 0.25   # trackpad heights to swipe the overview open or closed, 0.1 to 1.0
+workspaces = "swipe-3"   # the trackpad swipe that moves between workspaces, along them: "swipe-3" or "swipe-4",
+                         # "-horizontal" or "-vertical" added to choose the way, a list of them, or "off"
+scroll = "swipe-3"       # the swipe that scrolls a strip's view, sideways unless a way is added; where it is also
+                         # the workspaces' swipe, it scrolls on a strip and switches elsewhere
+overview = "off"         # the swipe that shows the overview (up, or left) and hides it, up and down unless a way is
+                         # added; no other action's swipe. First give Mission Control other fingers or turn it off
+swipe-distance = 0.3   # trackpad widths (heights, for a swipe up or down) to swipe a whole workspace across, 0.1 to 1.0
+overview-distance = 0.25   # trackpad heights (widths, for a sideways swipe) to swipe the overview open or closed, 0.1 to 1.0
 
 [animations]
 swap = 250           # milliseconds `erwin window swap` (and promote, demote, shrink, grow) takes to move the windows; 0 is instant

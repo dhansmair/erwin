@@ -18,16 +18,16 @@ extension WindowManager {
     applyPointerSettings()
   }
 
-  /// Has the pointer watch for the configured swipe, and for moves while focus follows the mouse
+  /// Has the pointer watch for the bound swipes (the overview's only with a way to show it), and
+  /// for moves while focus follows the mouse
   /// or the overview is on screen; or stop watching what is turned off.
   func applyPointerSettings() {
-    let watchesSwipes =
-      config.gestures.swipe || (config.gestures.overview && overviewPresenter != nil)
+    let actions = GestureAction.allCases.filter { $0 != .overview || overviewPresenter != nil }
     let followsFocus = config.mouse.focusFollows && stacking != nil
     let showsGapCursor = gapHover != nil && stacking != nil && config.mouse.gapResize
     pointer?.watch(
       PointerWatch(
-        swipeFingers: watchesSwipes ? config.gestures.fingers : nil,
+        swipeFingers: config.gestures.bindings.fingers(of: actions),
         moves: followsFocus || showsGapCursor || isOverviewOnScreen,
         modifierKeys: stacking == nil ? [] : config.mouse.modifier,
         gapPresses: stacking != nil && config.mouse.gapResize))

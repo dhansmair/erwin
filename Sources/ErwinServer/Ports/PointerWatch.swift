@@ -3,8 +3,8 @@ import ErwinCore
 /// What the pointer reports besides the primary button's drags and releases, which it always
 /// reports.
 package struct PointerWatch: Equatable, Sendable {
-  /// Sideways swipes with this many fingers, as `.swipe` events; `nil` watches no swipes.
-  package var swipeFingers: Int?
+  /// Swipes with any of these finger counts, as `.swipe` events; `[]` watches no swipes.
+  package var swipeFingers: Set<Int>
   /// Movement with no button down, as `.moved` events. Off unless asked, so erwind isn't woken by
   /// every move when nothing needs them.
   package var moves = false
@@ -16,7 +16,7 @@ package struct PointerWatch: Equatable, Sendable {
   package var gapPresses = false
 
   package init(
-    swipeFingers: Int? = nil, moves: Bool = false, modifierKeys: ModifierKeys = [],
+    swipeFingers: Set<Int> = [], moves: Bool = false, modifierKeys: ModifierKeys = [],
     gapPresses: Bool = false
   ) {
     self.swipeFingers = swipeFingers

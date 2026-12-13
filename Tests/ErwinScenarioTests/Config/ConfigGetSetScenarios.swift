@@ -93,13 +93,14 @@ struct ConfigGetSetScenarios {
 
   @Test func thePointerFollowsTheGestureSettings() async {
     let scenario = await scenario()
-    #expect(scenario.pointer.swipeFingers == 3)
-    await scenario.command("config set gestures.fingers 4")
-    #expect(scenario.pointer.swipeFingers == 4)
-    await scenario.command("config set gestures.swipe false")
-    #expect(scenario.pointer.swipeFingers == nil)
-    await scenario.command("config set gestures.overview true")
-    #expect(scenario.pointer.swipeFingers == 4, "watched for the overview's swipe")
+    #expect(scenario.pointer.swipeFingers == [3])
+    await scenario.command("config set gestures.workspaces swipe-4")
+    #expect(scenario.pointer.swipeFingers == [3, 4], "scrolling still takes three")
+    await scenario.command("config set gestures.scroll off")
+    await scenario.command("config set gestures.workspaces off")
+    #expect(scenario.pointer.swipeFingers == [])
+    await scenario.command("config set gestures.overview swipe-4")
+    #expect(scenario.pointer.swipeFingers == [4], "watched for the overview's swipe")
   }
 
   @Test func reloadDropsWhatSetChanged() async {

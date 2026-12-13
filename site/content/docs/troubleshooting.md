@@ -93,8 +93,9 @@ whole character cells. macOS then keeps the window a little larger or smaller th
 
 macOS's own swipes still work alongside erwin's. In System Settings > Trackpad > More Gestures, set
 *Swipe between full-screen applications*, *Mission Control* and *App Exposé* to four fingers (or
-off), and make sure *Swipe between pages* doesn't use three fingers. Or set `gestures.fingers = 4`
-and keep macOS on three. See [Swiping between workspaces](features.md#swiping-between-workspaces)
+off), and make sure *Swipe between pages* doesn't use three fingers. Or give erwin four fingers
+(`gestures.workspaces = "swipe-4"`, the same for `gestures.scroll` and `gestures.overview`) and
+keep macOS on three. See [Swiping between workspaces](features.md#swiping-between-workspaces)
 and [Overview of the workspaces](features.md#overview-of-the-workspaces).
 
 ## Swipes, focus follows mouse or Option-drag do nothing

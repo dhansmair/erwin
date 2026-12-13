@@ -112,7 +112,7 @@ extension WindowManager {
   }
 
   /// The pictures couldn't be taken, or the fingers lifted before they were: the windows swipe
-  /// from where the fingers are, or a swipe up or down steps.
+  /// from where the fingers are, or between workspaces one above the other it steps.
   private func fallBack(from swiping: PictureSwipeRun) {
     log.info("picture swipe fell back - the pictures weren't up")
     forgetPictureSwipe()

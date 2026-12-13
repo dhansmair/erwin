@@ -44,8 +44,8 @@ struct ConfigGesturesTests {
         + "swipe-distance and overview-distance below it"
     ),
     (
-      "[gestures]\nfingers = 3",
-      "unknown setting 'gestures.fingers' (use workspaces, scroll, overview, swipe-distance or "
+      "[gestures]\nswype = 3",
+      "unknown setting 'gestures.swype' (use workspaces, scroll, overview, swipe-distance or "
         + "overview-distance)"
     ),
     ("[gestures]\nworkspaces = \"swipe-2\"", notABinding("gestures.workspaces")),
@@ -79,6 +79,24 @@ struct ConfigGesturesTests {
   func rejectsInvalidGestures(text: String, message: String) {
     #expect(throws: ConfigError.invalid(message)) {
       try Config.parse(text)
+    }
+  }
+
+  @Test(arguments: ["swipe = true", "fingers = 3"])
+  func aRemovedSettingNamesWhatReplacedIt(line: String) {
+    let key = line.prefix { $0 != " " }
+    let message =
+      "gestures.\(key) was replaced by gestures.workspaces and gestures.scroll, each a swipe "
+      + "such as \"swipe-3\" or \"swipe-4\", or \"off\""
+    #expect(throws: ConfigError.invalid(message)) {
+      try Config.parse("[gestures]\n\(line)")
+    }
+  }
+
+  @Test func aYesOrNoForTheOverviewAsksForASwipe() {
+    let message = "gestures.overview is now a swipe such as \"swipe-4\", or \"off\""
+    #expect(throws: ConfigError.invalid(message)) {
+      try Config.parse("[gestures]\noverview = false")
     }
   }
 

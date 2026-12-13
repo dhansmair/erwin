@@ -39,7 +39,21 @@ extension Config {
 
 extension Config.Gestures {
   init(_ value: TOMLValue) throws(ConfigError) {
+    if case .table(let table) = value { try Self.rejectRemoved(table) }
     self = try Section.read("gestures", value, into: Self(), Self.settings)
+  }
+
+  /// The settings the bindings replaced, named with what took their place: a config written for
+  /// them would otherwise only hear of an unknown setting.
+  private static func rejectRemoved(_ table: [String: TOMLValue]) throws(ConfigError) {
+    for key in ["swipe", "fingers"] where table[key] != nil {
+      throw .invalid(
+        "gestures.\(key) was replaced by gestures.workspaces and gestures.scroll, each a swipe "
+          + "such as \"swipe-3\" or \"swipe-4\", or \"off\"")
+    }
+    if case .boolean = table["overview"] {
+      throw .invalid("gestures.overview is now a swipe such as \"swipe-4\", or \"off\"")
+    }
   }
 
   /// The keys of `[gestures]`, and how each is read.

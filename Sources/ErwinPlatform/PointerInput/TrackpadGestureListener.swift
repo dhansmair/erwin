@@ -2,7 +2,7 @@ import AppKit
 import ErwinCore
 import ErwinRuntime
 
-/// Watches the trackpad for swipes (sideways, and up or down for the overview) through a
+/// Watches the trackpad for swipes with the finger counts bound to an action, through a
 /// listen-only event tap on gesture events, and reports them. A global `NSEvent` monitor gets no
 /// gesture events at all, while the tap gets every touch frame, even with the same swipe assigned
 /// to Spaces in System Settings (measured on macOS 26.7; see `devdocs/macos-behaviour.md`).
@@ -11,16 +11,18 @@ import ErwinRuntime
 final class TrackpadGestureListener {
   private static let log = ErwinLog(category: "pointer")
 
-  var fingers: Int { recognizer.fingers }
-  private var recognizer: SwipeRecognizer
+  let fingers: Set<Int>
+  /// One for each finger count: each sees every frame and starts a swipe only with its count.
+  private var recognizers: [SwipeRecognizer]
   private let report: (SwipeUpdate) -> Void
   private var tap: CFMachPort?
   private var source: CFRunLoopSource?
 
-  /// Starts watching for swipes with `fingers` fingers. Without permission to tap events, it logs
-  /// that and stays silent.
-  init(fingers: Int, report: @escaping (SwipeUpdate) -> Void) {
-    recognizer = SwipeRecognizer(fingers: fingers)
+  /// Starts watching for swipes with any of `fingers` fingers. Without permission to tap events,
+  /// it logs that and stays silent.
+  init(fingers: Set<Int>, report: @escaping (SwipeUpdate) -> Void) {
+    self.fingers = fingers
+    recognizers = fingers.sorted().map { SwipeRecognizer(fingers: $0) }
     self.report = report
     // NSEvent.EventType.gesture is 29; CGEventType has no case for it.
     let mask = CGEventMask(1) << CGEventMask(NSEvent.EventType.gesture.rawValue)
@@ -31,7 +33,7 @@ final class TrackpadGestureListener {
         userInfo: Unmanaged.passUnretained(self).toOpaque())
     else {
       Self.log.error(
-        "trackpad gesture listener refused - swiping between workspaces and the overview's swipe are off"
+        "trackpad gesture listener refused - the trackpad's gestures are off"
       )
       return
     }
@@ -55,10 +57,12 @@ final class TrackpadGestureListener {
     tap = nil
   }
 
-  /// Feeds one gesture event's touches to the recognizer.
+  /// Feeds one gesture event's touches to the recognizers.
   fileprivate func handle(_ frame: TouchFrame) {
-    for update in recognizer.feed(frame) {
-      report(update)
+    for index in recognizers.indices {
+      for update in recognizers[index].feed(frame) {
+        report(update)
+      }
     }
   }
 

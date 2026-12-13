@@ -1,11 +1,11 @@
 import CoreGraphics
 import ErwinCore
 
-/// A sideways swipe in the overview on the vertical axis scrolls the view of the card with the
-/// border, as the same swipe does outside the overview: the card's windows slide under the border,
+/// The scroll gesture in the overview scrolls the view of the card with the border, as it does
+/// outside the overview: the card's windows slide under the border,
 /// and on release the workspace's view is set where they settle.
 extension OverviewController {
-  /// Whether a sideways swipe at `location` has a view to scroll: the card with the border on the
+  /// Whether a swipe at `location` has a view to scroll: the card with the border on the
   /// display under it, the selected one or else the current one, shows its strip whole.
   func borderedCardScrolls(at location: CGPoint, selection: OverviewSelection, model: Model)
     -> Bool
@@ -19,12 +19,11 @@ extension OverviewController {
     return layout.showsWhole(row[card.index])
   }
 
-  /// No swipe if sideways swipes are off or the bordered card's view has nowhere to go.
+  /// No swipe if the bordered card's view has nowhere to go.
   func beginViewSwipe(
     at location: CGPoint, selection: OverviewSelection, model: Model
   ) -> OverviewViewSwipe? {
-    guard context.config.gestures.swipe,
-      let card = bordered(at: location, selection: selection, model: model)
+    guard let card = bordered(at: location, selection: selection, model: model)
     else { return nil }
     let key = model.rows.entries[card.position].key
     let row = model.rows[card.position]

@@ -106,18 +106,6 @@ struct PictureSwipeTests {
     #expect(swipe.abandon() == prev.plan.returns)
   }
 
-  @Test func onWorkspacesOneAboveTheOtherFingersUpBringInTheNext() {
-    var swipe = PictureSwipe(prev: prev, next: next, axis: .vertical)
-    swipe.move(travel: 0.75, distance: distance)
-    #expect(swipe.step().revealed == next.pictures)
-    #expect(swipe.end(velocity: 0, distance: distance).target == 2)
-  }
-
-  @Test func onWorkspacesOneAboveTheOtherAFlickDownBringsInThePrevious() {
-    var swipe = PictureSwipe(prev: prev, next: next, axis: .vertical)
-    #expect(swipe.end(velocity: -2, distance: distance).target == 0)
-  }
-
   @Test func withoutPicturesTheWindowsSwipeOrOneAboveTheOtherItSteps() {
     #expect(swipe.fallback == .windows(.workspaceRow(prev: prev.plan, next: next.plan)))
     #expect(PictureSwipe(prev: prev, next: next, axis: .vertical).fallback == .steps)

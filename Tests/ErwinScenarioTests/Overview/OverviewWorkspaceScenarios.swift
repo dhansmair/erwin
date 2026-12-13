@@ -149,7 +149,7 @@ struct OverviewWorkspaceScenarios {
   /// display they were on when the overview closes.
   @Test func aSidewaysSwipeOverARowOfOneLeavesTheFocusedDisplay() async {
     var config = Config()
-    config.gestures.overview = true
+    config.gestures.bindings[.overview] = [.swipe3]
     config.displays = [1: [1, 2, 3, 4], 2: [5]]
     let scenario = await Scenario.overview(config: config)
     await scenario.command("overview show")
@@ -163,8 +163,8 @@ struct OverviewWorkspaceScenarios {
 
   @Test func withSidewaysSwipesOffItMovesNothing() async {
     var config = Config()
-    config.gestures.swipe = false
-    config.gestures.overview = true
+    config.gestures.bindings = GestureBindings(workspaces: [], scroll: [])
+    config.gestures.bindings[.overview] = [.swipe3]
     let scenario = await Scenario.overview(config: config)
     await scenario.command("overview show")
 

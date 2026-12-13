@@ -6,41 +6,40 @@ import ErwinCore
 struct SwipeController {
   let context: ControllerContext
 
-  /// What a swipe, sideways or `vertical`, at `location` would move, found without changing
-  /// anything, so one that can't begin leaves a running slide and the focused display alone. Nil
-  /// where it can't: swiping is off, tiling is off, a drag runs, no display lies under the
-  /// pointer, there is no other workspace to go to, or a sideways swipe has nothing to move. The
-  /// overview's swipes have their own checks and need none of these: opening and closing it has
-  /// its own switch (`gestures.overview`), and moving its border or scrolling a card checks when
-  /// it begins. `overviewCardScrolls`: in the overview, the card with the border has a view.
+  /// What a swipe of `gesture` at `location` would move, found without changing anything, so one
+  /// that can't begin leaves a running slide and the focused display alone. Nil where it can't:
+  /// tiling is off, a drag runs, no display lies under the pointer, there is no other workspace to
+  /// go to, or the gesture is bound to nothing there. The overview's swipes need none of these
+  /// checks: moving its border or scrolling a card checks when it begins. `overviewCardScrolls`:
+  /// in the overview, the card with the border has a view.
   func route(
-    vertical: Bool, at location: CGPoint, isShowingOverview: Bool,
+    _ gesture: SwipeGesture, at location: CGPoint, isShowingOverview: Bool,
     overviewCardScrolls: Bool = false, model: Model
   ) -> SwipeRoute? {
+    let bindings = context.config.gestures.bindings
     let axis = context.config.workspaces.axis
     if isShowingOverview {
       return SwipeRoute(
-        vertical ? .vertical : .sideways(scrolls: overviewCardScrolls), axis: axis,
+        gesture, bindings: bindings, axis: axis, scrolls: overviewCardScrolls,
         isShowingOverview: true)
     }
-    if vertical, SwipeRoute(.vertical, axis: axis) == .overview { return .overview }
-    guard context.config.gestures.swipe, context.isTiling(model), context.draggedWindow == nil,
+    if bindings.actions(for: gesture, on: axis).contains(.overview) { return .overview }
+    guard context.isTiling(model), context.draggedWindow == nil,
       let position = model.displayPosition(under: location, in: context)
     else { return nil }
     let row = model.rows.entries[position].row
-    let way: SwipeRoute.Way = vertical ? .vertical : .sideways(scrolls: row.current.scrolls)
-    switch SwipeRoute(way, axis: axis) {
+    switch SwipeRoute(gesture, bindings: bindings, axis: axis, scrolls: row.current.scrolls) {
     case .workspaces: return row.count > 1 ? .workspaces : nil
     case .view: return .view
     case .overview, .overviewWorkspaces, .overviewView, .nothing: return nil
     }
   }
 
-  /// A swipe of `route`, which `route(vertical:at:isShowingOverview:model:)` found, acts on the display under the
-  /// pointer (`location`), which becomes the focused display. On a workspace whose layout
+  /// A swipe of `route`, which `route(_:at:isShowingOverview:model:)` found, acts on the display
+  /// under the pointer (`location`), which becomes the focused display. On a workspace whose layout
   /// scrolls, it scrolls the view and never switches workspaces. Between workspaces, pictures
-  /// move instead of the windows where `slides.mode` gets them; without, a swipe up or down
-  /// steps. No start if there is nowhere to go.
+  /// move instead of the windows where `slides.mode` gets them; without, a swipe between
+  /// workspaces one above the other steps. No start if there is nowhere to go.
   func begin(
     _ route: SwipeRoute, at location: CGPoint, model: inout Model
   ) -> (start: SwipeStart?, effects: [Effect]) {

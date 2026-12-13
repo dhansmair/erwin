@@ -1,16 +1,9 @@
-/// What a trackpad swipe moves, from the way the fingers went and how the workspaces lie: along
-/// the workspaces it switches them, across them it scrolls the view of a layout that scrolls. A
-/// swipe up or down is the overview's while workspaces lie side by side. While the overview is
-/// shown, a swipe along the workspaces moves its border; across them it scrolls the view of the
-/// card with the border on the vertical axis, where the cards show what is out of view, and
-/// otherwise does nothing but close it, where that is a swipe down.
+/// What a trackpad swipe moves, from the actions its gesture is bound to (`GestureBindings`). The
+/// overview's gesture opens and closes it. A gesture both switching and scrolling scrolls the view
+/// of a workspace whose layout scrolls and switches elsewhere. While the overview is shown, the
+/// workspaces' gesture moves its border and the scroll gesture scrolls the view of the card with
+/// the border, where the card shows what is out of view; one that does both moves the border.
 package enum SwipeRoute: Equatable, Sendable {
-  package enum Way: Equatable, Sendable {
-    /// `scrolls`: the layout of the workspace the swipe is on has a view to scroll.
-    case sideways(scrolls: Bool)
-    case vertical
-  }
-
   case workspaces
   case view
   case overview
@@ -20,24 +13,20 @@ package enum SwipeRoute: Equatable, Sendable {
   case overviewView
   case nothing
 
-  package init(_ way: Way, axis: WorkspaceAxis, isShowingOverview: Bool = false) {
-    self = isShowingOverview ? Self.inOverview(way, axis: axis) : Self.outside(way, axis: axis)
-  }
-
-  private static func outside(_ way: Way, axis: WorkspaceAxis) -> Self {
-    switch (way, axis) {
-    case (.sideways(let scrolls), .horizontal): scrolls ? .view : .workspaces
-    case (.sideways(let scrolls), .vertical): scrolls ? .view : .nothing
-    case (.vertical, .horizontal): .overview
-    case (.vertical, .vertical): .workspaces
-    }
-  }
-
-  private static func inOverview(_ way: Way, axis: WorkspaceAxis) -> Self {
-    switch (way, axis) {
-    case (.sideways, .horizontal), (.vertical, .vertical): .overviewWorkspaces
-    case (.vertical, .horizontal): .overview
-    case (.sideways(let scrolls), .vertical): scrolls ? .overviewView : .nothing
-    }
+  /// `scrolls`: the workspace the swipe would scroll has a view to scroll; in the overview, the
+  /// card with the border.
+  package init(
+    _ gesture: SwipeGesture, bindings: GestureBindings, axis: WorkspaceAxis, scrolls: Bool,
+    isShowingOverview: Bool = false
+  ) {
+    let actions = bindings.actions(for: gesture, on: axis)
+    let switches = actions.contains(.workspaces)
+    let scrolls = scrolls && actions.contains(.scroll)
+    self =
+      switch (actions.contains(.overview), isShowingOverview) {
+      case (true, _): .overview
+      case (false, false): scrolls ? .view : switches ? .workspaces : .nothing
+      case (false, true): switches ? .overviewWorkspaces : scrolls ? .overviewView : .nothing
+      }
   }
 }

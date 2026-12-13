@@ -181,7 +181,9 @@ struct SwipeScenarios {
   @Test(arguments: ["swipe off", "one workspace", "tiling off"])
   func panningCanBeOff(reason: String) async {
     var config = Config()
-    if reason == "swipe off" { config.gestures.swipe = false }
+    if reason == "swipe off" {
+      config.gestures.bindings = GestureBindings(workspaces: [], scroll: [])
+    }
     if reason == "one workspace" { config.workspaces.count = 1 }
     let scenario = await scenario(config: config)
     if reason == "tiling off" { await scenario.command("tiling off") }
@@ -194,26 +196,26 @@ struct SwipeScenarios {
 
   // MARK: - Watching the trackpad
 
-  @Test func thePointerWatchesForTheConfiguredSwipe() async {
+  @Test func thePointerWatchesForTheBoundFingerCounts() async throws {
     var config = Config()
-    config.gestures.fingers = 4
+    config.gestures.bindings = GestureBindings(
+      workspaces: [try #require(GestureBinding(fingers: 4))], scroll: [])
     let scenario = await scenario(config: config)
-    #expect(scenario.pointer.swipeFingers == 4)
+    #expect(scenario.pointer.swipeFingers == [4])
   }
 
   @Test func reloadTurnsTheSwipeOffAndOnAgain() async {
     let file = FakeConfigFile()
     let scenario = await scenario(configFile: file)
-    #expect(scenario.pointer.swipeFingers == 3)
+    #expect(scenario.pointer.swipeFingers == [3])
     var config = Config()
-    config.gestures.swipe = false
-    config.gestures.overview = false
+    config.gestures.bindings = GestureBindings(workspaces: [], scroll: [])
     file.write(.config(config))
     await scenario.command("config reload")
-    #expect(scenario.pointer.swipeFingers == nil)
+    #expect(scenario.pointer.swipeFingers == [])
     file.write(.missing)
     await scenario.command("config reload")
-    #expect(scenario.pointer.swipeFingers == 3, "no file means the defaults")
+    #expect(scenario.pointer.swipeFingers == [3], "no file means the defaults")
   }
 
   @Test func movingTheFingersLeftBringsInTheNextWorkspace() async {

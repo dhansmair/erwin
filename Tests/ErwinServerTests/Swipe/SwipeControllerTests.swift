@@ -31,7 +31,7 @@ struct SwipeControllerTests {
   private func start(_ controller: SwipeController, _ model: inout Model) -> SwipeStart? {
     guard
       let route = controller.route(
-        vertical: false, at: Self.middle, isShowingOverview: false, model: model)
+        .sideways, at: Self.middle, isShowingOverview: false, model: model)
     else {
       return nil
     }
@@ -98,9 +98,9 @@ struct SwipeControllerTests {
     }
   }
 
-  @Test func noSwipeWhileSwipingIsOff() {
+  @Test func noSwipeWhileItsGestureIsBoundToNothing() {
     var config = Config()
-    config.gestures.swipe = false
+    config.gestures.bindings = GestureBindings(workspaces: [], scroll: [])
     var (controller, model) = setUp(config)
     #expect(begin(controller, &model) == nil)
   }
@@ -114,13 +114,13 @@ struct SwipeControllerTests {
     #expect(effects.last == .focusCurrentWorkspace)
   }
 
-  @Test func aSwipeUpOrDownIsTheOverviewsWhateverSwipingSays() {
+  @Test func theOverviewsGestureIsTheOverviewsWhateverElseIsBound() {
     var config = Config()
-    config.gestures.swipe = false
+    config.gestures.bindings = GestureBindings(workspaces: [], scroll: [], overview: [.swipe3])
     let (controller, model) = setUp(config)
     #expect(
       controller.route(
-        vertical: true, at: Self.middle, isShowingOverview: false, model: model) == .overview)
+        .upAndDown, at: Self.middle, isShowingOverview: false, model: model) == .overview)
   }
 
   @Test func aSwipeUpOrDownSwitchesWorkspacesWhenTheyLieOneAboveTheOther() {
@@ -129,10 +129,10 @@ struct SwipeControllerTests {
     let (controller, model) = setUp(config)
     #expect(
       controller.route(
-        vertical: true, at: Self.middle, isShowingOverview: false, model: model) == .workspaces)
+        .upAndDown, at: Self.middle, isShowingOverview: false, model: model) == .workspaces)
     #expect(
       controller.route(
-        vertical: false, at: Self.middle, isShowingOverview: false, model: model) == nil)
+        .sideways, at: Self.middle, isShowingOverview: false, model: model) == nil)
   }
 
   @Test func aSwipeAcrossAScrollingLayoutScrollsItOnEitherAxis() {
@@ -144,26 +144,28 @@ struct SwipeControllerTests {
       model.rows.focused.current.layout = .strip
       #expect(
         controller.route(
-          vertical: false, at: Self.middle, isShowingOverview: false, model: model) == .view)
+          .sideways, at: Self.middle, isShowingOverview: false, model: model) == .view)
     }
   }
 
   @Test func noRouteWithoutAWorkspaceToGoTo() {
-    var (controller, model) = setUp()
+    var config = Config()
+    config.gestures.bindings = GestureBindings(overview: [.swipe3])
+    var (controller, model) = setUp(config)
     model.rows = DisplayRows(keys: [Self.display.key], configured: [[1]])
     #expect(
       controller.route(
-        vertical: false, at: Self.middle, isShowingOverview: false, model: model) == nil)
+        .sideways, at: Self.middle, isShowingOverview: false, model: model) == nil)
     #expect(
       controller.route(
-        vertical: true, at: Self.middle, isShowingOverview: false, model: model) == .overview)
+        .upAndDown, at: Self.middle, isShowingOverview: false, model: model) == .overview)
   }
 
   @Test func noRouteOffTheDisplays() {
     let (controller, model) = setUp()
     #expect(
       controller.route(
-        vertical: false, at: CGPoint(x: 5000, y: 5000), isShowingOverview: false, model: model)
+        .sideways, at: CGPoint(x: 5000, y: 5000), isShowingOverview: false, model: model)
         == nil)
   }
 }

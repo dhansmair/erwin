@@ -17,7 +17,7 @@ struct OverviewPermissionScenarios {
   ) async -> Scenario {
     var config = Config()
     config.overview.pictures = pictures
-    config.gestures.overview = true
+    config.gestures.bindings[.overview] = [.swipe3]
     let scenario = await Scenario.overview(config: config)
     scenario.overview.canTakePictures = canTakePictures
     return scenario

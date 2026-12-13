@@ -1,10 +1,10 @@
 import CoreGraphics
 import ErwinCore
 
-/// A sideways swipe in the overview on the vertical axis, scrolling the view of the card with
-/// the border (`OverviewController+ViewSwipe`).
+/// The scroll gesture in the overview, scrolling the view of the card with the border
+/// (`OverviewController+ViewSwipe`).
 extension WindowManager {
-  /// Whether a sideways swipe at `location` in the shown overview has a view to scroll.
+  /// Whether a swipe at `location` in the shown overview has a view to scroll.
   func overviewCardScrolls(at location: CGPoint) -> Bool {
     guard let overviewSelection else { return false }
     return OverviewController(context: context).borderedCardScrolls(

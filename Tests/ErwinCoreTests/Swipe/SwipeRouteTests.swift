@@ -4,34 +4,73 @@ import Testing
 
 @Suite("SwipeRoute")
 struct SwipeRouteTests {
-  @Test(arguments: [
-    // The way, the axis: what the swipe moves.
-    (SwipeRoute.Way.sideways(scrolls: false), WorkspaceAxis.horizontal, SwipeRoute.workspaces),
-    (.sideways(scrolls: true), .horizontal, .view),
-    (.sideways(scrolls: true), .vertical, .view),
-    (.sideways(scrolls: false), .vertical, .nothing),
-    (.vertical, .horizontal, .overview),
-    (.vertical, .vertical, .workspaces),
-  ])
-  func aSwipeMovesWhatLiesAlongItsWay(way: SwipeRoute.Way, axis: WorkspaceAxis, route: SwipeRoute) {
-    #expect(SwipeRoute(way, axis: axis) == route)
+  private static let sideways = SwipeGesture(fingers: 3, direction: .horizontal)
+  private static let upAndDown = SwipeGesture(fingers: 3, direction: .vertical)
+
+  private static func route(
+    _ gesture: SwipeGesture, axis: WorkspaceAxis, scrolls: Bool = false,
+    bindings: GestureBindings = GestureBindings(), isShowingOverview: Bool = false
+  ) -> SwipeRoute {
+    SwipeRoute(
+      gesture, bindings: bindings, axis: axis, scrolls: scrolls,
+      isShowingOverview: isShowingOverview)
   }
 
   @Test(arguments: [
-    // The way, the axis: what the swipe moves while the overview is shown.
-    (
-      SwipeRoute.Way.sideways(scrolls: false), WorkspaceAxis.horizontal,
-      SwipeRoute.overviewWorkspaces
-    ),
-    (.sideways(scrolls: true), .horizontal, .overviewWorkspaces),
-    (.vertical, .horizontal, .overview),
-    (.vertical, .vertical, .overviewWorkspaces),
-    (.sideways(scrolls: false), .vertical, .nothing),
-    (.sideways(scrolls: true), .vertical, .overviewView),
+    // The gesture, the axis, whether the workspace scrolls: what the default bindings move.
+    (sideways, WorkspaceAxis.horizontal, false, SwipeRoute.workspaces),
+    (sideways, .horizontal, true, .view),
+    (sideways, .vertical, true, .view),
+    (sideways, .vertical, false, .nothing),
+    (upAndDown, .horizontal, false, .nothing),
+    (upAndDown, .vertical, false, .workspaces),
+    (upAndDown, .vertical, true, .workspaces),
   ])
-  func inTheOverviewASwipeAlongTheWorkspacesMovesTheBorderAndAcrossThemScrollsAView(
-    way: SwipeRoute.Way, axis: WorkspaceAxis, route: SwipeRoute
+  func aSwipeMovesWhatItsGestureIsBoundTo(
+    gesture: SwipeGesture, axis: WorkspaceAxis, scrolls: Bool, route: SwipeRoute
   ) {
-    #expect(SwipeRoute(way, axis: axis, isShowingOverview: true) == route)
+    #expect(Self.route(gesture, axis: axis, scrolls: scrolls) == route)
+  }
+
+  @Test(arguments: [
+    // The gesture, the axis, whether the bordered card scrolls: what the default bindings move
+    // while the overview is shown.
+    (sideways, WorkspaceAxis.horizontal, false, SwipeRoute.overviewWorkspaces),
+    (sideways, .horizontal, true, .overviewWorkspaces),
+    (upAndDown, .vertical, false, .overviewWorkspaces),
+    (sideways, .vertical, false, .nothing),
+    (sideways, .vertical, true, .overviewView),
+    (upAndDown, .horizontal, false, .nothing),
+  ])
+  func inTheOverviewTheWorkspacesGestureMovesTheBorderAndTheScrollGestureAView(
+    gesture: SwipeGesture, axis: WorkspaceAxis, scrolls: Bool, route: SwipeRoute
+  ) {
+    #expect(Self.route(gesture, axis: axis, scrolls: scrolls, isShowingOverview: true) == route)
+  }
+
+  @Test(arguments: [false, true])
+  func theOverviewsGestureIsTheOverviewsInAndOutOfIt(isShowingOverview: Bool) {
+    let bindings = GestureBindings(overview: [.swipe3])
+    #expect(
+      Self.route(
+        Self.upAndDown, axis: .horizontal, bindings: bindings, isShowingOverview: isShowingOverview)
+        == .overview)
+  }
+
+  @Test func aScrollBoundAcrossTheStripScrollsIt() throws {
+    let bindings = GestureBindings(scroll: [
+      try #require(GestureBinding(rawValue: "swipe-3-vertical"))
+    ])
+    #expect(
+      Self.route(Self.upAndDown, axis: .horizontal, scrolls: true, bindings: bindings) == .view)
+    #expect(
+      Self.route(Self.sideways, axis: .horizontal, scrolls: true, bindings: bindings) == .workspaces
+    )
+  }
+
+  @Test func aGestureBoundToNothingMovesNothing() {
+    let bindings = GestureBindings(workspaces: [], scroll: [])
+    #expect(
+      Self.route(Self.sideways, axis: .horizontal, scrolls: true, bindings: bindings) == .nothing)
   }
 }

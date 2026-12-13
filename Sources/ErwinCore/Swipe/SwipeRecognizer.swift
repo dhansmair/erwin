@@ -94,7 +94,7 @@ package struct SwipeRecognizer: Equatable, Sendable {
   }
 
   /// Takes the next frame and returns what the swipe did in it: nothing, or a swipe beginning,
-  /// moving or ending, sideways or up or down.
+  /// moving or ending.
   package mutating func feed(_ frame: TouchFrame) -> [SwipeUpdate] {
     guard frame.positions.count == fingers, let mean = Self.mean(of: frame.positions) else {
       return end()
@@ -111,18 +111,19 @@ package struct SwipeRecognizer: Equatable, Sendable {
       let travel = tracking.follow(
         Double(mean.x - tracking.start.x), at: frame.time, window: velocityWindow)
       state = .sideways(tracking)
-      return [.moved(offset: travel)]
+      return [.moved(travel: travel)]
     case .vertical(var tracking, let contact):
       // Turned sideways: it ends where it is.
       guard abs(mean.y - contact.y) >= abs(mean.x - contact.x) else {
         state = .done
-        return [.verticalEnded(velocity: 0)]
+        return [.ended(velocity: 0)]
       }
-      // Positions grow upwards (`NSTouch.normalizedPosition`).
+      // Positions grow upwards (`NSTouch.normalizedPosition`), and fingers going down bring in
+      // the previous, as fingers going right do.
       let travel = tracking.follow(
-        Double(mean.y - tracking.start.y), at: frame.time, window: velocityWindow)
+        Double(tracking.start.y - mean.y), at: frame.time, window: velocityWindow)
       state = .vertical(tracking, contact: contact)
-      return [.verticalMoved(travel: travel)]
+      return [.moved(travel: travel)]
     }
   }
 
@@ -135,12 +136,12 @@ package struct SwipeRecognizer: Equatable, Sendable {
     let along = mean.y - start.y
     if across >= lockDistance, across > abs(along) {
       state = .sideways(Tracking(start: mean, time: time))
-      return [.began]
+      return [.began(gesture(.horizontal), towards: mean.x < start.x ? .next : .prev)]
     }
     let share = max(across, abs(along)) >= decisiveDistance ? 1 : verticalShare
     if abs(along) >= lockDistance, abs(along) >= across * share {
       state = .vertical(Tracking(start: mean, time: time), contact: start)
-      return [.verticalBegan(along > 0 ? .upward : .downward)]
+      return [.began(gesture(.vertical), towards: along > 0 ? .next : .prev)]
     }
     return []
   }
@@ -150,9 +151,13 @@ package struct SwipeRecognizer: Equatable, Sendable {
     defer { state = .idle }
     switch state {
     case .sideways(let tracking): return [.ended(velocity: tracking.velocity)]
-    case .vertical(let tracking, _): return [.verticalEnded(velocity: tracking.velocity)]
+    case .vertical(let tracking, _): return [.ended(velocity: tracking.velocity)]
     case .idle, .pending, .done: return []
     }
+  }
+
+  private func gesture(_ direction: SwipeGesture.Direction) -> SwipeGesture {
+    SwipeGesture(fingers: fingers, direction: direction)
   }
 
   private static func mean(of positions: [CGPoint]) -> CGPoint? {

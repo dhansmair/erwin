@@ -94,10 +94,9 @@ package struct PictureSwipe: Equatable, Sendable {
     next.pictures.tracked = tracked
   }
 
-  /// Takes the fingers' travel along the axis, in trackpad widths sideways (left is negative)
-  /// and heights up or down (up is positive); `distance` of travel moves a whole workspace.
+  /// Takes the fingers' travel (`SwipeUpdate`); `distance` of travel moves a whole workspace.
   package mutating func move(travel: Double, distance: Double) {
-    offset = min(1, max(-1, towardsPrev(travel) / distance))
+    offset = min(1, max(-1, travel / distance))
   }
 
   /// The panel is up, its first frame the screen as it is, wherever the fingers have gone by
@@ -112,11 +111,10 @@ package struct PictureSwipe: Equatable, Sendable {
     return Step(placements: placements, revealed: revealed, progress: drawn(offset))
   }
 
-  /// Where the swipe settles when the fingers lift at `velocity` along the axis, in the travel's
-  /// units a second.
+  /// Where the swipe settles when the fingers lift at `velocity`, in the travel's units a second.
   package mutating func end(velocity: Double, distance: Double) -> Ending {
     let point = Snap.target(
-      offset: offset, velocity: towardsPrev(velocity) / distance, points: [-1, 0, 1],
+      offset: offset, velocity: velocity / distance, points: [-1, 0, 1],
       flickVelocity: SwipeSession.flickVelocity)
     // A flick may head for a side whose windows haven't come out yet.
     let side = ScrollDirection(revealedBy: point) ?? shownSide
@@ -160,12 +158,6 @@ package struct PictureSwipe: Equatable, Sendable {
   private func drawn(_ offset: Double) -> Double {
     guard let lateSide, ScrollDirection(revealedBy: offset) == lateSide else { return abs(offset) }
     return lateStart.drawn(at: abs(offset))
-  }
-
-  /// Fingers going left bring in the next workspace, as do fingers going up, which the trackpad
-  /// counts positive.
-  private func towardsPrev(_ value: Double) -> Double {
-    axis == .vertical ? -value : value
   }
 
   private subscript(side: ScrollDirection) -> Side {

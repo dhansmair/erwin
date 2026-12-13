@@ -6,13 +6,17 @@ import ErwinCore
 /// and on release the workspace's view is set where they settle.
 extension OverviewController {
   /// Whether a sideways swipe at `location` has a view to scroll: the card with the border on the
-  /// display under it, the selected one or else the current one, has a view.
+  /// display under it, the selected one or else the current one, shows its strip whole.
   func borderedCardScrolls(at location: CGPoint, selection: OverviewSelection, model: Model)
     -> Bool
   {
-    bordered(at: location, selection: selection, model: model).map {
-      model.rows[$0.position][$0.index].scrolls
-    } ?? false
+    guard let card = bordered(at: location, selection: selection, model: model),
+      let display = context.display(for: model.rows.entries[card.position].key)
+    else { return false }
+    let row = model.rows[card.position]
+    let layout = OverviewLayout(
+      display: display, count: row.count, style: OverviewStyle(context.config))
+    return layout.showsWhole(row[card.index])
   }
 
   /// No swipe if sideways swipes are off or the bordered card's view has nowhere to go.

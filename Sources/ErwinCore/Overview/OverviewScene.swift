@@ -149,7 +149,7 @@ package struct OverviewScene: Equatable, Sendable {
       let cascade = OverviewCascade(layout: layout)
       let cards = zip(row.indices, layout.cards).map { index, frame in
         let isCurrent = index == row.currentIndex
-        let reachesOut = layout.reach > 0 && row[index].scrolls
+        let reachesOut = layout.showsWhole(row[index])
         let placements = stacked(
           placements(
             of: row[index], isCurrent: isCurrent, on: display, reachingOut: reachesOut,

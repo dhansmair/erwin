@@ -37,6 +37,12 @@ package struct OverviewLayout: Equatable, Sendable {
     }
   }
 
+  /// Whether `workspace`'s card shows its windows out of view beside it: it has a view, and the
+  /// column leaves room beside the card.
+  package func showsWhole(_ workspace: Workspace) -> Bool {
+    reach > 0 && workspace.scrolls
+  }
+
   /// The part of the display a column of more than `columnLength` cards is seen through: the
   /// cards it shows and a sliver of the one past either end. Nil when every card is in view.
   package var viewport: CGRect? { columnScroll.viewport }

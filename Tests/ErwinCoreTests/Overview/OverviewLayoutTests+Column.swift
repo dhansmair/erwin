@@ -105,6 +105,21 @@ struct OverviewLayoutColumnTests {
     }
   }
 
+  @Test(arguments: [(LayoutKind.strip, true), (.tall, false)])
+  func withRoomBesideTheCardsOnlyAStripShowsWhole(layout kind: LayoutKind, showsWhole: Bool) {
+    let layout = Self.layout(Self.laptop, count: 3, columnLength: 3)
+    #expect(layout.showsWhole(Workspace(layout: kind)) == showsWhole)
+  }
+
+  @Test func withNoRoomBesideTheCardsAStripShowsOnlyItsView() {
+    let narrow = DisplayInfo(
+      id: 3, frame: CGRect(x: 0, y: 0, width: 300, height: 1000),
+      visibleFrame: CGRect(x: 0, y: 38, width: 300, height: 962))
+    let layout = Self.layout(narrow, count: 1, columnLength: 1)
+    #expect(layout.reach == 0)
+    #expect(!layout.showsWhole(Workspace(layout: .strip)))
+  }
+
   @Test func theHorizontalAxisReachesNowhere() {
     let layout = OverviewLayout(display: Self.laptop, count: 3, style: OverviewStyle())
     #expect(layout.reach == 0)

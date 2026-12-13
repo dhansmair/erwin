@@ -261,8 +261,10 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   does them for the grid. Two `LayoutKind`s bound to two fields of `LayoutStates` keep each
   stack's sizes apart, as the grid's are from `tall`'s.
 - **A layout that scrolls** adopts `ScrollingLayout` (only the strip). The workspace owns the view,
-  as it owns focus, and stores it as the window at its left edge rather than in points, so it
-  survives display and gap changes. The layout answers where the view can rest, how it fits the
+  as it owns focus, and stores it as an anchor at a column edge (`ViewAnchor`: where a window's
+  column starts or ends) rather than in points, so it survives display and gap changes. Both
+  edges, because a column focused on the right should end the view, not start it: with columns
+  that don't add up to one view, starting the view at it lost the column before it altogether. The layout answers where the view can rest, how it fits the
   focused window, and where a scroll lands, so the workspace and the server know nothing about
   columns. Layouts that don't scroll leave the view alone; switching to a scrolling layout fits
   it to the focused window. The frames depend on the view, not just shift with it: columns
@@ -287,8 +289,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   plain slot-to-slot retile (`init(retiling:to:duration:)`): its windows span two displays, and it
   is barred from a workspace that scrolls.
 - **The strip's columns follow each other without gaps**, and a window partly in view shows the
-  part that fits (`DisplayInfo.shows`: any of it on the display). At an edge with a neighbouring
-  display such a window parks instead, since nothing reaches onto another display.
+  part that fits (`DisplayInfo.shows`: any of it on the display), at the right edge or, with a
+  view that ends at a column, at the left. At an edge with a neighbouring display such a window
+  parks instead, since nothing reaches onto another display.
 - **`tall` and `grid` share `ColumnLayout`** ("columns of rows"), which also does mouse resizing.
   It takes the slots' sizes in as `ColumnWeights` and gives them back after a resize; each layout
   keeps its own (`tall`: the master ratio and its row weights).

@@ -58,13 +58,14 @@ final class TrackpadGestureListener {
   }
 
   /// Feeds one gesture event's touches to the recognizers.
-  fileprivate func handle(_ frame: TouchFrame) {
+  /// `cancelled` and `lifted`: the event's touches that stopped, for the log.
+  fileprivate func handle(_ frame: TouchFrame, cancelled: Int, lifted: Int) {
     for index in recognizers.indices {
       for update in recognizers[index].feed(frame) {
         if case .ended = update {
           Self.log.debug(
             "trackpad swipe ended - \(recognizers[index].fingers) fingers - "
-              + "\(frame.positions.count) touching now")
+              + "\(frame.positions.count) touching now, \(cancelled) cancelled, \(lifted) lifted")
         }
         report(update)
       }
@@ -84,17 +85,22 @@ private let trackpadGestureCallback: CGEventTapCallBack = { _, type, event, user
   // Only Sendable values cross into the main actor: the touches, and the object's address.
   let address = UInt(bitPattern: userInfo)
   var frame: TouchFrame?
+  var cancelled = 0
+  var lifted = 0
   // `NSEvent(cgEvent:)` logs "unrecognized type" for the event that says the tap was turned off.
   if type.rawValue == NSEvent.EventType.gesture.rawValue, let gesture = NSEvent(cgEvent: event) {
     let positions = gesture.touches(matching: .touching, in: nil).map(\.normalizedPosition)
     frame = TouchFrame(time: gesture.timestamp, positions: positions)
+    cancelled = gesture.touches(matching: .cancelled, in: nil).count
+    lifted = gesture.touches(matching: .ended, in: nil).count
   }
   let touches = frame
+  let stopped = (cancelled: cancelled, lifted: lifted)
   // The tap's run loop source is on the main run loop, so this runs on the main thread.
   MainActor.assumeIsolated {
     guard let pointer = UnsafeMutableRawPointer(bitPattern: address) else { return }
     let tap = Unmanaged<TrackpadGestureListener>.fromOpaque(pointer).takeUnretainedValue()
-    if let touches { tap.handle(touches) }
+    if let touches { tap.handle(touches, cancelled: stopped.cancelled, lifted: stopped.lifted) }
   }
   return Unmanaged.passUnretained(event)
 }

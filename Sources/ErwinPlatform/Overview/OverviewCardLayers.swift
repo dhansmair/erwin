@@ -13,7 +13,7 @@ final class OverviewCardLayers {
   let windows: [OverviewWindowLayer]
   /// The card in the overview's root coordinates, where it is on the display.
   private let frame: CGRect
-  /// A point on the display in the card.
+  /// How long a point on the display is in the card.
   private let cardScale: CGFloat
   /// How far the windows are moved across from where the scene has them, in the card's points:
   /// a swipe has scrolled the card's view since the overview opened.

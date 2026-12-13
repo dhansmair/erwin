@@ -17,6 +17,7 @@ struct WireCommandsTests {
     .ratio(0.05), .ratio(-0.05),
     .float(.on), .float(.off), .float(.toggle),
     .close,
+    .notice(command: "workspace focus 9", error: "workspace 9 does not exist\n(use 1 to 4)"),
   ]
 
   @Test(arguments: requests)
@@ -27,7 +28,9 @@ struct WireCommandsTests {
     #expect(try Wire.decode(Request.self, from: Data(data.dropLast())) == request)
   }
 
-  @Test(arguments: [Response.ok, Response.message("tiling on"), Response.error("tiling is off")])
+  @Test(arguments: [
+    Response.ok, .message("tiling on"), .declined("no window to focus"), .error("tiling is off"),
+  ])
   func responseRoundTrips(response: Response) throws {
     let data = try Wire.encode(response)
     #expect(try Wire.decode(Response.self, from: Data(data.dropLast())) == response)

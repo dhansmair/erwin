@@ -280,7 +280,7 @@ struct WorkspaceController {
     return Transition(tracks: tracks, finals: parked)
   }
 
-  static let notOnAWorkspace = Refusal.error("the focused window is not on a workspace")
+  static let notOnAWorkspace = Refusal.declined("the focused window is not on a workspace")
 
   private static let workspaceScope = Refusal.error(
     "--within workspace goes with window focus, not with a workspace command")

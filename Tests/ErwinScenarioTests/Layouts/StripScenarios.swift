@@ -203,7 +203,7 @@ struct StripScenarios {
   @Test func shrinkNeedsAFocusedTiledWindow() async {
     let scenario = await Scenario(openAtStart: spread([1, 2]))
     await scenario.command("layout set strip")
-    #expect(await scenario.command("window shrink") == .error("the focused window is not tiled"))
+    #expect(await scenario.command("window shrink") == .declined("the focused window is not tiled"))
   }
 
   // MARK: - Scrolling

@@ -8,6 +8,7 @@ extension Response {
   init(_ refusal: Refusal) {
     switch refusal {
     case .message(let text): self = .message(text)
+    case .declined(let text): self = .declined(text)
     case .error(let text): self = .error(text)
     }
   }

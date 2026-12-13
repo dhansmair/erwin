@@ -1,8 +1,10 @@
 import ErwinCore
 import ErwinProtocol
 
-/// Maps a decoded `Request` to a `Response`. `ping`, `status` and `configEdit` are answered here;
-/// everything else is forwarded to the main-actor `WindowManager`.
+/// Maps a decoded `Request` to a `Response`. `ping`, `status`, `configEdit` and `notice` are
+/// answered here; everything else is forwarded to the main-actor `WindowManager`. A `notice` is
+/// answered here so that it is posted while the manager refuses commands for want of the
+/// permission.
 package struct CommandRouter: Sendable {
   private let manager: WindowManager?
   /// The server's process facts; `status` fills in the tiling state from the manager.
@@ -45,6 +47,10 @@ package struct CommandRouter: Sendable {
       return .status(status)
     case .configEdit:
       return openConfig?() ?? .error("opening the config file is not available")
+    case .notice(let command, let error):
+      guard let manager else { return .error("window management is not available") }
+      return manager.notifyCommandFailed(command, error: error)
+        ? .ok : .error("erwind can't post notifications: it doesn't run as Erwin.app")
     default:
       guard let manager else { return .error("window management is not available") }
       return manager.handle(request)

@@ -15,6 +15,8 @@ Commands are grouped by what they act on: `erwin window focus next` focuses a wi
 
 `erwin --version` prints the version of `erwin`, such as `erwin 0.1.0`; `erwin status` also shows the version of the running `erwind`.
 
+A command that fails prints why and exits with status 1. Run from a hotkey, where nothing shows what it prints, erwin also posts the error as a [notification](troubleshooting.md#notifications); a command that had nothing to act on, such as `window focus next` on an empty workspace or `window swap next` with one window, exits with status 1 but isn't posted.
+
 | Command | What it does |
 | --- | --- |
 | `start` | Start erwin in the background |

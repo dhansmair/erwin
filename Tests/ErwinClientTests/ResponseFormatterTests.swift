@@ -1,5 +1,6 @@
 import CoreGraphics
 import ErwinCore
+import ErwinProtocol
 import Foundation
 import Testing
 
@@ -37,8 +38,9 @@ struct ResponseFormatterTests {
     #expect(result.success)
   }
 
-  @Test func errorsAreFailures() {
-    let result = ResponseFormatter.format(.error("nope"))
+  @Test(arguments: [Response.error("nope"), .declined("nope")])
+  func errorsAreFailures(response: Response) {
+    let result = ResponseFormatter.format(response)
     #expect(result.text == "nope")
     #expect(!result.success)
   }

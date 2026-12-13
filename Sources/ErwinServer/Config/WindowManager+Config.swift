@@ -16,7 +16,7 @@ extension WindowManager {
       .layout, .shrink, .grow,
       .ratio, .float,
       .close, .workspace, .moveToWorkspace, .display, .moveToDisplay, .moveWorkspaceToDisplay,
-      .debugAt, .debugWindows:
+      .debugAt, .debugWindows, .notice:
       .error("not a config request")
     }
   }

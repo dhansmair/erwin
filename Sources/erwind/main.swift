@@ -102,7 +102,11 @@ let performFromIndicator: @MainActor (MenuChoice) -> Void = { choice in
       warn("menu command dropped - \(request) - erwind isn't ready yet")
       return
     }
-    if case .error(let message) = response { warn("menu command failed - \(message)") }
+    switch response {
+    case .error(let message): warn("menu command failed - \(message)")
+    case .declined(let message): announce("menu command declined - \(message)")
+    default: break
+    }
   case .quit:
     announce("erwind quitting - chosen in the menu")
     shutDown(handingOver: false)

@@ -8,8 +8,8 @@ extension WindowManager {
   package func handle(_ request: Request) -> Response {
     switch request {
     case .ping: .pong
-    // `CommandRouter` answers these: it holds the process facts and how erwind opens an editor.
-    case .status, .configEdit: .error("\(request) is answered by the router")
+    // `CommandRouter` answers these (see there why).
+    case .status, .configEdit, .notice: .error("\(request) is answered by the router")
     case .list: windows()
     case .close: closeWindow()
     case .reload, .configGet, .configSet: handleConfigRequest(request)
@@ -52,7 +52,7 @@ extension WindowManager {
       .close,
       .workspace,
       .moveToWorkspace, .display, .moveToDisplay, .moveWorkspaceToDisplay, .debugAt,
-      .debugWindows:
+      .debugWindows, .notice:
       .error("not a tiling request")
     }
   }
@@ -66,7 +66,7 @@ extension WindowManager {
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
       .retile,
       .focus, .focusTab, .swap, .promote, .demote, .float, .close, .workspace, .moveToWorkspace,
-      .display, .moveToDisplay, .moveWorkspaceToDisplay, .debugAt, .debugWindows:
+      .display, .moveToDisplay, .moveWorkspaceToDisplay, .debugAt, .debugWindows, .notice:
       .error("not a layout request")
     }
   }
@@ -155,7 +155,7 @@ extension WindowManager {
       .layout, .shrink, .grow, .ratio, .float, .close, .display, .moveToDisplay,
       .moveWorkspaceToDisplay,
       .debugAt,
-      .debugWindows:
+      .debugWindows, .notice:
       .error("not a workspace request")
     }
   }
@@ -196,7 +196,7 @@ extension WindowManager {
       .retile,
       .focus, .focusTab, .swap, .promote, .demote,
       .layout, .shrink, .grow, .ratio, .float, .close, .workspace, .moveToWorkspace, .debugAt,
-      .debugWindows:
+      .debugWindows, .notice:
       .error("not a display request")
     }
   }

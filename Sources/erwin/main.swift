@@ -18,11 +18,36 @@ do {
   fail("erwin: \(error)", code: 2)
 }
 
-func show(_ response: Response) {
+/// A failure from a hotkey prints nowhere, so it is posted as a notification (`FailureReport`).
+func report(_ outcome: FailureReport.Outcome, of command: FailureReport.Command) {
+  let text = CommandLine.arguments.dropFirst().joined(separator: " ")
+  let isTerminal = isatty(STDERR_FILENO) == 1
+  carryOut(FailureReport.choose(after: outcome, of: command, text: text, isTerminal: isTerminal))
+}
+
+func carryOut(_ report: FailureReport) {
+  do {
+    switch report {
+    case .none: break
+    case .byServer(let request, let fallback):
+      // Whatever kept erwind from posting it (not running, no notifier, an older build), the
+      // notice is posted here instead.
+      let answer = try? IPCClient().send(request)
+      if answer != .ok { carryOut(fallback) }
+    case .here(let title, let body):
+      try DesktopNotice.post(title: title, body: body, stampPath: Paths.noticeStampPath())
+    }
+  } catch {
+    FileHandle.standardError.write(Data("erwin: notice posting failed: \(error)\n".utf8))
+  }
+}
+
+func show(_ response: Response, of command: FailureReport.Command) {
   let (text, success) = ResponseFormatter.format(response, as: invocation.format)
   if success {
     FileHandle.standardOutput.write(Data((text + "\n").utf8))
   } else {
+    report(.answered(response), of: command)
     fail("erwin: \(text)", code: 1)
   }
 }
@@ -31,15 +56,17 @@ func answer(to request: Request) -> Response {
   do {
     return try IPCClient().send(request)
   } catch IPCClientError.serverNotRunning(let path) {
+    report(.serverNotRunning, of: .request(request))
     fail(
       "erwin: erwind is not running (no server at \(path)); start it with `erwin start`", code: 1)
   } catch {
+    report(.failed("\(error)"), of: .request(request))
     fail("erwin: \(error)", code: 1)
   }
 }
 
 func send(_ request: Request) {
-  show(answer(to: request))
+  show(answer(to: request), of: .request(request))
 }
 
 /// On stderr, so that a pipe gets only the log.
@@ -102,5 +129,5 @@ case .daemon(let command):
       client, home: NSHomeDirectory(), socketPath: Paths.socketPath(),
       environment: ProcessInfo.processInfo.environment,
       workingDirectory: FileManager.default.currentDirectoryPath))
-  show(controller.run(command))
+  show(controller.run(command), of: .daemon(command))
 }

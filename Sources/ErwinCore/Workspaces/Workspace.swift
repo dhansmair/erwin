@@ -346,13 +346,14 @@ extension Workspace {
     refitView()
   }
 
-  /// Moves the window at `index` to `destination`, the others closing up behind it.
+  /// Moves the window at `index` to `destination`; the view keeps its place, as in `swapSlots`.
   mutating func moveWindow(at index: Int, to destination: Int) {
+    let anchor = view?.flatMap { windows.firstIndex(of: $0) }
     let windowID = windows[index]
     members.removeAll { $0 == windowID }
     refreshWindows()
     _ = place(windowID, atSlotIndex: destination)
-    refitView()
+    if let anchor { view = anchor.map { windows[$0] } }
   }
 }
 

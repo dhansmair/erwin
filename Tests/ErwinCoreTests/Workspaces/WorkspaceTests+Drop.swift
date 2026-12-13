@@ -201,4 +201,48 @@ struct WorkspaceDropTests {
     #expect(workspace.arriving(WindowID(9), at: ListPlace(index: index)).windows == windows)
     #expect(workspace.windows == ids(1, 2), "the workspace itself stays as it was")
   }
+
+  // MARK: - The strip, scrolled
+
+  /// Columns 500, 250, 250 and 500 wide in 1000 × 600, scrolled so that the quarter columns of
+  /// windows 2 and 3 start the view and window 1 is out of it on the left.
+  private func scrolledStrip(focus: UInt32) -> Workspace {
+    var workspace = Workspace(layout: .strip)
+    for value: UInt32 in [1, 2, 3, 4] { workspace.append(WindowID(value)) }
+    for value: UInt32 in [2, 3] {
+      workspace.update(\.strip) { strip, windows in
+        strip.resize(columnOf: WindowID(value), in: windows, width: 250, heights: [1])
+      }
+    }
+    workspace.setFocus(WindowID(4))
+    workspace.setFocus(WindowID(focus))
+    return workspace
+  }
+
+  /// The windows move through the view, which stays where it is: a window out of view doesn't
+  /// come into it.
+  @Test(arguments: [
+    (UInt32(3), CGFloat(100), 1), (2, 400, 2), (4, 100, 1), (4, 400, 2), (3, 800, 3),
+  ])
+  func scrolledTheDropPlaceIsTheSlotUnderThePoint(dragged: UInt32, pointerX: CGFloat, index: Int) {
+    let workspace = scrolledStrip(focus: dragged)
+    #expect(
+      workspace.placements(on: Self.dropDisplay, gaps: LayoutGaps()).map(\.id) == ids(2, 3, 4))
+    #expect(
+      workspace.dropPlace(
+        for: WindowID(dragged), at: CGPoint(x: pointerX, y: 300), on: Self.dropDisplay,
+        gaps: LayoutGaps()
+      )?.index == index)
+  }
+
+  /// Window 2 starts the view; moved after window 3, the view doesn't go with it. Window 5, a
+  /// half column after window 4, leaves the view room to drift right.
+  @Test func scrolledAMoveLeavesTheViewWhereItWas() {
+    var workspace = scrolledStrip(focus: 4)
+    workspace.append(WindowID(5))
+    workspace.move(WindowID(2), to: ListPlace(index: 2))
+    #expect(
+      workspace.arrangement(in: Self.dropArea, gaps: LayoutGaps()).map(\.frame.minX)
+        == [-500, 0, 250, 500, 1000])
+  }
 }

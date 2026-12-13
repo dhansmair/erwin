@@ -661,7 +661,12 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   the windows in between shift by one. A swap moved a window the user never touched to the far
   end of the layout; making room keeps the others in order, and is what a drop onto another
   display already did. The window's own place is tried first, so over its own slot (in `full`,
-  everywhere) nothing moves. Previewed live; a drop in a gap keeps what the preview shows, one
+  everywhere) nothing moves. The other places are tried nearest first, since a strip column
+  wider than its neighbours covers the pointer from more than one place, and the nearest moves
+  the fewest windows. In the strip the view stays still while places are tried and on the drop:
+  the windows move through it, as in a swap. A view that followed its anchor window, or fitted
+  itself to the dragged window, put that window under the pointer from almost any place, and
+  windows out of view slid in. Previewed live; a drop in a gap keeps what the preview shows, one
   outside the visible area or over its own slot snaps back. The dragged window keeps its size
   during the preview (resizing it without animation felt awkward, and animating it would
   re-layout the app every frame). The windows the preview moves slide there, resizing on the way

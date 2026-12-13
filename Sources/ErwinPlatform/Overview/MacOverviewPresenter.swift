@@ -90,6 +90,10 @@ package final class MacOverviewPresenter: OverviewPresenter {
     for view in views { view.select(number) }
   }
 
+  package func scrollCard(_ number: Int, to offset: CGFloat, isSettling: Bool) {
+    for view in views { view.scrollCard(number, to: offset, isSettling: isSettling) }
+  }
+
   /// Each display shows its current workspace. Its windows aren't taken again: the overview has
   /// every window at full size from when it opened.
   package func refresh(_ scene: OverviewScene) {

@@ -27,9 +27,9 @@ struct SwipeRouteTests {
     (.vertical, .horizontal, .overview),
     (.vertical, .vertical, .overviewWorkspaces),
     (.sideways(scrolls: false), .vertical, .nothing),
-    (.sideways(scrolls: true), .vertical, .nothing),
+    (.sideways(scrolls: true), .vertical, .overviewView),
   ])
-  func inTheOverviewASwipeAlongTheWorkspacesMovesTheBorder(
+  func inTheOverviewASwipeAlongTheWorkspacesMovesTheBorderAndAcrossThemScrollsAView(
     way: SwipeRoute.Way, axis: WorkspaceAxis, route: SwipeRoute
   ) {
     #expect(SwipeRoute(way, axis: axis, isShowingOverview: true) == route)

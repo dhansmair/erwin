@@ -11,10 +11,13 @@ extension WindowManager {
     case .verticalBegan, .verticalMoved, .verticalEnded: applyVertical(update, at: location)
     case .began: beginSwipe(at: location)
     case .moved(let offset) where overviewRowSwipe != nil: moveOverviewRowSwipe(to: offset)
+    case .moved(let travel) where overviewViewSwipe != nil: moveOverviewViewSwipe(to: travel)
     case .moved(let travel) where pictureSwipe != nil: movePictureSwipe(to: travel)
     case .moved(let travel): moveSwipe(to: travel)
     case .ended(let velocity) where overviewRowSwipe != nil:
       endOverviewRowSwipe(velocity: velocity)
+    case .ended(let velocity) where overviewViewSwipe != nil:
+      endOverviewViewSwipe(velocity: velocity)
     case .ended(let velocity) where pictureSwipe != nil: endPictureSwipe(velocity: velocity)
     case .ended(let velocity): endSwipe(velocity: velocity)
     }
@@ -27,10 +30,16 @@ extension WindowManager {
   private func beginSwipe(at location: CGPoint) {
     let controller = SwipeController(context: context)
     let route = controller.route(
-      vertical: false, at: location, isShowingOverview: isShowingOverview, model: model)
-    if route == .overviewWorkspaces {
+      vertical: false, at: location, isShowingOverview: isShowingOverview,
+      overviewCardScrolls: overviewCardScrolls(at: location), model: model)
+    switch route {
+    case .overviewWorkspaces:
       beginOverviewRowSwipe(at: location)
       return
+    case .overviewView:
+      beginOverviewViewSwipe(at: location)
+      return
+    case .workspaces, .view, .overview, .nothing, nil: break
     }
     guard !isShowingOverview, overviewSwipe == nil else {
       log.info("swipe skipped - the overview is shown")

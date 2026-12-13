@@ -100,10 +100,10 @@ extension WindowManager {
   }
 
   /// The pointer moved; while the overview is shown, a clear move selects the card under it.
-  /// During a sideways swipe, which moves the border, it selects nothing.
+  /// During a swipe, which moves the border or scrolls the bordered card, it selects nothing.
   func overviewPointerMoved(to location: CGPoint) {
     guard var selection = overviewSelection else { return }
-    guard overviewRowSwipe == nil else {
+    guard overviewRowSwipe == nil, overviewViewSwipe == nil else {
       selection.notePointer(at: location)
       overviewSelection = selection
       return
@@ -250,6 +250,8 @@ extension WindowManager {
       overviewPresenter.highlight(position, on: display)
     case .select(let number):
       overviewPresenter.select(number)
+    case .scrollCard(let number, let offset, let isSettling):
+      overviewPresenter.scrollCard(number, to: offset, isSettling: isSettling)
     }
     return nil
   }

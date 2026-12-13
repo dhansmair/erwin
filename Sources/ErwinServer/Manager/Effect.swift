@@ -24,6 +24,10 @@ enum Effect: Equatable {
     case highlight(Double, on: DisplayKey)
     /// The card of that workspace is selected, the one it closes into.
     case select(Int)
+    /// The windows of that workspace's card slide under its border to show its view at `offset`, in
+    /// points from the first view (`Workspace.View.offset`): following a swipe, or `isSettling`
+    /// where it comes to rest.
+    case scrollCard(Int, offset: CGFloat, isSettling: Bool)
   }
 
   /// A slide jumps to its end, a swipe's windows go back where they started.

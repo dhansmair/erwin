@@ -13,6 +13,11 @@ final class OverviewCardLayers {
   let windows: [OverviewWindowLayer]
   /// The card in the overview's root coordinates, where it is on the display.
   private let frame: CGRect
+  /// A point on the display in the card.
+  private let cardScale: CGFloat
+  /// How far the windows are moved across from where the scene has them, in the card's points:
+  /// a swipe has scrolled the card's view since the overview opened.
+  private var shift: CGFloat = 0
 
   init(
     _ card: OverviewScene.Card, on display: CGRect, opening: OverviewOpening,
@@ -20,6 +25,7 @@ final class OverviewCardLayers {
   ) {
     self.card = card
     frame = card.frame.offsetBy(dx: -display.minX, dy: -display.minY)
+    cardScale = display.width > 0 ? card.frame.width / display.width : 0
     windows = card.windows.map { window in
       OverviewWindowLayer(window, in: card.frame, content: opening.content(of: window.id))
     }
@@ -64,13 +70,26 @@ final class OverviewCardLayers {
     CATransaction.commit()
   }
 
+  /// The windows show the card's view at `offset`, in points from the first view
+  /// (`Workspace.View.offset`), as `zoom` has them at `progress`: at once following a swipe, or
+  /// gliding there as the border does.
+  func showView(at offset: CGFloat, zoom: OverviewZoom, progress: Double, isGliding: Bool) {
+    shift = (card.viewOffset - offset) * cardScale
+    CATransaction.begin()
+    CATransaction.setDisableActions(!isGliding)
+    CATransaction.setAnimationDuration(OverviewHighlightLayer.glide)
+    placeWindows(zoom, at: progress)
+    CATransaction.commit()
+  }
+
   /// Each window between where it is on the display and where it rests, as `zoom` has it at
   /// `progress`, and the number shown as far.
   func placeWindows(_ zoom: OverviewZoom, at progress: Double) {
     for drawnWindow in windows {
       let window = drawnWindow.window
       drawnWindow.layer.transform = CATransform3D(
-        moving: window.miniature, to: zoom.frame(of: window, at: progress))
+        moving: window.miniature,
+        to: zoom.frame(of: window, at: progress).offsetBy(dx: shift, dy: 0))
     }
     label.opacity = Float(progress.clamped(to: 0...1))
   }

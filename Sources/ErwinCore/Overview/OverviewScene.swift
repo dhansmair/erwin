@@ -24,6 +24,9 @@ package struct OverviewScene: Equatable, Sendable {
     /// Where its windows are drawn across: wider than `frame` for a workspace with a view on the
     /// vertical axis, whose windows out of view lie beside it.
     package let reach: CGRect
+    /// Where the view of a card that reaches past its frame is, in points from the first one
+    /// (`Workspace.View.offset`): a swipe that scrolls it says where it goes from here.
+    package let viewOffset: CGFloat
     /// From the bottom up, as the window server stacks them. The windows it doesn't list lie
     /// beneath all the others, among themselves the tiled ones in list order, then the floating
     /// ones.
@@ -31,12 +34,14 @@ package struct OverviewScene: Equatable, Sendable {
 
     /// `reach` nil is `frame`: the windows stay within the card.
     package init(
-      number: Int, isCurrent: Bool, frame: CGRect, reach: CGRect? = nil, windows: [Window]
+      number: Int, isCurrent: Bool, frame: CGRect, reach: CGRect? = nil, viewOffset: CGFloat = 0,
+      windows: [Window]
     ) {
       self.number = number
       self.isCurrent = isCurrent
       self.frame = frame
       self.reach = reach ?? frame
+      self.viewOffset = viewOffset
       self.windows = windows
     }
   }
@@ -159,11 +164,16 @@ package struct OverviewScene: Equatable, Sendable {
         }
         return Card(
           number: row.number(at: index), isCurrent: isCurrent, frame: frame,
-          reach: reachesOut ? frame.insetBy(dx: -layout.reach, dy: 0) : nil, windows: windows)
+          reach: reachesOut ? frame.insetBy(dx: -layout.reach, dy: 0) : nil,
+          viewOffset: reachesOut ? viewOffset(of: row[index], on: display) : 0, windows: windows)
       }
       return Row(
         display: display, cards: cards, lines: layout.lines, axis: style.axis,
         reach: layout.reach, columnScroll: layout.columnScroll)
+    }
+
+    private func viewOffset(of workspace: Workspace, on display: DisplayInfo) -> CGFloat {
+      workspace.views(in: display.visibleFrame, gaps: gaps).first(where: \.isCurrent)?.offset ?? 0
     }
 
     /// Back to front; the unlisted beneath, in the order they came.

@@ -132,7 +132,9 @@ package final class MacSlidePresenter: SlidePresenter {
       Self.log.debug("slide pictures revealed again - \(slide.entering.count) entering windows")
       return
     }
-    shown?.sides[side] = bringIn(slide)
+    // Apart: `bringIn` sets `shown` too, and both in one statement is an overlapping access.
+    let entering = bringIn(slide)
+    shown?.sides[side] = entering
     Self.log.debug(
       "slide pictures revealed - \(slide.entering.count) entering windows, after "
         + "\(ContinuousClock.now - current.started)")

@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 
 @testable import ErwinCore
@@ -169,6 +170,22 @@ struct WorkspaceViewTests {
     row[0] = workspace
     let saved = SavedState(row: row, floated: [], tilingEnabled: true, originalFrames: [:])
     #expect(saved.row(count: 4) { _ in true } == row)
+  }
+
+  @Test func aViewEndingAtAColumnSurvivesARestart() throws {
+    var row = WorkspaceRow()
+    var workspace = strip(1, 2, 3, focus: 2)
+    for (value, width) in [(UInt32(1), 300), (2, 300), (3, 600)] {
+      workspace.update(\.strip) { strip, windows in
+        strip.resize(columnOf: WindowID(value), in: windows, width: width, heights: [1])
+      }
+    }
+    workspace.scroll(to: .end(WindowID(3)))
+    #expect(workspace.view == .end(WindowID(3)), "window 2 stays in view, so it keeps the focus")
+    row[0] = workspace
+    let saved = SavedState(row: row, floated: [], tilingEnabled: true, originalFrames: [:])
+    let decoded = try JSONDecoder().decode(SavedState.self, from: JSONEncoder().encode(saved))
+    #expect(decoded.row(count: 4) { _ in true } == row)
   }
 
   @Test func aFileFromBeforeTheStripGivesHalfWindows() {

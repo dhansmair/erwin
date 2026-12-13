@@ -34,6 +34,8 @@ package struct StripLayout: ScrollingLayout {
 
   /// Follows a column's side edges, which set its width, and the dividers between its windows.
   /// The column measures the same anywhere in the view, but for a point between the two halves.
+  /// The edge between two columns wholly in view is their divider: they share out the width they
+  /// had, as `tall`'s columns do, so two columns that fill the view keep filling it.
   package func state(
     after resize: ResizedWindow, of windows: [WindowID], state: StripLayoutState, in area: CGRect,
     gaps: LayoutGaps
@@ -54,9 +56,32 @@ package struct StripLayout: ScrollingLayout {
         afterResizing: resize.index - members[0], to: resize.frame, of: oldHeights, in: area,
         gaps: gaps) ?? oldHeights
     guard width != oldWidth || heights != oldHeights else { return nil }
+    let partner =
+      widthMoved
+      ? self.partner(
+        of: column, in: columns, after: resize,
+        before: frames(
+          of: windows, state: state, startingAt: resize.view, in: area, gaps: gaps)[resize.index])
+      : nil
     var updated = state
-    updated.resize(columnOf: windowID, in: windows, width: width, heights: heights)
+    updated.resize(
+      columnOf: windowID, in: windows, width: width, heights: heights,
+      sharingWith: partner.map { windows[columns.columns[$0][0]] })
     return updated
+  }
+
+  /// The column on the side of the edge `resize` moved, from where the window was `before`,
+  /// when it and `column` are both wholly in view.
+  private func partner(
+    of column: Int, in columns: StripColumns, after resize: ResizedWindow, before: CGRect
+  ) -> Int? {
+    let leadingMoved = abs(resize.frame.minX - before.minX) > 1
+    let trailingMoved = abs(resize.frame.maxX - before.maxX) > 1
+    guard leadingMoved != trailingMoved else { return nil }
+    let partner = trailingMoved ? column + 1 : column - 1
+    let visible = columns.visible(from: columns.column(of: resize.view) ?? 0)
+    guard visible.contains(column), visible.contains(partner) else { return nil }
+    return partner
   }
 
   /// The row heights after `row` of a column is resized to `frame`, as `tall` follows the

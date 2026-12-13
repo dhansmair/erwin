@@ -32,7 +32,7 @@ extension Layout {
     state: State = State(), gaps: LayoutGaps = LayoutGaps()
   ) -> State? {
     self.state(
-      after: ResizedWindow(index: index, frame: frame), of: windowIDs(count: count),
+      after: ResizedWindow(index: index, frame: frame, view: 0), of: windowIDs(count: count),
       state: state, in: area, gaps: gaps)
   }
 }

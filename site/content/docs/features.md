@@ -61,7 +61,7 @@ In `grid`, the edge between two columns sets their widths and the edge between t
 
 In `hstack`, the edge between two windows sets their widths, and in `vstack` their heights; the other windows keep theirs.
 
-In `strip`, a column's side edge sets its width, from a tenth of the area to all of it, and only its own: the columns after it move along, and a column pushed past the edge of the display waits parked. The edge between two windows of a column sets their heights. The strip doesn't scroll while you drag; when you let go, it scrolls if the focused window ended up out of view.
+In `strip`, the edge between two columns in view is a divider, as in `tall`: one column gets wider and the other narrower, neither narrower than a tenth of the area. Any other side edge sets its column's width, from a tenth of the area to all of it, and only its own: the columns after it move along, and a column pushed past the edge of the display waits parked. The edge between two windows of a column sets their heights. The strip doesn't scroll while you drag; when you let go, it scrolls if the focused window ended up out of view.
 
 With `gaps.inner` set, you can also drag the gap between two windows instead of an edge: it moves the divider the same way, both windows follow, and the focus stays where it was. While the pointer is over a gap you can drag, it turns into the resize arrows. A click in a gap, without moving the mouse, does nothing. Where two gaps cross there is nothing to grab, and a window in front of the gap (a floated one, or another app's) gets the press. Set `mouse.gap-resize = false` to turn this off.
 

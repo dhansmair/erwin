@@ -59,6 +59,11 @@ package struct StripLayoutState: LayoutState {
     return (columns, column)
   }
 
+  /// Each column's width in thousandths of the view, left to right.
+  package func widths(of windows: [WindowID]) -> [Int] {
+    columns(of: windows).widths
+  }
+
   package func place(of windowID: WindowID, in windows: [WindowID]) -> ColumnPlace? {
     guard let (columns, column) = locate(windowID, in: windows) else { return nil }
     let members = columns.columns[column]
@@ -115,19 +120,37 @@ package struct StripLayoutState: LayoutState {
   }
 
   /// `windowID`'s column becomes `width` wide and its rows `heights` high, as a resize left
-  /// them. A window that is a column of its own gets an ID of its own for it.
+  /// them. With a `partner`, a window of the column beside it, the divider between the two moved:
+  /// the partner's column takes what this one gains or gives up, both kept within `widthRange`.
   mutating func resize(
-    columnOf windowID: WindowID, in windows: [WindowID], width: Int, heights: [Double]
+    columnOf windowID: WindowID, in windows: [WindowID], width: Int, heights: [Double],
+    sharingWith partner: WindowID? = nil
   ) {
     guard let (columns, column) = locate(windowID, in: windows) else { return }
-    let members = columns.columns[column]
+    guard let partner, let (_, other) = locate(partner, in: windows) else {
+      resize(columns.columns[column], in: windows, width: width, heights: heights)
+      return
+    }
+    let total = columns.widths[column] + columns.widths[other]
+    let narrowest = max(Self.widthRange.lowerBound, total - Self.widthRange.upperBound)
+    let widest = min(Self.widthRange.upperBound, total - Self.widthRange.lowerBound)
+    let kept = width.clamped(to: narrowest...widest)
+    resize(columns.columns[column], in: windows, width: kept, heights: heights)
+    resize(columns.columns[other], in: windows, width: total - kept, heights: nil)
+  }
+
+  /// The column of `members` becomes `width` wide, and its rows `heights` high if given. A window
+  /// that is a column of its own gets an ID of its own for it.
+  private mutating func resize(
+    _ members: [Int], in windows: [WindowID], width: Int, heights: [Double]?
+  ) {
     guard members.count > 1 else {
-      setOwnWidth(width, of: windowID)
+      setOwnWidth(width, of: windows[members[0]])
       return
     }
     let id = ownID(of: members, in: windows)
     setWidth(width, of: id)
-    rowWeights[id] = heights
+    if let heights { rowWeights[id] = heights }
   }
 
   /// The ID the column of `members` holds, made its own if another column in `windows` holds it

@@ -122,9 +122,11 @@ it, a partly visible window is parked too, so it never reaches onto that display
   four windows stacked in the column, equally high until you change their heights with the mouse (see
   [window shrink](commands.md#window-shrink-window-grow)). Other layouts ignore the columns but
   keep them.
-- **Resizing with the mouse.** Drag a column's side edge, or the gap beside it, to make it any
-  width from a tenth of the area to all of it; the columns after it move along, and those pushed
-  past the edge wait parked. Drag the edge between two windows of a column to change their
+- **Resizing with the mouse.** Drag the edge between two columns in view, or the gap between
+  them, to move the divider: one gets wider and the other narrower, so two columns that fill the
+  display keep filling it. Neither gets narrower than a tenth of the area. Any other side edge
+  makes its column any width from a tenth of the area to all of it; the columns after it move
+  along, and those pushed past the edge wait parked. Drag the edge between two windows of a column to change their
   heights. See [Resizing with the mouse](features.md#resizing-with-the-mouse).
 - **Scrolling.** Focusing a window out of view (`erwin window focus`, a click, Cmd-Tab) scrolls just
   far enough to show its whole column. `erwin window swap`, `shrink` and `grow` scroll too, when

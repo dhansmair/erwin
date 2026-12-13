@@ -67,7 +67,15 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
 - `StripLayout.state(after:)` follows a column's side edges, which set its width (either edge:
   where the column starts is the view's business), and the dividers between its windows, through
   a one-column `ColumnLayout`, as `tall` follows them. A change of a point or less is no resize.
-- Edge drags, the modifier resize and gap drags all go through it, as in the other layouts.
+- The edge between two columns both wholly in view is their divider: the pair keeps its width
+  between them, as `tall`'s columns do, neither narrower than a tenth. `ResizedWindow.view` says
+  which view the drag was in, so the layout can tell which edge moved (the one whose opposite
+  stayed) and whether the column beside it is in view. Without the trade, a divider drag left two
+  columns that filled the view adding up to more than it, and focusing the right one scrolled the
+  left away. The first column's left edge, and the edge next to a column out of view, change
+  their column alone.
+- Edge drags, the modifier resize and gap drags all go through it, as in the other layouts. The
+  modifier takes the edge toward a column in view, so in the strip it always moves a divider.
 - While the edges move, the view stays; a column pushed past the right edge parks
   (`DragController.follow` moves toward `restingPlacements`). When the resize ends, the view fits
   the focused window (`Workspace.endResize`).

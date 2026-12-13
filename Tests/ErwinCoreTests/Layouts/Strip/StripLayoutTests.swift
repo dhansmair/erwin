@@ -25,7 +25,7 @@ struct StripLayoutTests {
 
   /// The frames of windows 1, 2, ... filling `columns` in order.
   private func frames(
-    _ columns: [Column], firstVisible: Int = 0, in area: CGRect? = nil,
+    _ columns: [Column], view: ViewAnchor<Int> = .start(0), in area: CGRect? = nil,
     gaps: LayoutGaps = LayoutGaps()
   ) -> [CGRect] {
     let windows = windowIDs(count: columns.map(\.count).reduce(0, +))
@@ -39,7 +39,7 @@ struct StripLayoutTests {
     }
     return StripLayout().frames(
       of: windows, state: StripLayoutState(columns: members, full: full),
-      startingAt: firstVisible, in: area ?? self.area, gaps: gaps)
+      view: view, in: area ?? self.area, gaps: gaps)
   }
 
   @Test func noWindowsGiveNoFrames() {
@@ -82,7 +82,7 @@ struct StripLayoutTests {
   }
 
   @Test func columnsLeftOfTheViewLieOffItsLeftEdge() {
-    let result = frames([half, half, half, half], firstVisible: 2)
+    let result = frames([half, half, half, half], view: .start(2))
     #expect(result.map(\.minX) == [-1000, -500, 0, 500])
   }
 
@@ -95,7 +95,7 @@ struct StripLayoutTests {
   @Test func columnsOutOfViewLieWhollyOffTheAreaWithAWiderOuterGap() {
     let gaps = LayoutGaps(inner: 4, outer: 20)
     #expect(frames([half, half, half], gaps: gaps)[2].minX == area.maxX)
-    #expect(frames([half, half, half], firstVisible: 1, gaps: gaps)[0].maxX == area.minX)
+    #expect(frames([half, half, half], view: .start(1), gaps: gaps)[0].maxX == area.minX)
   }
 
   @Test func pagesIncludeTheInnerGap() {
@@ -115,7 +115,7 @@ struct StripLayoutTests {
     let tall = TallLayout().frames(count: 2, in: oddArea, gaps: oddGaps)
     let page = tall[1].maxX - tall[0].minX + oddGaps.inner
     let result = frames(
-      Array(repeating: half, count: 6), firstVisible: 2, in: oddArea, gaps: oddGaps)
+      Array(repeating: half, count: 6), view: .start(2), in: oddArea, gaps: oddGaps)
     let expected = (0..<6).map { index in
       tall[index % 2].offsetBy(dx: CGFloat(index / 2 - 1) * page, dy: 0)
     }
@@ -132,6 +132,6 @@ struct StripLayoutTests {
   }
 
   @Test func anyWindowOfAColumnPicksIt() {
-    #expect(frames([half, .stacked(2), half], firstVisible: 2)[1].minX == 0)
+    #expect(frames([half, .stacked(2), half], view: .start(2))[1].minX == 0)
   }
 }

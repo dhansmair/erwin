@@ -31,7 +31,7 @@ package struct SavedState: Codable, Equatable, Sendable {
     /// workspace.
     package var focusedFloating: WindowID?
     package var layout: LayoutKind
-    /// `Workspace.firstVisible`; missing in files from before the strip.
+    /// The window at the left edge of `Workspace.view`; missing in files from before the strip.
     package var firstVisible: WindowID?
     /// Version 3.
     package var layoutStates: LayoutStates?
@@ -76,7 +76,7 @@ package struct SavedState: Codable, Equatable, Sendable {
       focused = workspace.focused
       focusedFloating = workspace.focusedFloating
       layout = workspace.layout
-      firstVisible = workspace.firstVisible
+      if case .start(let window) = workspace.view { firstVisible = window }
       layoutStates = workspace.layoutStates
     }
 
@@ -359,7 +359,7 @@ extension SavedState.SavedWorkspace {
       workspace.insert(windowID)
     }
     if let focused { workspace.setFocus(focused) }
-    if let firstVisible { workspace.scroll(toFirstVisible: firstVisible) }
+    if let firstVisible { workspace.scroll(to: .start(firstVisible)) }
     let all = allWindows
     let floatingFrames = Dictionary(
       (floating ?? []).map { ($0.id, $0.frame) }, uniquingKeysWith: { first, _ in first })

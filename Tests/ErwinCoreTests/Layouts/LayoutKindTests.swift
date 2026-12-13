@@ -24,7 +24,7 @@ struct LayoutKindTests {
   @Test(arguments: LayoutKind.allCases)
   func everyKindProducesALayout(kind: LayoutKind) {
     let frames = kind.bound.frames(
-      of: ids(1, 2), states: LayoutStates(), view: 0,
+      of: ids(1, 2), states: LayoutStates(), view: .start(0),
       in: CGRect(x: 0, y: 0, width: 100, height: 100), gaps: LayoutGaps())
     #expect(frames.count == (kind.bound.placesWindows ? 2 : 0))
   }

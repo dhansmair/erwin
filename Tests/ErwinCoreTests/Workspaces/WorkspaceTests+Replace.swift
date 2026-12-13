@@ -51,9 +51,9 @@ struct WorkspaceReplaceTests {
 
   @Test func theViewStartsAtItIfItStartedAtTheOldOne() {
     var workspace = makeWorkspace(1, 2, 3)
-    workspace.firstVisible = WindowID(2)
+    workspace.view = .start(WindowID(2))
     workspace.replace(WindowID(2), with: WindowID(9))
-    #expect(workspace.firstVisible == WindowID(9))
+    #expect(workspace.view == .start(WindowID(9)))
   }
 
   @Test(arguments: [(old: UInt32(7), new: UInt32(9)), (old: 2, new: 3)])

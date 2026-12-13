@@ -8,10 +8,11 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
   var placesWindows: Bool { L.placesWindows }
 
   func frames(
-    of windows: [WindowID], states: LayoutStates, view: Int, in area: CGRect, gaps: LayoutGaps
+    of windows: [WindowID], states: LayoutStates, view: ViewAnchor<Int>, in area: CGRect,
+    gaps: LayoutGaps
   ) -> [CGRect] {
     layout.frames(
-      of: windows, state: states[keyPath: state], startingAt: view, in: area, gaps: gaps)
+      of: windows, state: states[keyPath: state], view: view, in: area, gaps: gaps)
   }
 
   func states(
@@ -23,23 +24,26 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
   }
 
   func restingViews(
-    of windows: [WindowID], states: LayoutStates, in area: CGRect, gaps: LayoutGaps
+    of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,
+    gaps: LayoutGaps
   ) -> [RestingView] {
-    layout.restingViews(of: windows, state: states[keyPath: state], in: area, gaps: gaps)
+    layout.restingViews(
+      of: windows, state: states[keyPath: state], current: current, in: area, gaps: gaps)
   }
 
   func fittedView(
-    of windows: [WindowID], states: LayoutStates, from view: Int, showing focused: Int?
-  ) -> Int? {
+    of windows: [WindowID], states: LayoutStates, from view: ViewAnchor<Int>,
+    showing focused: Int?
+  ) -> ViewAnchor<Int>? {
     layout.fittedView(
       of: windows, state: states[keyPath: state], from: view, showing: focused)
   }
 
   func scrollTarget(
-    startingAt index: Int, of windows: [WindowID], states: LayoutStates, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, focused: Int?
   ) -> ScrollTarget? {
     layout.scrollTarget(
-      startingAt: index, of: windows, state: states[keyPath: state], focused: focused)
+      to: view, of: windows, state: states[keyPath: state], focused: focused)
   }
 
   func insertionIndex(

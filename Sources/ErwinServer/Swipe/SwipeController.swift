@@ -58,8 +58,7 @@ struct SwipeController {
     let sync = SyncController(context: context).sync(model: &model)
     let row = model.rows.focused
     let scroll = ViewScroll(
-      views: row.current.views(in: display.visibleFrame, gaps: context.gaps),
-      current: row.current.firstVisible, on: display)
+      views: row.current.views(in: display.visibleFrame, gaps: context.gaps), on: display)
     return (scroll.map { SwipeSession(target: .view($0)) }, sync.effects)
   }
 
@@ -116,8 +115,8 @@ struct SwipeController {
     case .workspace(let index):
       model.rows.focused.select(index)
       focusMoves = true
-    case .view(let firstVisible):
-      focusMoves = model.rows.focused.current.scroll(toFirstVisible: firstVisible)
+    case .view(let anchor):
+      focusMoves = model.rows.focused.current.scroll(to: anchor)
     }
     if let settle = ending.settle {
       effects.append(.animate(settle.transition(slideDuration: context.slideDuration)))

@@ -28,7 +28,7 @@ extension Workspace {
   ) -> Bool {
     guard let index = windows.firstIndex(of: windowID),
       let updated = layout.bound.states(
-        after: ResizedWindow(index: index, frame: frame, view: viewIndex), of: windows,
+        after: ResizedWindow(index: index, frame: frame, view: viewAnchor), of: windows,
         states: layoutStates,
         in: area, gaps: gaps),
       updated != layoutStates
@@ -57,7 +57,7 @@ extension Workspace {
   /// off the area.
   package func arrangement(in area: CGRect, gaps: LayoutGaps) -> [Placement] {
     let frames = layout.bound.frames(
-      of: windows, states: layoutStates, view: viewIndex, in: area, gaps: gaps)
+      of: windows, states: layoutStates, view: viewAnchor, in: area, gaps: gaps)
     return zip(windows, frames).map { Placement(id: $0, frame: $1) }
   }
 
@@ -72,8 +72,9 @@ extension Workspace {
     arrangement(in: display.visibleFrame, gaps: gaps).filter { !display.shows($0.frame) }.map(\.id)
   }
 
-  var viewIndex: Int {
-    firstVisible.flatMap(windows.firstIndex(of:)) ?? 0
+  /// `view` by window index; the first window's start if there is none.
+  var viewAnchor: ViewAnchor<Int> {
+    view?.flatMap { windows.firstIndex(of: $0) } ?? .start(0)
   }
 
   var focusedIndex: Int? {

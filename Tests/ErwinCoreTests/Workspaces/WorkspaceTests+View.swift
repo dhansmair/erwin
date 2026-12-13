@@ -99,7 +99,7 @@ struct WorkspaceViewTests {
 
   @Test func scrollingMovesFocusIntoTheView() {
     var workspace = strip(1, 2, 3, 4, focus: 1)
-    let moved = workspace.scroll(toFirstVisible: WindowID(3))
+    let moved = workspace.scroll(to: .start(WindowID(3)))
     #expect(moved)
     #expect(workspace.focused == WindowID(3), "the nearest window in view")
     #expect(visible(workspace) == ids(3, 4))
@@ -107,7 +107,7 @@ struct WorkspaceViewTests {
 
   @Test func scrollingStopsAtTheEnd() {
     var workspace = strip(1, 2, 3, 4, focus: 4)
-    let moved = workspace.scroll(toFirstVisible: WindowID(4))
+    let moved = workspace.scroll(to: .start(WindowID(4)))
     #expect(!moved, "the focused window stays in view")
     #expect(visible(workspace) == ids(3, 4))
   }
@@ -146,7 +146,7 @@ struct WorkspaceViewTests {
     var workspace = strip(1, 2, 3, 4, focus: 1)
     workspace.layout = .tall
     workspace.setFocus(WindowID(4))
-    #expect(workspace.firstVisible == WindowID(1), "tall doesn't scroll")
+    #expect(workspace.view == .start(WindowID(1)), "tall doesn't scroll")
     workspace.layout = .strip
     #expect(visible(workspace) == ids(3, 4))
   }
@@ -165,7 +165,7 @@ struct WorkspaceViewTests {
     var row = WorkspaceRow()
     var workspace = strip(1, 2, 3, 4, focus: 1)
     workspace.setColumns([[3, 4]], full: [2])
-    workspace.scroll(toFirstVisible: WindowID(3))
+    workspace.scroll(to: .start(WindowID(3)))
     row[0] = workspace
     let saved = SavedState(row: row, floated: [], tilingEnabled: true, originalFrames: [:])
     #expect(saved.row(count: 4) { _ in true } == row)
@@ -177,6 +177,6 @@ struct WorkspaceViewTests {
     var workspace = saved.workspace { _ in true }
     #expect(workspace.layoutStates.strip == StripLayoutState())
     workspace.layout = .strip
-    #expect(workspace.firstVisible == WindowID(1))
+    #expect(workspace.view == .start(WindowID(1)))
   }
 }

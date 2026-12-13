@@ -4,7 +4,7 @@ package struct SwipeEnding: Equatable, Sendable {
   package enum Destination: Equatable, Sendable {
     case stay
     case workspace(index: Int)
-    case view(firstVisible: WindowID)
+    case view(ViewAnchor<WindowID>)
   }
 
   /// The slide that settles the windows, run part-way from where the swipe left them.

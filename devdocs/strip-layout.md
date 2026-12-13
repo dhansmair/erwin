@@ -82,8 +82,7 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
 
 ### The view
 
-- The view is stored as the first window of its leftmost column (`Workspace.firstVisible`), not
-  in points, so it survives gap, display and Dock changes. The workspace owns it and asks the
+- The view is stored as an anchor at a window (`Workspace.view`, a `ViewAnchor`), not in points, so it survives gap, display and Dock changes. The workspace owns it and asks the
   layout through `ScrollingLayout` (`restingViews`, `fittedView`, `scrollTarget`); only the strip
   scrolls. Other layouts leave the view alone, and switching to the strip fits it to the focused
   window.
@@ -151,7 +150,7 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
 | `StripColumns` (packing, fit, end clamp, snap points), `StripGeometry` | `Sources/ErwinCore/Layouts/Strip/StripColumns.swift` |
 | `ScrollingLayout`, `LayoutStates.strip`, `LayoutKind.strip` | `Sources/ErwinCore/Layouts/Layout.swift` |
 | `Workspace.update(_:_:)` (changing a layout's state, then refitting), `adopt` (a window arriving from another workspace) | `Sources/ErwinCore/Workspaces/Workspace.swift` |
-| The view of any scrolling layout (`scrolls`, `refitView`, `scroll(toFirstVisible:)`, `views`) | `Sources/ErwinCore/Workspaces/Workspace+View.swift` |
+| The view of any scrolling layout (`scrolls`, `refitView`, `scroll(to:)`, `views`); `ViewAnchor` | `Sources/ErwinCore/Workspaces/Workspace+View.swift`, `ViewAnchor.swift` |
 | `arrangement`, `placements` (in view only), `offView` | `Sources/ErwinCore/Workspaces/Workspace.swift` |
 | `restingPlacements` (parking what is out of view) | `Sources/ErwinCore/Placement/Workspace+Parking.swift` |
 | `ScrollPlan` (the windows' moves between two arrangements), the retile built on it | `Sources/ErwinCore/Motion/ScrollPlan.swift`, `Transition+Retile.swift` |

@@ -33,9 +33,9 @@ package struct Workspace: Equatable, Sendable {
   /// Whether the layout gives the windows frames; stored, as `isFloating` asks it per member.
   package private(set) var placesWindows: Bool
   package internal(set) var layoutStates: LayoutStates
-  /// The window at the left edge of a scrolling layout's view. Kept in every layout, so a
-  /// scrolling layout comes back to the view it had.
-  package internal(set) var firstVisible: WindowID?
+  /// Where a scrolling layout's view rests. Kept in every layout, so a scrolling layout comes
+  /// back to the view it had.
+  package internal(set) var view: ViewAnchor<WindowID>?
 
   package init(layout: LayoutKind = .tall, layoutStates: LayoutStates = LayoutStates()) {
     self.layout = layout
@@ -163,7 +163,7 @@ package struct Workspace: Equatable, Sendable {
     layoutStates.replace(old, with: new)
     if focused == old { focused = new }
     if focusedFloating == old { focusedFloating = new }
-    if firstVisible == old { firstVisible = new }
+    if view?.window == old { view = view?.map { _ in new } }
     refreshWindows()
     return true
   }
@@ -258,7 +258,7 @@ package struct Workspace: Equatable, Sendable {
   private mutating func vacate(_ windowID: WindowID, slotIndex index: Int) {
     let successor = windows.isEmpty ? nil : windows[min(index, windows.count - 1)]
     if focused == windowID { focused = successor }
-    if firstVisible == windowID { firstVisible = successor }
+    if view?.window == windowID { view = view?.flatMap { _ in successor } }
     refitView()
   }
 
@@ -333,7 +333,7 @@ extension Workspace {
   /// The two windows trade places in the list; flagged members stay where they are.
   /// The view keeps its place: the windows move through it, as through every other slot.
   mutating func swapSlots(_ first: Int, _ second: Int) {
-    let view = firstVisible.flatMap(windows.firstIndex(of:))
+    let anchor = view?.flatMap { windows.firstIndex(of: $0) }
     layoutStates.swap(windows[first], windows[second])
     if let firstPosition = members.firstIndex(of: windows[first]),
       let secondPosition = members.firstIndex(of: windows[second])
@@ -341,7 +341,7 @@ extension Workspace {
       members.swapAt(firstPosition, secondPosition)
     }
     refreshWindows()
-    if let view { firstVisible = windows[view] }
+    if let anchor { view = anchor.map { windows[$0] } }
     refitView()
   }
 

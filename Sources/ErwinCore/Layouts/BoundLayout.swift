@@ -7,7 +7,8 @@ protocol BoundLayout {
   var placesWindows: Bool { get }
 
   func frames(
-    of windows: [WindowID], states: LayoutStates, view: Int, in area: CGRect, gaps: LayoutGaps
+    of windows: [WindowID], states: LayoutStates, view: ViewAnchor<Int>, in area: CGRect,
+    gaps: LayoutGaps
   ) -> [CGRect]
 
   func states(
@@ -16,15 +17,17 @@ protocol BoundLayout {
   ) -> LayoutStates?
 
   func restingViews(
-    of windows: [WindowID], states: LayoutStates, in area: CGRect, gaps: LayoutGaps
+    of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,
+    gaps: LayoutGaps
   ) -> [RestingView]
 
   func fittedView(
-    of windows: [WindowID], states: LayoutStates, from view: Int, showing focused: Int?
-  ) -> Int?
+    of windows: [WindowID], states: LayoutStates, from view: ViewAnchor<Int>,
+    showing focused: Int?
+  ) -> ViewAnchor<Int>?
 
   func scrollTarget(
-    startingAt index: Int, of windows: [WindowID], states: LayoutStates, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, focused: Int?
   ) -> ScrollTarget?
 
   func insertionIndex(

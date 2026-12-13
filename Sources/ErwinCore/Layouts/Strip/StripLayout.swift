@@ -9,11 +9,11 @@ package struct StripLayout: ScrollingLayout {
   package init() {}
 
   package func frames(
-    of windows: [WindowID], state: StripLayoutState, startingAt view: Int, in area: CGRect,
+    of windows: [WindowID], state: StripLayoutState, view: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps
   ) -> [CGRect] {
     let columns = state.columns(of: windows)
-    guard let start = columns.column(of: view) ?? columns.columns.indices.first
+    guard let start = columns.column(of: view.window) ?? columns.columns.indices.first
     else { return [] }
     let geometry = StripGeometry(area: area, gaps: gaps)
     var frames = Array(repeating: CGRect.zero, count: windows.count)
@@ -61,7 +61,7 @@ package struct StripLayout: ScrollingLayout {
       ? self.partner(
         of: column, in: columns, after: resize,
         before: frames(
-          of: windows, state: state, startingAt: resize.view, in: area, gaps: gaps)[resize.index])
+          of: windows, state: state, view: resize.view, in: area, gaps: gaps)[resize.index])
       : nil
     var updated = state
     updated.resize(
@@ -79,7 +79,7 @@ package struct StripLayout: ScrollingLayout {
     let trailingMoved = abs(resize.frame.maxX - before.maxX) > 1
     guard leadingMoved != trailingMoved else { return nil }
     let partner = trailingMoved ? column + 1 : column - 1
-    let visible = columns.visible(from: columns.column(of: resize.view) ?? 0)
+    let visible = columns.visible(from: columns.column(of: resize.view.window) ?? 0)
     guard visible.contains(column), visible.contains(partner) else { return nil }
     return partner
   }
@@ -100,41 +100,44 @@ package struct StripLayout: ScrollingLayout {
 
 extension StripLayout {
   package func restingViews(
-    of windows: [WindowID], state: StripLayoutState, in area: CGRect, gaps: LayoutGaps
+    of windows: [WindowID], state: StripLayoutState, current: ViewAnchor<Int>, in area: CGRect,
+    gaps: LayoutGaps
   ) -> [RestingView] {
     let columns = state.columns(of: windows)
     let geometry = StripGeometry(area: area, gaps: gaps)
     return columns.starts.map { start in
       RestingView(
-        firstVisible: columns.columns[start][0],
-        offset: CGFloat(geometry.left(at: columns.offset(of: start)) - geometry.left(at: 0)))
+        view: .start(columns.columns[start][0]),
+        offset: CGFloat(geometry.left(at: columns.offset(of: start)) - geometry.left(at: 0)),
+        isCurrent: columns.columns[start][0] == current.window)
     }
   }
 
   package func fittedView(
-    of windows: [WindowID], state: StripLayoutState, from view: Int, showing focused: Int?
-  ) -> Int {
+    of windows: [WindowID], state: StripLayoutState, from view: ViewAnchor<Int>,
+    showing focused: Int?
+  ) -> ViewAnchor<Int> {
     let columns = state.columns(of: windows)
-    guard !columns.columns.isEmpty else { return 0 }
+    guard !columns.columns.isEmpty else { return .start(0) }
     let start = columns.fittedStart(
-      previous: columns.column(of: view) ?? 0,
+      previous: columns.column(of: view.window) ?? 0,
       focused: focused.flatMap(columns.column(of:)))
-    return columns.columns[start][0]
+    return .start(columns.columns[start][0])
   }
 
   package func scrollTarget(
-    startingAt index: Int, of windows: [WindowID], state: StripLayoutState, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [WindowID], state: StripLayoutState, focused: Int?
   ) -> ScrollTarget? {
     let columns = state.columns(of: windows)
-    guard let column = columns.column(of: index) else { return nil }
+    guard let column = columns.column(of: view.window) else { return nil }
     let start = columns.clampedToEnd(column)
     let visible = columns.visible(from: start)
     guard let focusedColumn = focused.flatMap(columns.column(of:)),
       !visible.contains(focusedColumn)
-    else { return ScrollTarget(firstVisible: columns.columns[start][0], focused: focused) }
+    else { return ScrollTarget(view: .start(columns.columns[start][0]), focused: focused) }
     let nearest = focusedColumn < visible.lowerBound ? visible.lowerBound : visible.upperBound - 1
     return ScrollTarget(
-      firstVisible: columns.columns[start][0], focused: columns.columns[nearest][0])
+      view: .start(columns.columns[start][0]), focused: columns.columns[nearest][0])
   }
 
   /// A window joining the list lands after the column it would fall into, never inside it, so

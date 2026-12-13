@@ -9,14 +9,14 @@ struct StripLayoutResizeTests {
   private let layout = StripLayout()
 
   private func frames(_ windows: [WindowID], _ state: StripLayoutState) -> [CGRect] {
-    layout.frames(of: windows, state: state, startingAt: 0, in: area, gaps: LayoutGaps())
+    layout.frames(of: windows, state: state, view: .start(0), in: area, gaps: LayoutGaps())
   }
 
   private func resized(
     _ index: Int, to frame: CGRect, of windows: [WindowID], _ state: StripLayoutState
   ) -> StripLayoutState? {
     layout.state(
-      after: ResizedWindow(index: index, frame: frame, view: 0), of: windows, state: state,
+      after: ResizedWindow(index: index, frame: frame, view: .start(0)), of: windows, state: state,
       in: area,
       gaps: LayoutGaps())
   }
@@ -56,7 +56,7 @@ struct StripLayoutResizeTests {
     let state = try #require(
       layout.state(
         after: ResizedWindow(
-          index: 1, frame: CGRect(x: 200, y: 0, width: 800, height: 600), view: 1),
+          index: 1, frame: CGRect(x: 200, y: 0, width: 800, height: 600), view: .start(1)),
         of: windows, state: wide, in: area, gaps: LayoutGaps()))
     #expect(state.widths(of: windows) == [500, 800, 500])
   }

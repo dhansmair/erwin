@@ -111,17 +111,6 @@ struct StripLayoutStateTests {
     #expect(columns(workspace) == [[1, 9], [2, 3, 4], [5]])
   }
 
-  @Test func aWindowDraggedOutOfAColumnIsNotPulledBackWithAnother() {
-    var workspace = makeWorkspace(1, 2, 3, 4, focus: 1)
-    workspace.layout = .strip
-    workspace.setColumns([[1, 2]])
-    workspace.move(WindowID(2), to: ListPlace(index: 3))
-    #expect(columns(workspace) == [[1], [3], [4], [2]])
-    workspace.shrink(WindowID(1))
-    workspace.shrink(WindowID(1))
-    #expect(columns(workspace) == [[1, 3, 4], [2]])
-  }
-
   @Test func aHiddenWindowLeftApartByGrowIsNotPulledBackWithAnother() {
     var workspace = makeWorkspace(1, 2, 3)
     workspace.setColumns([[1, 2, 3]])

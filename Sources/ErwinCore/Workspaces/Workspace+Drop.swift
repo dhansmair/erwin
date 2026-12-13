@@ -32,10 +32,9 @@ extension Workspace {
   }
 
   /// Moves `windowID` to `place`; the windows between its old and new place shift by one, and in
-  /// `tall` the master section grows or shrinks if it changes section. The strip's view stays
-  /// still, not fitted to the focus: a drop puts the window under the pointer, so in view, and
-  /// `dropPlace` must see each place it tries from the view the user sees. Returns false if it
-  /// isn't here or is there already.
+  /// `tall` the master section grows or shrinks if it changes section. The slots keep their shape
+  /// and the strip's view stays still, so `dropPlace` sees each place it tries as the user does.
+  /// Returns false if it isn't here or is there already.
   @discardableResult
   package mutating func move(_ windowID: WindowID, to place: ListPlace) -> Bool {
     guard let own = self.place(of: windowID), windows.indices.contains(place.index) else {
@@ -106,16 +105,11 @@ extension Workspace {
   /// The places `windowID` can be moved to: its own first, so it stays put over its own slot,
   /// then those in the other section of `tall`, which has the other column to itself, then the
   /// rest. With every window in `tall`'s master section there is one column; its places in a new
-  /// stack must come before those in the master section, which cover the whole width. Outside
-  /// `tall`, the nearest places come first: a strip column wider than its neighbours covers the
-  /// point from more than one place, and the nearest moves the fewest windows.
+  /// stack must come before those in the master section, which cover the whole width.
   private func movePlaces(of windowID: WindowID) -> [ListPlace] {
     guard let own = place(of: windowID) else { return [] }
     guard layout == .tall else {
-      let others = windows.indices.filter { $0 != own.index }
-      return [own]
-        + others.sorted { (abs($0 - own.index), $0) < (abs($1 - own.index), $1) }
-        .map { ListPlace(index: $0) }
+      return [own] + windows.indices.filter { $0 != own.index }.map { ListPlace(index: $0) }
     }
     let otherMains = mainSectionCount - (own.isInMainSection ? 1 : 0)
     let mains = (0...otherMains).map { ListPlace(index: $0, isInMainSection: true) }

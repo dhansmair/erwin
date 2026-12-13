@@ -80,7 +80,7 @@ struct WorkspaceHiddenTests {
     var workspace = hiding(2, in: makeWorkspace(1, 2, 3, 4))
     workspace.moveWindow(at: 0, to: 2)
     #expect(workspace.windows == ids(3, 4, 1))
-    #expect(workspace.members == ids(2, 3, 4, 1))
+    #expect(workspace.members == ids(3, 2, 4, 1))
   }
 
   @Test func aWindowClosingBesideAHiddenOneLeavesItsPlace() {

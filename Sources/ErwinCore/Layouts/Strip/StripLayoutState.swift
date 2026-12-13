@@ -93,8 +93,8 @@ package struct StripLayoutState: LayoutState {
   }
 
   /// Gives the run of windows holding `id` from `start` on an ID of its own. A part of the column
-  /// apart from it (split by a window put inside it in another layout, a window dragged away, a
-  /// hidden one let apart by `grow`) would otherwise join it once the window between is pulled in.
+  /// apart from it (split by a window put inside it in another layout, or a hidden one let apart
+  /// by `grow`) would otherwise join it once the window between is pulled in.
   private mutating func separate(from id: ColumnID, startingAt start: Int, in windows: [WindowID]) {
     let fresh = newColumnID()
     widths[fresh] = widths[id]

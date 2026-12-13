@@ -123,9 +123,8 @@ struct StripResizeScenarios {
     let area = FakeDisplays.main.visibleFrame
     await Self.widenFirstToFull(in: scenario)
     await scenario.release(at: CGPoint(x: area.minX, y: area.midY))
-    #expect(scenario.frame(of: 2)?.maxX == area.maxX, "just far enough to show it whole")
-    #expect((scenario.frame(of: 1)?.minX ?? 0) < area.minX, "the full window is cut")
-    #expect(scenario.isParked(3))
+    #expect(scenario.isParked(1), "the view moved on to the focused window")
+    #expect(scenario.frame(of: 2)?.minX == area.minX)
   }
 
   @Test func theViewFitsTheFocusedWindowWhenACommandEndsTheDrag() async {
@@ -135,8 +134,8 @@ struct StripResizeScenarios {
     await Self.widenFirstToFull(in: scenario)
     await scenario.command("workspace focus 2")
     await scenario.command("workspace focus 1")
-    #expect(scenario.frame(of: 2)?.maxX == area.maxX)
-    #expect((scenario.frame(of: 1)?.minX ?? 0) < area.minX, "the full window is cut")
+    #expect(scenario.isParked(1), "out of view, it waits parked")
+    #expect(scenario.frame(of: 2)?.minX == area.minX)
   }
 
   @Test func draggingTheGapBetweenTwoWindowsOfAColumnMovesTheirDivider() async {

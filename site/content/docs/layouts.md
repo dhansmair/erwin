@@ -112,8 +112,8 @@ so a float workspace shows empty there.
 
 The windows form one long row of columns without gaps that scrolls left and right, as in niri or
 PaperWM. The display shows a view of the row, so a column can be partly in view: a `full` window
-after a `half` one shows its first half at the right edge, and when you focus the `half` window
-after a `full` one, the `full` one shows its second half at the left edge. Windows wholly out of
+after a `half` one shows its first half at the right edge, and when you focus the last window, a
+`half` one after a `full` one, the `full` one shows its second half at the left edge. Windows wholly out of
 view wait parked at the edge of the display, like the windows of other workspaces. At an edge with
 another display beside it, a partly visible window is parked too, so it never reaches onto that
 display.
@@ -130,9 +130,10 @@ display.
   column any width from a tenth of the area to all of it; the columns after it move along, and those
   pushed past the edge wait parked. Drag the edge between two windows of a column to change their
   heights. See [Resizing with the mouse](features.md#resizing-with-the-mouse).
-- **Scrolling.** Focusing a window out of view (`erwin window focus`, a click, Cmd-Tab) scrolls just
-  far enough to show its whole column: a column on the right ends up at the right edge, one on the
-  left at the left edge. The strip never scrolls past its first or last column. `erwin window swap`,
+- **Scrolling.** Focusing a window out of view (`erwin window focus`, a click, Cmd-Tab) shows its
+  whole column. Where whole columns fill the display with it, as halves do, the view shows those;
+  otherwise it scrolls just far enough, so a column on the right ends up at the right edge, one on
+  the left at the left edge. The strip never scrolls past its first or last column. `erwin window swap`,
   `shrink` and `grow` scroll too, when they need to.
 - **Swiping.** On a strip workspace a sideways swipe scrolls the strip, and never switches
   workspaces: use `erwin workspace focus` to leave it. With workspaces one above the other

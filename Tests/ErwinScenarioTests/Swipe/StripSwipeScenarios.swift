@@ -36,11 +36,14 @@ struct StripSwipeScenarios {
     #expect(scenario.isParked(3))
   }
 
-  /// Window 1 a full column, then windows 2 and 3 as halves, and window 2 focused: the view
-  /// ends at window 2, with window 1 cut on the left.
+  /// Windows 1 and 3 full columns with window 2 a half one between them, and window 2 focused
+  /// from window 1: the view ends at window 2, with window 1 cut on the left.
   private func endingAtTheSecond() async -> Scenario {
     let scenario = await strip()
     await scenario.command("window grow")
+    await scenario.focus(3)
+    await scenario.command("window grow")
+    await scenario.focus(1)
     await scenario.focus(2)
     scenario.windowSystem.clearRecordedCalls()
     return scenario
@@ -56,7 +59,8 @@ struct StripSwipeScenarios {
   @Test func aSwipeOnFromAViewEndingAtAColumnSettlesOnTheNextStart() async {
     let scenario = await endingAtTheSecond()
     await swipe(.began, .moved(offset: -0.1), .ended(velocity: 0), in: scenario)
-    expectSecondView(scenario)
+    #expect(scenario.isParked(1))
+    #expect(scenario.frame(of: 2) == scenario.rect(.leftHalf))
   }
 
   @Test func aSwipeBackFromAViewEndingAtAColumnSettlesOnTheStartBeforeIt() async {

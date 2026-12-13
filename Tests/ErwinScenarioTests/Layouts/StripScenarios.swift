@@ -12,9 +12,11 @@ struct StripScenarios {
   /// Where the two windows in view go: the same halves as `tall` with two windows.
   private let halves = TallLayout().frames(count: 2, in: FakeDisplays.main.visibleFrame)
 
-  /// Windows 1, 2 and 3 in the strip, window 1 focused.
-  private func strip(displays: [DisplayInfo] = [FakeDisplays.main]) async -> Scenario {
-    let scenario = await Scenario(openAtStart: spread([1, 2, 3]), displays: displays)
+  /// Windows 1, 2 and 3 (or `ids`) in the strip, window 1 focused.
+  private func strip(
+    _ ids: [UInt32] = [1, 2, 3], displays: [DisplayInfo] = [FakeDisplays.main]
+  ) async -> Scenario {
+    let scenario = await Scenario(openAtStart: spread(ids), displays: displays)
     await scenario.focus(1)
     await scenario.command("layout set strip")
     scenario.windowSystem.clearRecordedCalls()
@@ -47,12 +49,12 @@ struct StripScenarios {
     #expect(scenario.frame(of: 3) == halves[1])
   }
 
-  /// Window 1 a full column, then windows 2 and 3 as halves, and window 2 clicked: it hangs
-  /// past the right edge, so the view scrolls just far enough to show it, half a column.
+  /// Window 1 a full column, then window 2 a half one, and window 2 clicked: it hangs past the
+  /// right edge, and no view of whole columns shows it, so the view scrolls just far enough.
   private func fullThenHalfFocused(displays: [DisplayInfo] = [FakeDisplays.main]) async
     -> Scenario
   {
-    let scenario = await strip(displays: displays)
+    let scenario = await strip([1, 2], displays: displays)
     await scenario.command("window grow")
     await scenario.focus(2)
     return scenario
@@ -63,7 +65,15 @@ struct StripScenarios {
     #expect(scenario.frame(of: 2) == halves[1])
     #expect(scenario.frame(of: 1)?.maxX == halves[0].maxX, "the full window is cut")
     #expect((scenario.frame(of: 1)?.minX ?? 0) < halves[0].minX)
-    #expect(scenario.isParked(3))
+  }
+
+  @Test func clickingAColumnPastTheRightEdgeShowsWholeColumnsThatFit() async {
+    let scenario = await strip()
+    await scenario.command("window grow")
+    await scenario.focus(2)
+    #expect(scenario.isParked(1), "rather than cut")
+    #expect(scenario.frame(of: 2) == halves[0])
+    #expect(scenario.frame(of: 3) == halves[1])
   }
 
   @Test func focusingTheCutColumnStartsTheViewAtIt() async {

@@ -264,14 +264,17 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   as it owns focus, and stores it as an anchor at a column edge (`ViewAnchor`: where a window's
   column starts or ends) rather than in points, so it survives display and gap changes. Both edges,
   because a column focused on the right should end the view, not start it: with columns that don't
-  add up to one view, starting the view at it lost the column before it altogether. The layout
-  answers where the view can rest, how it fits the focused window, and where a scroll lands, so the
-  workspace and the server know nothing about columns. Layouts that don't scroll leave the view
-  alone; switching to a scrolling layout fits it to the focused window. The frames depend on the
-  view, not just shift with it: columns wholly out of view must lie wholly off the area. A swap
-  keeps the view in its place in the list, whichever window is there after it: the windows move
-  through the view as through every other slot. Following the window at its edge instead scrolled
-  the strip a column on a swap.
+  add up to one view, starting the view at it lost the column before it altogether. Whole columns
+  win where they can: when columns that fill the view exactly show the focused one, the view is the
+  nearest of those, though moving the least would show a cut column instead (as niri does). erwin is
+  about tidy arrangements, and with half columns, the default, it keeps two whole windows in view as
+  before; the cut column is left for widths that don't add up. The layout answers where the view can
+  rest, how it fits the focused window, and where a scroll lands, so the workspace and the server
+  know nothing about columns. Layouts that don't scroll leave the view alone; switching to a
+  scrolling layout fits it to the focused window. The frames depend on the view, not just shift with
+  it: columns wholly out of view must lie wholly off the area. A swap keeps the view in its place in
+  the list, whichever window is there after it: the windows move through the view as through every
+  other slot. Following the window at its edge instead scrolled the strip a column on a swap.
 - **One retile for every layout.** A change to a workspace on screen (a swap, `shrink`, a focus that
   scrolls the strip, a click on a window out of view) is animated from the workspace's `arrangement`
   before it to the one after (`Transition(retiling:to:on:duration:)`): the frames the layout gives,

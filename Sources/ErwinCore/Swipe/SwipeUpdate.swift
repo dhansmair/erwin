@@ -8,7 +8,7 @@ package enum SwipeUpdate: Equatable, Sendable {
   /// `towards`: the way the fingers first went.
   case began(SwipeGesture, towards: ScrollDirection)
   case moved(travel: Double)
-  /// The fingers lifted, their number changed, or a vertical swipe turned sideways (with no
-  /// velocity). `velocity` is in travel per second over the last moments of the swipe.
+  /// The fingers lifted, or their number changed. `velocity` is in travel per second over the
+  /// last moments of the swipe.
   case ended(velocity: Double)
 }

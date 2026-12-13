@@ -5,10 +5,10 @@ import Foundation
 /// fingers have travelled `lockDistance` mostly sideways, a swipe up or down once they have
 /// travelled it clearly up or down (`verticalShare` of the way, or mostly once they have gone
 /// `decisiveDistance`), and the travel counts from there, so the content doesn't jump when it
-/// starts to move. Until then the contact is undecided. A swipe up or down that turns sideways
-/// ends where it is, with no velocity. Any change in the number of
-/// fingers ends a swipe, and fingers land and lift one at a time, so a 3-finger swipe is framed by
-/// 1- and 2-finger frames that don't count.
+/// starts to move. Until then the contact is undecided. Once decided, the way stays until the
+/// fingers lift: they may go back past where they began and on to the other side. Any change in
+/// the number of fingers ends a swipe, and fingers land and lift one at a time, so a 3-finger
+/// swipe is framed by 1- and 2-finger frames that don't count.
 ///
 /// Travel is smoothed with a `OneEuroFilter`: one trackpad width moves the content several
 /// display widths, so the sensor's jitter would otherwise make slowly moving windows twitch. The
@@ -19,10 +19,7 @@ package struct SwipeRecognizer: Equatable, Sendable {
     /// The right number of fingers are down, but they haven't moved far enough to decide.
     case pending(start: CGPoint)
     case sideways(Tracking)
-    /// Up or down; `contact` is where the fingers landed, to tell when it turns sideways.
-    case vertical(Tracking, contact: CGPoint)
-    /// Ended while the fingers stay down: nothing more until their number changes.
-    case done
+    case vertical(Tracking)
   }
 
   /// A swipe being followed along one axis, from where it started.
@@ -103,8 +100,6 @@ package struct SwipeRecognizer: Equatable, Sendable {
     case .idle:
       state = .pending(start: mean)
       return []
-    case .done:
-      return []
     case .pending(let start):
       return decide(from: start, at: mean, time: frame.time)
     case .sideways(var tracking):
@@ -112,17 +107,12 @@ package struct SwipeRecognizer: Equatable, Sendable {
         Double(mean.x - tracking.start.x), at: frame.time, window: velocityWindow)
       state = .sideways(tracking)
       return [.moved(travel: travel)]
-    case .vertical(var tracking, let contact):
-      // Turned sideways: it ends where it is.
-      guard abs(mean.y - contact.y) >= abs(mean.x - contact.x) else {
-        state = .done
-        return [.ended(velocity: 0)]
-      }
+    case .vertical(var tracking):
       // Positions grow upwards (`NSTouch.normalizedPosition`), and fingers going down bring in
       // the previous, as fingers going right do.
       let travel = tracking.follow(
         Double(tracking.start.y - mean.y), at: frame.time, window: velocityWindow)
-      state = .vertical(tracking, contact: contact)
+      state = .vertical(tracking)
       return [.moved(travel: travel)]
     }
   }
@@ -140,7 +130,7 @@ package struct SwipeRecognizer: Equatable, Sendable {
     }
     let share = max(across, abs(along)) >= decisiveDistance ? 1 : verticalShare
     if abs(along) >= lockDistance, abs(along) >= across * share {
-      state = .vertical(Tracking(start: mean, time: time), contact: start)
+      state = .vertical(Tracking(start: mean, time: time))
       return [.began(gesture(.vertical), towards: along > 0 ? .next : .prev)]
     }
     return []
@@ -151,8 +141,8 @@ package struct SwipeRecognizer: Equatable, Sendable {
     defer { state = .idle }
     switch state {
     case .sideways(let tracking): return [.ended(velocity: tracking.velocity)]
-    case .vertical(let tracking, _): return [.ended(velocity: tracking.velocity)]
-    case .idle, .pending, .done: return []
+    case .vertical(let tracking): return [.ended(velocity: tracking.velocity)]
+    case .idle, .pending: return []
     }
   }
 

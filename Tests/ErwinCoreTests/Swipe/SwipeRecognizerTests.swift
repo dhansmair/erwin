@@ -133,22 +133,39 @@ struct SwipeRecognizerTests {
     #expect(travel > 0, "towards the previous")
   }
 
-  /// It turned sideways: it ends with no velocity, and nothing more comes until the fingers lift;
-  /// the next contact is a swipe of its own.
-  @Test func aSwipeUpThatTurnsSidewaysEndsWhereItIs() {
+  /// Up, then back down past where it began with a little drift sideways: it follows the fingers
+  /// the whole way, as a sideways swipe does going back and forth.
+  @Test func aSwipeUpBroughtBackPastItsStartGoesOnDown() {
+    let updates = run([
+      frame(0, fingers: 3, x: 0.5, y: 0.5),
+      frame(0.01, fingers: 3, x: 0.5, y: 0.55),
+      frame(0.02, fingers: 3, x: 0.502, y: 0.6),
+      frame(0.03, fingers: 3, x: 0.504, y: 0.55),
+      frame(0.04, fingers: 3, x: 0.506, y: 0.501),
+      frame(0.05, fingers: 3, x: 0.507, y: 0.45),
+      frame(0.06, fingers: 3, x: 0.508, y: 0.4),
+    ])
+    #expect(updates.first == Self.began(.vertical, .next))
+    #expect(!updates.contains { if case .ended = $0 { true } else { false } })
+    guard case .moved(let travel) = updates.last else {
+      Issue.record("it follows the fingers: \(updates)")
+      return
+    }
+    #expect(travel > 0, "past the start, towards the previous")
+  }
+
+  /// Once up or down, it stays so until the fingers lift, as a sideways swipe stays sideways.
+  @Test func aSwipeUpThatTurnsSidewaysStaysASwipeUp() {
     let updates = run([
       frame(0, fingers: 3, x: 0.5, y: 0.2),
       frame(0.01, fingers: 3, x: 0.5, y: 0.3),
       frame(0.02, fingers: 3, x: 0.8, y: 0.3),
       frame(0.03, fingers: 3, x: 0.9, y: 0.3),
       frame(0.04, fingers: 2, x: 0.9),
-      frame(0.05, fingers: 3, x: 0.9),
-      frame(0.06, fingers: 3, x: 0.8),
     ])
-    #expect(
-      updates == [
-        Self.began(.vertical, .next), .ended(velocity: 0), Self.began(.horizontal, .next),
-      ])
+    #expect(updates.count == 4, "it began, followed both sideways frames, and ended: \(updates)")
+    #expect(updates.first == Self.began(.vertical, .next))
+    #expect(updates.last.map { if case .ended = $0 { true } else { false } } == true)
   }
 
   /// It began with a little drift up, not clearly up, then went sideways: a sideways swipe.

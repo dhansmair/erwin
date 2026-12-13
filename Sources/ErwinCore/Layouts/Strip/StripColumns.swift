@@ -97,11 +97,11 @@ struct StripColumns: Equatable {
     let end = offset(of: last) + widths[last] - Self.viewWidth
     let position = position(of: view)
     if end <= 0 || position <= 0 { return .start(0) }
-    if position >= end { return named(.end(last)) }
-    return named(view)
+    if position >= end { return canonical(.end(last)) }
+    return canonical(view)
   }
 
-  private func named(_ view: ViewAnchor<Int>) -> ViewAnchor<Int> {
+  private func canonical(_ view: ViewAnchor<Int>) -> ViewAnchor<Int> {
     guard case .end = view else { return view }
     let position = position(of: view)
     return widths.indices.first { offset(of: $0) == position }.map { .start($0) } ?? view

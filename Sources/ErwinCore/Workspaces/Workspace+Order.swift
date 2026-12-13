@@ -75,7 +75,6 @@ extension Workspace {
     case .main: other = current == 0 ? 1 : 0
     }
     swapSlots(current, other)
-    refitView()
     return true
   }
 
@@ -87,7 +86,6 @@ extension Workspace {
       let secondIndex = windows.firstIndex(of: second)
     else { return false }
     swapSlots(firstIndex, secondIndex)
-    refitView()
     return true
   }
 }

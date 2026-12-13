@@ -332,8 +332,7 @@ package struct Workspace: Equatable, Sendable {
 /// private to `Workspace`.
 extension Workspace {
   /// The two windows trade places in the list; flagged members stay where they are.
-  /// The view keeps its place: the windows move through it, as through every other slot. It
-  /// isn't fitted to the focus.
+  /// The view keeps its place: the windows move through it, as through every other slot.
   mutating func swapSlots(_ first: Int, _ second: Int) {
     let anchor = view?.flatMap { windows.firstIndex(of: $0) }
     layoutStates.swap(windows[first], windows[second])
@@ -344,13 +343,15 @@ extension Workspace {
     }
     refreshWindows()
     if let anchor { view = anchor.map { windows[$0] } }
+    refitView()
   }
 
-  /// Moves the window at `index` to `destination` by swaps with each window on the way, so the
-  /// slots keep their shape (a strip column its width), the windows moving through them.
-  mutating func moveWindow(at index: Int, to destination: Int) {
-    let step = destination > index ? 1 : -1
-    for slot in stride(from: index, to: destination, by: step) { swapSlots(slot, slot + step) }
+  /// Puts the tiled windows in `order`, a reordering of `windows`; flagged members keep their
+  /// places, as in `swapSlots`.
+  mutating func reorderWindows(_ order: [WindowID]) {
+    let slots = members.indices.filter { flags[members[$0]] == nil }
+    for (position, windowID) in zip(slots, order) { members[position] = windowID }
+    refreshWindows()
   }
 }
 

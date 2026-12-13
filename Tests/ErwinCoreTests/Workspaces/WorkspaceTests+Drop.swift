@@ -254,4 +254,28 @@ struct WorkspaceDropTests {
     workspace.move(WindowID(dragged), to: ListPlace(index: 3))
     #expect(workspace.stripColumns == columns)
   }
+
+  /// Columns 400, 400 and 700 wide, the last one cut at the right edge of the view. Window 1,
+  /// dropped over it, takes that slot: the preview leaves it cut, under the pointer, and the drop
+  /// shows it whole.
+  @Test func aWindowDroppedOnACutColumnIsShownWholeOnceDropped() throws {
+    var workspace = Workspace(layout: .strip)
+    for value: UInt32 in [1, 2, 3] { workspace.append(WindowID(value)) }
+    for (value, width) in [(UInt32(1), 400), (2, 400), (3, 700)] {
+      workspace.update(\.strip) { strip, windows in
+        strip.resize(columnOf: WindowID(value), in: windows, width: width, heights: [1])
+      }
+    }
+    workspace.setFocus(WindowID(1))
+    let point = CGPoint(x: 900, y: 300)
+    let place = try #require(
+      workspace.dropPlace(for: WindowID(1), at: point, on: Self.dropDisplay, gaps: LayoutGaps()))
+    let preview = workspace.moving(WindowID(1), to: place)
+    let previewed = preview.arrangement(in: Self.dropArea, gaps: LayoutGaps()).last
+    #expect(previewed?.id == WindowID(1) && previewed?.frame.minX == 800)
+
+    workspace.move(WindowID(1), to: place)
+    let dropped = workspace.arrangement(in: Self.dropArea, gaps: LayoutGaps()).last
+    #expect(dropped?.id == WindowID(1) && dropped?.frame.maxX == 1000)
+  }
 }

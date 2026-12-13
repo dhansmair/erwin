@@ -88,7 +88,11 @@ private let trackpadGestureCallback: CGEventTapCallBack = { _, type, event, user
   var cancelled = 0
   var lifted = 0
   // `NSEvent(cgEvent:)` logs "unrecognized type" for the event that says the tap was turned off.
-  if type.rawValue == NSEvent.EventType.gesture.rawValue, let gesture = NSEvent(cgEvent: event) {
+  // During a four-finger contact some gesture events carry no touches at all, not even lifted
+  // ones (measured, `devdocs/macos-behaviour.md`): read as no fingers down, they ended the swipe.
+  if type.rawValue == NSEvent.EventType.gesture.rawValue, let gesture = NSEvent(cgEvent: event),
+    !gesture.touches(matching: .any, in: nil).isEmpty
+  {
     let positions = gesture.touches(matching: .touching, in: nil).map(\.normalizedPosition)
     frame = TouchFrame(time: gesture.timestamp, positions: positions)
     cancelled = gesture.touches(matching: .cancelled, in: nil).count

@@ -285,7 +285,7 @@ final class OverviewView: NSView {
   private func placeCards(camera: OverviewZoom.Camera, isGliding: Bool) {
     for card in cards {
       let drawn = local(camera.apply(card.card.frame.offsetBy(dx: 0, dy: -scroll)))
-      let label = style.labelFrame(of: drawn)
+      let label = style.labelFrame(of: drawn, reach: row.reach * camera.scale)
       card.place(
         at: drawn,
         label: CGRect(

@@ -47,14 +47,16 @@ struct OverviewLayoutColumnTests {
   }
 
   @Test(arguments: [laptop, wide], [(4, 3), (6, 3), (12, 3), (2, 1), (8, 5)])
-  func aLongColumnShowsItsFirstCardsThroughAViewportWithinTheMargins(
+  func aLongColumnShowsItsFirstCardsThroughAViewportAcrossTheAreaWithinTheMarginsDown(
     display: DisplayInfo, sizes: (count: Int, columnLength: Int)
   ) throws {
     let layout = Self.layout(display, count: sizes.count, columnLength: sizes.columnLength)
     let viewport = try #require(layout.viewport)
     let style = layout.style
     let overshoot = OverviewStyle.overshoot
-    #expect(Self.below(display).insetBy(dx: style.margin, dy: style.margin).contains(viewport))
+    let below = Self.below(display)
+    #expect(below.insetBy(dx: 0, dy: style.margin).contains(viewport))
+    #expect(viewport.minX == below.minX && viewport.maxX == below.maxX)
     for card in layout.cards.prefix(sizes.columnLength) {
       #expect(viewport.contains(card.insetBy(dx: -overshoot.width, dy: -overshoot.height)))
     }
@@ -75,17 +77,37 @@ struct OverviewLayoutColumnTests {
     let column = layout.cards[0].union(layout.cards[sizes.count - 1])
     #expect(below.insetBy(dx: layout.style.margin, dy: layout.style.margin).contains(column))
     #expect(abs(column.midY - below.midY) < 0.001)
-    let withLabels = column.union(layout.style.labelFrame(of: layout.cards[0]))
-    #expect(abs(withLabels.midX - below.midX) < 0.001)
+    #expect(abs(column.midX - below.midX) < 0.001)
   }
 
-  @Test func theNumberSitsLeftOfItsCardClearOfItsFan() {
-    let layout = Self.layout(Self.laptop, count: 3, columnLength: 3)
+  @Test(arguments: [laptop, wide], [1, 2, 3, 5])
+  func aStripReachesOutToTheSideMarginsItsFanWithinThem(display: DisplayInfo, columnLength: Int) {
+    let layout = Self.layout(display, count: 3, columnLength: columnLength)
+    let below = Self.below(display)
+    let side = OverviewStyle.sideMargin + OverviewStyle.overshoot.width
+    #expect(layout.reach > 0)
     for card in layout.cards {
-      let label = layout.style.labelFrame(of: card)
-      #expect(label.maxX < card.minX - OverviewStyle.overshoot.width)
+      let reach = card.insetBy(dx: -layout.reach, dy: 0)
+      #expect(abs(reach.minX - (below.minX + side)) < 0.001)
+      #expect(abs(reach.maxX - (below.maxX - side)) < 0.001)
+    }
+  }
+
+  @Test(arguments: [laptop, wide])
+  func theNumberSitsInTheLeftMarginCentredOnItsCard(display: DisplayInfo) {
+    let layout = Self.layout(display, count: 3, columnLength: 3)
+    let below = Self.below(display)
+    for card in layout.cards {
+      let label = layout.style.labelFrame(of: card, reach: layout.reach)
+      #expect(label.minX >= below.minX)
+      #expect(label.maxX <= below.minX + OverviewStyle.sideMargin)
       #expect(abs(label.midY - card.midY) < 0.001)
     }
+  }
+
+  @Test func theHorizontalAxisReachesNowhere() {
+    let layout = OverviewLayout(display: Self.laptop, count: 3, style: OverviewStyle())
+    #expect(layout.reach == 0)
   }
 
   @Test func noWorkspacesNoCards() {

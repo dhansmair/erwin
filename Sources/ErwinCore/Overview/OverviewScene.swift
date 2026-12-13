@@ -19,11 +19,26 @@ package struct OverviewScene: Equatable, Sendable {
   package struct Card: Equatable, Sendable {
     package let number: Int
     package let isCurrent: Bool
+    /// The workspace's view: where the border goes.
     package let frame: CGRect
+    /// Where its windows are drawn across: wider than `frame` for a workspace with a view on the
+    /// vertical axis, whose windows out of view lie beside it.
+    package let reach: CGRect
     /// From the bottom up, as the window server stacks them. The windows it doesn't list lie
     /// beneath all the others, among themselves the tiled ones in list order, then the floating
     /// ones.
     package let windows: [Window]
+
+    /// `reach` nil is `frame`: the windows stay within the card.
+    package init(
+      number: Int, isCurrent: Bool, frame: CGRect, reach: CGRect? = nil, windows: [Window]
+    ) {
+      self.number = number
+      self.isCurrent = isCurrent
+      self.frame = frame
+      self.reach = reach ?? frame
+      self.windows = windows
+    }
   }
 
   /// One display's row of workspaces.
@@ -34,17 +49,21 @@ package struct OverviewScene: Equatable, Sendable {
     package let lines: [Range<Int>]
     /// Which way the lines run: across, or on the vertical axis down the one column.
     package let axis: WorkspaceAxis
+    /// How far beside its card a strip's windows reach (`OverviewLayout.reach`).
+    package let reach: CGFloat
     private let columnScroll: OverviewColumnScroll
 
     /// `lines` nil puts every card on one line.
     package init(
       display: DisplayInfo, cards: [Card], lines: [Range<Int>]? = nil,
-      axis: WorkspaceAxis = .horizontal, columnScroll: OverviewColumnScroll = OverviewColumnScroll()
+      axis: WorkspaceAxis = .horizontal, reach: CGFloat = 0,
+      columnScroll: OverviewColumnScroll = OverviewColumnScroll()
     ) {
       self.display = display
       self.cards = cards
       self.lines = lines ?? (cards.isEmpty ? [] : [0..<cards.count])
       self.axis = axis
+      self.reach = reach
       self.columnScroll = columnScroll
     }
 
@@ -95,15 +114,15 @@ package struct OverviewScene: Equatable, Sendable {
     rows.flatMap { $0.cards.flatMap(\.windows) }
   }
 
-  /// The card drawn under `point`, in Accessibility coordinates, or under the windows that
-  /// overshoot it. A column that scrolls is drawn at its current card's scroll, and shows nothing
+  /// The card drawn under `point`, in Accessibility coordinates, or under its windows beside it or
+  /// overshooting it. A column that scrolls is drawn at its current card's scroll, and shows nothing
   /// past its viewport.
   package func card(at point: CGPoint) -> Card? {
     let overshoot = OverviewStyle.overshoot
     for row in rows where row.viewport?.contains(point) ?? true {
       let unscrolled = CGPoint(x: point.x, y: point.y + row.scroll(at: nil))
       if let card = row.cards.first(where: {
-        $0.frame.insetBy(dx: -overshoot.width, dy: -overshoot.height).contains(unscrolled)
+        $0.reach.insetBy(dx: -overshoot.width, dy: -overshoot.height).contains(unscrolled)
       }) {
         return card
       }
@@ -125,11 +144,13 @@ package struct OverviewScene: Equatable, Sendable {
       let cascade = OverviewCascade(layout: layout)
       let cards = zip(row.indices, layout.cards).map { index, frame in
         let isCurrent = index == row.currentIndex
+        let reachesOut = layout.reach > 0 && row[index].scrolls
         let placements = stacked(
           placements(
-            of: row[index], isCurrent: isCurrent, on: display, current: { info($0)?.frame }))
+            of: row[index], isCurrent: isCurrent, on: display, reachingOut: reachesOut,
+            current: { info($0)?.frame }))
         let miniatures = placements.map { layout.miniature(of: $0.frame, in: frame) }
-        let resting = cascade.restingFrames(of: miniatures, in: frame)
+        let resting = cascade.restingFrames(of: miniatures, in: frame, reachesOut: reachesOut)
         let windows = placements.indices.map { place in
           Window(
             id: placements[place].id, processID: info(placements[place].id)?.processID,
@@ -137,11 +158,12 @@ package struct OverviewScene: Equatable, Sendable {
             resting: resting[place])
         }
         return Card(
-          number: row.number(at: index), isCurrent: isCurrent, frame: frame, windows: windows)
+          number: row.number(at: index), isCurrent: isCurrent, frame: frame,
+          reach: reachesOut ? frame.insetBy(dx: -layout.reach, dy: 0) : nil, windows: windows)
       }
       return Row(
         display: display, cards: cards, lines: layout.lines, axis: style.axis,
-        columnScroll: layout.columnScroll)
+        reach: layout.reach, columnScroll: layout.columnScroll)
     }
 
     /// Back to front; the unlisted beneath, in the order they came.
@@ -153,12 +175,17 @@ package struct OverviewScene: Equatable, Sendable {
       }.map(\.element)
     }
 
-    /// The tiled windows in their slots, then the floating ones.
+    /// The tiled windows in their slots, those out of view too where the card `reachesOut`, then
+    /// the floating ones.
     private func placements(
-      of workspace: Workspace, isCurrent: Bool, on display: DisplayInfo,
+      of workspace: Workspace, isCurrent: Bool, on display: DisplayInfo, reachingOut: Bool,
       current: (WindowID) -> CGRect?
     ) -> [Placement] {
-      workspace.placements(on: display, gaps: gaps)
+      let tiled =
+        reachingOut
+        ? workspace.arrangement(in: display.visibleFrame, gaps: gaps)
+        : workspace.placements(on: display, gaps: gaps)
+      return tiled
         + workspace.shownFloatingPlacements(
           isInView: isCurrent, on: display, among: displays, current: current)
     }

@@ -10,7 +10,6 @@ package enum ViewAnchor<Window: Hashable & Sendable>: Hashable, Sendable {
     }
   }
 
-  /// The same edge at the window `transform` gives.
   package func map<Other>(_ transform: (Window) -> Other) -> ViewAnchor<Other> {
     switch self {
     case .start(let window): .start(transform(window))
@@ -18,7 +17,6 @@ package enum ViewAnchor<Window: Hashable & Sendable>: Hashable, Sendable {
     }
   }
 
-  /// The same edge at the window `transform` gives, `nil` if it gives none.
   package func flatMap<Other>(_ transform: (Window) -> Other?) -> ViewAnchor<Other>? {
     transform(window).map { other in map { _ in other } }
   }

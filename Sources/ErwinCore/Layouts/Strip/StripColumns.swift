@@ -11,6 +11,8 @@ struct StripColumns: Equatable {
   let columns: [[Int]]
   /// Each column's width.
   let widths: [Int]
+  /// Where each column starts, and after them where the strip ends.
+  private let offsets: [Int]
 
   /// Consecutive windows with the same column ID share a column, up to `maxPerColumn` (a hidden
   /// window coming back to a full column starts the next one); a window without one is a column
@@ -32,6 +34,9 @@ struct StripColumns: Equatable {
     }
     self.columns = columns
     self.widths = widths
+    offsets = widths.reduce(into: [0]) { offsets, width in
+      offsets.append(offsets[offsets.count - 1] + width)
+    }
   }
 
   /// The column that window `index` is in.
@@ -41,7 +46,7 @@ struct StripColumns: Equatable {
 
   /// Where `column` starts, counted from the strip's left end.
   func offset(of column: Int) -> Int {
-    widths[..<column].reduce(0, +)
+    offsets[column]
   }
 
   /// The view's anchor by column, from one by window index; the first column's start if the

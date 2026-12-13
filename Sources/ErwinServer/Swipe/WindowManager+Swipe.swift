@@ -6,20 +6,36 @@ import ErwinCore
 extension WindowManager {
   /// A swipe acts on the display under the pointer (`location`), which becomes the focused
   /// display.
+  /// Later updates go to the swipe it began.
   func apply(_ update: SwipeUpdate, at location: CGPoint) {
     switch update {
-    case .verticalBegan, .verticalMoved, .verticalEnded: applyVertical(update, at: location)
-    case .began: beginSwipe(at: location)
-    case .moved(let offset) where overviewRowSwipe != nil: moveOverviewRowSwipe(to: offset)
-    case .moved(let travel) where overviewViewSwipe != nil: moveOverviewViewSwipe(to: travel)
-    case .moved(let travel) where pictureSwipe != nil: movePictureSwipe(to: travel)
-    case .moved(let travel): moveSwipe(to: travel)
-    case .ended(let velocity) where overviewRowSwipe != nil:
-      endOverviewRowSwipe(velocity: velocity)
-    case .ended(let velocity) where overviewViewSwipe != nil:
-      endOverviewViewSwipe(velocity: velocity)
-    case .ended(let velocity) where pictureSwipe != nil: endPictureSwipe(velocity: velocity)
-    case .ended(let velocity): endSwipe(velocity: velocity)
+    case .began(let gesture, let towards): beginSwipe(gesture, towards: towards, at: location)
+    case .moved(let travel): moveRunningSwipe(to: travel)
+    case .ended(let velocity): endRunningSwipe(velocity: velocity)
+    }
+  }
+
+  private func moveRunningSwipe(to travel: Double) {
+    switch interaction {
+    case .swiping: moveSwipe(to: travel)
+    case .swipingPictures: movePictureSwipe(to: travel)
+    case .steppingWorkspaces: workspaceStepSwipe?.move(travel: travel)
+    case .swipingOverview: moveOverviewSwipe(to: travel)
+    case .showingOverview(_, .row?): moveOverviewRowSwipe(to: travel)
+    case .showingOverview(_, .view?): moveOverviewViewSwipe(to: travel)
+    case .idle, .sliding, .slidingPictures, .dragging, .showingOverview(_, nil): break
+    }
+  }
+
+  private func endRunningSwipe(velocity: Double) {
+    switch interaction {
+    case .swiping: endSwipe(velocity: velocity)
+    case .swipingPictures: endPictureSwipe(velocity: velocity)
+    case .steppingWorkspaces: endWorkspaceStepSwipe(velocity: velocity)
+    case .swipingOverview: endOverviewSwipe(velocity: velocity)
+    case .showingOverview(_, .row?): endOverviewRowSwipe(velocity: velocity)
+    case .showingOverview(_, .view?): endOverviewViewSwipe(velocity: velocity)
+    case .idle, .sliding, .slidingPictures, .dragging, .showingOverview(_, nil): break
     }
   }
 
@@ -27,28 +43,28 @@ extension WindowManager {
     swipe?.session.windows ?? pictureSwipe?.swipe.windows ?? []
   }
 
-  private func beginSwipe(at location: CGPoint) {
+  private func beginSwipe(_ gesture: SwipeGesture, towards: ScrollDirection, at location: CGPoint) {
     let controller = SwipeController(context: context)
     let route = controller.route(
-      vertical: false, at: location, isShowingOverview: isShowingOverview,
+      gesture, at: location, isShowingOverview: isShowingOverview,
       overviewCardScrolls: overviewCardScrolls(at: location), model: model)
     switch route {
-    case .overviewWorkspaces:
-      beginOverviewRowSwipe(at: location)
-      return
-    case .overviewView:
-      beginOverviewViewSwipe(at: location)
-      return
-    case .workspaces, .view, .overview, .nothing, nil: break
+    case .overview: beginOverviewSwipe(towards)
+    case .overviewWorkspaces: beginOverviewRowSwipe(at: location)
+    case .overviewView: beginOverviewViewSwipe(at: location)
+    case .workspaces: beginSwipe(.workspaces, at: location)
+    case .view: beginSwipe(.view, at: location)
+    case .nothing, nil:
+      log.debug("swipe skipped - not bound, a drag runs, or nothing for it to move")
     }
+  }
+
+  private func beginSwipe(_ route: SwipeRoute, at location: CGPoint) {
     guard !isShowingOverview, overviewSwipe == nil else {
       log.info("swipe skipped - the overview is shown")
       return
     }
-    guard let route else {
-      log.debug("swipe skipped - off, a drag runs, or nothing for it to move")
-      return
-    }
+    let controller = SwipeController(context: context)
     endSlideOrSwipe()
     let (start, effects) = controller.begin(route, at: location, model: &model)
     run(effects)

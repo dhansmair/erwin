@@ -16,8 +16,8 @@ package final class FakePointer: PointerInput {
     (events, continuation) = AsyncStream.makeStream(of: PointerEvent.self)
   }
 
-  /// The finger count of the swipes being watched for; `nil` when none are.
-  package private(set) var swipeFingers: Int?
+  /// The finger counts of the swipes being watched for.
+  package private(set) var swipeFingers: Set<Int> = []
 
   package func start() { startCount += 1 }
   package func stop() { stopCount += 1 }

@@ -136,7 +136,8 @@ display.
   the left at the left edge. The strip never scrolls past its first or last column. `erwin window swap`,
   `shrink` and `grow` scroll too, when they need to.
 - **Swiping.** On a strip workspace a sideways swipe scrolls the strip, and never switches
-  workspaces: use `erwin workspace focus` to leave it. With workspaces one above the other
+  workspaces: use `erwin workspace focus` to leave it, or give scrolling its own swipe
+  (`gestures.scroll`, see [Configuration](configuration.md)). With workspaces one above the other
   (`workspaces.axis = "vertical"`), a swipe up or down switches workspaces instead, and the sideways
   swipe only scrolls. When you lift your fingers, the strip settles
   on the nearest whole column; a flick goes on to the next one.

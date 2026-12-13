@@ -10,8 +10,8 @@ package enum PointerEvent: Equatable, Sendable {
   /// The pointer moved with the primary button down, anywhere on screen. `location` is in
   /// Accessibility coordinates.
   case primaryButtonDragged(location: CGPoint)
-  /// A sideways swipe on the trackpad, with the number of fingers from the config, and where
-  /// the pointer is, in Accessibility coordinates.
+  /// A swipe on the trackpad with a finger count watched for, and where the pointer is, in
+  /// Accessibility coordinates.
   case swipe(SwipeUpdate, location: CGPoint)
   /// The pointer moved with no button down, anywhere on screen. `location` is in Accessibility
   /// coordinates. Only reported while `PointerWatch.moves` is on.

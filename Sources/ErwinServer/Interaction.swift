@@ -13,8 +13,8 @@ enum Interaction {
   case swiping(Swipe)
   /// A swipe between workspaces shown with pictures, until the fingers lift.
   case swipingPictures(PictureSwipeRun)
-  /// A swipe up or down between workspaces lying one above the other: nothing moves until the
-  /// fingers lift.
+  /// A swipe between workspaces lying one above the other, without pictures: nothing moves until
+  /// the fingers lift.
   case steppingWorkspaces(WorkspaceStepSwipe)
   case dragging(Drag)
   /// With the card the pointer selected, and the swipe moving the border or scrolling a card's

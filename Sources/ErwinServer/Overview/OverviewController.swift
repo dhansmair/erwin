@@ -26,18 +26,17 @@ struct OverviewController {
     }
   }
 
-  /// While `gestures.overview` is on, a swipe up opens the overview and one down closes it, into
-  /// the current workspaces, as Esc does; a swipe the other way is left to macOS (Mission
-  /// Control, App Exposé). Without the Screen Recording permission it opens with outlines, and asks
-  /// for the permission as `overview show` does. `stackingOrder` is the window server's, front to
-  /// back.
+  /// The overview's gesture (`gestures.overview`) opens it going towards the next (up, or left)
+  /// and closes it going the other way, into the current workspaces, as Esc does; a swipe the
+  /// other way is left to macOS (Mission Control, App Exposé). Without the Screen Recording
+  /// permission it opens with outlines, and asks for the permission as `overview show` does.
+  /// `stackingOrder` is the window server's, front to back.
   func beginSwipe(
-    _ direction: VerticalSwipe, isShown: Bool, canTakePictures: Bool, stackingOrder: [WindowID],
+    _ direction: ScrollDirection, isShown: Bool, canTakePictures: Bool, stackingOrder: [WindowID],
     model: Model
   ) -> (swipe: OverviewSwipe, decision: Decision)? {
-    guard context.config.gestures.overview else { return nil }
     switch (direction, isShown) {
-    case (.upward, false):
+    case (.next, false):
       let shown = whatToShow(canTakePictures: canTakePictures)
       let prepare = Effect.stepOverview(
         .prepare(scene(model, pictures: shown.pictures, stackingOrder: stackingOrder)))
@@ -45,9 +44,9 @@ struct OverviewController {
         OverviewSwipe(isOpening: true),
         Decision("overview swipe began", effects: [prepare] + shown.asking)
       )
-    case (.downward, true):
+    case (.prev, true):
       return (OverviewSwipe(isOpening: false), Decision("overview swipe began"))
-    case (.upward, true), (.downward, false):
+    case (.next, true), (.prev, false):
       return nil
     }
   }
@@ -117,19 +116,17 @@ struct OverviewController {
 
   /// A swipe along the workspaces while the overview is shown moves the current workspace of the display
   /// under the pointer (`location`), as it does outside the overview, from the selected card if
-  /// it is on that display: no session if sideways swipes are off or the row has one workspace.
+  /// it is on that display: no session if the row has one workspace.
   func beginRowSwipe(
     at location: CGPoint, selection: OverviewSelection, model: inout Model
   ) -> OverviewRowSwipe? {
-    guard context.config.gestures.swipe else { return nil }
     let position = model.displayPosition(under: location, in: context)
     let row = position.map { model.rows[$0] } ?? model.rows.focused
     guard row.count > 1 else { return nil }
     if let position { model.focusDisplay(at: position) }
     let selected = selection.selected.flatMap { row.numbers.firstIndex(of: $0) }
     return OverviewRowSwipe(
-      display: model.rows.focusedKey, start: selected ?? row.currentIndex, count: row.count,
-      axis: context.config.workspaces.axis)
+      display: model.rows.focusedKey, start: selected ?? row.currentIndex, count: row.count)
   }
 
   func moveRowSwipe(_ swipe: inout OverviewRowSwipe, offset: Double) -> Effect {

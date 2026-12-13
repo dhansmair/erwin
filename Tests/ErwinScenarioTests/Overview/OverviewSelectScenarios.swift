@@ -13,7 +13,7 @@ import Testing
 struct OverviewSelectScenarios {
   private static var swiping: Config {
     var config = Config()
-    config.gestures.overview = true
+    config.gestures.bindings[.overview] = [.swipe3]
     return config
   }
 

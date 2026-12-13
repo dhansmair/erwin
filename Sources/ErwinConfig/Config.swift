@@ -69,39 +69,6 @@ package struct Config: Equatable, Sendable {
     }
   }
 
-  /// Trackpad gestures.
-  package struct Gestures: Equatable, Sendable {
-    static let fingersRange = 3...4
-    static let swipeDistanceRange = 0.1...1.0
-    static let overviewDistanceRange = 0.1...1.0
-
-    /// Whether a sideways swipe moves between workspaces.
-    package var swipe: Bool
-    /// How many fingers the swipe takes. macOS has its own swipes with three and four fingers
-    /// (between full-screen apps, between pages); the one erwin uses should be free there.
-    package var fingers: Int
-    /// How far the fingers travel to slide a whole workspace across: in trackpad widths for a
-    /// swipe sideways, in trackpad heights for one up or down.
-    package var swipeDistance: Double
-    /// Whether a swipe up with `fingers` fingers shows the overview, and one down hides it. Off
-    /// by default: macOS's Mission Control takes the same swipe up until set to four fingers.
-    package var overview: Bool
-    /// How far the fingers travel, in trackpad heights, to open or close the overview the whole
-    /// way; past half of it, it opens or closes when they lift.
-    package var overviewDistance: Double
-
-    package init(
-      swipe: Bool = true, fingers: Int = 3, swipeDistance: Double = 0.3, overview: Bool = false,
-      overviewDistance: Double = 0.25
-    ) {
-      self.swipe = swipe
-      self.fingers = fingers
-      self.swipeDistance = swipeDistance
-      self.overview = overview
-      self.overviewDistance = overviewDistance
-    }
-  }
-
   package var animations: Animations
   package var editor: Editor
   package var focus: Focus
@@ -191,6 +158,7 @@ extension Config {
       try section.read(&config, value, key)
     }
     try config.readWorkspaceNumbers(from: document)
+    try config.checkGestures()
     return config
   }
 
@@ -273,43 +241,6 @@ extension Config.Gaps {
       read: { gaps, value, name throws(ConfigError) in
         gaps.outer = try Section.points(value, name)
       }, write: { .integer($0.outer) }),
-  ]
-}
-
-extension Config.Gestures {
-  fileprivate init(_ value: TOMLValue) throws(ConfigError) {
-    self = try Section.read("gestures", value, into: Self(), Self.settings)
-  }
-
-  /// The keys of `[gestures]`, and how each is read.
-  static let settings: [Setting<Self>] = [
-    Setting(
-      "swipe",
-      read: { gestures, value, name throws(ConfigError) in
-        gestures.swipe = try Section.boolean(value, name)
-      }, write: { .boolean($0.swipe) }),
-    Setting(
-      "fingers",
-      read: { gestures, value, name throws(ConfigError) in
-        gestures.fingers = try Section.integer(value, name, in: Self.fingersRange)
-      }, write: { .integer($0.fingers) }),
-    Setting(
-      "swipe-distance",
-      read: { gestures, value, name throws(ConfigError) in
-        gestures.swipeDistance = try Section.number(
-          value, name, in: Self.swipeDistanceRange, unit: "trackpad widths")
-      }, write: { .float($0.swipeDistance) }),
-    Setting(
-      "overview",
-      read: { gestures, value, name throws(ConfigError) in
-        gestures.overview = try Section.boolean(value, name)
-      }, write: { .boolean($0.overview) }),
-    Setting(
-      "overview-distance",
-      read: { gestures, value, name throws(ConfigError) in
-        gestures.overviewDistance = try Section.number(
-          value, name, in: Self.overviewDistanceRange, unit: "trackpad heights")
-      }, write: { .float($0.overviewDistance) }),
   ]
 }
 

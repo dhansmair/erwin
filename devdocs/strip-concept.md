@@ -163,6 +163,13 @@ events), with how many fingers, and what do macOS's own pinches (Launchpad, show
 same time? If the answer is b, it clashes with `gestures.fingers = 4`. Then the overview takes the
 other count of fingers (three), or only a key.
 
+**Changed: a setting per action first, pinch deferred.** Rather than one gesture fixed for the
+overview, `gestures.workspaces`, `scroll` and `overview` each name their swipes, with three or
+four fingers and either direction (`design.md`, "Which swipe does what is a setting per action").
+That gives the overview b on the vertical axis now (a sideways swipe only with `scroll` moved off it), and settles d (D3) as a
+choice: `scroll = "swipe-3-vertical"` frees the sideways swipe for the workspaces. The pinch
+measurement is still open; once it is done, a pinch would be one more value for the settings.
+
 **What does a sideways swipe do on a workspace whose content fits?** Nothing or a rubber band, as
 on a strip whose windows all fit (see D3). Moving the focus would be another meaning (C1).
 
@@ -266,8 +273,8 @@ lands, a vertical swipe can't follow the fingers. It switches once it passes the
    one place (on the vertical axis, a swipe up or down switches workspaces instantly once it
    passes the threshold, and a sideways swipe scrolls the view); the overview swipe off on the
    vertical axis until 2 is in; the docs.
-2. **Measure pinch** through the gesture tap (D5), alongside 1.
-3. **The overview gesture** the measurement allows.
+2. **Measure pinch** through the gesture tap (D5), alongside 1. Still open.
+3. **The overview gesture**: built as a setting per action, without pinch (D5).
 4. **The overview in columns** (D6), then strip cards showing the whole strip, and the menu bar's
    strip thumbnails with them (D7).
 5. **The overlay** (#25) as a way to slide, its port taking a direction from the start: first

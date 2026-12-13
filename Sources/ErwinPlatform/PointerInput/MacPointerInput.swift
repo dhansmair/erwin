@@ -74,11 +74,11 @@ package final class MacPointerInput: PointerInput {
     watchPresses(keys: watch.modifierKeys, gaps: watch.gapPresses)
   }
 
-  private func watchSwipes(fingers: Int?) {
-    guard fingers != gestureListener?.fingers else { return }
+  private func watchSwipes(fingers: Set<Int>) {
+    guard fingers != gestureListener?.fingers ?? [] else { return }
     gestureListener?.invalidate()
     gestureListener = nil
-    guard let fingers else { return }
+    guard !fingers.isEmpty else { return }
     gestureListener = TrackpadGestureListener(fingers: fingers) { [weak self] update in
       guard let self else { return }
       continuation.yield(.swipe(update, location: location))

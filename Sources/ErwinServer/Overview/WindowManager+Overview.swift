@@ -46,16 +46,16 @@ extension WindowManager {
     }
   }
 
-  /// A swipe up opening the overview is a command, as `overview show` is.
-  func beginOverviewSwipe(_ direction: VerticalSwipe) {
+  /// A swipe opening the overview is a command, as `overview show` is.
+  func beginOverviewSwipe(_ direction: ScrollDirection) {
     guard let overviewPresenter,
       let (swipe, decision) = overviewController.beginSwipe(
         direction, isShown: isShowingOverview,
         canTakePictures: overviewPresenter.canTakePictures,
-        stackingOrder: direction == .upward && !isShowingOverview ? stackingOrder : [],
+        stackingOrder: direction == .next && !isShowingOverview ? stackingOrder : [],
         model: model)
     else {
-      log.debug("overview swipe skipped - \(direction) - off, or the other way")
+      log.debug("overview swipe skipped - towards \(direction) - the other way")
       return
     }
     if swipe.isOpening, let failure = beginCommand() {
@@ -119,7 +119,7 @@ extension WindowManager {
       let swipe = overviewController.beginRowSwipe(
         at: location, selection: selection, model: &model)
     else {
-      log.debug("overview swipe skipped - along the workspaces - off, or one workspace")
+      log.debug("overview swipe skipped - along the workspaces - one workspace")
       return
     }
     overviewRowSwipe = swipe

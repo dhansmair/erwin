@@ -15,6 +15,12 @@ struct SwipeRecognizerTests {
       positions: (0..<count).map { CGPoint(x: across, y: along + Double($0) * 0.1) })
   }
 
+  private static func began(
+    _ direction: SwipeGesture.Direction, _ towards: ScrollDirection, fingers: Int = 3
+  ) -> SwipeUpdate {
+    .began(SwipeGesture(fingers: fingers, direction: direction), towards: towards)
+  }
+
   /// Feeds every frame and collects what came out.
   private func run(_ frames: [TouchFrame], fingers: Int = 3) -> [SwipeUpdate] {
     var recognizer = SwipeRecognizer(fingers: fingers)
@@ -31,7 +37,7 @@ struct SwipeRecognizerTests {
       frame(0.05, fingers: 2, x: 0.40),
     ])
     #expect(updates.count == 3)
-    #expect(updates[0] == .began)
+    #expect(updates[0] == Self.began(.horizontal, .next))
     guard case .moved(let offset) = updates[1], case .ended(let velocity) = updates[2] else {
       Issue.record("unexpected updates \(updates)")
       return
@@ -46,7 +52,7 @@ struct SwipeRecognizerTests {
       frame(0, fingers: 3, x: 0.5), frame(0.01, fingers: 3, x: 0.45),
       frame(0.02, fingers: 3, x: 0.45),
     ])
-    #expect(updates == [.began, .moved(offset: 0)])
+    #expect(updates == [Self.began(.horizontal, .next), .moved(travel: 0)])
   }
 
   @Test func movingRightGivesPositiveOffsets() {
@@ -54,7 +60,7 @@ struct SwipeRecognizerTests {
       frame(0, fingers: 3, x: 0.2), frame(0.01, fingers: 3, x: 0.3),
       frame(0.02, fingers: 3, x: 0.4),
     ])
-    #expect(updates.first == .began)
+    #expect(updates.first == Self.began(.horizontal, .prev))
     guard case .moved(let offset) = updates.last else {
       Issue.record("expected a move, got \(updates)")
       return
@@ -98,17 +104,19 @@ struct SwipeRecognizerTests {
       frame(0.03, fingers: 3, x: 0.5, y: 0.4),
       frame(0.04, fingers: 2, x: 0.5, y: 0.4),
     ])
-    #expect(updates.first == .verticalBegan(.upward))
+    #expect(updates.first == Self.began(.vertical, .next))
     let travels = updates.compactMap { update -> Double? in
-      if case .verticalMoved(let travel) = update { travel } else { nil }
+      if case .moved(let travel) = update { travel } else { nil }
     }
     #expect(travels.count == 2)
-    #expect(zip(travels, travels.dropFirst()).allSatisfy { $1 > $0 }, "it follows the fingers up")
-    guard case .verticalEnded(let velocity) = try #require(updates.last) else {
+    #expect(
+      zip(travels, travels.dropFirst()).allSatisfy { $1 < $0 },
+      "it follows the fingers up, towards the next")
+    guard case .ended(let velocity) = try #require(updates.last) else {
       Issue.record("it ends when the fingers lift: \(updates)")
       return
     }
-    #expect(velocity > 0)
+    #expect(velocity < 0)
   }
 
   @Test func fingersMovingDownAreASwipeDown() {
@@ -117,27 +125,47 @@ struct SwipeRecognizerTests {
       frame(0.01, fingers: 3, x: 0.5, y: 0.55),
       frame(0.02, fingers: 3, x: 0.5, y: 0.45),
     ])
-    #expect(updates.first == .verticalBegan(.downward))
-    guard case .verticalMoved(let travel) = updates.last else {
+    #expect(updates.first == Self.began(.vertical, .prev))
+    guard case .moved(let travel) = updates.last else {
       Issue.record("it follows the fingers: \(updates)")
       return
     }
-    #expect(travel < 0)
+    #expect(travel > 0, "towards the previous")
   }
 
-  /// It turned sideways: it ends with no velocity, and nothing more comes until the fingers lift;
-  /// the next contact is a swipe of its own.
-  @Test func aSwipeUpThatTurnsSidewaysEndsWhereItIs() {
+  /// Up, then back down past where it began with a little drift sideways: it follows the fingers
+  /// the whole way, as a sideways swipe does going back and forth.
+  @Test func aSwipeUpBroughtBackPastItsStartGoesOnDown() {
+    let updates = run([
+      frame(0, fingers: 3, x: 0.5, y: 0.5),
+      frame(0.01, fingers: 3, x: 0.5, y: 0.55),
+      frame(0.02, fingers: 3, x: 0.502, y: 0.6),
+      frame(0.03, fingers: 3, x: 0.504, y: 0.55),
+      frame(0.04, fingers: 3, x: 0.506, y: 0.501),
+      frame(0.05, fingers: 3, x: 0.507, y: 0.45),
+      frame(0.06, fingers: 3, x: 0.508, y: 0.4),
+    ])
+    #expect(updates.first == Self.began(.vertical, .next))
+    #expect(!updates.contains { if case .ended = $0 { true } else { false } })
+    guard case .moved(let travel) = updates.last else {
+      Issue.record("it follows the fingers: \(updates)")
+      return
+    }
+    #expect(travel > 0, "past the start, towards the previous")
+  }
+
+  /// Once up or down, it stays so until the fingers lift, as a sideways swipe stays sideways.
+  @Test func aSwipeUpThatTurnsSidewaysStaysASwipeUp() {
     let updates = run([
       frame(0, fingers: 3, x: 0.5, y: 0.2),
       frame(0.01, fingers: 3, x: 0.5, y: 0.3),
       frame(0.02, fingers: 3, x: 0.8, y: 0.3),
       frame(0.03, fingers: 3, x: 0.9, y: 0.3),
       frame(0.04, fingers: 2, x: 0.9),
-      frame(0.05, fingers: 3, x: 0.9),
-      frame(0.06, fingers: 3, x: 0.8),
     ])
-    #expect(updates == [.verticalBegan(.upward), .verticalEnded(velocity: 0), .began])
+    #expect(updates.count == 4, "it began, followed both sideways frames, and ended: \(updates)")
+    #expect(updates.first == Self.began(.vertical, .next))
+    #expect(updates.last.map { if case .ended = $0 { true } else { false } } == true)
   }
 
   /// It began with a little drift up, not clearly up, then went sideways: a sideways swipe.
@@ -149,8 +177,8 @@ struct SwipeRecognizerTests {
       frame(0.03, fingers: 3, x: 0.8, y: 0.58),
       frame(0.04, fingers: 2, x: 0.8, y: 0.58),
     ])
-    #expect(updates.first == .began)
-    #expect(!updates.contains(.verticalBegan(.upward)))
+    #expect(updates.first == Self.began(.horizontal, .prev))
+    #expect(!updates.contains(Self.began(.vertical, .next)))
   }
 
   /// Steeply up but not twice as far up as sideways: once the fingers have gone clearly far,
@@ -163,7 +191,7 @@ struct SwipeRecognizerTests {
       frame(0.03, fingers: 3, x: 0.6, y: 0.64),
       frame(0.04, fingers: 2, x: 0.6, y: 0.64),
     ])
-    #expect(updates.first == .verticalBegan(.upward))
+    #expect(updates.first == Self.began(.vertical, .next))
   }
 
   @Test func fingersThatHardlyMoveAreNoSwipe() {
@@ -185,18 +213,16 @@ struct SwipeRecognizerTests {
 
   @Test func aFourFingerRecognizerTakesFourFingers() {
     let updates = run([frame(0, fingers: 4, x: 0.5), frame(0.01, fingers: 4, x: 0.6)], fingers: 4)
-    #expect(updates.first == .began)
+    #expect(updates.first == Self.began(.horizontal, .prev, fingers: 4))
   }
 
-  @Test func aFourthFingerEndsAThreeFingerSwipe() {
+  /// A fourth finger landing starts a swipe of its own: this one isn't flicked on.
+  @Test func aFourthFingerEndsAThreeFingerSwipeWithNoVelocity() {
     let updates = run([
       frame(0, fingers: 3, x: 0.5), frame(0.01, fingers: 3, x: 0.6),
-      frame(0.02, fingers: 4, x: 0.6),
+      frame(0.02, fingers: 3, x: 0.7), frame(0.03, fingers: 4, x: 0.7),
     ])
-    guard case .ended = updates.last else {
-      Issue.record("expected an end, got \(updates)")
-      return
-    }
+    #expect(updates.last == .ended(velocity: 0))
   }
 
   @Test func reversingThroughTheStartGivesNegativeOffsets() {

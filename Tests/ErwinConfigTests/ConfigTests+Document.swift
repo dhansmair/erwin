@@ -27,10 +27,10 @@ struct ConfigDocumentTests {
     outer = 3
 
     [gestures]
-    swipe = false
-    fingers = 4
+    workspaces = "off"
+    scroll = ["swipe-3-vertical", "swipe-4-vertical"]
+    overview = "swipe-4-horizontal"
     swipe-distance = 0.55
-    overview = true
     overview-distance = 0.4
 
     [indicators.text]

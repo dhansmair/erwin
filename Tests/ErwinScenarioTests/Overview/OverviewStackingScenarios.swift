@@ -11,7 +11,7 @@ import Testing
 struct OverviewStackingScenarios {
   private func makeScenario(layout: LayoutKind) async -> Scenario {
     var config = Config()
-    config.gestures.overview = true
+    config.gestures.bindings[.overview] = [.swipe3]
     let scenario = await Scenario(
       workspaces: [1: [1, 2, 3]], showing: [1], layout: layout, config: config)
     scenario.stacking.front = [2, 3, 1]

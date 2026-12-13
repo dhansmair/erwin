@@ -1,4 +1,4 @@
-/// A swipe up that opens the overview, or one down that closes it, from the fingers' travel to
+/// A swipe that opens the overview, or one the other way that closes it, from the fingers' travel to
 /// the overview's progress (0 the display as it is, 1 the overview shown): it follows the
 /// fingers, gives a little past either end, and on release settles shown or hidden like the
 /// sideways swipe (see `Snap`). It decides; the caller draws.
@@ -22,18 +22,18 @@ package struct OverviewSwipe: Equatable, Sendable {
     progress = isOpening ? 0 : 1
   }
 
-  /// The fingers have gone `travel` up (negative is down) since the swipe began, and `distance`
-  /// opens it the whole way; both in trackpad heights.
+  /// The fingers' travel since the swipe began (`SwipeUpdate`): towards the next opens it, and
+  /// `distance` opens it the whole way.
   package mutating func move(travel: Double, distance: Double) {
     guard distance > 0 else { return }
     let start: Double = isOpening ? 0 : 1
-    progress = Snap.resisted(start + travel / distance, within: [0, 1])
+    progress = Snap.resisted(start - travel / distance, within: [0, 1])
   }
 
-  /// The fingers lifted moving at `velocity` trackpad heights a second. Going back to where it
+  /// The fingers lifted moving at `velocity`, in the travel's units a second. Going back to where it
   /// began takes at least the sideways swipe's share of the whole way, so it settles visibly.
   package func end(velocity: Double, distance: Double, wholeDuration: Duration) -> Ending {
-    let speed = distance > 0 ? velocity / distance : 0
+    let speed = distance > 0 ? -velocity / distance : 0
     let target = Snap.target(
       offset: progress, velocity: speed, points: [0, 1], flickVelocity: Self.flickVelocity)
     let isShown = target >= 1

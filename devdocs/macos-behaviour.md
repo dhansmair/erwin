@@ -272,6 +272,12 @@ through `tart exec`. These decide when a saved `WindowID` still names the same w
   finger count and positions. A global `NSEvent` monitor for `.gesture` gets nothing. A 3-finger
   swipe gives 30–55 frames (about 100 per second) and about 0.2 trackpad widths of travel; fingers
   land and lift one at a time, so short blips with other finger counts happen.
+- **During a four-finger contact some gesture events carry no touches at all** (measured
+  2026-12-13, macOS 27.2.1, the built-in trackpad, macOS's own four-finger gestures off): no
+  touch touching, cancelled or ended, while all four fingers stay down. Ten slow four-finger
+  swipes up in a row each got one such event 0.3 to 1.2 s in. Three-finger swipes got none: they
+  ended on events whose touches had lifted, one finger at a time. Read as no fingers down, the
+  empty event ended the swipe, and a slow one, short of halfway, fell back; erwind skips them.
 - **Three fingers lifting after a swipe don't move the pointer** (measured 2026-12-06, macOS
   27.2.1, the built-in trackpad, three-finger drag off): the pointer's position sampled every
   10 ms while the overview was swiped open eleven times; in the six openings followed by Esc or a

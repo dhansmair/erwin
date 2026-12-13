@@ -59,6 +59,17 @@ final class PictureGroup {
     layer.removeFromSuperlayer()
   }
 
+  /// At once, with no fade.
+  var isHidden: Bool {
+    get { layer.isHidden }
+    set {
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      layer.isHidden = newValue
+      CATransaction.commit()
+    }
+  }
+
   /// Moves along `motion` from now on, where it stands: a swipe that changes side changes the
   /// leaving group's way.
   func follow(_ motion: PictureSlide.GroupMotion) {

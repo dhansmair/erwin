@@ -162,6 +162,22 @@ struct WorkspaceViewTests {
         == workspace.placements(on: display, gaps: gaps))
   }
 
+  /// Columns 600, 300, 300 and 600 wide, window 2 focused, the view ending at window 3: when
+  /// window 3 closes, the windows before it close the gap, and the view keeps window 2 in it.
+  @Test func closingTheWindowAViewEndsAtKeepsItsEdge() {
+    var workspace = strip(1, 2, 3, 4, focus: 2)
+    for (value, width) in [(UInt32(1), 600), (2, 300), (3, 300), (4, 600)] {
+      workspace.update(\.strip) { strip, windows in
+        strip.resize(columnOf: WindowID(value), in: windows, width: width, heights: [1])
+      }
+    }
+    workspace.scroll(to: .end(WindowID(3)))
+    #expect(workspace.view == .end(WindowID(3)))
+    workspace.remove(WindowID(3))
+    #expect(workspace.view == .start(WindowID(1)), "the end of window 2, kept within the strip")
+    #expect(visible(workspace).contains(WindowID(2)))
+  }
+
   @Test func theViewSurvivesARestart() {
     var row = WorkspaceRow()
     var workspace = strip(1, 2, 3, 4, focus: 1)

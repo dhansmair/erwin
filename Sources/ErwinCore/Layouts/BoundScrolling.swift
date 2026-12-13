@@ -46,6 +46,12 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
       to: view, of: windows, state: states[keyPath: state], focused: focused)
   }
 
+  func view(
+    _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: [WindowID], states: LayoutStates
+  ) -> ViewAnchor<Int>? {
+    layout.view(view, whenLeaving: index, of: windows, state: states[keyPath: state])
+  }
+
   func insertionIndex(
     for windowID: WindowID, at index: Int, of windows: [WindowID], states: LayoutStates
   ) -> Int {

@@ -42,6 +42,14 @@ extension Workspace {
     return true
   }
 
+  /// The view once the window in slot `index` leaves it, as the layout keeps it; asked while
+  /// the window is still in the list.
+  func view(whenLeaving index: Int) -> ViewAnchor<WindowID>? {
+    guard let view, let anchor = view.flatMap(windows.firstIndex(of:)) else { return view }
+    return layout.bound.view(anchor, whenLeaving: index, of: windows, states: layoutStates)
+      .map { $0.map { windows[$0] } }
+  }
+
   /// Moves the view the least that shows the focused window whole. A layout that doesn't scroll
   /// leaves the view alone, so a scrolling layout finds it where it left it.
   mutating func refitView() {

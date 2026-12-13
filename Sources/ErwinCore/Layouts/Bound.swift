@@ -47,6 +47,14 @@ struct Bound<L: Layout>: BoundLayout {
     nil
   }
 
+  func view(
+    _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: [WindowID], states: LayoutStates
+  ) -> ViewAnchor<Int>? {
+    guard view.window == index else { return view }
+    let successor = index + 1 < windows.count ? index + 1 : index - 1
+    return successor >= 0 ? view.map { _ in successor } : nil
+  }
+
   func insertionIndex(
     for windowID: WindowID, at index: Int, of windows: [WindowID], states: LayoutStates
   ) -> Int {

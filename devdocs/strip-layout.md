@@ -98,6 +98,15 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
   full column after a half one, 600 and 600) one of them is cut, hanging off the display's edge.
   Before, the view always started at a column, so a column focused on the right started it and
   the one before it left the view altogether.
+- When a window leaves (it closes, floats, hides or is sent away), the edge the view is anchored
+  at stays (`StripLayout.view(_:whenLeaving:of:state:)`, asked while the window is still listed):
+  a view ending at a column that goes ends at the column before, so the windows on its left close
+  the gap; one starting at it starts at the column after, so those on the right do. A column with
+  another window left keeps the view.
+- The same rule holds for a resize: the edge the view is anchored at stays, so in a view ending at
+  a column, dragging that column's right edge (at the display's edge) narrows it from the left,
+  as a drag of the left edge of the first column in a view starting at it narrows it from the
+  right. The modifier takes the edge toward the cut column there, which follows the pointer.
 - A swipe settles at column starts, the strip's end, and the view it began at when that ends at
   a column (`StripColumns.restingViews`; the layout marks which resting view is the current one).
 - The view survives `erwin restart`: `SavedState` writes a view that ends at a column as

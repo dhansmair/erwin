@@ -25,6 +25,12 @@ package protocol ScrollingLayout: Layout {
     to view: ViewAnchor<Int>, of windows: [WindowID], state: State, focused: Int?
   ) -> ScrollTarget?
 
+  /// `view` once the window at `index` leaves the list, by its index in the list before: the
+  /// edge the view is anchored at stays where it is. `nil` if no window is left.
+  func view(
+    _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: [WindowID], state: State
+  ) -> ViewAnchor<Int>?
+
   /// Where `windowID`, joining the list at `index`, goes instead.
   func insertionIndex(
     for windowID: WindowID, at index: Int, of windows: [WindowID], state: State

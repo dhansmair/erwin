@@ -144,11 +144,12 @@ package struct Workspace: Equatable, Sendable {
       return true
     }
     guard let index = windows.firstIndex(of: windowID) else { return false }
+    let view = view(whenLeaving: index)
     layoutStates.remove(windowID, from: windows)
     floatingFrames[windowID] = nil
     members.removeAll { $0 == windowID }
     refreshWindows()
-    vacate(windowID, slotIndex: index)
+    vacate(windowID, slot: index, view: view)
     return true
   }
 
@@ -222,9 +223,10 @@ package struct Workspace: Equatable, Sendable {
 
   private mutating func takeSlot(of windowID: WindowID, flag: MemberFlags) -> Bool {
     guard let index = windows.firstIndex(of: windowID) else { return false }
+    let view = view(whenLeaving: index)
     flags[windowID, default: []].insert(flag)
     refreshWindows()
-    vacate(windowID, slotIndex: index)
+    vacate(windowID, slot: index, view: view)
     return true
   }
 
@@ -253,12 +255,11 @@ package struct Workspace: Equatable, Sendable {
     windows = flags.isEmpty ? members : members.filter { flags[$0] == nil }
   }
 
-  /// The window that held the slot at `index` is gone from it: focus and the view move on to the
-  /// window that took the slot, or to the new last window.
-  private mutating func vacate(_ windowID: WindowID, slotIndex index: Int) {
+  /// Slot `index` lost its window: focus moves to the window that took it, or the new last one.
+  private mutating func vacate(_ id: WindowID, slot index: Int, view: ViewAnchor<WindowID>?) {
     let successor = windows.isEmpty ? nil : windows[min(index, windows.count - 1)]
-    if focused == windowID { focused = successor }
-    if view?.window == windowID { view = view?.flatMap { _ in successor } }
+    if focused == id { focused = successor }
+    self.view = view
     refitView()
   }
 

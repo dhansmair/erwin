@@ -138,6 +138,25 @@ extension StripLayout {
     return ScrollTarget(view: columns.windowView(of: target), focused: columns.columns[nearest][0])
   }
 
+  /// A column that stays (another window of it is left) keeps the view. One that goes moves a
+  /// view ending at it to the end of the column before, and one starting at it to the start of
+  /// the column after, so the windows on the anchored side stay where they are.
+  package func view(
+    _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: [WindowID],
+    state: StripLayoutState
+  ) -> ViewAnchor<Int>? {
+    guard view.window == index else { return view }
+    let columns = state.columns(of: windows).columns
+    guard let column = columns.firstIndex(where: { $0.contains(index) }) else { return nil }
+    if let other = columns[column].first(where: { $0 != index }) { return view.map { _ in other } }
+    let before = column > 0 ? columns[column - 1][0] : nil
+    let after = column + 1 < columns.count ? columns[column + 1][0] : nil
+    switch view {
+    case .end: return before.map { .end($0) } ?? after.map { .start($0) }
+    case .start: return after.map { .start($0) } ?? before.map { .start($0) }
+    }
+  }
+
   /// A window joining the list lands after the column it would fall into, never inside it, so
   /// only `shrink` makes a column longer; a window that already belongs to that column (one
   /// arriving late after a restart) goes back into it.

@@ -216,15 +216,13 @@ struct SwipeRecognizerTests {
     #expect(updates.first == Self.began(.horizontal, .prev, fingers: 4))
   }
 
-  @Test func aFourthFingerEndsAThreeFingerSwipe() {
+  /// A fourth finger landing starts a swipe of its own: this one isn't flicked on.
+  @Test func aFourthFingerEndsAThreeFingerSwipeWithNoVelocity() {
     let updates = run([
       frame(0, fingers: 3, x: 0.5), frame(0.01, fingers: 3, x: 0.6),
-      frame(0.02, fingers: 4, x: 0.6),
+      frame(0.02, fingers: 3, x: 0.7), frame(0.03, fingers: 4, x: 0.7),
     ])
-    guard case .ended = updates.last else {
-      Issue.record("expected an end, got \(updates)")
-      return
-    }
+    #expect(updates.last == .ended(velocity: 0))
   }
 
   @Test func reversingThroughTheStartGivesNegativeOffsets() {

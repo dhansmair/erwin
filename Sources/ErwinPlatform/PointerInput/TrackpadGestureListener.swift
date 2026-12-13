@@ -11,9 +11,8 @@ import ErwinRuntime
 final class TrackpadGestureListener {
   private static let log = ErwinLog(category: "pointer")
 
-  let fingers: Set<Int>
-  /// One for each finger count: each sees every frame and starts a swipe only with its count.
-  private var recognizers: [SwipeRecognizer]
+  var fingers: Set<Int> { recognizers.fingers }
+  private var recognizers: SwipeRecognizers
   private let report: (SwipeUpdate) -> Void
   private var tap: CFMachPort?
   private var source: CFRunLoopSource?
@@ -21,8 +20,7 @@ final class TrackpadGestureListener {
   /// Starts watching for swipes with any of `fingers` fingers. Without permission to tap events,
   /// it logs that and stays silent.
   init(fingers: Set<Int>, report: @escaping (SwipeUpdate) -> Void) {
-    self.fingers = fingers
-    recognizers = fingers.sorted().map { SwipeRecognizer(fingers: $0) }
+    recognizers = SwipeRecognizers(fingers: fingers)
     self.report = report
     // NSEvent.EventType.gesture is 29; CGEventType has no case for it.
     let mask = CGEventMask(1) << CGEventMask(NSEvent.EventType.gesture.rawValue)
@@ -60,15 +58,13 @@ final class TrackpadGestureListener {
   /// Feeds one gesture event's touches to the recognizers.
   /// `cancelled` and `lifted`: the event's touches that stopped, for the log.
   fileprivate func handle(_ frame: TouchFrame, cancelled: Int, lifted: Int) {
-    for index in recognizers.indices {
-      for update in recognizers[index].feed(frame) {
-        if case .ended = update {
-          Self.log.debug(
-            "trackpad swipe ended - \(recognizers[index].fingers) fingers - "
-              + "\(frame.positions.count) touching now, \(cancelled) cancelled, \(lifted) lifted")
-        }
-        report(update)
+    for update in recognizers.feed(frame) {
+      if case .ended = update {
+        Self.log.debug(
+          "trackpad swipe ended - \(frame.positions.count) touching now, \(cancelled) cancelled, "
+            + "\(lifted) lifted")
       }
+      report(update)
     }
   }
 

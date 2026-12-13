@@ -88,7 +88,7 @@ package struct SwipeRecognizer: Equatable, Sendable {
   /// moving or ending.
   package mutating func feed(_ frame: TouchFrame) -> [SwipeUpdate] {
     guard frame.positions.count == fingers, let mean = Self.mean(of: frame.positions) else {
-      return end()
+      return end(isFlicked: frame.positions.count < fingers)
     }
     switch state {
     case .idle:
@@ -130,14 +130,17 @@ package struct SwipeRecognizer: Equatable, Sendable {
     return []
   }
 
-  /// The fingers changed: a swipe in progress ends, anything else starts over.
-  private mutating func end() -> [SwipeUpdate] {
+  /// The fingers changed: a swipe in progress ends, anything else starts over. Fingers lifting
+  /// may flick it on; another finger landing is a swipe with more fingers starting, so this one
+  /// ends with no velocity.
+  private mutating func end(isFlicked: Bool) -> [SwipeUpdate] {
     defer { state = .idle }
+    let tracking: Tracking
     switch state {
-    case .sideways(let tracking): return [.ended(velocity: tracking.velocity)]
-    case .vertical(let tracking): return [.ended(velocity: tracking.velocity)]
+    case .sideways(let swiped), .vertical(let swiped): tracking = swiped
     case .idle, .pending: return []
     }
+    return [.ended(velocity: isFlicked ? tracking.velocity : 0)]
   }
 
   private func gesture(_ direction: SwipeGesture.Direction) -> SwipeGesture {

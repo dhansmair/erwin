@@ -102,6 +102,21 @@ struct StripColumnsTests {
     #expect(Self.columns(columnWidths).fitted(previous: previous, focused: focused) == view)
   }
 
+  /// Where whole columns fill the view exactly and show the focused one, that view wins over
+  /// cutting a column, though it scrolls further.
+  @Test(
+    arguments: [
+      ([1000, 500, 500], ViewAnchor<Int>.start(0), 1, ViewAnchor<Int>.start(1)),
+      ([500, 500, 1000], .start(2), 1, .start(0)),
+      ([300, 700, 600, 400], .start(0), 2, .start(2)),
+      ([1000, 500, 500, 1000], .start(3), 2, .start(1)),
+    ])
+  func wholeColumnsThatFillTheViewWin(
+    widths columnWidths: [Int], previous: ViewAnchor<Int>, focused: Int, view: ViewAnchor<Int>
+  ) {
+    #expect(Self.columns(columnWidths).fitted(previous: previous, focused: focused) == view)
+  }
+
   @Test(
     arguments: [
       ([500, 500, 500], ViewAnchor<Int>.end(0), ViewAnchor<Int>.start(0)),

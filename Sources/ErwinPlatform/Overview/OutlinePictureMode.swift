@@ -16,8 +16,6 @@ final class OutlinePictureMode: OverviewPictureMode {
     self.wallpapers = wallpapers
   }
 
-  var keepsWindowsBehindDrawing: Bool { false }
-
   func take(
     for scene: OverviewScene,
     late: @escaping @MainActor (WindowID, OverviewWindowContent) -> Void

@@ -83,11 +83,14 @@ is open. The Dock and Notification Centre count as overlays when they cover a wh
 | A fan reaches past its card on every side by | 14 points up and down, 7 across | Each window is larger and shows more; the front window overshoots at the bottom left as far as the back one at the top right, and twice as far up and down as across, so the fan runs steeper than the card's diagonal. The workspace's number moves down by as much, and the lines of a wrapped row stand as much further apart; a click on the overshoot picks the card. By eye on real windows |
 | Each window of a fan takes | 1 − (n − 1) × the strip of the space they share, kept within 50% to 85%, keeping its own shape | Two windows stay large; many shrink no further than half, the strips getting thinner instead |
 | The strip of each window behind | 10% of the space's height, at least 8 points of the card (until a window would go below 50%) | Shows its title bar, tabs and toolbar, which say which window it is; 8 points is a title bar's height in a card of a wrapped row (`overview.wrap-at`). By eye, to be checked on real windows |
+| On the vertical axis, the column leaves at either side of the display | 70 points; the left one holds the numbers | A strip's windows out of view reach beside the card out to it, so as much of the strip shows as fits; room for a two-digit number. By eye, on real windows (`OverviewStyle.sideMargin`) |
+| A strip's windows fade out over the last | 70 points of its reach | Says there is more that way, where a hard cut read as the end of the strip. By eye (`OverviewStyle.reachFade`) |
 
 ## The overview's pictures
 
 | What | Value | Why |
 |---|---|---|
+| The overview's panel's opacity | 0.999, whatever the pictures | Behind an opaque panel the windows stop drawing: a live picture's stream froze, and a swipe scrolls the current workspace's windows behind the overview. As the slide's panel (below): at 0.99 the windows behind showed through, faintly; at 0.999 not |
 | A window's stream sends at most | 15 frames a second | Enough for a video or scrolling output in a card; streaming 36 windows cost about 9% of a core in WindowServer and 23% in `replayd` at this rate (`macos-behaviour.md`, Streaming windows) |
 | A window's stream is taken at | One pixel per point (half a Retina display's) | Sharp at a card's size, soft only near the zoom's ends, where the window is nearly its own size; a quarter of the pixels |
 | The shadow drawn around a live window | 20 points of blur, 8 down, at 0.4 opacity, in points on the display, shrinking with the window | Streams come without macOS's shadow; chosen by eye against a still picture taken with it |

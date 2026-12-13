@@ -14,6 +14,9 @@ package struct OverviewLayout: Equatable, Sendable {
   /// How a column of more than `columnLength` cards scrolls; nothing scrolls on the horizontal
   /// axis.
   package let columnScroll: OverviewColumnScroll
+  /// How far beside its card a workspace with a view shows its windows out of view; 0 on the
+  /// horizontal axis, where the cards stand too close.
+  package let reach: CGFloat
 
   package init(display: DisplayInfo, count: Int, style: OverviewStyle) {
     self.display = display
@@ -24,12 +27,20 @@ package struct OverviewLayout: Equatable, Sendable {
       lines = Self.lines(count: count, wrapAt: style.wrapAt)
       cards = Self.cards(lines: lines, in: area, on: display, style: style)
       columnScroll = OverviewColumnScroll()
+      reach = 0
     case .vertical:
       lines = Self.lines(count: count, wrapAt: 0)
       let column = Column(count: count, in: area, on: display, style: style)
       cards = column.cards
       columnScroll = column.scroll
+      reach = column.reach
     }
+  }
+
+  /// Whether `workspace`'s card shows its windows out of view beside it: it has a view, and the
+  /// column leaves room beside the card.
+  package func showsWhole(_ workspace: Workspace) -> Bool {
+    reach > 0 && workspace.scrolls
   }
 
   /// The part of the display a column of more than `columnLength` cards is seen through: the
@@ -55,6 +66,18 @@ package struct OverviewLayout: Equatable, Sendable {
     let midY = card.midY + (miniature.midY - card.midY) * style.spread
     return CGRect(
       x: min(max(midX - width / 2, card.minX), card.maxX - width),
+      y: min(max(midY - height / 2, card.minY), card.maxY - height), width: width, height: height)
+  }
+
+  /// `miniature` shrunk around its own centre and moved away from the card's middle only up or
+  /// down: a window of a workspace with a view, which rests at the same place across wherever the
+  /// view is, so it may reach past the card's sides.
+  package func loosenedAcrossInPlace(_ miniature: CGRect, in card: CGRect) -> CGRect {
+    let width = miniature.width * style.shrink
+    let height = min(miniature.height * style.shrink, card.height)
+    let midY = card.midY + (miniature.midY - card.midY) * style.spread
+    return CGRect(
+      x: miniature.midX - width / 2,
       y: min(max(midY - height / 2, card.minY), card.maxY - height), width: width, height: height)
   }
 

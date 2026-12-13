@@ -18,8 +18,6 @@ final class StillPictureMode: OverviewPictureMode {
     self.outlines = outlines
   }
 
-  var keepsWindowsBehindDrawing: Bool { false }
-
   func take(
     for scene: OverviewScene,
     late: @escaping @MainActor (WindowID, OverviewWindowContent) -> Void

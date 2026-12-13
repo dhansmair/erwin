@@ -17,7 +17,7 @@ extension WindowManager {
       case .overview: beginOverviewSwipe(direction)
       case .overviewWorkspaces: beginOverviewRowSwipe(at: location)
       case .workspaces: beginVerticalSwipe(at: location)
-      case .view, .nothing, nil:
+      case .view, .overviewView, .nothing, nil:
         log.debug("swipe up or down skipped - off, a drag runs, or no other workspace")
       }
     case .verticalMoved(let travel): moveVertical(travel)

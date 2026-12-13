@@ -149,6 +149,13 @@ final class OverviewView: NSView {
     apply(progress: progress, moving: isShown ? row.highlightMove(from: from, to: index) : nil)
   }
 
+  /// The windows of workspace `number`'s card, if it is on this display, show its view at
+  /// `offset`, gliding when `isSettling`.
+  func scrollCard(_ number: Int, to offset: CGFloat, isSettling: Bool) {
+    cards.first { $0.card.number == number }?.showView(
+      at: offset, zoom: zoom, progress: progress, isGliding: isSettling)
+  }
+
   /// Settled shown: a card may lift.
   private var isShown: Bool { run == nil && !isFollowing && progress >= 1 }
 
@@ -285,7 +292,7 @@ final class OverviewView: NSView {
   private func placeCards(camera: OverviewZoom.Camera, isGliding: Bool) {
     for card in cards {
       let drawn = local(camera.apply(card.card.frame.offsetBy(dx: 0, dy: -scroll)))
-      let label = style.labelFrame(of: drawn)
+      let label = style.labelFrame(of: drawn, reach: row.reach * camera.scale)
       card.place(
         at: drawn,
         label: CGRect(

@@ -6,8 +6,6 @@ struct OverviewOpening {
   var windows: [WindowID: OverviewWindowContent] = [:]
   /// By display id.
   var wallpapers: [UInt32: Wallpaper] = [:]
-  /// For the pictures' mode: the panels are then a hair short of opaque.
-  var keepsWindowsBehindDrawing = false
   /// Its first frame isn't the display as it is (outlines), so it fades in and out.
   var fadesIn = false
 

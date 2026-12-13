@@ -1,3 +1,4 @@
+import CoreGraphics
 import ErwinCore
 
 /// The overview of every display's workspaces. The real one takes pictures of the windows and
@@ -35,4 +36,8 @@ package protocol OverviewPresenter: AnyObject {
   /// The card of workspace `number` is selected, the one the overview closes into: its border
   /// goes there and it is lifted, the other displays' borders on their current workspaces.
   func select(_ number: Int)
+  /// Slides the windows of workspace `number`'s card under its border to show the view at
+  /// `offset`, in points from the first view: at once while following a swipe, gliding when
+  /// `isSettling`.
+  func scrollCard(_ number: Int, to offset: CGFloat, isSettling: Bool)
 }

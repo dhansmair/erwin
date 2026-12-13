@@ -140,6 +140,9 @@ display.
   (`workspaces.axis = "vertical"`), a swipe up or down switches workspaces instead, and the sideways
   swipe only scrolls. When you lift your fingers, the strip settles
   on the nearest whole column; a flick goes on to the next one.
+- **In the overview.** With workspaces one above the other, the [overview](commands.md#overview)
+  shows the whole strip, out to the sides of the display, with the view marked by its border, and a
+  sideways swipe scrolls it there too.
 
 What the strip doesn't handle yet is in the
 [issues labelled `strip`](https://github.com/dhansmair/erwin/issues?q=is%3Aissue%20is%3Aopen%20label%3Astrip).

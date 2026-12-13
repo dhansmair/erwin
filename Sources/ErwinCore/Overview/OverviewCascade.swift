@@ -29,11 +29,18 @@ package struct OverviewCascade {
   }
 
   /// `miniatures` are a card's windows from the back to the front; the result is in their order.
-  package func restingFrames(of miniatures: [CGRect], in card: CGRect) -> [CGRect] {
+  /// `reachesOut`: the card's workspace has a view, whose windows out of view lie beside it.
+  package func restingFrames(
+    of miniatures: [CGRect], in card: CGRect, reachesOut: Bool = false
+  ) -> [CGRect] {
     var frames = miniatures
     for group in piles(of: miniatures, in: card) {
       guard group.count > 1 else {
-        frames[group[0]] = layout.loosened(miniatures[group[0]], in: card)
+        let miniature = miniatures[group[0]]
+        frames[group[0]] =
+          reachesOut
+          ? layout.loosenedAcrossInPlace(miniature, in: card)
+          : layout.loosened(miniature, in: card)
         continue
       }
       let pile = group.map { miniatures[$0] }.reduce(miniatures[group[0]]) { $0.union($1) }

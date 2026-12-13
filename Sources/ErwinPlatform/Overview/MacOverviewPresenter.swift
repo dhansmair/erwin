@@ -90,6 +90,10 @@ package final class MacOverviewPresenter: OverviewPresenter {
     for view in views { view.select(number) }
   }
 
+  package func scrollCard(_ number: Int, to offset: CGFloat, isSettling: Bool) {
+    for view in views { view.scrollCard(number, to: offset, isSettling: isSettling) }
+  }
+
   /// Each display shows its current workspace. Its windows aren't taken again: the overview has
   /// every window at full size from when it opened.
   package func refresh(_ scene: OverviewScene) {
@@ -137,8 +141,7 @@ package final class MacOverviewPresenter: OverviewPresenter {
         Self.log.warning("overview skipped - display \(row.display.id) - no screen listed")
         continue
       }
-      let panel = OverviewPanel(
-        frame: frame, keepsWindowsBehindDrawing: opening.keepsWindowsBehindDrawing)
+      let panel = OverviewPanel(frame: frame)
       let view = OverviewView(row: row, style: scene.style, opening: opening)
       view.onClick = { [weak self] in self?.clicked(at: $0) }
       panel.contentView = view

@@ -11,14 +11,17 @@ struct SwipeController {
   /// where it can't: swiping is off, tiling is off, a drag runs, no display lies under the
   /// pointer, there is no other workspace to go to, or a sideways swipe has nothing to move. The
   /// overview's swipes have their own checks and need none of these: opening and closing it has
-  /// its own switch (`gestures.overview`), and moving its border checks when it begins.
+  /// its own switch (`gestures.overview`), and moving its border or scrolling a card checks when
+  /// it begins. `overviewCardScrolls`: in the overview, the card with the border has a view.
   func route(
-    vertical: Bool, at location: CGPoint, isShowingOverview: Bool, model: Model
+    vertical: Bool, at location: CGPoint, isShowingOverview: Bool,
+    overviewCardScrolls: Bool = false, model: Model
   ) -> SwipeRoute? {
     let axis = context.config.workspaces.axis
     if isShowingOverview {
       return SwipeRoute(
-        vertical ? .vertical : .sideways(scrolls: false), axis: axis, isShowingOverview: true)
+        vertical ? .vertical : .sideways(scrolls: overviewCardScrolls), axis: axis,
+        isShowingOverview: true)
     }
     if vertical, SwipeRoute(.vertical, axis: axis) == .overview { return .overview }
     guard context.config.gestures.swipe, context.isTiling(model), context.draggedWindow == nil,
@@ -29,7 +32,7 @@ struct SwipeController {
     switch SwipeRoute(way, axis: axis) {
     case .workspaces: return row.count > 1 ? .workspaces : nil
     case .view: return .view
-    case .overview, .overviewWorkspaces, .nothing: return nil
+    case .overview, .overviewWorkspaces, .overviewView, .nothing: return nil
     }
   }
 
@@ -48,7 +51,7 @@ struct SwipeController {
       let (session, effects) = beginView(on: display, model: &model)
       return (session.map(SwipeStart.windows), effects)
     case .workspaces: return beginRow(on: display, model: &model)
-    case .overview, .overviewWorkspaces, .nothing: return (nil, [])
+    case .overview, .overviewWorkspaces, .overviewView, .nothing: return (nil, [])
     }
   }
 

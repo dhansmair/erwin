@@ -14,8 +14,6 @@ final class LivePictureMode: OverviewPictureMode {
     self.streams = streams
   }
 
-  var keepsWindowsBehindDrawing: Bool { true }
-
   func take(
     for scene: OverviewScene,
     late: @escaping @MainActor (WindowID, OverviewWindowContent) -> Void

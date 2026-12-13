@@ -31,14 +31,19 @@ package struct OverviewStyle: Equatable, Sendable {
   package static let overshoot = CGSize(width: 7, height: 14)
   /// The space below a card that its workspace's number takes, in points, below the overshoot.
   package static let labelRoom = 30.0 + overshoot.height
-  /// The space left of a card in a column that its workspace's number takes, in points, left of
-  /// the overshoot.
-  package static let sideLabelRoom = 30.0 + overshoot.width
+  /// The space a column leaves at either side of the display, in points: no strip reaches into
+  /// it, and the left one holds the workspaces' numbers.
+  package static let sideMargin = 70.0
+  /// How far in from the ends of its reach a strip's windows fade out, in points: there is more
+  /// that way.
+  package static let reachFade = 70.0
   /// How much of the card past either end of a column that scrolls shows, in points: there is
   /// more that way.
   package static let peek = 24.0
   /// The height of a workspace's number.
   private static let labelHeight = 20.0
+  /// The space between a number in the side margin and either end of the margin.
+  private static let labelInset = 16.0
 
   package init(
     shrink: Double = 0.85, spread: Double = 1.1, blur: Double = 2,
@@ -61,8 +66,9 @@ package struct OverviewStyle: Equatable, Sendable {
   }
 
   /// Where the number of the workspace whose card is drawn at `card` goes: below it, or on the
-  /// vertical axis left of it, against the card and centred on its height.
-  package func labelFrame(of card: CGRect) -> CGRect {
+  /// vertical axis in the margin left of `reach` (`OverviewLayout.reach`, as drawn), the farthest
+  /// a strip's windows reach beside a card, centred on the card's height.
+  package func labelFrame(of card: CGRect, reach: CGFloat = 0) -> CGRect {
     switch axis {
     case .horizontal:
       CGRect(
@@ -70,8 +76,9 @@ package struct OverviewStyle: Equatable, Sendable {
         height: Self.labelHeight)
     case .vertical:
       CGRect(
-        x: card.minX - Self.sideLabelRoom, y: card.midY - Self.labelHeight / 2,
-        width: Self.sideLabelRoom - 2 * Self.overshoot.width, height: Self.labelHeight)
+        x: card.minX - reach - Self.overshoot.width - Self.sideMargin + Self.labelInset,
+        y: card.midY - Self.labelHeight / 2, width: Self.sideMargin - 2 * Self.labelInset,
+        height: Self.labelHeight)
     }
   }
 }

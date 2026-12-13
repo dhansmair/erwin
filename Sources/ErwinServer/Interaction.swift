@@ -17,9 +17,9 @@ enum Interaction {
   /// fingers lift.
   case steppingWorkspaces(WorkspaceStepSwipe)
   case dragging(Drag)
-  /// With the card the pointer selected, and the sideways swipe moving the current workspace's
-  /// highlight while one runs.
-  case showingOverview(OverviewSelection, OverviewRowSwipe?)
+  /// With the card the pointer selected, and the swipe moving the border or scrolling a card's
+  /// view while one runs.
+  case showingOverview(OverviewSelection, OverviewShownSwipe?)
   case swipingOverview(OverviewSwipe)
 
   /// The kind, for `erwin debug at`.
@@ -137,8 +137,12 @@ extension WindowManager {
     }
     set {
       setInteraction(
-        newValue.map { .showingOverview($0, overviewRowSwipe) }, wasRunning: isShowingOverview)
+        newValue.map { .showingOverview($0, overviewShownSwipe) }, wasRunning: isShowingOverview)
     }
+  }
+
+  private var overviewShownSwipe: OverviewShownSwipe? {
+    if case .showingOverview(_, let swipe) = interaction { swipe } else { nil }
   }
 
   /// Shown, or being swiped open or closed: what is done in it and `overview hide` count.
@@ -146,18 +150,36 @@ extension WindowManager {
     interaction.isOverview
   }
 
-  /// A sideways swipe in the overview, while it is shown.
+  /// A swipe along the workspaces in the overview, while it is shown.
   var overviewRowSwipe: OverviewRowSwipe? {
     get {
-      if case .showingOverview(_, let swipe) = interaction { swipe } else { nil }
+      if case .row(let swipe) = overviewShownSwipe { swipe } else { nil }
     }
     set {
-      guard let overviewSelection else {
-        log.error("overview row swipe skipped - the overview isn't shown")
-        return
-      }
-      interaction = .showingOverview(overviewSelection, newValue)
+      setOverviewShownSwipe(newValue.map(OverviewShownSwipe.row), ending: overviewRowSwipe != nil)
     }
+  }
+
+  /// A swipe scrolling a card's view in the overview, while it is shown.
+  var overviewViewSwipe: OverviewViewSwipe? {
+    get {
+      if case .view(let swipe) = overviewShownSwipe { swipe } else { nil }
+    }
+    set {
+      setOverviewShownSwipe(
+        newValue.map(OverviewShownSwipe.view), ending: overviewViewSwipe != nil)
+    }
+  }
+
+  /// Starts or replaces `swipe`, or with nil ends the running one only if it is of that kind
+  /// (`ending`), so ending one kind leaves the other running.
+  private func setOverviewShownSwipe(_ swipe: OverviewShownSwipe?, ending: Bool) {
+    guard let overviewSelection else {
+      log.error("overview swipe skipped - the overview isn't shown")
+      return
+    }
+    guard swipe != nil || ending else { return }
+    interaction = .showingOverview(overviewSelection, swipe)
   }
 
   /// The overview goes from shown to swiped closed, or from swiped to shown, without passing
@@ -227,6 +249,7 @@ extension WindowManager {
     endDrag()
     abandonOverviewSwipe()
     abandonOverviewRowSwipe()
+    abandonOverviewViewSwipe()
     if isShowingOverview, !keepingOverview {
       run(OverviewController(context: context).hide().effects)
     }

@@ -279,8 +279,10 @@ lands, a vertical swipe can't follow the fingers. It switches once it passes the
 
 - **D3:** with horizontal workspaces, today's exception stays until the vertical axis has proven
   itself. Then the strip is only offered on the vertical axis (c).
-- **D6:** overview cards follow the axis, and a strip card shows the whole strip with its view
-  marked, wider than the other cards.
+- **D6:** overview cards follow the axis (#304). On the vertical axis a strip card shows the whole
+  strip, its view marked by the card's border: the card stays the size of the others, and the
+  strip reaches beside it out to the sides of the display, fading out there. A sideways swipe in
+  the overview scrolls the bordered card's strip (#310). See design.md, "Overview".
 - **D7:** the menu bar stays horizontal. It is an index of the workspaces, not a picture of where
   they are, so C3 covers slides, swipes and the overview. A strip thumbnail shows what the
   overview card shows.

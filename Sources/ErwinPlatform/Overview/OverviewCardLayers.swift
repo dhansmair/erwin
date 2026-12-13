@@ -44,17 +44,19 @@ final class OverviewCardLayers {
   }
 
   /// Fades the windows of a card that reaches past its frame out towards the ends of the reach,
-  /// its fans' overshoot included; nil for a card whose windows stay within it.
+  /// its fans' overshoot included, never within the card itself; nil for a card whose windows
+  /// stay within it. It cuts only across: up and down it leaves room for the card to lift.
   private static func mask(reaching reach: CGRect, from frame: CGRect) -> CALayer? {
     guard reach != frame else { return nil }
-    let overshoot = OverviewStyle.overshoot
+    let overshoot = OverviewStyle.overshoot.width
     let mask = CAGradientLayer()
     mask.frame = reach.offsetBy(dx: -frame.minX, dy: -frame.minY).insetBy(
-      dx: -overshoot.width, dy: -overshoot.height)
+      dx: -overshoot, dy: -frame.height)
     mask.startPoint = CGPoint(x: 0, y: 0.5)
     mask.endPoint = CGPoint(x: 1, y: 0.5)
     mask.colors = [NSColor.clear, .black, .black, .clear].map(\.cgColor)
-    let fade = min(OverviewStyle.reachFade, mask.frame.width / 2) / mask.frame.width
+    let beside = frame.minX - reach.minX + overshoot
+    let fade = min(OverviewStyle.reachFade, beside) / mask.frame.width
     mask.locations = [0, fade, 1 - fade, 1].map { NSNumber(value: $0) }
     return mask
   }

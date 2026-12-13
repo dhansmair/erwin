@@ -24,6 +24,7 @@ final class OverviewCardLayers {
       OverviewWindowLayer(window, in: card.frame, content: opening.content(of: window.id))
     }
     holder.frame = frame
+    holder.mask = Self.mask(reaching: card.reach, from: card.frame)
     lift.frame = CGRect(origin: .zero, size: frame.size)
     holder.addSublayer(lift)
     for window in windows { lift.addSublayer(window.layer) }
@@ -34,6 +35,22 @@ final class OverviewCardLayers {
       ])
     label.alignmentMode = alignment
     label.contentsScale = scale
+  }
+
+  /// Fades the windows of a card that reaches past its frame out towards the ends of the reach,
+  /// its fans' overshoot included; nil for a card whose windows stay within it.
+  private static func mask(reaching reach: CGRect, from frame: CGRect) -> CALayer? {
+    guard reach != frame else { return nil }
+    let overshoot = OverviewStyle.overshoot
+    let mask = CAGradientLayer()
+    mask.frame = reach.offsetBy(dx: -frame.minX, dy: -frame.minY).insetBy(
+      dx: -overshoot.width, dy: -overshoot.height)
+    mask.startPoint = CGPoint(x: 0, y: 0.5)
+    mask.endPoint = CGPoint(x: 1, y: 0.5)
+    mask.colors = [NSColor.clear, .black, .black, .clear].map(\.cgColor)
+    let fade = min(OverviewStyle.reachFade, mask.frame.width / 2) / mask.frame.width
+    mask.locations = [0, fade, 1 - fade, 1].map { NSNumber(value: $0) }
+    return mask
   }
 
   /// The card drawn at `drawn`, in root's coordinates, its number at `labelFrame`, in the view's;

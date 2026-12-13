@@ -61,6 +61,11 @@ final class TrackpadGestureListener {
   fileprivate func handle(_ frame: TouchFrame) {
     for index in recognizers.indices {
       for update in recognizers[index].feed(frame) {
+        if case .ended = update {
+          Self.log.debug(
+            "trackpad swipe ended - \(recognizers[index].fingers) fingers - "
+              + "\(frame.positions.count) touching now")
+        }
         report(update)
       }
     }

@@ -79,11 +79,11 @@ struct MoveToWorkspaceScenarios {
     let scenario = await Scenario(openAtStart: spread([1]) + [makeWindow(id: 7, kind: .dialog)])
     #expect(
       await scenario.command("window move-to-workspace next")
-        == .error("the focused window is not on a workspace"))
+        == .declined("the focused window is not on a workspace"))
     await scenario.focus(7)
     #expect(
       await scenario.command("window move-to-workspace next")
-        == .error("the focused window is not on a workspace"))
+        == .declined("the focused window is not on a workspace"))
   }
 
   @Test func aTargetOutOfRangeIsAnError() async {

@@ -18,11 +18,27 @@ do {
   fail("erwin: \(error)", code: 2)
 }
 
+/// A failure from a hotkey prints nowhere, so it is posted as a notification (`FailureReport`).
+func report(_ outcome: FailureReport.Outcome) {
+  let command = CommandLine.arguments.dropFirst().joined(separator: " ")
+  let isTerminal = isatty(STDERR_FILENO) == 1
+  do {
+    switch FailureReport.choose(after: outcome, command: command, isTerminal: isTerminal) {
+    case .none: break
+    case .byServer(let request): _ = try IPCClient().send(request)
+    case .here(let title, let body): try DesktopNotice.post(title: title, body: body)
+    }
+  } catch {
+    FileHandle.standardError.write(Data("erwin: notice posting failed: \(error)\n".utf8))
+  }
+}
+
 func show(_ response: Response) {
   let (text, success) = ResponseFormatter.format(response, as: invocation.format)
   if success {
     FileHandle.standardOutput.write(Data((text + "\n").utf8))
   } else {
+    report(.answered(response))
     fail("erwin: \(text)", code: 1)
   }
 }
@@ -31,6 +47,7 @@ func answer(to request: Request) -> Response {
   do {
     return try IPCClient().send(request)
   } catch IPCClientError.serverNotRunning(let path) {
+    report(.serverNotRunning)
     fail(
       "erwin: erwind is not running (no server at \(path)); start it with `erwin start`", code: 1)
   } catch {

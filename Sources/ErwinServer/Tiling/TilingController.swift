@@ -15,11 +15,11 @@ struct TilingController {
   func swap(_ target: ListTarget, model: inout Model) throws(Refusal) -> Decision {
     try refuseWhileFocusedFloats(model)
     guard model.rows.focused.current.count >= 2 else {
-      throw .error("need at least two tiled windows to swap")
+      throw .declined("need at least two tiled windows to swap")
     }
     let slots = context.focusedArrangement(in: model.rows)
     guard model.rows.focused.current.swap(target) else {
-      throw .error("no tiled window is focused")
+      throw .declined("no tiled window is focused")
     }
     return retiled(from: slots, model.rows, over: swapDuration)
   }
@@ -64,11 +64,11 @@ struct TilingController {
   func setFloat(_ mode: FloatMode, model: inout Model) throws(Refusal) -> Decision {
     guard let windowID = context.registry.focusedID,
       let window = context.registry.window(withID: windowID)
-    else { throw .error("no focused window") }
+    else { throw .declined("no focused window") }
     let isFloated = model.isFloated(windowID)
     // A floated window that stopped being tileable (minimized, say) can still be let go.
     guard isFloated || window.isTileable else {
-      throw .error("this window is never tiled, so it can't be floated")
+      throw .declined("this window is never tiled, so it can't be floated")
     }
     let floats = mode == .toggle ? !isFloated : mode == .on
     guard floats != isFloated else {
@@ -108,7 +108,7 @@ struct TilingController {
 
   /// The window goes when the app reports it gone; an app may first ask to save it.
   func close() throws(Refusal) -> Decision {
-    guard let windowID = context.registry.focusedID else { throw .error("no focused window") }
+    guard let windowID = context.registry.focusedID else { throw .declined("no focused window") }
     return Decision(effects: [.close(windowID)])
   }
 
@@ -271,9 +271,9 @@ struct TilingController {
     let rows = model.rows
     let workspace = rows.focused.current
     guard workspace.layout == .tall else {
-      throw .error("only the tall layout has a master section")
+      throw .declined("only the tall layout has a master section")
     }
-    guard workspace.focused != nil else { throw .error("no tiled window is focused") }
+    guard workspace.focused != nil else { throw .declined("no tiled window is focused") }
     return context.focusedArrangement(in: rows)
   }
 }

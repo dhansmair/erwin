@@ -61,7 +61,7 @@ struct PromoteScenarios {
     await scenario.focus(2)
     #expect(
       await scenario.command("window promote")
-        == .error("only the tall layout has a master section"))
+        == .declined("only the tall layout has a master section"))
     #expect(scenario.list(1) == [1, 2, 3])
   }
 

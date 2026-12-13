@@ -43,7 +43,7 @@ struct TilingCommandScenarios {
 
   @Test func focusOnNoTiledWindowsIsAnError() async {
     let scenario = await Scenario(workspaces: [:])
-    #expect(await scenario.command("window focus next") == .error("no window to focus"))
+    #expect(await scenario.command("window focus next") == .declined("no window to focus"))
   }
 
   @Test func swapReordersAndRetiles() async {
@@ -68,12 +68,12 @@ struct TilingCommandScenarios {
     let scenario = await Scenario(workspaces: [1: [1]])
     #expect(
       await scenario.command("window swap next")
-        == .error("need at least two tiled windows to swap"))
+        == .declined("need at least two tiled windows to swap"))
   }
 
   @Test func swapNeedsAFocusedTiledWindow() async {
     let scenario = await Scenario(openAtStart: spread([1, 2]))
-    #expect(await scenario.command("window swap next") == .error("no tiled window is focused"))
+    #expect(await scenario.command("window swap next") == .declined("no tiled window is focused"))
   }
 
   // MARK: - Layout and ratio
@@ -169,12 +169,12 @@ struct TilingCommandScenarios {
     await scenario.focus(8)
     #expect(
       await scenario.command("window float \(mode)")
-        == .error("this window is never tiled, so it can't be floated"))
+        == .declined("this window is never tiled, so it can't be floated"))
   }
 
   @Test func floatNeedsAFocusedWindow() async {
     let scenario = await Scenario(openAtStart: spread([1, 2]))
-    #expect(await scenario.command("window float toggle") == .error("no focused window"))
+    #expect(await scenario.command("window float toggle") == .declined("no focused window"))
   }
 
   @Test func aDestroyedWindowIsForgottenByTheFloatedSet() async {

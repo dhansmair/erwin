@@ -13,5 +13,8 @@ package enum Response: Codable, Equatable, Sendable {
   case pointer(PointerDiagnosis)
   /// The answer to `debugWindows`.
   case drift(WindowDrift)
+  /// The command had nothing to act on, as in "no window to focus": it failed, but nothing needs
+  /// fixing.
+  case declined(String)
   case error(String)
 }

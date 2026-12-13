@@ -155,6 +155,7 @@ One display unless the action says otherwise.
 | Manual | Id | Action | Expected | Why | Logic in |
 |---|---|---|---|---|---|
 | yes | NOTIFY-CONFIG | From `Erwin.app`: an unknown key in `erwin.toml`, then `config reload` (the first time macOS asks: allow); another unknown key and `config reload`; a click on the notification; the file fixed and `config reload`; the file broken again and `erwin restart` | Each broken reload posts **erwin / Config not loaded** with the file and the error; a click opens the config file in the editor; the fixed reload takes the notification away; at the start it says *Using the defaults*. A bare `erwind` logs `notice skipped` instead | Notification Center's prompt, banners and clicks are macOS's | `NoticePoster`, `MacNotifier` |
+| yes | NOTIFY-COMMAND | From a hotkey (or with stderr not a terminal: `erwin workspace focus 9 2>/dev/null`): `workspace focus 9`; the same at once; `window focus next` on an empty workspace; the same from a terminal; after `erwin stop`, `window focus next` from a hotkey | **erwin / Command failed: erwin workspace focus 9** with the error, once; a click opens the log. Nothing for the empty workspace, nothing from a terminal. With erwin stopped, **erwin / erwind isn't running**, shown as Script Editor's | Notification Center, and what a hotkey tool does with output, are macOS's and the tool's | `FailureReport`, `NoticePoster` |
 
 ## Overview
 

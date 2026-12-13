@@ -63,4 +63,7 @@ package enum Request: Codable, Equatable, Sendable {
   case debugAt(CGPoint?)
   /// Asks where erwind's picture of the windows differs from what macOS reports right now.
   case debugWindows
+  /// A command failed where nobody saw its error (from a hotkey, not a terminal): erwind shows it
+  /// as a notification. `command` is the command as given, such as `workspace focus 9`.
+  case notice(command: String, error: String)
 }

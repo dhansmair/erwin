@@ -45,6 +45,11 @@ package struct CommandRouter: Sendable {
       return .status(status)
     case .configEdit:
       return openConfig?() ?? .error("opening the config file is not available")
+    case .notice(let command, let error):
+      // Here, not in the manager: a command refused for want of the permission is worth showing.
+      guard let manager else { return .error("window management is not available") }
+      manager.notify(.commandFailed(command, error: error))
+      return .ok
     default:
       guard let manager else { return .error("window management is not available") }
       return manager.handle(request)

@@ -10,7 +10,7 @@ extension ResponseFormatter {
       return format == .json ? json(of: diagnosis) : report(of: diagnosis)
     case .drift(let drift):
       return format == .json ? json(of: drift) : report(of: drift)
-    case .pong, .ok, .message, .windows, .status, .error:
+    case .pong, .ok, .message, .windows, .status, .declined, .error:
       return ""
     }
   }

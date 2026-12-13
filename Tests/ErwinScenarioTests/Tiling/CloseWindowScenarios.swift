@@ -21,7 +21,7 @@ struct CloseWindowScenarios {
 
   @Test func withoutAFocusedWindowNothingCloses() async {
     let scenario = await Scenario(workspaces: [1: [1, 2]])
-    #expect(await scenario.command("window close") == .error("no focused window"))
+    #expect(await scenario.command("window close") == .declined("no focused window"))
     #expect(scenario.harness.windowSystem.closeCalls.isEmpty)
   }
 

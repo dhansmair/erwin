@@ -67,7 +67,7 @@ struct TilingControllerTests {
   @Test func closingNeedsAFocusedWindow() {
     let context = ControllerContext(
       registry: WindowRegistry(), displays: [Self.display], config: Config(), isRunning: true)
-    #expect(throws: Refusal.error("no focused window")) {
+    #expect(throws: Refusal.declined("no focused window")) {
       try TilingController(context: context).close()
     }
   }

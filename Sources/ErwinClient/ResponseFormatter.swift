@@ -23,7 +23,7 @@ package enum ResponseFormatter {
       return ("erwind is running (pid \(status.pid))", true)
     case .pointer, .drift:
       return (debugReport(of: response, as: format), true)
-    case .error(let message):
+    case .declined(let message), .error(let message):
       return (message, false)
     }
   }

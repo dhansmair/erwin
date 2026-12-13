@@ -93,7 +93,7 @@ struct MoveToDisplayScenarios {
     await scenario.focus(7)
     #expect(
       await scenario.command("window move-to-display next")
-        == .error("the focused window is not on a workspace"))
+        == .declined("the focused window is not on a workspace"))
   }
 
   @Test func aNumberNoDisplayHasIsAnError() async {

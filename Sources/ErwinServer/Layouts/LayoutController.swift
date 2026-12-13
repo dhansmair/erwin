@@ -54,7 +54,7 @@ struct LayoutController {
     }
     guard let windowID = context.registry.focusedID,
       model.rows.focused.current.tiles(windowID)
-    else { throw .error("the focused window is not tiled") }
+    else { throw .declined("the focused window is not tiled") }
     let slots = context.focusedArrangement(in: model.rows)
     let result = model.rows.focused.current.update(\.strip) { strip, windows in
       change(&strip, windowID, windows)
@@ -75,7 +75,7 @@ struct LayoutController {
     case .nothingToPullIn: .message("there is no column after this one to pull a window from")
     case .columnFull:
       .message("a column holds at most \(StripLayoutState.maxPerColumn) windows")
-    case .notInList: .error("the focused window is not tiled")
+    case .notInList: .declined("the focused window is not tiled")
     }
   }
 }

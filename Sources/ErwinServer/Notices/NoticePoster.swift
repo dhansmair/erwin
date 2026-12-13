@@ -24,7 +24,7 @@ final class NoticePoster {
       log.info("notice skipped - \(notice.key) - erwind doesn't run in Erwin.app")
       return
     }
-    guard gate.admits(notice.key, saying: notice.body, at: elapsed()) else {
+    guard gate.admits(notice.key, saying: notice.title + "\n" + notice.body, at: elapsed()) else {
       log.debug("notice skipped - \(notice.key) - posted moments ago")
       return
     }

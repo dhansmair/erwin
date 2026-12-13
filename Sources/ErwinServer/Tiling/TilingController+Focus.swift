@@ -21,7 +21,7 @@ extension TilingController {
     return Decision(effects: scroll(from: before, model.rows) + [.focus(windowID)])
   }
 
-  private var noWindow: Refusal { .error("no window to focus") }
+  private var noWindow: Refusal { .declined("no window to focus") }
 
   /// In a scrolling layout, focusing a window out of view scrolls to it.
   private func scroll(from before: [Placement], _ rows: DisplayRows) -> [Effect] {

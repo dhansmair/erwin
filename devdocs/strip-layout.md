@@ -47,10 +47,10 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
   windows move through the columns and the columns stay. A window dragged to another slot gets
   there by a swap with each window on the way: it takes the shape of the slot it is dropped on,
   a whole column or a row of one, and the windows it passes each move up one slot.
-- A window joining the list (a new one, one coming back, a drop from another display) lands **after the column** it
-  would fall into, never inside it (`StripLayout.insertionIndex`), unless it already holds that
-  column's ID (a window arriving late after a restart). In other layouts it goes right after the
-  focused window, and inside a column splits it.
+- A window joining the list (a new one, one coming back, a drop from another display) lands
+  **after the column** it would fall into, never inside it (`StripLayout.insertionIndex`), unless
+  it already holds that column's ID (a window arriving late after a restart). In other layouts it
+  goes right after the focused window, and inside a column splits it.
 - Closing, minimizing or moving a window away makes its column one shorter. A window moved to
   another workspace arrives as a column of its own, as wide as its column was.
   Hidden and floated windows keep their ID and come back into their column; if it is full by

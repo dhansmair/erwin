@@ -72,7 +72,7 @@ host act on it too:
   while the VM is in front: list `"tart"` and, with `--vnc`, `"screen sharing"`. Host hotkeys then
   don't work until a host window has the focus.
 - A swipe over the VM's window reaches the host's gesture tap with its touches (measured), so a
-  host erwind can act on it. Turn `gestures.swipe` off on the host to be sure it doesn't.
+  host erwind can act on it. Turn the host's swipes off (`gestures.workspaces`, `scroll` and `overview` set to `"off"`) to be sure it doesn't.
 
 ## Running commands in the guest
 

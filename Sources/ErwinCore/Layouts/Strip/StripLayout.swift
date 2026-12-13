@@ -13,12 +13,12 @@ package struct StripLayout: ScrollingLayout {
     gaps: LayoutGaps
   ) -> [CGRect] {
     let columns = state.columns(of: windows)
-    guard let start = columns.column(of: view.window) ?? columns.columns.indices.first
-    else { return [] }
+    guard !columns.columns.isEmpty else { return [] }
+    let viewPosition = columns.position(of: columns.columnView(of: view))
     let geometry = StripGeometry(area: area, gaps: gaps)
     var frames = Array(repeating: CGRect.zero, count: windows.count)
     for (column, members) in columns.columns.enumerated() {
-      let position = columns.offset(of: column) - columns.offset(of: start)
+      let position = columns.offset(of: column) - viewPosition
       let columnWidth = columns.widths[column]
       let left = geometry.left(ofColumnAt: position, width: columnWidth)
       let width = geometry.width(of: columnWidth, at: position)
@@ -79,7 +79,7 @@ package struct StripLayout: ScrollingLayout {
     let trailingMoved = abs(resize.frame.maxX - before.maxX) > 1
     guard leadingMoved != trailingMoved else { return nil }
     let partner = trailingMoved ? column + 1 : column - 1
-    let visible = columns.visible(from: columns.column(of: resize.view.window) ?? 0)
+    let visible = columns.visible(at: columns.position(of: columns.columnView(of: resize.view)))
     guard visible.contains(column), visible.contains(partner) else { return nil }
     return partner
   }
@@ -105,11 +105,12 @@ extension StripLayout {
   ) -> [RestingView] {
     let columns = state.columns(of: windows)
     let geometry = StripGeometry(area: area, gaps: gaps)
-    return columns.starts.map { start in
+    let current = columns.clamped(columns.columnView(of: current))
+    return columns.restingViews(current: current).map { view in
       RestingView(
-        view: .start(columns.columns[start][0]),
-        offset: CGFloat(geometry.left(at: columns.offset(of: start)) - geometry.left(at: 0)),
-        isCurrent: columns.columns[start][0] == current.window)
+        view: columns.windowView(of: view),
+        offset: CGFloat(geometry.left(at: columns.position(of: view)) - geometry.left(at: 0)),
+        isCurrent: view == current)
     }
   }
 
@@ -119,25 +120,22 @@ extension StripLayout {
   ) -> ViewAnchor<Int> {
     let columns = state.columns(of: windows)
     guard !columns.columns.isEmpty else { return .start(0) }
-    let start = columns.fittedStart(
-      previous: columns.column(of: view.window) ?? 0,
-      focused: focused.flatMap(columns.column(of:)))
-    return .start(columns.columns[start][0])
+    let fitted = columns.fitted(
+      previous: columns.columnView(of: view), focused: focused.flatMap(columns.column(of:)))
+    return columns.windowView(of: fitted)
   }
 
   package func scrollTarget(
     to view: ViewAnchor<Int>, of windows: [WindowID], state: StripLayoutState, focused: Int?
   ) -> ScrollTarget? {
     let columns = state.columns(of: windows)
-    guard let column = columns.column(of: view.window) else { return nil }
-    let start = columns.clampedToEnd(column)
-    let visible = columns.visible(from: start)
+    guard let target = view.flatMap(columns.column(of:)).map(columns.clamped) else { return nil }
+    let visible = columns.visible(at: columns.position(of: target))
     guard let focusedColumn = focused.flatMap(columns.column(of:)),
-      !visible.contains(focusedColumn)
-    else { return ScrollTarget(view: .start(columns.columns[start][0]), focused: focused) }
+      !visible.contains(focusedColumn), !visible.isEmpty
+    else { return ScrollTarget(view: columns.windowView(of: target), focused: focused) }
     let nearest = focusedColumn < visible.lowerBound ? visible.lowerBound : visible.upperBound - 1
-    return ScrollTarget(
-      view: .start(columns.columns[start][0]), focused: columns.columns[nearest][0])
+    return ScrollTarget(view: columns.windowView(of: target), focused: columns.columns[nearest][0])
   }
 
   /// A window joining the list lands after the column it would fall into, never inside it, so

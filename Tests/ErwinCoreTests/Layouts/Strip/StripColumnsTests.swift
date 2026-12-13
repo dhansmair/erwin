@@ -44,8 +44,8 @@ struct StripColumnsTests {
     let columns = StripColumns(
       columnIDs: [first, second, half], widths: [first: 300, second: 600])
     #expect(columns.widths == [300, 600, halfWidth])
-    #expect(columns.visible(from: 0) == 0..<2)
-    #expect(columns.visible(from: 1) == 1..<2, "600 and 500 don't fit together")
+    #expect(columns.visible(at: 0) == 0..<2)
+    #expect(columns.visible(at: 300) == 1..<2, "600 and 500 don't fit together")
   }
 
   @Test(
@@ -57,7 +57,13 @@ struct StripColumnsTests {
       (([full, half], 0), 0..<1),
     ] as [(([ColumnID?], Int), Range<Int>)])
   func theViewShowsTheWholeColumnsThatFit(strip: ([ColumnID?], start: Int), visible: Range<Int>) {
-    #expect(packed(strip.0).visible(from: strip.start) == visible)
+    let columns = packed(strip.0)
+    #expect(columns.visible(at: columns.position(of: .start(strip.start))) == visible)
+  }
+
+  @Test func aColumnCutByTheViewIsntInIt() {
+    let columns = widths(600, 600)
+    #expect(columns.visible(at: columns.position(of: .end(1))) == 1..<2)
   }
 
   @Test(arguments: [
@@ -73,26 +79,76 @@ struct StripColumnsTests {
     previous: Int, focused: Int?, start: Int
   ) {
     let columns = packed([half, half, half, half])
-    #expect(columns.fittedStart(previous: previous, focused: focused) == start)
+    #expect(columns.fitted(previous: .start(previous), focused: focused) == .start(start))
   }
 
-  @Test func aFullColumnIsShownOnItsOwn() {
-    let columns = packed([half, full, half])
-    #expect(columns.fittedStart(previous: 0, focused: 1) == 1)
-    #expect(columns.fittedStart(previous: 0, focused: 2) == 2, "the full one can't share the view")
+  /// Columns that don't add up to one view: one focused on the right ends at the view's right
+  /// edge, and the column before it is cut.
+  @Test(
+    arguments: [
+      ([508, 500], ViewAnchor<Int>.start(0), 1, ViewAnchor<Int>.end(1)),
+      ([600, 600], .start(0), 1, .end(1)),
+      ([1000, 500], .start(0), 1, .end(1)),
+      ([500, 1000, 500], .start(0), 2, .end(2)),
+      ([500, 1000, 500], .start(0), 1, .start(1)),
+      ([600, 600], .end(1), 0, .start(0)),
+      ([600, 600, 600], .end(2), 1, .start(1)),
+      ([600, 600, 600], .start(0), 1, .end(1)),
+      ([600, 600, 600], .end(1), 1, .end(1)),
+    ])
+  func aColumnFocusedOnTheRightEndsAtTheViewsRightEdge(
+    widths columnWidths: [Int], previous: ViewAnchor<Int>, focused: Int, view: ViewAnchor<Int>
+  ) {
+    #expect(Self.columns(columnWidths).fitted(previous: previous, focused: focused) == view)
   }
 
   @Test(
     arguments: [
-      ([half, half, half, half], [0, 1, 2]),
-      ([half, full, half], [0, 1, 2]),
-      ([half, half], [0]),
-      ([full], [0]),
-      ([], []),
-    ] as [([ColumnID?], [Int])])
-  func theViewCanStartAtEveryColumnThatLeavesNoSpaceAfterTheEnd(
-    columnIDs: [ColumnID?], starts: [Int]
+      ([500, 500, 500], ViewAnchor<Int>.end(0), ViewAnchor<Int>.start(0)),
+      ([600, 600], .start(1), .end(1)),
+      ([600, 600, 600], .start(2), .end(2)),
+      ([500, 500, 500], .end(2), .start(1)),
+      ([300, 300], .end(1), .start(0)),
+      ([600, 600, 600], .end(1), .end(1)),
+      ([600, 600], .start(9), .end(1)),
+    ])
+  func theViewStaysWithinTheStripsEnds(
+    widths columnWidths: [Int], view: ViewAnchor<Int>, clamped: ViewAnchor<Int>
   ) {
-    #expect(packed(columnIDs).starts == starts)
+    #expect(Self.columns(columnWidths).clamped(view) == clamped)
+  }
+
+  @Test(
+    arguments: [
+      ([half, half, half, half], [ViewAnchor<Int>.start(0), .start(1), .start(2)]),
+      ([half, full, half], [.start(0), .start(1), .end(2)]),
+      ([half, half], [.start(0)]),
+      ([full], [.start(0)]),
+      ([], []),
+    ] as [([ColumnID?], [ViewAnchor<Int>])])
+  func theViewCanRestAtEveryColumnsStartWithinTheStripsEnds(
+    columnIDs: [ColumnID?], views: [ViewAnchor<Int>]
+  ) {
+    #expect(packed(columnIDs).restingViews(current: .start(0)) == views)
+  }
+
+  @Test func aViewAtAColumnsEndRestsBetweenTheStarts() {
+    #expect(
+      widths(600, 600, 600).restingViews(current: .end(1)) == [
+        .start(0), .end(1), .start(1), .end(2),
+      ])
+  }
+}
+
+private func widths(_ widths: Int...) -> StripColumns {
+  StripColumnsTests.columns(widths)
+}
+
+extension StripColumnsTests {
+  /// One window per column, `widths` wide.
+  fileprivate static func columns(_ widths: [Int]) -> StripColumns {
+    let ids = widths.indices.map { ColumnID($0 + 1) }
+    return StripColumns(
+      columnIDs: ids, widths: Dictionary(uniqueKeysWithValues: zip(ids, widths)))
   }
 }

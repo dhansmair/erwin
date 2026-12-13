@@ -86,6 +86,14 @@ struct StripLayoutTests {
     #expect(result.map(\.minX) == [-1000, -500, 0, 500])
   }
 
+  @Test func aViewAtAColumnsEndEndsItAtTheAreasRightEdge() {
+    let gaps = LayoutGaps(inner: 10, outer: 20)
+    let result = frames([full, half], view: .end(1), gaps: gaps)
+    #expect(result[1].maxX == area.maxX - 20, "less the outer gap")
+    #expect(result[0].minX < area.minX, "the full column is cut")
+    #expect(result[0].maxX == result[1].minX - 10)
+  }
+
   @Test func columnsFollowEachOtherWithoutAGap() {
     let result = frames([half, full, half])
     #expect(result.map(\.minX) == [0, 500, 1500])

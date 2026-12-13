@@ -8,7 +8,8 @@ struct Bound<L: Layout>: BoundLayout {
   var placesWindows: Bool { L.placesWindows }
 
   func frames(
-    of windows: [WindowID], states: LayoutStates, view: Int, in area: CGRect, gaps: LayoutGaps
+    of windows: [WindowID], states: LayoutStates, view: ViewAnchor<Int>, in area: CGRect,
+    gaps: LayoutGaps
   ) -> [CGRect] {
     layout.frames(of: windows, state: states[keyPath: state], in: area, gaps: gaps)
   }
@@ -27,21 +28,31 @@ struct Bound<L: Layout>: BoundLayout {
   }
 
   func restingViews(
-    of windows: [WindowID], states: LayoutStates, in area: CGRect, gaps: LayoutGaps
+    of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,
+    gaps: LayoutGaps
   ) -> [RestingView] {
     []
   }
 
   func fittedView(
-    of windows: [WindowID], states: LayoutStates, from view: Int, showing focused: Int?
-  ) -> Int? {
+    of windows: [WindowID], states: LayoutStates, from view: ViewAnchor<Int>,
+    showing focused: Int?
+  ) -> ViewAnchor<Int>? {
     nil
   }
 
   func scrollTarget(
-    startingAt index: Int, of windows: [WindowID], states: LayoutStates, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, focused: Int?
   ) -> ScrollTarget? {
     nil
+  }
+
+  func view(
+    _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: [WindowID], states: LayoutStates
+  ) -> ViewAnchor<Int>? {
+    guard view.window == index else { return view }
+    let successor = index + 1 < windows.count ? index + 1 : index - 1
+    return successor >= 0 ? view.map { _ in successor } : nil
   }
 
   func insertionIndex(

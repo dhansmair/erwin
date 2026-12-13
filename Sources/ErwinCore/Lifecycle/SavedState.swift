@@ -31,8 +31,11 @@ package struct SavedState: Codable, Equatable, Sendable {
     /// workspace.
     package var focusedFloating: WindowID?
     package var layout: LayoutKind
-    /// `Workspace.firstVisible`; missing in files from before the strip.
+    /// The window `Workspace.view` starts at; missing in files from before the strip.
     package var firstVisible: WindowID?
+    /// The window `Workspace.view` ends at, when it ends at one. A separate field, so an erwind
+    /// from before views that end at a column reads the file and fits the view itself.
+    package var viewEnd: WindowID?
     /// Version 3.
     package var layoutStates: LayoutStates?
     /// Versions 1 and 2: `TallLayoutState.mainRatio`.
@@ -76,7 +79,11 @@ package struct SavedState: Codable, Equatable, Sendable {
       focused = workspace.focused
       focusedFloating = workspace.focusedFloating
       layout = workspace.layout
-      firstVisible = workspace.firstVisible
+      switch workspace.view {
+      case .start(let window): firstVisible = window
+      case .end(let window): viewEnd = window
+      case nil: break
+      }
       layoutStates = workspace.layoutStates
     }
 
@@ -359,7 +366,11 @@ extension SavedState.SavedWorkspace {
       workspace.insert(windowID)
     }
     if let focused { workspace.setFocus(focused) }
-    if let firstVisible { workspace.scroll(toFirstVisible: firstVisible) }
+    if let viewEnd {
+      workspace.scroll(to: .end(viewEnd))
+    } else if let firstVisible {
+      workspace.scroll(to: .start(firstVisible))
+    }
     let all = allWindows
     let floatingFrames = Dictionary(
       (floating ?? []).map { ($0.id, $0.frame) }, uniquingKeysWith: { first, _ in first })

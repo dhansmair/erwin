@@ -12,15 +12,14 @@ struct ViewScrollTests {
   private func makeScroll(_ count: UInt32 = 4, from current: UInt32 = 1) -> ViewScroll? {
     var workspace = Workspace(layout: .strip)
     for value in 1...count { workspace.append(WindowID(value)) }
-    return ViewScroll(
-      views: workspace.views(in: Self.area, gaps: LayoutGaps()),
-      current: WindowID(current), on: display)
+    workspace.view = .start(WindowID(current))
+    return ViewScroll(views: workspace.views(in: Self.area, gaps: LayoutGaps()), on: display)
   }
 
   @Test func theViewsAreTheColumnBoundaries() throws {
     let scroll = try #require(makeScroll())
     #expect(scroll.offsets == [0, 500, 1000])
-    #expect(scroll.views.map(\.firstVisible) == ids(1, 2, 3))
+    #expect(scroll.views.map(\.anchor) == ids(1, 2, 3).map { .start($0) })
   }
 
   @Test func aStripThatFitsHasNowhereToScroll() {

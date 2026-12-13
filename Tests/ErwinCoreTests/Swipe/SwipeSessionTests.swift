@@ -27,9 +27,9 @@ struct SwipeSessionTests {
   private var view: SwipeSession {
     var workspace = Workspace(layout: .strip)
     for value in UInt32(1)...4 { workspace.append(WindowID(value)) }
+    workspace.view = .start(WindowID(1))
     let scroll = ViewScroll(
-      views: workspace.views(in: Self.area, gaps: LayoutGaps()), current: WindowID(1),
-      on: display)
+      views: workspace.views(in: Self.area, gaps: LayoutGaps()), on: display)
     return SwipeSession(target: .view(scroll!))
   }
 
@@ -126,7 +126,7 @@ struct SwipeSessionTests {
     #expect(step.placements.isEmpty)
     let ended = session.end(velocity: 0, distance: distance)
     let ending = try #require(ended)
-    #expect(ending.destination == .view(firstVisible: WindowID(2)))
+    #expect(ending.destination == .view(.start(WindowID(2))))
     #expect(ending.settle?.end == 1)
     #expect(ending.settle?.isReturn == false)
     #expect(!session.abandon().isEmpty, "what came out goes back")

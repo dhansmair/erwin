@@ -10,11 +10,11 @@ package struct ViewScroll: Equatable, Sendable {
   private let display: DisplayInfo
 
   /// `nil` with fewer than two views: then there is nowhere to scroll to.
-  package init?(views: [Workspace.View], current: WindowID?, on display: DisplayInfo) {
+  package init?(views: [Workspace.View], on display: DisplayInfo) {
     guard views.count > 1 else { return nil }
     self.views = views
     self.display = display
-    startIndex = views.firstIndex { $0.firstVisible == current } ?? 0
+    startIndex = views.firstIndex(where: \.isCurrent) ?? 0
   }
 
   /// The width of the view, in points: what an offset of one display width moves.

@@ -47,6 +47,41 @@ struct StripScenarios {
     #expect(scenario.frame(of: 3) == halves[1])
   }
 
+  /// Window 1 a full column, then windows 2 and 3 as halves, and window 2 clicked: it hangs
+  /// past the right edge, so the view scrolls just far enough to show it, half a column.
+  private func fullThenHalfFocused(displays: [DisplayInfo] = [FakeDisplays.main]) async
+    -> Scenario
+  {
+    let scenario = await strip(displays: displays)
+    await scenario.command("window grow")
+    await scenario.focus(2)
+    return scenario
+  }
+
+  @Test func clickingAColumnPastTheRightEdgeEndsItThere() async {
+    let scenario = await fullThenHalfFocused()
+    #expect(scenario.frame(of: 2) == halves[1])
+    #expect(scenario.frame(of: 1)?.maxX == halves[0].maxX, "the full window is cut")
+    #expect((scenario.frame(of: 1)?.minX ?? 0) < halves[0].minX)
+    #expect(scenario.isParked(3))
+  }
+
+  @Test func focusingTheCutColumnStartsTheViewAtIt() async {
+    let scenario = await fullThenHalfFocused()
+    await scenario.command("window focus prev")
+    #expect(scenario.frame(of: 1) == FakeDisplays.main.visibleFrame)
+    #expect(scenario.isParked(2))
+  }
+
+  @Test func aDisplayOnTheLeftParksTheCutColumn() async {
+    let left = DisplayInfo(
+      id: 4, frame: CGRect(x: -1920, y: 0, width: 1920, height: 1080),
+      visibleFrame: CGRect(x: -1920, y: 0, width: 1920, height: 1080))
+    let scenario = await fullThenHalfFocused(displays: [FakeDisplays.main, left])
+    #expect(scenario.frame(of: 2) == halves[1])
+    #expect(scenario.isParked(1), "it would reach onto the display on the left")
+  }
+
   @Test func switchingWorkspacesLeavesWindowsOutOfViewParked() async {
     let scenario = await strip()
     await scenario.command("workspace focus next")

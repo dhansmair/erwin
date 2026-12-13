@@ -36,6 +36,36 @@ struct StripSwipeScenarios {
     #expect(scenario.isParked(3))
   }
 
+  /// Window 1 a full column, then windows 2 and 3 as halves, and window 2 focused: the view
+  /// ends at window 2, with window 1 cut on the left.
+  private func endingAtTheSecond() async -> Scenario {
+    let scenario = await strip()
+    await scenario.command("window grow")
+    await scenario.focus(2)
+    scenario.windowSystem.clearRecordedCalls()
+    return scenario
+  }
+
+  @Test func aShortSwipeFromAViewEndingAtAColumnGoesBackToIt() async {
+    let scenario = await endingAtTheSecond()
+    await swipe(.began, .moved(offset: -0.03), .ended(velocity: 0), in: scenario)
+    #expect(scenario.frame(of: 2) == scenario.rect(.rightHalf))
+    #expect((scenario.frame(of: 1)?.minX ?? 0) < scenario.rect(.leftHalf).minX, "still cut")
+  }
+
+  @Test func aSwipeOnFromAViewEndingAtAColumnSettlesOnTheNextStart() async {
+    let scenario = await endingAtTheSecond()
+    await swipe(.began, .moved(offset: -0.1), .ended(velocity: 0), in: scenario)
+    expectSecondView(scenario)
+  }
+
+  @Test func aSwipeBackFromAViewEndingAtAColumnSettlesOnTheStartBeforeIt() async {
+    let scenario = await endingAtTheSecond()
+    await swipe(.began, .moved(offset: 0.1), .ended(velocity: 0), in: scenario)
+    #expect(scenario.frame(of: 1) == FakeDisplays.main.visibleFrame)
+    #expect(scenario.isParked(2))
+  }
+
   @Test func theWindowsFollowTheFingers() async throws {
     let scenario = await strip()
     let parked = try #require(scenario.frame(of: 3))

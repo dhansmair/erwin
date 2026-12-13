@@ -5,11 +5,9 @@ package struct ResizedWindow: Equatable, Sendable {
   package let index: Int
   /// Where the user dragged the window's edges.
   package let frame: CGRect
-  /// The index of the window at the left edge of a scrolling layout's view, which the frame was
-  /// dragged in.
-  package let view: Int
+  package let view: ViewAnchor<Int>
 
-  package init(index: Int, frame: CGRect, view: Int) {
+  package init(index: Int, frame: CGRect, view: ViewAnchor<Int>) {
     self.index = index
     self.frame = frame
     self.view = view

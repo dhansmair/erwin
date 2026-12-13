@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 
 @testable import ErwinCore
@@ -99,7 +100,7 @@ struct WorkspaceViewTests {
 
   @Test func scrollingMovesFocusIntoTheView() {
     var workspace = strip(1, 2, 3, 4, focus: 1)
-    let moved = workspace.scroll(toFirstVisible: WindowID(3))
+    let moved = workspace.scroll(to: .start(WindowID(3)))
     #expect(moved)
     #expect(workspace.focused == WindowID(3), "the nearest window in view")
     #expect(visible(workspace) == ids(3, 4))
@@ -107,7 +108,7 @@ struct WorkspaceViewTests {
 
   @Test func scrollingStopsAtTheEnd() {
     var workspace = strip(1, 2, 3, 4, focus: 4)
-    let moved = workspace.scroll(toFirstVisible: WindowID(4))
+    let moved = workspace.scroll(to: .start(WindowID(4)))
     #expect(!moved, "the focused window stays in view")
     #expect(visible(workspace) == ids(3, 4))
   }
@@ -146,7 +147,7 @@ struct WorkspaceViewTests {
     var workspace = strip(1, 2, 3, 4, focus: 1)
     workspace.layout = .tall
     workspace.setFocus(WindowID(4))
-    #expect(workspace.firstVisible == WindowID(1), "tall doesn't scroll")
+    #expect(workspace.view == .start(WindowID(1)), "tall doesn't scroll")
     workspace.layout = .strip
     #expect(visible(workspace) == ids(3, 4))
   }
@@ -161,14 +162,46 @@ struct WorkspaceViewTests {
         == workspace.placements(on: display, gaps: gaps))
   }
 
+  /// Columns 600, 300, 300 and 600 wide, window 2 focused, the view ending at window 3: when
+  /// window 3 closes, the windows before it close the gap, and the view keeps window 2 in it.
+  @Test func closingTheWindowAViewEndsAtKeepsItsEdge() {
+    var workspace = strip(1, 2, 3, 4, focus: 2)
+    for (value, width) in [(UInt32(1), 600), (2, 300), (3, 300), (4, 600)] {
+      workspace.update(\.strip) { strip, windows in
+        strip.resize(columnOf: WindowID(value), in: windows, width: width, heights: [1])
+      }
+    }
+    workspace.scroll(to: .end(WindowID(3)))
+    #expect(workspace.view == .end(WindowID(3)))
+    workspace.remove(WindowID(3))
+    #expect(workspace.view == .start(WindowID(1)), "the end of window 2, kept within the strip")
+    #expect(visible(workspace).contains(WindowID(2)))
+  }
+
   @Test func theViewSurvivesARestart() {
     var row = WorkspaceRow()
     var workspace = strip(1, 2, 3, 4, focus: 1)
     workspace.setColumns([[3, 4]], full: [2])
-    workspace.scroll(toFirstVisible: WindowID(3))
+    workspace.scroll(to: .start(WindowID(3)))
     row[0] = workspace
     let saved = SavedState(row: row, floated: [], tilingEnabled: true, originalFrames: [:])
     #expect(saved.row(count: 4) { _ in true } == row)
+  }
+
+  @Test func aViewEndingAtAColumnSurvivesARestart() throws {
+    var row = WorkspaceRow()
+    var workspace = strip(1, 2, 3, focus: 2)
+    for (value, width) in [(UInt32(1), 300), (2, 300), (3, 600)] {
+      workspace.update(\.strip) { strip, windows in
+        strip.resize(columnOf: WindowID(value), in: windows, width: width, heights: [1])
+      }
+    }
+    workspace.scroll(to: .end(WindowID(3)))
+    #expect(workspace.view == .end(WindowID(3)), "window 2 stays in view, so it keeps the focus")
+    row[0] = workspace
+    let saved = SavedState(row: row, floated: [], tilingEnabled: true, originalFrames: [:])
+    let decoded = try JSONDecoder().decode(SavedState.self, from: JSONEncoder().encode(saved))
+    #expect(decoded.row(count: 4) { _ in true } == row)
   }
 
   @Test func aFileFromBeforeTheStripGivesHalfWindows() {
@@ -177,6 +210,6 @@ struct WorkspaceViewTests {
     var workspace = saved.workspace { _ in true }
     #expect(workspace.layoutStates.strip == StripLayoutState())
     workspace.layout = .strip
-    #expect(workspace.firstVisible == WindowID(1))
+    #expect(workspace.view == .start(WindowID(1)))
   }
 }

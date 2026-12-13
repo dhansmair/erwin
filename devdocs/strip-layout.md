@@ -82,18 +82,35 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
 
 ### The view
 
-- The view is stored as the first window of its leftmost column (`Workspace.firstVisible`), not
-  in points, so it survives gap, display and Dock changes. The workspace owns it and asks the
-  layout through `ScrollingLayout` (`restingViews`, `fittedView`, `scrollTarget`); only the strip
-  scrolls. Other layouts leave the view alone, and switching to the strip fits it to the focused
-  window.
-- After every change (focus, insert, remove, swap, shrink, grow), the view moves the least distance that
-  shows the focused window's column whole. It never shows empty space past the strip's end when
-  one more column on the left would fit.
-- The columns follow each other without gaps, and the view always starts at a column boundary.
-  If the next column doesn't fit (a full column after a half one), the view shows the part of it
-  that fits, hanging off the display's edge.
-- The view survives `erwin restart`.
+- The view is stored as an anchor at a column edge (`Workspace.view`, a `ViewAnchor`): `.start`, its
+  left edge where a window's column starts, or `.end`, its right edge where it ends. Not in points,
+  so it survives gap, display and Dock changes, and in thousandths fitting stays exact. An end that
+  lies where a column starts is named as that start, so each view has one name. The workspace owns
+  it and asks the layout through `ScrollingLayout` (`restingViews`, `fittedView`, `scrollTarget`);
+  only the strip scrolls. Other layouts leave the view alone, and switching to the strip fits it to
+  the focused window.
+- After every change (focus, insert, remove, swap, shrink, grow), the view moves the least distance
+  that shows the focused window's column whole (`StripColumns.fitted`): a column on the left starts
+  the view, one on the right ends it, and a column cut by the other edge shows the part that fits.
+  The view is kept within the strip's ends (`StripColumns.clamped`), so it never shows empty space
+  before the first column or after the last.
+- The columns follow each other without gaps, so with columns that don't add up to one view (a
+  full column after a half one, 600 and 600) one of them is cut, hanging off the display's edge.
+  Before, the view always started at a column, so a column focused on the right started it and
+  the one before it left the view altogether.
+- When a window leaves (it closes, floats, hides or is sent away), the edge the view is anchored
+  at stays (`StripLayout.view(_:whenLeaving:of:state:)`, asked while the window is still listed):
+  a view ending at a column that goes ends at the column before, so the windows on its left close
+  the gap; one starting at it starts at the column after, so those on the right do. A column with
+  another window left keeps the view.
+- The same rule holds for a resize: the edge the view is anchored at stays, so in a view ending at
+  a column, dragging that column's right edge (at the display's edge) narrows it from the left,
+  as a drag of the left edge of the first column in a view starting at it narrows it from the
+  right. The modifier takes the edge toward the cut column there, which follows the pointer.
+- A swipe settles at column starts, the strip's end, and the view it began at when that ends at
+  a column (`StripColumns.restingViews`; the layout marks which resting view is the current one).
+- The view survives `erwin restart`: `SavedState` writes a view that ends at a column as
+  `viewEnd`, a field of its own, so an older erwind reads the file and fits the view itself.
 
 ### Windows out of view
 
@@ -151,7 +168,7 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
 | `StripColumns` (packing, fit, end clamp, snap points), `StripGeometry` | `Sources/ErwinCore/Layouts/Strip/StripColumns.swift` |
 | `ScrollingLayout`, `LayoutStates.strip`, `LayoutKind.strip` | `Sources/ErwinCore/Layouts/Layout.swift` |
 | `Workspace.update(_:_:)` (changing a layout's state, then refitting), `adopt` (a window arriving from another workspace) | `Sources/ErwinCore/Workspaces/Workspace.swift` |
-| The view of any scrolling layout (`scrolls`, `refitView`, `scroll(toFirstVisible:)`, `views`) | `Sources/ErwinCore/Workspaces/Workspace+View.swift` |
+| The view of any scrolling layout (`scrolls`, `refitView`, `scroll(to:)`, `views`); `ViewAnchor` | `Sources/ErwinCore/Workspaces/Workspace+View.swift`, `ViewAnchor.swift` |
 | `arrangement`, `placements` (in view only), `offView` | `Sources/ErwinCore/Workspaces/Workspace.swift` |
 | `restingPlacements` (parking what is out of view) | `Sources/ErwinCore/Placement/Workspace+Parking.swift` |
 | `ScrollPlan` (the windows' moves between two arrangements), the retile built on it | `Sources/ErwinCore/Motion/ScrollPlan.swift`, `Transition+Retile.swift` |

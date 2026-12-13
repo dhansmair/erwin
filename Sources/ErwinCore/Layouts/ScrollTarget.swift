@@ -1,4 +1,4 @@
 package struct ScrollTarget: Equatable, Sendable {
-  package let firstVisible: Int
+  package let view: ViewAnchor<Int>
   package let focused: Int?
 }

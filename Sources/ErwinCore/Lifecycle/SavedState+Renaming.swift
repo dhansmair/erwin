@@ -44,6 +44,7 @@ extension SavedState.SavedWorkspace {
     workspace.focused = focused.flatMap(renamed)
     workspace.focusedFloating = focusedFloating.flatMap(renamed)
     workspace.firstVisible = nil
+    workspace.viewEnd = nil
     workspace.layoutStates = nil
     workspace.mainRatio = nil
     workspace.rowWeights = nil

@@ -170,7 +170,7 @@ package struct SwipeSession: Sendable {
     ending.settle = .init(
       tracks: plan.tracks, finals: isForward ? plan.finals : plan.returns, start: progress,
       end: isForward ? 1 : 0, isReturn: targetIndex == scroll.startIndex)
-    ending.destination = .view(firstVisible: scroll.views[targetIndex].firstVisible)
+    ending.destination = .view(scroll.views[targetIndex].anchor)
     return ending
   }
 }

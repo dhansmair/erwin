@@ -50,14 +50,62 @@ struct PictureSwipeTests {
     #expect(swipe.step() == PictureSwipe.Step())
   }
 
-  @Test func turningBackPutsTheOtherSideAway() {
+  @Test func turningBackBringsOutTheOtherSideAndLeavesTheFirstOut() {
     var swipe = swipe
     swipe.move(travel: -0.25, distance: distance)
     _ = swipe.step()
     swipe.move(travel: 0.25, distance: distance)
     let step = swipe.step()
-    #expect(step.placements == next.plan.returns + prev.plan.finals)
+    #expect(step.placements == prev.plan.finals)
     #expect(step.revealed == prev.pictures)
+  }
+
+  /// The pictures of a side are taken once: back on it, they show again with nothing moved.
+  @Test func turningBackToASideShownBeforeMovesNoWindow() {
+    var swipe = swipe
+    for travel in [-0.25, 0.25] {
+      swipe.move(travel: travel, distance: distance)
+      _ = swipe.step()
+    }
+    swipe.move(travel: -0.25, distance: distance)
+    let step = swipe.step()
+    #expect(step.placements.isEmpty)
+    #expect(step.revealed == next.pictures)
+  }
+
+  @Test func fingersBackAtTheMiddleChangeNothing() {
+    var swipe = swipe
+    swipe.move(travel: -0.25, distance: distance)
+    _ = swipe.step()
+    swipe.move(travel: 0, distance: distance)
+    let step = swipe.step()
+    #expect(step.placements.isEmpty)
+    #expect(step.revealed == nil)
+  }
+
+  @Test func settlingOnASidePutsTheOtherSidesWindowsAway() {
+    var swipe = swipe
+    for travel in [0.25, -0.75] {
+      swipe.move(travel: travel, distance: distance)
+      _ = swipe.step()
+    }
+    let ending = swipe.end(velocity: 0, distance: distance)
+    #expect(ending.target == 2)
+    let parked = prev.plan.returns.filter { $0.id == WindowID(2) }
+    #expect(ending.placements == parked, "window 1 stays parked where the next side put it")
+  }
+
+  @Test func goingBackWithBothSidesOutPutsEveryWindowBackOnce() {
+    var swipe = swipe
+    for travel in [0.25, -0.25] {
+      swipe.move(travel: travel, distance: distance)
+      _ = swipe.step()
+    }
+    let ending = swipe.end(velocity: 0, distance: distance)
+    #expect(ending.target == nil)
+    #expect(ending.placements.map(\.id) == [WindowID(1), WindowID(2), WindowID(3)])
+    let nextOwn = next.plan.returns.filter { $0.id != WindowID(1) }
+    #expect(ending.placements == prev.plan.returns + nextOwn)
   }
 
   @Test func theFingersGoNoFurtherThanTheNeighbour() {

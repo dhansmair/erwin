@@ -475,11 +475,14 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   the pictures follow the fingers, and when a side first shows its plan's `finals` are placed
   under the panel and its pictures taken there, as the picture slide takes the arriving ones
   (`PictureSwipe`, beside `SwipeSession`, which steps windows and nudges where this steps
-  placements and a progress). Turning back places that side's `returns`; on release the pictures
-  settle as `Snap` decides, going back placing the `returns` first, and the settle runs as a
-  `PictureSlideRun`, so ending it early is a picture slide's. No cache of pictures taken
-  earlier: a parked window captures blank, but its slot under the panel doesn't, so there is
-  nothing to cache until the log shows the arriving pictures come too late. Steps before the
+  placements and a progress). A side's windows stay out under the panel until the fingers lift,
+  and the presenter keeps its pictures, so a swipe turned back and forth shows them again: taking
+  them anew at each crossing of the start left the incoming workspace empty for 60 to 70 ms each
+  time (measured, three windows), a bump the fingers feel. On release the pictures settle as
+  `Snap` decides, the windows of a side it doesn't settle on placing their `returns` first, and
+  the settle runs as a `PictureSlideRun`, so ending it early is a picture slide's. The first
+  showing of a side still waits for its pictures: a parked window captures blank, but its slot
+  under the panel doesn't. Steps before the
   panel is up only move the offset; its first frame is the screen as it is, wherever the fingers
   are then, and the rest of their way on that side goes the whole way (`LateStart`, as the
   overview's swipe up): catching up with them showed as a jump at the start. Pictures

@@ -18,8 +18,8 @@ package protocol SlidePresenter: AnyObject {
   /// Takes pictures of the entering windows, in their slots under the panel now, and slides both
   /// groups; returns once the slide has run. The panel stays up until `lift`.
   func slide() async
-  /// For a swipe, after `cover`: takes pictures of `slide`'s entering windows, in their slots
-  /// under the panel now, into a group of their own in place of any shown before, and moves both
+  /// For a swipe, after `cover`: shows `slide`'s entering windows in place of any shown before,
+  /// taking their pictures, in their slots under the panel now, the first time, and moves both
   /// groups along `slide`'s motions from here on. Its leaving windows are the cover's.
   func reveal(_ slide: PictureSlide)
   /// Puts both groups `progress` of the way along their motions at once, 0 where the cover began;

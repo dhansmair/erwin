@@ -1,9 +1,11 @@
 /// A trackpad swipe between workspaces shown with pictures (`slides.mode = "pictures"`):
 /// a panel covers the display with the current workspace's pictures, which follow the fingers,
 /// and the windows only move under it. When a side first shows, its windows go to their slots
-/// (a parked window's picture is blank) and the current ones park, the plan's `finals`; turning
-/// back puts them back, its `returns`. On release the pictures settle on the neighbour or back,
-/// as `Snap` decides for the windows' swipe. On workspaces one above the other it is a swipe up
+/// (a parked window's picture is blank) and the current ones park, the plan's `finals`. They stay
+/// out until the fingers lift, so turning back and forth shows the pictures already taken rather
+/// than moving the windows and taking them again. On release the pictures settle on the neighbour
+/// or back, as `Snap` decides for the windows' swipe, and the windows out that don't belong where
+/// it settles go back, their `returns`. On workspaces one above the other it is a swipe up
 /// or down, the pictures moving vertically. It decides; the caller places the windows and drives
 /// the panel.
 package struct PictureSwipe: Equatable, Sendable {
@@ -56,8 +58,10 @@ package struct PictureSwipe: Equatable, Sendable {
   /// How far the pictures have moved, in display widths: -1 has the next workspace fully in
   /// view, 1 the previous one, as `SwipeSession.offset`.
   package private(set) var offset = 0.0
-  /// The side whose windows are out of their parked spots, under the panel.
+  /// The side whose pictures the panel shows.
   private var shownSide: ScrollDirection?
+  /// The sides whose windows are out of their parked spots, under the panel.
+  private var outSides: Set<ScrollDirection> = []
   /// The side the fingers were on when the panel came up, and where on it: the pictures start
   /// there from the screen as it is (`LateStart`).
   private var lateSide: ScrollDirection?
@@ -123,10 +127,12 @@ package struct PictureSwipe: Equatable, Sendable {
     guard let side else { return ending }
     let progress = ScrollDirection(revealedBy: offset) == side ? drawn(offset) : 0
     if point == 0 {
-      ending.placements += self[side].plan.returns
+      ending.placements += abandon()
       shownSide = nil
+      outSides = []
       ending.share = max(progress, SwipeSession.returnShare)
     } else {
+      ending.placements += putAway(besides: side)
       ending.progress = 1
       ending.share = 1 - progress
       ending.target = self[side].plan.target
@@ -134,23 +140,30 @@ package struct PictureSwipe: Equatable, Sendable {
     return ending
   }
 
-  /// Where the windows go when the swipe is cut short: back where they were when it began.
+  /// Where the windows go when the swipe is cut short: back where they were when it began. The
+  /// current workspace's windows are in both sides' returns, at the same frames.
   package func abandon() -> [Placement] {
-    shownSide.map { self[$0].plan.returns } ?? []
+    var placed = Set<WindowID>()
+    return [ScrollDirection.prev, .next].filter(outSides.contains)
+      .flatMap { self[$0].plan.returns }
+      .filter { placed.insert($0.id).inserted }
   }
 
-  /// Gets the windows of `side` out under the panel, after putting back those of the side shown
-  /// so far, if that was another.
+  /// Shows the pictures of `side`, getting its windows out under the panel the first time.
   private mutating func show(_ side: ScrollDirection?) -> ([Placement], PictureSlide?) {
-    guard side != shownSide else { return ([], nil) }
-    var placements = shownSide.map { self[$0].plan.returns } ?? []
-    var revealed: PictureSlide?
-    if let side {
-      placements += self[side].plan.finals
-      revealed = self[side].pictures
-    }
+    guard let side, side != shownSide else { return ([], nil) }
     shownSide = side
-    return (placements, revealed)
+    let placements = outSides.insert(side).inserted ? self[side].plan.finals : []
+    return (placements, self[side].pictures)
+  }
+
+  /// The windows of the other side, if they are out, back to their parked spots: those the swipe
+  /// settles on, and the current workspace's, `side`'s windows already have where they end.
+  private func putAway(besides side: ScrollDirection) -> [Placement] {
+    let other = side.opposite
+    guard outSides.contains(other) else { return [] }
+    let placed = Set(self[side].plan.finals.map(\.id))
+    return self[other].plan.returns.filter { !placed.contains($0.id) }
   }
 
   /// How far along its side the pictures are for the fingers at `offset`: on the side they were

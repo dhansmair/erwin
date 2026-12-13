@@ -166,7 +166,7 @@ other count of fingers (three), or only a key.
 **Changed: a setting per action first, pinch deferred.** Rather than one gesture fixed for the
 overview, `gestures.workspaces`, `scroll` and `overview` each name their swipes, with three or
 four fingers and either direction (`design.md`, "Which swipe does what is a setting per action").
-That gives the overview b, or a sideways swipe, on the vertical axis now, and settles d (D3) as a
+That gives the overview b on the vertical axis now (a sideways swipe only with `scroll` moved off it), and settles d (D3) as a
 choice: `scroll = "swipe-3-vertical"` frees the sideways swipe for the workspaces. The pinch
 measurement is still open; once it is done, a pinch would be one more value for the settings.
 

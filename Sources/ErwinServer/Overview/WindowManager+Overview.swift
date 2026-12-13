@@ -55,7 +55,7 @@ extension WindowManager {
         stackingOrder: direction == .next && !isShowingOverview ? stackingOrder : [],
         model: model)
     else {
-      log.debug("overview swipe skipped - \(direction) - off, or the other way")
+      log.debug("overview swipe skipped - towards \(direction) - the other way")
       return
     }
     if swipe.isOpening, let failure = beginCommand() {
@@ -119,7 +119,7 @@ extension WindowManager {
       let swipe = overviewController.beginRowSwipe(
         at: location, selection: selection, model: &model)
     else {
-      log.debug("overview swipe skipped - along the workspaces - off, or one workspace")
+      log.debug("overview swipe skipped - along the workspaces - one workspace")
       return
     }
     overviewRowSwipe = swipe

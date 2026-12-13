@@ -84,12 +84,6 @@ package struct SwipeRecognizer: Equatable, Sendable {
     self.velocityWindow = velocityWindow
   }
 
-  /// Whether a sideways swipe is in progress.
-  var isSwiping: Bool {
-    if case .sideways = state { return true }
-    return false
-  }
-
   /// Takes the next frame and returns what the swipe did in it: nothing, or a swipe beginning,
   /// moving or ending.
   package mutating func feed(_ frame: TouchFrame) -> [SwipeUpdate] {

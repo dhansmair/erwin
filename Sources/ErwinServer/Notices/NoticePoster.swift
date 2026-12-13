@@ -15,21 +15,25 @@ final class NoticePoster {
     elapsed = Self.stopwatch(on: clock)
   }
 
-  func post(_ notice: Notice, isEnabled: Bool) {
+  /// Whether the notice was dealt with: posted, held back as a repeat, or not wanted. It wasn't
+  /// when erwind has no way to post it.
+  @discardableResult
+  func post(_ notice: Notice, isEnabled: Bool) -> Bool {
     guard isEnabled else {
       log.debug("notice skipped - \(notice.key) - notifications.enabled is off")
-      return
+      return true
     }
     guard let notifier else {
       log.info("notice skipped - \(notice.key) - erwind doesn't run in Erwin.app")
-      return
+      return false
     }
     guard gate.admits(notice.key, saying: notice.title + "\n" + notice.body, at: elapsed()) else {
       log.debug("notice skipped - \(notice.key) - posted moments ago")
-      return
+      return true
     }
     log.info("notice posting - \(notice.key)")
     notifier.post(notice)
+    return true
   }
 
   func withdraw(_ key: String) {

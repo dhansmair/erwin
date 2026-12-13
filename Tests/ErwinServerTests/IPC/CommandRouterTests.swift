@@ -21,6 +21,15 @@ struct CommandRouterTests {
     #expect(router.respond(to: .retile) == manager.handle(.retile))
   }
 
+  /// A bare erwind has no way to post: it says so, and `erwin` posts the notice itself.
+  @Test @MainActor func aNoticeErwindCantPostIsAnError() {
+    let manager = WindowManager(
+      windowSystem: FakeWindowSystem(), displays: FakeDisplays(), gate: FakeGate(isTrusted: true))
+    #expect(
+      CommandRouter(manager: manager).respond(to: .notice(command: "workspace focus 9", error: "x"))
+        == .error("erwind can't post notifications: it doesn't run as Erwin.app"))
+  }
+
   @Test func configEditRunsWhatErwindOpensTheFileWith() async {
     let router = CommandRouter(openConfig: { .message("opened /c.toml") })
     #expect(await router.handle(.configEdit) == .message("opened /c.toml"))

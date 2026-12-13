@@ -30,6 +30,17 @@ struct CommandNoticeScenarios {
       ])
   }
 
+  /// A click on the notice opens the log, which says what failed.
+  @Test func theLogSaysWhatFailed() async {
+    let scenario = await Scenario(openAtStart: spread([1, 2]))
+
+    _ = send(.notice(command: "workspace focus 9", error: Self.workspaceError), to: scenario)
+    #expect(
+      scenario.logged(
+        "command failed - erwin workspace focus 9 - \(Self.workspaceError) - run without a terminal"
+      ))
+  }
+
   @Test func theSameFailureAtOnceIsPostedOnce() async {
     let scenario = await Scenario(openAtStart: spread([1, 2]))
 

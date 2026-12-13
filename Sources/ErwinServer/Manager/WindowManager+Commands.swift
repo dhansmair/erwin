@@ -8,7 +8,7 @@ extension WindowManager {
   package func handle(_ request: Request) -> Response {
     switch request {
     case .ping: .pong
-    // `CommandRouter` answers these: it holds the process facts and how erwind opens an editor.
+    // `CommandRouter` answers these (see there why).
     case .status, .configEdit, .notice: .error("\(request) is answered by the router")
     case .list: windows()
     case .close: closeWindow()

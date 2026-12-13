@@ -27,6 +27,12 @@ package enum Paths {
     statePath(socketPath: socketPath) + ".restoring"
   }
 
+  /// Where `erwin` remembers the last notification it posted itself, so it doesn't post the same
+  /// one again moments later.
+  package static func noticeStampPath(socketPath: String = socketPath()) -> String {
+    base(of: socketPath) + ".notice"
+  }
+
   /// `$ERWIN_CONFIG` if set and non-empty, otherwise `~/.config/erwin/erwin.toml`.
   package static func configPath(
     environment: [String: String] = ProcessInfo.processInfo.environment,

@@ -31,7 +31,6 @@ package final class FakeOverviewPresenter: OverviewPresenter {
     package let isSettling: Bool
   }
 
-  /// Each view a card was scrolled to.
   package private(set) var scrolledCards: [ScrolledCard] = []
   package private(set) var permissionPrompts = 0
   /// On screen, or settling there.

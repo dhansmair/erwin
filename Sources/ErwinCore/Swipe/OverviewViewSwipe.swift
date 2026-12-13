@@ -12,7 +12,6 @@ package struct OverviewViewSwipe: Equatable, Sendable {
   /// Where the view is, in points from the first one (`Workspace.View.offset`).
   package private(set) var offset: CGFloat
 
-  /// Where the view was when the swipe began.
   package var startOffset: CGFloat { scroll.offsets[scroll.startIndex] }
 
   package init(display: DisplayKey, number: Int, scroll: ViewScroll) {

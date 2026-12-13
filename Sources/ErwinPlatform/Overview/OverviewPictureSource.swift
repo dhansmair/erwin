@@ -84,7 +84,6 @@ final class OverviewPictureSource {
   ) -> OverviewOpening {
     var opening = taken
     opening.windows.merge(early) { taken, _ in taken }
-    opening.keepsWindowsBehindDrawing = mode.keepsWindowsBehindDrawing
     early = [:]
     return opening
   }

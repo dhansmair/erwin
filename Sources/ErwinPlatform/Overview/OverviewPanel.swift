@@ -7,7 +7,7 @@ import AppKit
 /// goes without AppKit's animation, which would grow it in from a little smaller: the wallpaper
 /// behind the overview must not move at all as it opens, only blur.
 final class OverviewPanel: NSPanel {
-  init(frame: CGRect, keepsWindowsBehindDrawing: Bool) {
+  init(frame: CGRect) {
     super.init(
       contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
       defer: false)
@@ -18,9 +18,10 @@ final class OverviewPanel: NSPanel {
     hidesOnDeactivate = false
     animationBehavior = .none
     // macOS stops a window drawing when what is above it draws opaquely, and the overview draws its
-    // background so; a hair short of opaque, the windows behind it keep drawing
-    // (`devdocs/macos-behaviour.md`, Streaming windows).
-    alphaValue = keepsWindowsBehindDrawing ? 0.99 : 1
+    // background so; a hair short of opaque, the windows behind it keep drawing: a live picture's
+    // stream, and the current workspace's windows a swipe scrolls behind it. At 0.999 they don't
+    // show through, as behind a slide's panel (`devdocs/macos-behaviour.md`).
+    alphaValue = 0.999
     level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
     collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
   }

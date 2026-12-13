@@ -5,8 +5,6 @@ import ErwinCore
 /// closes. A mode only takes pictures; what is shown is said by the content it hands over.
 @MainActor
 protocol OverviewPictureMode: AnyObject, Sendable {
-  /// Whether the windows behind the overview must keep drawing while it is shown.
-  var keepsWindowsBehindDrawing: Bool { get }
   /// What the overview opens with, and whether it fades in; what comes before or after goes to
   /// `late`.
   func take(

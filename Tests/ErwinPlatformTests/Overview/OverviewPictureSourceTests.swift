@@ -143,17 +143,6 @@ struct OverviewPictureSourceTests {
     #expect(capture.asks == 1)
   }
 
-  @Test(arguments: [(OverviewPictures.live, true), (.still, false)])
-  func onlyLivePicturesKeepTheWindowsBehindDrawing(
-    pictures: OverviewPictures, keepsDrawing: Bool
-  ) async throws {
-    open(pictures)
-    await settle()
-    capture.finish([:])
-    await settle()
-    #expect(try #require(recorder.openings.first).keepsWindowsBehindDrawing == keepsDrawing)
-  }
-
   @Test(arguments: [(OverviewPictures.live, false), (.still, false), (.outlines, true)])
   func onlyOutlinesFadeIn(pictures: OverviewPictures, fadesIn: Bool) async throws {
     open(pictures)

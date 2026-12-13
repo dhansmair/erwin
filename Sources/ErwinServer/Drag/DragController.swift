@@ -116,8 +116,8 @@ struct DragController {
   /// else, it goes back. The windows slide into their slots over `animations.drop`, those the
   /// `preview` was still moving from where it left them. After a resize they are in their slots
   /// already, but the registry hasn't heard of the last steps made in passing, so an animation
-  /// would start them a step back: they are put in place at once, as in a scrolling layout, whose
-  /// view moves.
+  /// would start them a step back: they are put in place at once, as is a drop that moves a window
+  /// out of view or into it (a strip scrolled or shifted), which would slide across the display.
   func drop(
     at location: CGPoint, session: inout DragSession, preview: TransitionSnapshot?,
     model: inout Model
@@ -131,15 +131,15 @@ struct DragController {
     let frame = context.registry.window(withID: windowID)?.frame
     let drop = session.drop(at: location, frame: frame, in: context.tiling(of: model.rows))
     let positions = session.displays(touchedBy: drop, in: context.tiling(of: model.rows))
+    let wasOffView = context.tiling(of: model.rows).offViewWindows
     apply(drop, of: windowID, at: location, model: &model)
     refitAfterResize(session, model: &model)
     session.forgetArrival()
     session.forgetMovePreview()
-    let isAtOnce =
-      session.isResize || positions.contains { model.rows[$0].current.scrolls }
-    let duration = Duration.milliseconds(isAtOnce ? 0 : context.config.animations.drop)
+    let duration = Duration.milliseconds(session.isResize ? 0 : context.config.animations.drop)
     let known = whereKnown(after: session, at: location, preview: preview)
-    return settle(positions, from: known, over: duration, model: model)
+    let offView = wasOffView.union(context.tiling(of: model.rows).offViewWindows)
+    return settle(positions, from: known, over: duration, jumping: offView, model: model)
   }
 
   private func apply(
@@ -184,12 +184,14 @@ struct DragController {
   }
 
   /// The windows of the displays at `positions` slide from `frame` into their slots; one with no
-  /// frame known yet goes straight in.
+  /// frame known yet goes straight in, and all go in at once if one of the `offView` windows moves.
   private func settle(
-    _ positions: [Int], from frame: (WindowID) -> CGRect?, over duration: Duration, model: Model
+    _ positions: [Int], from frame: (WindowID) -> CGRect?, over duration: Duration,
+    jumping offView: Set<WindowID>, model: Model
   ) -> [Effect] {
     let moves = Reconciler.moves(
       toward: positions.flatMap(context.tiling(of: model.rows).restingPlacements(at:)), from: frame)
+    let duration = moves.contains { offView.contains($0.id) } ? .zero : duration
     let transition = Transition(handingOver: [], to: moves, from: frame, duration: duration)
     guard duration > .zero, !transition.tracks.isEmpty else {
       return [.place(moves), .reconcile()]

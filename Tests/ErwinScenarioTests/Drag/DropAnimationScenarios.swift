@@ -139,23 +139,6 @@ struct DropAnimationScenarios {
     #expect(windowSystem.frame(of: 3) == mainUpper)
   }
 
-  /// The strip's view moves to show the window, so the windows jump, as on a retile.
-  @Test func inTheStripLayoutADropPutsTheWindowBackAtOnce() async throws {
-    var config = Config()
-    config.animations.drop = 48
-    let strip = await Scenario(
-      workspaces: [1: [1, 2]], layout: .strip, config: config, animates: true,
-      frameInterval: .milliseconds(16))
-    let slot = try #require(strip.frame(of: 1))
-    await strip.pickUp(1, to: slot.offsetBy(dx: 40, dy: 200))
-    strip.windowSystem.clearRecordedCalls()
-
-    strip.pointer.release(at: outside)
-    await strip.harness.settle()
-    #expect(strip.frame(of: 1) == slot)
-    #expect(strip.windowSystem.nudges.isEmpty && strip.windowSystem.frameSteps.isEmpty)
-  }
-
   /// The layout followed the resize as it went; the last step, made in passing, isn't in the
   /// registry yet when the button comes up.
   @Test func aResizeIsDroppedInPlaceAtOnce() async {

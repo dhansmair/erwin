@@ -694,8 +694,10 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   frames it gave its windows, and a window moved with the modifier is where the pointer took it
   (`ModifierGrab.frame(movedTo:)`), since neither kind of step is reported back at once. It runs
   as a slide, so a command jumps it to its end, the sync leaves its windows on their workspaces,
-  and a new drag can't start until it is done. In a scrolling layout the windows jump,
-  as on a retile, and so they do after a resize: the layout followed it as it went, and the last
+  and a new drag can't start until it is done. A drop that moves a window out of view or
+  into it (a strip whose view the drop scrolls, or that an arrival shifts) jumps, as such a window
+  would slide across the display; a drop among the windows in view slides in every layout. The
+  windows jump after a resize too: the layout followed it as it went, and the last
   step, made in passing, isn't in the registry yet, so an animation would start the windows a step
   back (REFACTORING.md: knowing where erwind last put each window).
 - **Moving and resizing with a modifier** (Option by default): an active event tap holds back the

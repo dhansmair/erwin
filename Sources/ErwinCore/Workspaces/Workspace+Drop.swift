@@ -24,18 +24,27 @@ extension Workspace {
     }
   }
 
-  /// This workspace with `windowID` moved to `place`.
+  /// This workspace with `windowID` moved to `place` while it is still under the pointer: the
+  /// strip's view stays still, so `dropPlace` and the preview see each place as the user does.
   package func moving(_ windowID: WindowID, to place: ListPlace) -> Workspace {
     var copy = self
-    copy.move(windowID, to: place)
+    copy.shift(windowID, to: place)
     return copy
   }
 
-  /// Moves `windowID` to `place`; the windows between its old and new place shift by one, and in
-  /// `tall` the master section grows or shrinks if it changes section. Returns false if it isn't
+  /// Moves `windowID` to `place`, as `moving` shows it; then the view fits the focused window,
+  /// which may have landed in a column cut at the edge of the view. Returns false if it isn't
   /// here or is there already.
   @discardableResult
   package mutating func move(_ windowID: WindowID, to place: ListPlace) -> Bool {
+    guard shift(windowID, to: place) else { return false }
+    refitView()
+    return true
+  }
+
+  /// The windows between the old place and the new shift by one, through slots that keep their
+  /// shape, and in `tall` the master section grows or shrinks if the window changes section.
+  private mutating func shift(_ windowID: WindowID, to place: ListPlace) -> Bool {
     guard let own = self.place(of: windowID), windows.indices.contains(place.index) else {
       return false
     }
@@ -55,6 +64,22 @@ extension Workspace {
       }
     }
     return true
+  }
+
+  /// Moves the window at `index` to `destination` as swaps with each window on the way would:
+  /// the slots keep their shape (a strip column its width), flagged members and the view their
+  /// places, and the windows move through them. The view isn't fitted to the focus.
+  mutating func moveWindow(at index: Int, to destination: Int) {
+    let anchor = view?.flatMap { windows.firstIndex(of: $0) }
+    let moved = windows[index]
+    let step = destination > index ? 1 : -1
+    for slot in stride(from: index + step, through: destination, by: step) {
+      layoutStates.swap(moved, windows[slot])
+    }
+    var order = windows
+    order.insert(order.remove(at: index), at: destination)
+    reorderWindows(order)
+    if let anchor { view = anchor.map { windows[$0] } }
   }
 
   /// Where `windowID`, coming from another workspace, goes in if it is dropped at `point`: the

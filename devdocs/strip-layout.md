@@ -44,11 +44,13 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
 - Both are refused on a workspace in another layout, and print the focused window's place
   (`half, 2nd of 3 in its column`; a width other than half or full as a percentage, `70%`).
 - **The shape belongs to the slots**: `window swap` trades the two windows' column IDs, so the
-  windows move through the columns and the columns stay.
-- A window joining the list (a new one, one coming back, a drop) lands **after the column** it
-  would fall into, never inside it (`StripLayout.insertionIndex`), unless it already holds that
-  column's ID (a window arriving late after a restart). In other layouts it goes right after the
-  focused window, and inside a column splits it.
+  windows move through the columns and the columns stay. A window dragged to another slot gets
+  there by a swap with each window on the way: it takes the shape of the slot it is dropped on,
+  a whole column or a row of one, and the windows it passes each move up one slot.
+- A window joining the list (a new one, one coming back, a drop from another display) lands
+  **after the column** it would fall into, never inside it (`StripLayout.insertionIndex`), unless
+  it already holds that column's ID (a window arriving late after a restart). In other layouts it
+  goes right after the focused window, and inside a column splits it.
 - Closing, minimizing or moving a window away makes its column one shorter. A window moved to
   another workspace arrives as a column of its own, as wide as its column was.
   Hidden and floated windows keep their ID and come back into their column; if it is full by
@@ -56,7 +58,7 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
   window that changes width while a hidden one shares its ID takes a fresh ID, so the hidden one
   doesn't come back into a column that changed without it.
 - Parts of a column can end up apart with the same ID (a window put inside it in another layout,
-  a window dragged away, a hidden window left apart by `grow`). `shrink` gives the part after the
+  a hidden window left apart by `grow`). `shrink` gives the part after the
   window it pulls in an ID of its own, so one step never pulls in more than one window.
 - The columns are kept in every layout and survive `erwin restart`, widths and heights included.
   A state file from before free widths keeps its full columns; one from before columns keeps

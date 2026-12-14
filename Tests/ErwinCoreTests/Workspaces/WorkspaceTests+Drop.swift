@@ -201,4 +201,81 @@ struct WorkspaceDropTests {
     #expect(workspace.arriving(WindowID(9), at: ListPlace(index: index)).windows == windows)
     #expect(workspace.windows == ids(1, 2), "the workspace itself stays as it was")
   }
+
+  // MARK: - The strip, scrolled
+
+  /// Three half columns in 1000 × 600, windows 2 and 3 stacked in the middle one, scrolled so
+  /// that it starts the view: window 1 is out of it on the left, window 4 fills the right half.
+  private func scrolledStrip(focus: UInt32) -> Workspace {
+    var workspace = Workspace(layout: .strip)
+    for value: UInt32 in [1, 2, 3, 4] { workspace.append(WindowID(value)) }
+    workspace.setColumns([[2, 3]])
+    workspace.setFocus(WindowID(4))
+    workspace.setFocus(WindowID(focus))
+    return workspace
+  }
+
+  /// The windows move through the view, which stays where it is: a window out of view doesn't
+  /// come into it.
+  @Test(arguments: [
+    (UInt32(3), CGPoint(x: 250, y: 150), 1), (2, CGPoint(x: 250, y: 450), 2),
+    (4, CGPoint(x: 250, y: 150), 1), (4, CGPoint(x: 250, y: 450), 2),
+    (2, CGPoint(x: 750, y: 300), 3), (3, CGPoint(x: 750, y: 300), 3),
+  ])
+  func scrolledTheDropPlaceIsTheSlotUnderThePoint(dragged: UInt32, point: CGPoint, index: Int) {
+    let workspace = scrolledStrip(focus: dragged)
+    #expect(
+      workspace.placements(on: Self.dropDisplay, gaps: LayoutGaps()).map(\.id) == ids(2, 3, 4))
+    #expect(
+      workspace.dropPlace(
+        for: WindowID(dragged), at: point, on: Self.dropDisplay, gaps: LayoutGaps()
+      )?.index == index)
+  }
+
+  /// Window 2 starts the view; moved after window 3, the view doesn't go with it. Window 5, a
+  /// half column after window 4, leaves the view room to drift right.
+  @Test func scrolledAMoveLeavesTheViewWhereItWas() {
+    var workspace = scrolledStrip(focus: 4)
+    workspace.append(WindowID(5))
+    workspace.move(WindowID(2), to: ListPlace(index: 2))
+    #expect(
+      workspace.arrangement(in: Self.dropArea, gaps: LayoutGaps()).map(\.frame.minX)
+        == [-500, 0, 0, 500, 1000])
+  }
+
+  /// The columns stay where they are and the windows move through them, as in a swap: a stacked
+  /// window dropped on a whole column takes it, and the windows it passes take its row.
+  @Test(
+    arguments: [
+      (UInt32(2), [ids(1), ids(3, 4), ids(2)]), (UInt32(3), [ids(1), ids(2, 4), ids(3)]),
+    ] as [(UInt32, [[WindowID]])])
+  func aDroppedWindowTakesTheShapeOfItsSlot(dragged: UInt32, columns: [[WindowID]]) {
+    var workspace = scrolledStrip(focus: dragged)
+    workspace.move(WindowID(dragged), to: ListPlace(index: 3))
+    #expect(workspace.stripColumns == columns)
+  }
+
+  /// Columns 400, 400 and 700 wide, the last one cut at the right edge of the view. Window 1,
+  /// dropped over it, takes that slot: the preview leaves it cut, under the pointer, and the drop
+  /// shows it whole.
+  @Test func aWindowDroppedOnACutColumnIsShownWholeOnceDropped() throws {
+    var workspace = Workspace(layout: .strip)
+    for value: UInt32 in [1, 2, 3] { workspace.append(WindowID(value)) }
+    for (value, width) in [(UInt32(1), 400), (2, 400), (3, 700)] {
+      workspace.update(\.strip) { strip, windows in
+        strip.resize(columnOf: WindowID(value), in: windows, width: width, heights: [1])
+      }
+    }
+    workspace.setFocus(WindowID(1))
+    let point = CGPoint(x: 900, y: 300)
+    let place = try #require(
+      workspace.dropPlace(for: WindowID(1), at: point, on: Self.dropDisplay, gaps: LayoutGaps()))
+    let preview = workspace.moving(WindowID(1), to: place)
+    let previewed = preview.arrangement(in: Self.dropArea, gaps: LayoutGaps()).last
+    #expect(previewed?.id == WindowID(1) && previewed?.frame.minX == 800)
+
+    workspace.move(WindowID(1), to: place)
+    let dropped = workspace.arrangement(in: Self.dropArea, gaps: LayoutGaps()).last
+    #expect(dropped?.id == WindowID(1) && dropped?.frame.maxX == 1000)
+  }
 }

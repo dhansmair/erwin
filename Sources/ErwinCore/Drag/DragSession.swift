@@ -139,7 +139,7 @@ package struct DragSession: Equatable, Sendable {
       } else if position == own, arrival != nil {
         workspace.remove(windowID)
       } else if position == own, let previewPlace {
-        workspace.move(windowID, to: previewPlace)
+        workspace = workspace.moving(windowID, to: previewPlace)
       }
       return workspace.restingPlacements(on: display, gaps: tiling.gaps).filter {
         $0.id != windowID

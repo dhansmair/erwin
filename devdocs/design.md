@@ -222,7 +222,7 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   joining the list lands after the column it would fall into, never inside it, so only `shrink`
   makes a column longer; one that already holds that column's ID (arriving late after a restart)
   goes back into it. Parts of a column can still end up apart with the same ID (a window put
-  inside it in another layout, a window dragged away, a hidden one left apart by `grow`), so
+  inside it in another layout, a hidden one left apart by `grow`), so
   `shrink` gives the part after the window it pulls in an ID of its own, and the packing caps a
   column at four: one step never pulls in more than one window, and a hidden window coming back
   to a full column starts the next one. Only in the strip: other layouts keep "right after the focused window", and
@@ -661,8 +661,17 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   the windows in between shift by one. A swap moved a window the user never touched to the far
   end of the layout; making room keeps the others in order, and is what a drop onto another
   display already did. The window's own place is tried first, so over its own slot (in `full`,
-  everywhere) nothing moves. Previewed live; a drop in a gap keeps what the preview shows, one
-  outside the visible area or over its own slot snaps back. The dragged window keeps its size
+  everywhere) nothing moves. The move is a swap with each window on the way, so the slots keep their
+  shape and the windows move through them, as `window swap` does: in the strip, a window dropped on
+  a column takes its width and rows. A hidden window keeps its place in the list, as in a swap, so
+  it comes back to the slot it left. The view stays still while places are tried and previewed
+  (`Workspace.moving`), and fits the dropped window once it is in, should it have landed in a column
+  cut at the edge. Moving the window with its own column instead put it under the pointer from more
+  than one place, or none (a quarter over a half column), and the strip changed width under the
+  view; a view that followed its anchor window or fitted itself to the dragged window put it under
+  the pointer from almost any place, and windows out of view slid in. Previewed live; a drop in a
+  gap keeps what the preview shows, one outside the visible area or over its own slot snaps back.
+  The dragged window keeps its size
   during the preview (resizing it without animation felt awkward, and animating it would
   re-layout the app every frame). The windows the preview moves slide there, resizing on the way
   (`animations.drag-preview`). The animation belongs to the drag (`DragPreview`), not the slide,

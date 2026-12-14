@@ -346,13 +346,12 @@ extension Workspace {
     refitView()
   }
 
-  /// Moves the window at `index` to `destination`, the others closing up behind it.
-  mutating func moveWindow(at index: Int, to destination: Int) {
-    let windowID = windows[index]
-    members.removeAll { $0 == windowID }
+  /// Puts the tiled windows in `order`, a reordering of `windows`; flagged members keep their
+  /// places, as in `swapSlots`.
+  mutating func reorderWindows(_ order: [WindowID]) {
+    let slots = members.indices.filter { flags[members[$0]] == nil }
+    for (position, windowID) in zip(slots, order) { members[position] = windowID }
     refreshWindows()
-    _ = place(windowID, atSlotIndex: destination)
-    refitView()
   }
 }
 

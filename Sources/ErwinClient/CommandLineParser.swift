@@ -49,7 +49,10 @@ package enum CommandLineParser {
     }
     let verbs = nounCommands.map(\.verb).joined(separator: ", ")
     guard arguments.count >= 2 else {
-      throw CommandLineError.usage("missing \(name) command (use \(verbs))")
+      guard let command = nounCommands.first(where: { $0.verb == defaultVerbs[name] }) else {
+        throw CommandLineError.usage("missing \(name) command (use \(verbs))")
+      }
+      return try command.parse([])
     }
     guard let command = nounCommands.first(where: { $0.verb == arguments[1] }) else {
       throw CommandLineError.usage("unknown \(name) command '\(arguments[1])' (use \(verbs))")
@@ -323,6 +326,9 @@ extension CommandLineParser {
     return Invocation(request: .display(try parseDisplay(arguments[0], for: command)))
   }
 
+  /// The verb a noun alone runs, where one is what people reach for: `erwin config` edits the file.
+  private static let defaultVerbs = ["config": "edit"]
+
   /// Settings are named as in the config file (`gaps.inner`); the server checks names and values.
   private static let configCommands = [
     CommandSpec(
@@ -348,7 +354,8 @@ extension CommandLineParser {
     },
     simple("config reload", .reload, "read the config file again (drops what set changed)"),
     CommandSpec(
-      name: "config edit", arguments: "", summary: "open the config file in your editor"
+      name: "config edit", arguments: "",
+      summary: "open the config file in your editor (or erwin config)"
     ) {
       try requireNoArguments($0, for: "config edit")
       return Invocation(action: .editConfig)

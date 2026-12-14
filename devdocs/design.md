@@ -82,7 +82,7 @@ it is made, and change it here when it changes.
   `workspace move-to-display 2`): the first word is the thing that changes, so where a new command
   goes isn't a judgement call, and `erwin window` alone can list what a window can do. Commands
   about erwind itself (`start`, `stop`, `restart`, `status`, `ping`) and the global `tiling` mode
-  stay at the top; reading and changing settings is `config get|set|reload`. One spelling per action, no aliases. The CLI and wire format say
+  stay at the top; reading and changing settings is `config get|set|reload|edit`. One spelling per action, no aliases, with one exception: a noun alone runs its main verb where it has one people reach for, and only `config` has one (`erwin config` edits the file, the config's most common use). Every other noun alone names its verbs. The CLI and wire format say
   `master` (the xmonad word); Swift code says `main`
   (SwiftLint's `inclusive_language`).
 - **The animation has a clock.** `Animator` is a struct with an injected `Clock` (the test seam):

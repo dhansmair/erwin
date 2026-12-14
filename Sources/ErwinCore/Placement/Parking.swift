@@ -49,11 +49,19 @@ package enum Parking {
     return CGRect(origin: CGPoint(x: left, y: frame.minY), size: frame.size)
   }
 
-  /// The horizontal positions macOS accepts for a window of `width` on `display`: from hanging
-  /// off the left edge of the visible frame to hanging off its right edge, a point showing
-  /// either way.
+  /// The horizontal positions a window of `width` may take on `display`: from hanging off the
+  /// left edge of the visible frame to hanging off its right edge, a point showing either way,
+  /// as far as macOS accepts; at an edge with a neighbouring display, no further past than
+  /// `NeighbourEdge` allows.
   package static func allowedX(width: CGFloat, on display: DisplayInfo) -> ClosedRange<CGFloat> {
     let visible = display.visibleFrame
-    return (visible.minX - width + visibleSliver)...(visible.maxX - visibleSliver)
+    let reach = NeighbourEdge.reach(width: width)
+    let lowest =
+      display.neighbours.contains(.left)
+      ? visible.minX - reach : visible.minX - width + visibleSliver
+    let highest =
+      display.neighbours.contains(.right)
+      ? visible.maxX - width + reach : visible.maxX - visibleSliver
+    return lowest...max(lowest, highest)
   }
 }

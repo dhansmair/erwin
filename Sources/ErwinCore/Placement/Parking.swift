@@ -25,6 +25,13 @@ package enum Parking {
     return CGRect(origin: CGPoint(x: left, y: frame.minY), size: frame.size)
   }
 
+  /// Where a window whose slot is `placement` rests on `display`: in its slot if the display
+  /// shows it, else parked.
+  package static func resting(_ placement: Placement, on display: DisplayInfo) -> Placement {
+    display.shows(placement.frame)
+      ? placement : Placement(id: placement.id, frame: frame(for: placement.frame, on: display))
+  }
+
   /// Whether a window at `frame` waits at either side edge of `display`, showing no more than
   /// the sliver: an erwind that crashed or was killed leaves windows there.
   package static func isParked(_ frame: CGRect, on display: DisplayInfo) -> Bool {

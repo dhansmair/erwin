@@ -50,10 +50,7 @@ package struct ViewScroll: Equatable, Sendable {
 
   /// Where `windows` rest with view `index`: in their slots if in view, parked if not.
   package func resting(_ windows: Set<WindowID>, at index: Int) -> [Placement] {
-    views[index].arrangement.filter { windows.contains($0.id) }.map { placement in
-      display.shows(placement.frame)
-        ? placement
-        : Placement(id: placement.id, frame: Parking.frame(for: placement.frame, on: display))
-    }
+    views[index].arrangement.filter { windows.contains($0.id) }
+      .map { Parking.resting($0, on: display) }
   }
 }

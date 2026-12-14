@@ -24,6 +24,38 @@ struct StripLayoutResizeTests {
       gaps: LayoutGaps())
   }
 
+  /// Windows 1 and 2, half columns, with the width limits given.
+  private func dragged(
+    toWidth width: CGFloat, first: TiledWindow, second: TiledWindow
+  ) throws -> [CGRect] {
+    let windows = [first, second]
+    let state = try #require(
+      layout.state(
+        after: ResizedWindow(
+          index: 0, frame: CGRect(x: 0, y: 0, width: width, height: 600), view: .start(0)),
+        of: windows, state: .init(), in: area, gaps: LayoutGaps()))
+    return layout.frames(
+      of: windows, state: state, view: .start(0), in: area, gaps: LayoutGaps())
+  }
+
+  /// The divider stops where a window's minimum width stops its column, and the column beside it
+  /// gets only what that one gave up: the two still fill what they filled.
+  @Test func theDividerStopsAtAWindowsMinWidth() throws {
+    let frames = try dragged(
+      toWidth: 300, first: TiledWindow(WindowID(1), minWidth: 450),
+      second: TiledWindow(WindowID(2)))
+    #expect(frames.map(\.width) == [450, 550])
+    #expect(frames[1].maxX == area.maxX)
+  }
+
+  @Test func theDividerStopsAtTheNeighboursMaxWidth() throws {
+    let frames = try dragged(
+      toWidth: 300, first: TiledWindow(WindowID(1)),
+      second: TiledWindow(WindowID(2), maxWidth: 600))
+    #expect(frames.map(\.width) == [400, 600])
+    #expect(frames[1].maxX == area.maxX)
+  }
+
   @Test func theDividerBetweenTwoColumnsInViewTradesWidth() throws {
     let windows = windowIDs(count: 3)
     let state = try #require(

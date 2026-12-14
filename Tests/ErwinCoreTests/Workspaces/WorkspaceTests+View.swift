@@ -168,7 +168,9 @@ struct WorkspaceViewTests {
     var workspace = strip(1, 2, 3, 4, focus: 2)
     for (value, width) in [(UInt32(1), 600), (2, 300), (3, 300), (4, 600)] {
       workspace.update(\.strip) { strip, windows in
-        strip.resize(columnOf: WindowID(value), in: windows, width: width, heights: [1])
+        strip.resize(
+          columnOf: WindowID(value), in: windows.map { TiledWindow($0) }, width: width,
+          heights: [1])
       }
     }
     workspace.scroll(to: .end(WindowID(3)))
@@ -193,7 +195,9 @@ struct WorkspaceViewTests {
     var workspace = strip(1, 2, 3, focus: 2)
     for (value, width) in [(UInt32(1), 300), (2, 300), (3, 600)] {
       workspace.update(\.strip) { strip, windows in
-        strip.resize(columnOf: WindowID(value), in: windows, width: width, heights: [1])
+        strip.resize(
+          columnOf: WindowID(value), in: windows.map { TiledWindow($0) }, width: width,
+          heights: [1])
       }
     }
     workspace.scroll(to: .end(WindowID(3)))

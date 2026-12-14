@@ -66,7 +66,7 @@ package struct StripLayout: ScrollingLayout {
       : nil
     var updated = state
     updated.resize(
-      columnOf: windowID, in: windows.map(\.id), width: width, heights: heights,
+      columnOf: windowID, in: windows, width: width, heights: heights,
       sharingWith: partner.map { windows[columns.columns[$0][0]].id })
     return updated
   }

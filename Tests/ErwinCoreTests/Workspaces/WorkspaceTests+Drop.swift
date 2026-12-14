@@ -245,7 +245,9 @@ struct WorkspaceDropTests {
     for value: UInt32 in [1, 2, 3] { workspace.append(WindowID(value)) }
     for (value, width) in [(UInt32(1), 400), (2, 400), (3, 700)] {
       workspace.update(\.strip) { strip, windows in
-        strip.resize(columnOf: WindowID(value), in: windows, width: width, heights: [1])
+        strip.resize(
+          columnOf: WindowID(value), in: windows.map { TiledWindow($0) }, width: width,
+          heights: [1])
       }
     }
     workspace.setFocus(WindowID(1))

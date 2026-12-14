@@ -132,22 +132,44 @@ package struct StripLayoutState: LayoutState {
 
   /// `windowID`'s column becomes `width` wide and its rows `heights` high, as a resize left
   /// them. With a `partner`, a window of the column beside it, the divider between the two moved:
-  /// the partner's column takes what this one gains or gives up, both kept within `widthRange`.
+  /// the partner's column takes what this one gains or gives up, of the widths the two have on
+  /// screen, both kept within `widthRange` and what their windows allow, so the two still fill what
+  /// they filled.
   mutating func resize(
-    columnOf windowID: WindowID, in windows: [WindowID], width: Int, heights: [Double],
+    columnOf windowID: WindowID, in windows: [TiledWindow], width: Int, heights: [Double],
     sharingWith partner: WindowID? = nil
   ) {
-    guard let (columns, column) = locate(windowID, in: windows) else { return }
-    guard let partner, let (_, other) = locate(partner, in: windows) else {
-      resize(columns.columns[column], in: windows, width: width, heights: heights)
+    let ids = windows.map(\.id)
+    let columns = columns(of: windows)
+    guard let index = ids.firstIndex(of: windowID), let column = columns.column(of: index)
+    else { return }
+    guard let partner, let partnerIndex = ids.firstIndex(of: partner),
+      let other = columns.column(of: partnerIndex)
+    else {
+      resize(columns.columns[column], in: ids, width: width, heights: heights)
       return
     }
     let total = columns.widths[column] + columns.widths[other]
-    let narrowest = max(Self.widthRange.lowerBound, total - Self.widthRange.upperBound)
-    let widest = min(Self.widthRange.upperBound, total - Self.widthRange.lowerBound)
+    let own = Self.allowedWidths(of: columns.columns[column], in: windows)
+    let theirs = Self.allowedWidths(of: columns.columns[other], in: windows)
+    let narrowest = max(own.lowerBound, total - theirs.upperBound)
+    let widest = min(own.upperBound, total - theirs.lowerBound)
+    // No share both columns' windows allow: the divider stays.
+    guard narrowest <= widest else { return }
     let kept = width.clamped(to: narrowest...widest)
-    resize(columns.columns[column], in: windows, width: kept, heights: heights)
-    resize(columns.columns[other], in: windows, width: total - kept, heights: nil)
+    resize(columns.columns[column], in: ids, width: kept, heights: heights)
+    resize(columns.columns[other], in: ids, width: total - kept, heights: nil)
+  }
+
+  /// The widths a divider may give the column of `members`: within `widthRange`, and what its
+  /// windows allow.
+  private static func allowedWidths(
+    of members: [Int], in windows: [TiledWindow]
+  ) -> ClosedRange<Int> {
+    let tiled = members.map { windows[$0] }
+    let narrowest = TiledWindow.width(widthRange.lowerBound, allowedBy: tiled)
+    let widest = TiledWindow.width(widthRange.upperBound, allowedBy: tiled)
+    return narrowest...max(narrowest, widest)
   }
 
   /// The column of `members` becomes `width` wide, and its rows `heights` high if given. A window

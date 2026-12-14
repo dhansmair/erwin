@@ -9,7 +9,7 @@ struct StripLayoutStateWidthsTests {
     workspace.update(\.strip) { strip, windows in
       let count = strip.place(of: WindowID(value), in: windows)?.count ?? 1
       strip.resize(
-        columnOf: WindowID(value), in: windows, width: width,
+        columnOf: WindowID(value), in: windows.map { TiledWindow($0) }, width: width,
         heights: Array(repeating: 1, count: count))
     }
   }
@@ -86,13 +86,16 @@ struct StripLayoutStateWidthsTests {
     var workspace = makeWorkspace(1, 2, 3, 4, 5, 6)
     workspace.setColumns([[1, 2, 3, 4, 5, 6]])
     workspace.update(\.strip) { strip, windows in
-      strip.resize(columnOf: WindowID(5), in: windows, width: 300, heights: [1, 2])
+      strip.resize(
+        columnOf: WindowID(5), in: windows.map { TiledWindow($0) }, width: 300, heights: [1, 2])
     }
     #expect(workspace.place(of: WindowID(1))?.width == 500)
     #expect(
       workspace.layoutStates.strip.rowWeights(inColumnOf: WindowID(1), count: 4) == [1, 1, 1, 1])
     workspace.update(\.strip) { strip, windows in
-      strip.resize(columnOf: WindowID(1), in: windows, width: 700, heights: [2, 1, 1, 1])
+      strip.resize(
+        columnOf: WindowID(1), in: windows.map { TiledWindow($0) }, width: 700,
+        heights: [2, 1, 1, 1])
     }
     #expect(workspace.place(of: WindowID(5))?.width == 300)
     #expect(workspace.layoutStates.strip.rowWeights(inColumnOf: WindowID(5), count: 2) == [1, 2])
@@ -104,7 +107,8 @@ struct StripLayoutStateWidthsTests {
     workspace.setColumns([[1, 2, 3, 4, 5, 6]])
     workspace.update(\.strip) { strip, windows in
       strip.resize(
-        columnOf: WindowID(1), in: windows, width: 700, heights: [1, 1, 1, 1],
+        columnOf: WindowID(1), in: windows.map { TiledWindow($0) }, width: 700,
+        heights: [1, 1, 1, 1],
         sharingWith: WindowID(5))
     }
     #expect(workspace.place(of: WindowID(1))?.width == 700)
@@ -119,7 +123,8 @@ struct StripLayoutStateWidthsTests {
     workspace.setColumns([[2, 3]])
     setWidth(300, of: 1, in: &workspace)
     workspace.update(\.strip) { strip, windows in
-      strip.resize(columnOf: WindowID(2), in: windows, width: 650, heights: [2, 1])
+      strip.resize(
+        columnOf: WindowID(2), in: windows.map { TiledWindow($0) }, width: 650, heights: [2, 1])
     }
     let data = try JSONEncoder().encode(workspace.layoutStates.strip)
     let decoded = try JSONDecoder().decode(StripLayoutState.self, from: data)

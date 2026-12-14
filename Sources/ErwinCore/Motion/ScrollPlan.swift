@@ -28,10 +28,12 @@ package struct ScrollPlan: Equatable, Sendable {
       let isShown = display.shows(target)
       guard wasShown || isShown else { continue }
       let resizes = wasShown && isShown && Self.isResize(from: previous.size, to: target.size)
-      let track = Track(
-        id: placement.id, start: previous.origin, end: target.origin,
-        allowedX: Parking.allowedX(width: target.width, on: display),
-        sizes: resizes ? Track.Sizes(start: previous.size, end: target.size) : nil)
+      let track =
+        Self.jumpingTrack(placement.id, from: previous, to: target, on: display)
+        ?? Track(
+          id: placement.id, start: previous.origin, end: target.origin,
+          allowedX: Parking.allowedX(width: target.width, on: display),
+          sizes: resizes ? Track.Sizes(start: previous.size, end: target.size) : nil)
       tracks.append(track)
       if !wasShown {
         // Coming in from the right, this is where the window is parked already.
@@ -48,6 +50,41 @@ package struct ScrollPlan: Equatable, Sendable {
         Placement(
           id: placement.id, frame: wasShown ? previous : Parking.frame(for: previous, on: display)))
     }
+  }
+
+  /// The way of a window leaving the view through an edge with a neighbouring display, or coming
+  /// in through one: it moves with the others as far as `NeighbourEdge` lets it reach past that
+  /// edge and jumps to where it is parked there, or waits parked and jumps in there; nil for a
+  /// window whose way doesn't reach that far. Going on toward the other display, macOS would
+  /// pull it back or hand it over to that display.
+  private static func jumpingTrack(
+    _ id: WindowID, from previous: CGRect, to target: CGRect, on display: DisplayInfo
+  ) -> Track? {
+    let allowed = Parking.allowedX(width: previous.width, on: display)
+    func edge(beyond position: CGFloat) -> CGFloat? {
+      if display.neighbours.contains(.left), position < allowed.lowerBound {
+        return allowed.lowerBound
+      }
+      if display.neighbours.contains(.right), position > allowed.upperBound {
+        return allowed.upperBound
+      }
+      return nil
+    }
+    let parked = Parking.frame(for: previous, on: display)
+    let leaving = edge(beyond: target.minX)
+    guard let edgeX = leaving ?? edge(beyond: previous.minX), target.minX != previous.minX
+    else { return nil }
+    let share = Double((edgeX - previous.minX) / (target.minX - previous.minX)).clamped(to: 0...1)
+    if leaving != nil {
+      let exit = CGRect(origin: CGPoint(x: edgeX, y: previous.minY), size: previous.size)
+      return Track(
+        id: id, start: previous.origin, end: parked.origin,
+        jump: Track.Jump(exit: exit, entry: parked, share: share))
+    }
+    let entry = CGRect(origin: CGPoint(x: edgeX, y: target.minY), size: target.size)
+    return Track(
+      id: id, start: parked.origin, end: target.origin,
+      jump: Track.Jump(exit: parked, entry: entry, share: share))
   }
 
   /// Slots that round differently differ by a point (the strip's half columns between the two

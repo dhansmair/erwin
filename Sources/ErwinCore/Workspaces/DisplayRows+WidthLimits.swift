@@ -15,7 +15,6 @@ extension DisplayRows {
       of: windowID, asked: asked, landed: landed, in: area, gaps: gaps)
   }
 
-  /// Whether the window, reported at `frame`, is outside the widths it was seen to allow.
   package func widthLimits(
     of windowID: WindowID, areContradictedBy frame: CGRect, area: (DisplayKey) -> CGRect?,
     gaps: LayoutGaps

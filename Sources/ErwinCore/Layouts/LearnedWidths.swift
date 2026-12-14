@@ -35,7 +35,6 @@ package struct LearnedWidths: Equatable, Sendable {
     return true
   }
 
-  /// Whether `frame`, reported on `area`, is outside the widths `windowID` was seen to allow there.
   func isContradicted(
     _ windowID: WindowID, by frame: CGRect, in area: CGRect, gaps: LayoutGaps
   ) -> Bool {
@@ -68,7 +67,6 @@ package struct LearnedWidths: Equatable, Sendable {
     if distrusted.remove(old) != nil { distrusted.insert(new) }
   }
 
-  /// `windowID` arrives with what was learned of it on `other`.
   mutating func adopt(_ windowID: WindowID, from other: LearnedWidths) {
     windows[windowID] = other.windows[windowID]
     if other.distrusted.contains(windowID) { distrusted.insert(windowID) }

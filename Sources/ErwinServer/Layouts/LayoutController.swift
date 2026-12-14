@@ -35,7 +35,6 @@ struct LayoutController {
     return changed
   }
 
-  /// Whether `window`, as reported, is outside the widths it was seen to allow.
   func contradictsWidthLimits(_ window: WindowInfo, in model: Model) -> Bool {
     model.rows.widthLimits(
       of: window.id, areContradictedBy: window.frame,

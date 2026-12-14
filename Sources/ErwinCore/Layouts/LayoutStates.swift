@@ -91,8 +91,6 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     for member in columns.columns[column] { learnedWidths.reset(windows[member]) }
   }
 
-  /// Whether `frame`, reported for `windowID` on `area`, is outside the widths it was seen to
-  /// allow.
   package func isWidthContradicted(
     of windowID: WindowID, by frame: CGRect, in area: CGRect, gaps: LayoutGaps
   ) -> Bool {

@@ -59,8 +59,8 @@ package struct ScrollPlan: Equatable, Sendable {
   private static func jumpingTrack(
     _ id: WindowID, from previous: CGRect, to target: CGRect, on display: DisplayInfo
   ) -> Track? {
-    let allowed = Parking.allowedX(width: previous.width, on: display)
-    func edge(beyond position: CGFloat) -> CGFloat? {
+    func edge(beyond position: CGFloat, width: CGFloat) -> CGFloat? {
+      let allowed = Parking.allowedX(width: width, on: display)
       if display.neighbours.contains(.left), position < allowed.lowerBound {
         return allowed.lowerBound
       }
@@ -70,8 +70,9 @@ package struct ScrollPlan: Equatable, Sendable {
       return nil
     }
     let parked = Parking.frame(for: previous, on: display)
-    let leaving = edge(beyond: target.minX)
-    guard let edgeX = leaving ?? edge(beyond: previous.minX), target.minX != previous.minX
+    let leaving = edge(beyond: target.minX, width: previous.width)
+    guard let edgeX = leaving ?? edge(beyond: previous.minX, width: target.width),
+      target.minX != previous.minX
     else { return nil }
     let share = Double((edgeX - previous.minX) / (target.minX - previous.minX)).clamped(to: 0...1)
     if leaving != nil {

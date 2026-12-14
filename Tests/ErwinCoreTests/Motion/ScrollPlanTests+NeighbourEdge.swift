@@ -69,6 +69,13 @@ struct ScrollPlanNeighbourEdgeTests {
     }
   }
 
+  @Test func aWindowComingInWiderAppearsAQuarterOfItsNewWidthPast() {
+    let before = [Placement(id: WindowID(1), frame: CGRect(x: -600, y: 0, width: 500, height: 600))]
+    let after = [Placement(id: WindowID(1), frame: CGRect(x: 0, y: 0, width: 800, height: 600))]
+    let scroll = ScrollPlan(from: before, to: after, on: display(neighbours: [.left]))
+    #expect(scroll.tracks.first?.jump?.entry.minX == -200)
+  }
+
   @Test func aWindowLeavingThroughTheFreeEdgeStillStopsThereAsBefore() {
     let scroll = plan(from: 1, to: 3, neighbours: [.right])
     #expect(x(of: 1, in: scroll, at: 1) == -499)

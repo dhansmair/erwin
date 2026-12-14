@@ -9,7 +9,7 @@ package struct StripLayout: ScrollingLayout {
   package init() {}
 
   package func frames(
-    of windows: [WindowID], state: StripLayoutState, view: ViewAnchor<Int>, in area: CGRect,
+    of windows: LayoutWindows, state: StripLayoutState, view: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps
   ) -> [CGRect] {
     let columns = state.columns(of: windows)
@@ -37,7 +37,8 @@ package struct StripLayout: ScrollingLayout {
   /// The edge between two columns wholly in view is their divider: they share out the width they
   /// had, as `tall`'s columns do, so two columns that fill the view keep filling it.
   package func state(
-    after resize: ResizedWindow, of windows: [WindowID], state: StripLayoutState, in area: CGRect,
+    after resize: ResizedWindow, of windows: LayoutWindows, state: StripLayoutState,
+    in area: CGRect,
     gaps: LayoutGaps
   ) -> StripLayoutState? {
     let columns = state.columns(of: windows)
@@ -65,7 +66,7 @@ package struct StripLayout: ScrollingLayout {
       : nil
     var updated = state
     updated.resize(
-      columnOf: windowID, in: windows, width: width, heights: heights,
+      columnOf: windowID, in: windows.ids, width: width, heights: heights,
       sharingWith: partner.map { windows[columns.columns[$0][0]] })
     return updated
   }
@@ -100,7 +101,7 @@ package struct StripLayout: ScrollingLayout {
 
 extension StripLayout {
   package func restingViews(
-    of windows: [WindowID], state: StripLayoutState, current: ViewAnchor<Int>, in area: CGRect,
+    of windows: LayoutWindows, state: StripLayoutState, current: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps
   ) -> [RestingView] {
     let columns = state.columns(of: windows)
@@ -115,7 +116,7 @@ extension StripLayout {
   }
 
   package func fittedView(
-    of windows: [WindowID], state: StripLayoutState, from view: ViewAnchor<Int>,
+    of windows: LayoutWindows, state: StripLayoutState, from view: ViewAnchor<Int>,
     showing focused: Int?
   ) -> ViewAnchor<Int> {
     let columns = state.columns(of: windows)
@@ -126,7 +127,7 @@ extension StripLayout {
   }
 
   package func scrollTarget(
-    to view: ViewAnchor<Int>, of windows: [WindowID], state: StripLayoutState, focused: Int?
+    to view: ViewAnchor<Int>, of windows: LayoutWindows, state: StripLayoutState, focused: Int?
   ) -> ScrollTarget? {
     let columns = state.columns(of: windows)
     guard let target = view.flatMap(columns.column(of:)).map(columns.clamped) else { return nil }
@@ -142,7 +143,7 @@ extension StripLayout {
   /// view ending at it to the end of the column before, and one starting at it to the start of
   /// the column after, so the windows on the anchored side stay where they are.
   package func view(
-    _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: [WindowID],
+    _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: LayoutWindows,
     state: StripLayoutState
   ) -> ViewAnchor<Int>? {
     guard view.window == index else { return view }
@@ -161,7 +162,7 @@ extension StripLayout {
   /// only `shrink` makes a column longer; a window that already belongs to that column (one
   /// arriving late after a restart) goes back into it.
   package func insertionIndex(
-    for windowID: WindowID, at index: Int, of windows: [WindowID], state: StripLayoutState
+    for windowID: WindowID, at index: Int, of windows: LayoutWindows, state: StripLayoutState
   ) -> Int {
     let columns = state.columns(of: windows)
     guard let column = columns.column(of: index), let first = columns.columns[column].first,

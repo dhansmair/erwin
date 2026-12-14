@@ -15,6 +15,26 @@ struct LayoutController {
       "layout \(layout.rawValue)", effects: [.reconcile()] + notice(of: layout, in: model.rows))
   }
 
+  /// Learns, from where placed windows `landed` against where they were `asked` to go, the widths
+  /// they allow. Returns whether any changed: their workspaces need retiling.
+  func learnWidths(asked: [Placement], landed: [Placement], model: inout Model) -> Bool {
+    let askedFrames = Dictionary(asked.map { ($0.id, $0.frame) }) { _, last in last }
+    var changed = false
+    for placement in landed {
+      guard let frame = askedFrames[placement.id],
+        model.rows.learnWidth(
+          of: placement.id, asked: frame, landed: placement.frame,
+          area: { context.display(for: $0)?.visibleFrame }, gaps: context.gaps)
+      else { continue }
+      changed = true
+      context.log.info(
+        "window width limits learned - "
+          + "\(WindowInfo.logName(placement.id, context.registry.window(withID: placement.id)))"
+          + " - asked for \(Int(frame.width)) wide, took \(Int(placement.frame.width))")
+    }
+    return changed
+  }
+
   private func notice(of layout: LayoutKind, in rows: DisplayRows) -> [Effect] {
     guard context.config.layouts.showsNotice else { return [] }
     return context.screenNotice(layout.rawValue, on: rows.focusedKey)

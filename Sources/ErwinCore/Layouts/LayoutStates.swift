@@ -1,5 +1,7 @@
+import CoreGraphics
+
 /// Holds every layout's state, not only the active one's, so a layout's state survives switching
-/// away and back.
+/// away and back, and the widths each window was seen to allow, which every layout is given.
 package struct LayoutStates: Codable, Equatable, Sendable {
   package var tall: TallLayoutState
   package var grid: GridLayoutState
@@ -8,6 +10,11 @@ package struct LayoutStates: Codable, Equatable, Sendable {
   package var vstack: StackLayoutState
   package var strip: StripLayoutState
   package var float: FloatLayoutState
+  package private(set) var widthLimits = WindowWidthLimits()
+
+  private enum CodingKeys: String, CodingKey {
+    case tall, grid, full, hstack, vstack, strip, float
+  }
 
   package init(
     tall: TallLayoutState = .init(), grid: GridLayoutState = .init(),
@@ -45,11 +52,13 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     hstack.remove(windowID, from: windows)
     vstack.remove(windowID, from: windows)
     strip.remove(windowID, from: windows)
+    widthLimits.forget(windowID)
   }
 
   /// Only the strip keeps state per window; the others keep it by place in the list.
   mutating func replace(_ old: WindowID, with new: WindowID) {
     strip.replace(old, with: new)
+    widthLimits.replace(old, with: new)
   }
 
   mutating func swap(_ first: WindowID, _ second: WindowID) {
@@ -68,5 +77,14 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     hstack.adopt(windowID, from: other.hstack)
     vstack.adopt(windowID, from: other.vstack)
     strip.adopt(windowID, from: other.strip)
+    widthLimits.adopt(windowID, from: other.widthLimits)
+  }
+
+  /// Learns from a placement of `windowID` on `area` the widths it allows. Returns whether they
+  /// changed.
+  package mutating func learnWidth(
+    of windowID: WindowID, asked: CGRect, landed: CGRect, in area: CGRect, gaps: LayoutGaps
+  ) -> Bool {
+    widthLimits.learn(windowID, asked: asked, landed: landed, in: area, gaps: gaps)
   }
 }

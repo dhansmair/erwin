@@ -6,7 +6,7 @@ package struct FullLayout: Layout {
   package init() {}
 
   package func frames(
-    of windows: [WindowID], state: FullLayoutState, in area: CGRect, gaps: LayoutGaps
+    of windows: LayoutWindows, state: FullLayoutState, in area: CGRect, gaps: LayoutGaps
   ) -> [CGRect] {
     guard !windows.isEmpty else { return [] }
     let box = IntegerBox(area, inset: gaps.outer)

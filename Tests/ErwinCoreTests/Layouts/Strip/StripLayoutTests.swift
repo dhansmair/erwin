@@ -26,7 +26,7 @@ struct StripLayoutTests {
   /// The frames of windows 1, 2, ... filling `columns` in order.
   private func frames(
     _ columns: [Column], view: ViewAnchor<Int> = .start(0), in area: CGRect? = nil,
-    gaps: LayoutGaps = LayoutGaps()
+    gaps: LayoutGaps = LayoutGaps(), limits: [WindowID: WidthLimits] = [:]
   ) -> [CGRect] {
     let windows = windowIDs(count: columns.map(\.count).reduce(0, +))
     var members: [[WindowID]] = []
@@ -38,7 +38,8 @@ struct StripLayoutTests {
       next += column.count
     }
     return StripLayout().frames(
-      of: windows, state: StripLayoutState(columns: members, full: full),
+      of: LayoutWindows(windows, widthLimits: WindowWidthLimits(limits)),
+      state: StripLayoutState(columns: members, full: full),
       view: view, in: area ?? self.area, gaps: gaps)
   }
 
@@ -58,6 +59,27 @@ struct StripLayoutTests {
   @Test func aFullWindowLooksLikeFull() {
     let gaps = LayoutGaps(inner: 8, outer: 12)
     #expect(frames([full], gaps: gaps) == FullLayout().frames(count: 1, in: area, gaps: gaps))
+  }
+
+  @Test func aColumnIsNoWiderThanItsWindowAllowsAndTheNextFollowsIt() {
+    let limits = [WindowID(1): WidthLimits(maximum: 400)]
+    #expect(
+      frames([half, half], limits: limits).map(\.minX) == [0, 400]
+        && frames([half, half], limits: limits)[0].width == 400)
+  }
+
+  @Test func aColumnIsAsWideAsItsWindowNeedsAndTheNextFollowsIt() {
+    let limits = [WindowID(1): WidthLimits(minimum: 600)]
+    #expect(
+      frames([half, half], limits: limits).map(\.minX) == [0, 600]
+        && frames([half, half], limits: limits)[0].width == 600)
+  }
+
+  /// A window whose minimum is above another's maximum in the same column can't be made
+  /// narrower, so its minimum sets the width.
+  @Test func inAColumnTheWidestMinimumWinsOverTheNarrowestMaximum() {
+    let limits = [WindowID(1): WidthLimits(maximum: 300), WindowID(2): WidthLimits(minimum: 450)]
+    #expect(frames([.stacked(2), half], limits: limits).map(\.width) == [450, 450, 500])
   }
 
   @Test func twoWindowsShareAColumnHalfHighEach() {

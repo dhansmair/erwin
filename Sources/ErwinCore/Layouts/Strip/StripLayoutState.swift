@@ -39,8 +39,14 @@ package struct StripLayoutState: LayoutState {
     for windowID in full { setOwnWidth(StripColumns.viewWidth, of: windowID) }
   }
 
+  /// The columns as set, each as wide as it was made.
   func columns(of windows: [WindowID]) -> StripColumns {
     StripColumns(columnIDs: windows.map { columnOf[$0] }, widths: widths)
+  }
+
+  /// The columns as placed: each as wide as it was made, within what its windows allow.
+  func columns(of windows: LayoutWindows) -> StripColumns {
+    columns(of: windows.ids).limited(by: windows.widthLimits(at:))
   }
 
   /// The heights of the `count` rows of `windowID`'s column, sanitised as `ColumnWeights` does.

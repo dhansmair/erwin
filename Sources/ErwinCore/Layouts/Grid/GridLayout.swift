@@ -11,14 +11,14 @@ package struct GridLayout: Layout {
   package init() {}
 
   package func frames(
-    of windows: [WindowID], state: GridLayoutState, in area: CGRect, gaps: LayoutGaps
+    of windows: LayoutWindows, state: GridLayoutState, in area: CGRect, gaps: LayoutGaps
   ) -> [CGRect] {
     Self.columns(count: windows.count, state: state).frames(in: area, gaps: gaps)
   }
 
   /// Follows the dividers between columns and between the windows of a column.
   package func state(
-    after resize: ResizedWindow, of windows: [WindowID], state: GridLayoutState, in area: CGRect,
+    after resize: ResizedWindow, of windows: LayoutWindows, state: GridLayoutState, in area: CGRect,
     gaps: LayoutGaps
   ) -> GridLayoutState? {
     Self.columns(count: windows.count, state: state)

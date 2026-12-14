@@ -23,7 +23,7 @@ extension Layout {
   func frames(
     count: Int, in area: CGRect, state: State = State(), gaps: LayoutGaps = LayoutGaps()
   ) -> [CGRect] {
-    frames(of: windowIDs(count: count), state: state, in: area, gaps: gaps)
+    frames(of: LayoutWindows(windowIDs(count: count)), state: state, in: area, gaps: gaps)
   }
 
   /// `state(after:of:state:in:gaps:)` for windows 1 to `count`.
@@ -33,7 +33,7 @@ extension Layout {
   ) -> State? {
     self.state(
       after: ResizedWindow(index: index, frame: frame, view: .start(0)),
-      of: windowIDs(count: count),
+      of: LayoutWindows(windowIDs(count: count)),
       state: state, in: area, gaps: gaps)
   }
 }

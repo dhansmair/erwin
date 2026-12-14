@@ -22,7 +22,9 @@ extension WindowManager {
   /// from before.
   @discardableResult
   func place(_ placements: [Placement]) -> Int {
-    recordLanded(mover.place(placements, known: registry))
+    let placed = mover.place(placements, known: registry)
+    learnWidths(asked: placements, landed: placed.landed)
+    return recordLanded(placed)
   }
 
   func recordLanded(_ placed: WindowMover.Placed) -> Int {

@@ -32,11 +32,24 @@ struct StripColumns: Equatable {
       widths.append(columnIDs[index].flatMap { columnWidths[$0] } ?? Self.halfWidth)
       index = end
     }
+    self.init(columns: columns, widths: widths)
+  }
+
+  private init(columns: [[Int]], widths: [Int]) {
     self.columns = columns
     self.widths = widths
     offsets = widths.reduce(into: [0]) { offsets, width in
       offsets.append(offsets[offsets.count - 1] + width)
     }
+  }
+
+  /// Each column as wide as its windows allow, `limits` giving a window's by its index.
+  func limited(by limits: (Int) -> WidthLimits) -> StripColumns {
+    StripColumns(
+      columns: columns,
+      widths: zip(columns, widths).map { members, width in
+        WidthLimits.combined(members.map(limits)).bounding(width)
+      })
   }
 
   /// The column that window `index` is in.

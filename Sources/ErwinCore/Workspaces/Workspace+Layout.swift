@@ -37,6 +37,20 @@ extension Workspace {
     return true
   }
 
+  /// Learns from a placement of `windowID` on `area` the widths it allows, and fits the view to
+  /// the columns that changed. Returns whether the windows' frames changed: a layout that gives
+  /// every window its share whatever it allows keeps them.
+  package mutating func learnWidth(
+    of windowID: WindowID, asked: CGRect, landed: CGRect, in area: CGRect, gaps: LayoutGaps
+  ) -> Bool {
+    let before = arrangement(in: area, gaps: gaps)
+    guard
+      layoutStates.learnWidth(of: windowID, asked: asked, landed: landed, in: area, gaps: gaps)
+    else { return false }
+    refitView()
+    return arrangement(in: area, gaps: gaps) != before
+  }
+
   /// The view stays put while a resize goes on, so the dragged edge doesn't scroll away; once it
   /// ends, the view fits the focused window again.
   package mutating func endResize() {

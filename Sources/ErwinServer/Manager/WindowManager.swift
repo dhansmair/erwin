@@ -73,7 +73,7 @@ package final class WindowManager {
       } else if interaction.isIdle != oldValue.isIdle {
         refreshGapCursor()
       }
-      if interaction.isIdle && !oldValue.isIdle { scheduleStateSaving() }
+      if interaction.isIdle && !oldValue.isIdle { interactionEnded() }
     }
   }
   var slideCount = 0
@@ -127,6 +127,7 @@ package final class WindowManager {
   var pendingRestore: PendingRestore?
   let restoreGuard: (any RestoreGuard)?
   let stateSaving: StateSaving
+  let widthRetile: WidthRetile
   let restoreTimers: RestoreTimers
 
   package init(
@@ -184,6 +185,7 @@ package final class WindowManager {
     pendingRestore = saved.map { PendingRestore(state: $0, isFromThisBoot: savedInThisBoot) }
     self.restoreGuard = restoreGuard
     stateSaving = StateSaving(store: stateStore, clock: clock)
+    widthRetile = WidthRetile(clock: clock)
     restoreTimers = RestoreTimers(clock: clock)
     model = Model(
       rows: DisplayRows(

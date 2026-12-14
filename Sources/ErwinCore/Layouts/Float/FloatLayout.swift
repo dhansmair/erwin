@@ -8,7 +8,7 @@ package struct FloatLayout: Layout {
   package init() {}
 
   package func frames(
-    of windows: [WindowID], state: FloatLayoutState, in area: CGRect, gaps: LayoutGaps
+    of windows: LayoutWindows, state: FloatLayoutState, in area: CGRect, gaps: LayoutGaps
   ) -> [CGRect] {
     []
   }

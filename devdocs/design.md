@@ -264,11 +264,14 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   as it owns focus, and stores it as an anchor at a column edge (`ViewAnchor`: where a window's
   column starts or ends) rather than in points, so it survives display and gap changes. Both edges,
   because a column focused on the right should end the view, not start it: with columns that don't
-  add up to one view, starting the view at it lost the column before it altogether. Whole columns
-  win where they can: when columns that fill the view exactly show the focused one, the view is the
-  nearest of those, though moving the least would show a cut column instead (as niri does). erwin is
-  about tidy arrangements, and with half columns, the default, it keeps two whole windows in view as
-  before; the cut column is left for widths that don't add up. The layout answers where the view can
+  add up to one view, starting the view at it lost the column before it altogether. The view moves
+  only as far as the focused column needs (as niri does), even where whole columns would fill the
+  view a little further on. Preferring those (tried before) could scroll almost half the view
+  to save a sliver: with columns of 45%, 55% and 50% and the view at the last, focusing the 55% one
+  took the view back to the first two, hiding the column just left, instead of moving a few points.
+  The cost: after a full column, focusing the first of two halves shows half the full column beside
+  it, until the second half is focused. With half columns, the default, the least movement always
+  shows two whole windows anyway. The layout answers where the view can
   rest, how it fits the focused window, and where a scroll lands, so the workspace and the server
   know nothing about columns. Layouts that don't scroll leave the view alone; switching to a
   scrolling layout fits it to the focused window. The frames depend on the view, not just shift with

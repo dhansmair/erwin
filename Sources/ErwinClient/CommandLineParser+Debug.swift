@@ -1,5 +1,4 @@
 import CoreGraphics
-import ErwinCore
 
 /// The `debug` commands, for finding problems: their output may change in any release.
 extension CommandLineParser {

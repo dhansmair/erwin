@@ -110,7 +110,7 @@ struct StripLayoutStateWidthsTests {
       {"columns": [{"id": 1, "column": 4}], "full": [4]}
       """
     let decoded = try JSONDecoder().decode(StripLayoutState.self, from: Data(json.utf8))
-    #expect(decoded.place(of: WindowID(1), in: ids(1))?.isFull == true)
+    #expect(decoded.place(of: WindowID(1), in: ids(1))?.width == StripColumns.viewWidth)
   }
 
   @Test func aWidthFromAFileIsKeptWithinTheView() throws {

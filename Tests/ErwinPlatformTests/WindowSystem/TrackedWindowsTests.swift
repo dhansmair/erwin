@@ -20,10 +20,8 @@ struct TrackedWindowsTests {
   @Test func keepsEachWindowsElementAndApp() {
     let windows = tracking()
     #expect(windows.ids == [WindowID(10), WindowID(20)])
-    #expect(windows.processID(of: WindowID(20)) == 200)
     let element = windows.element(of: WindowID(10))
     #expect(element != nil && CFEqual(element, first))
-    #expect(windows.ids(ownedBy: 100) == [WindowID(10)])
   }
 
   @Test func findsAWindowByItsElement() {

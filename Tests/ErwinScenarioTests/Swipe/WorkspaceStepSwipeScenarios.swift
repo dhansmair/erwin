@@ -117,7 +117,7 @@ struct WorkspaceStepSwipeScenarios {
 
   @Test func theOverviewOnFourFingersLeavesTheSwipeUpWithThreeToTheWorkspaces() async throws {
     var config = Self.vertical
-    config.gestures.bindings[.overview] = [try #require(GestureBinding(fingers: 4))]
+    config.gestures.bindings[.overview] = [try #require(GestureBinding(rawValue: "swipe-4"))]
     let scenario = await scenario(config: config)
     await scenario.swipe(.upward, travel: 0.2)
     #expect(scenario.shown == [2])

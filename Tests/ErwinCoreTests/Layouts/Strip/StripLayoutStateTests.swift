@@ -71,7 +71,7 @@ struct StripLayoutStateTests {
     workspace.setColumns(full: [2])
     workspace.shrink(WindowID(1))
     #expect(columns(workspace) == [[1, 2], [3]])
-    #expect(workspace.place(of: WindowID(2))?.isFull == false)
+    #expect(workspace.place(of: WindowID(2))?.width == StripColumns.halfWidth)
     workspace.grow(WindowID(1))
     #expect(workspace.place(of: WindowID(2))?.description == "half", "its old width is forgotten")
   }
@@ -162,7 +162,7 @@ struct StripLayoutStateTests {
     row[0].insert(WindowID(1))
     row[0].setColumns(full: [1])
     row.move(WindowID(1), to: 2)
-    #expect(row[2].place(of: WindowID(1))?.isFull == true)
+    #expect(row[2].place(of: WindowID(1))?.width == StripColumns.viewWidth)
     #expect(row[0].layoutStates.strip == StripLayoutState())
   }
 

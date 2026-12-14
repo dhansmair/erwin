@@ -94,7 +94,7 @@ struct DragController {
     if let arrival {
       return [.preview(session.preview(arrival, in: tiling), over: duration)]
     }
-    return [.preview(session.previewAway(at: location, in: tiling), over: duration)]
+    return [.preview(session.previewMove(at: location, in: tiling), over: duration)]
   }
 
   /// `animations.drag-preview`, but at once for a preview to or from another display when a

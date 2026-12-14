@@ -14,7 +14,6 @@ struct OverviewPictureSourceTests {
   private let streams = FakeWindowStreaming()
   private let desktop = FakeDesktopReading()
   private let source: OverviewPictureSource
-  private let scene = Self.scene(.still)
   private let recorder = Recorder()
 
   /// What the source handed over.

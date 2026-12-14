@@ -20,14 +20,19 @@ struct WorkspaceSyncTests {
       isFullscreen: false, isFocused: false)
   }
 
+  /// The sync of a single row on the primary display (the first of `displays`).
   private func plan(
     _ row: WorkspaceRow, _ windows: [WindowInfo], displays: [DisplayInfo]? = nil,
     floated: Set<WindowID> = [], seen: Set<WindowID> = [], sliding: Set<WindowID> = []
   ) -> WorkspaceSync? {
-    WorkspaceSync.plan(
-      for: row, windows: windows, displays: displays ?? [primary, secondary],
+    let displays = displays ?? [primary, secondary]
+    guard let primary = displays.first else { return nil }
+    let rows = DisplayRows(
+      entries: [DisplayRows.Entry(key: primary.key, row: row)], homes: [:], focusedKey: nil)
+    return WorkspaceSync.plan(
+      for: rows, windows: windows, displays: displays,
       marks: WorkspaceSync.Marks(floated: floated, seen: seen, sliding: sliding),
-      assignedWorkspace: { $0.appName == "Firefox" ? 3 : nil })
+      assignedWorkspace: { $0.appName == "Firefox" ? 3 : nil })?.first
   }
 
   private func row(_ lists: [[UInt32]]) -> WorkspaceRow {

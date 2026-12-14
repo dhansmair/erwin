@@ -55,17 +55,6 @@ package struct DragSession: Equatable, Sendable {
     return place == workspace.place(of: windowID) ? nil : place
   }
 
-  /// Over the window's own display: its windows lay out as if the window were at the place a
-  /// release at `location` would put it, leaving its slot open. Returns the windows that move
-  /// for that; empty while the place stays the same.
-  package mutating func previewMove(
-    at location: CGPoint, in tiling: TilingSnapshot
-  ) -> [Placement] {
-    let target = place(at: location, in: tiling)
-    guard target != previewPlace else { return [] }
-    return show(in: tiling) { $0.previewPlace = target }
-  }
-
   /// Puts back the windows the move preview moved; the dragged window stays under the pointer.
   package mutating func undoMovePreview(in tiling: TilingSnapshot) -> [Placement] {
     guard previewPlace != nil else { return [] }
@@ -99,10 +88,11 @@ package struct DragSession: Equatable, Sendable {
     return show(in: tiling) { $0.arrival = nil }
   }
 
-  /// Away from another display: the windows an arrival preview moved go back, and those of the
-  /// window's own display lay out for a release at `location`, as `previewMove` does. Each window
-  /// that moves once, where it ends up, for a preview to animate.
-  package mutating func previewAway(
+  /// Over the window's own display: the windows an arrival preview moved go back, and those of
+  /// its own display lay out as if the window were at the place a release at `location` would put
+  /// it, leaving its slot open. Each window that moves once, where it ends up, for a preview to
+  /// animate; empty while the place stays the same.
+  package mutating func previewMove(
     at location: CGPoint, in tiling: TilingSnapshot
   ) -> [Placement] {
     let target = place(at: location, in: tiling)

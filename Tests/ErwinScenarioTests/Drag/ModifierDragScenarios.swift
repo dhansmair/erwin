@@ -14,7 +14,6 @@ import Testing
 struct ModifierDragScenarios {
   private static let main = CGRect(x: 55, y: 38, width: 873, height: 1131)
   private static let upper = CGRect(x: 928, y: 38, width: 872, height: 566)
-  private static let lower = CGRect(x: 928, y: 604, width: 872, height: 565)
   private static let overWindow1 = CGPoint(x: 400, y: 300)
   private static let overWindow2 = CGPoint(x: 1300, y: 300)
   /// Where window 2 goes from `upper` when it is floated.

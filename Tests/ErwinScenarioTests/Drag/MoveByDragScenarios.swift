@@ -22,7 +22,6 @@ struct MoveByDragScenarios {
 
   private let overMain = CGPoint(x: 300, y: 500)
   private let overUpper = CGPoint(x: 1300, y: 300)
-  private let overLower = CGPoint(x: 1300, y: 900)
   private let outside = CGPoint(x: 10, y: 10)
 
   private let scenario: Scenario

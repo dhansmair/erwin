@@ -9,8 +9,8 @@ struct OverviewMotionTests {
   @Test func theWholeWayTakesTheWholeDuration() {
     let opening = OverviewMotion(from: 0, to: 1, wholeDuration: whole)
     #expect(opening.duration == whole)
-    #expect(opening.progress(after: .zero) == 0)
-    #expect(opening.progress(after: whole) == 1)
+    #expect(opening.share(after: .zero) == 0)
+    #expect(opening.share(after: whole) == 1)
     #expect(opening.isFinished(after: whole))
     #expect(!opening.isFinished(after: .milliseconds(299)))
   }
@@ -18,8 +18,8 @@ struct OverviewMotionTests {
   @Test func partOfTheWayTakesItsShare() {
     let closing = OverviewMotion(from: 0.5, to: 0, wholeDuration: whole)
     #expect(closing.duration == .milliseconds(150))
-    #expect(closing.progress(after: .zero) == 0.5)
-    #expect(closing.progress(after: .milliseconds(150)) == 0)
+    #expect(closing.share(after: .zero) == 0)
+    #expect(closing.share(after: .milliseconds(150)) == 1)
   }
 
   @Test func fromRestItStartsSlowAndSlowsToAStop() {
@@ -44,7 +44,7 @@ struct OverviewMotionTests {
   @Test func goingNowhereEndsAtOnce() {
     let still = OverviewMotion(from: 1, to: 1, wholeDuration: whole)
     #expect(still.isFinished(after: .zero))
-    #expect(still.progress(after: .zero) == 1)
+    #expect(still.share(after: .zero) == 1)
   }
 
   @Test func startingFurtherBackItTakesItsShareFromThere() {
@@ -57,7 +57,8 @@ struct OverviewMotionTests {
   @Test func fingersLiftedAtTheEndBeforeAnythingWasDrawnItStillMoves() {
     let settle = OverviewMotion(from: 1, to: 1, wholeDuration: whole).starting(at: 0)
     #expect(settle.duration == whole)
-    #expect(settle.progress(after: .zero) == 0)
+    #expect(settle.start == 0)
+    #expect(settle.share(after: .zero) == 0)
   }
 
   @Test func startingFurtherBackKeepsALongerMinimum() {
@@ -68,7 +69,7 @@ struct OverviewMotionTests {
   }
 
   @Test func pastTheEndItStaysThere() {
-    #expect(OverviewMotion(from: 1, to: 0, wholeDuration: whole).progress(after: .seconds(1)) == 0)
+    #expect(OverviewMotion(from: 1, to: 0, wholeDuration: whole).share(after: .seconds(1)) == 1)
   }
 
   @Test func aShortMoveTakesAtLeastTheMinimum() {

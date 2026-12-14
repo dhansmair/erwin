@@ -38,7 +38,8 @@ struct WorkspaceControllerTests {
   @Test func aWindowAlreadyThereIsNotMoved() {
     var (controller, model) = setUp()
     #expect(throws: Refusal.message("already on workspace 1")) {
-      try controller.moveToWorkspace(.number(1), follow: false, model: &model)
+      let destination = try controller.destination(of: .number(1), within: .display, model: model)
+      _ = try controller.moveToWorkspace(destination, follow: false, model: &model)
     }
   }
 

@@ -1,4 +1,3 @@
-import ErwinCore
 import Testing
 
 @testable import ErwinConfig

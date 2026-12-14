@@ -1,7 +1,5 @@
 import ErwinProtocol
 
-@testable import ErwinServer
-
 /// Records every snapshot the manager shows.
 @MainActor
 package final class FakeIndicator: Indicator {

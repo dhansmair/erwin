@@ -80,20 +80,6 @@ struct LayoutKindTests {
     #expect(!didChange2, "already there")
   }
 
-  @Test func settingRowWeightsKeepsTheRowsFurtherDown() {
-    var state = TallLayoutState(rowWeights: [[], [1, 2, 3]])
-    state.setRowWeights([4, 5], inColumn: 1)
-    state.setRowWeights([6], inColumn: 3)
-    #expect(state.rowWeights == [[], [4, 5, 3], [], [6]])
-  }
-
-  @Test func rowWeightsArePaddedWithOnesAndCut() {
-    let state = TallLayoutState(rowWeights: [[2], [3, 4, 5]])
-    #expect(state.rowWeights(inColumn: 0, count: 3) == [2, 1, 1])
-    #expect(state.rowWeights(inColumn: 1, count: 2) == [3, 4])
-    #expect(state.rowWeights(inColumn: 7, count: 2) == [1, 1])
-  }
-
   @Test func negativeGapsAreTreatedAsZero() {
     let gaps = LayoutGaps(inner: -2, outer: -4)
     #expect(gaps.outer == 0)

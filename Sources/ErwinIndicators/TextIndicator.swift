@@ -1,5 +1,4 @@
 import AppKit
-import ErwinCore
 import ErwinProtocol
 
 /// The text menu bar item: the workspace numbers with the current one in brackets and the

@@ -1,7 +1,6 @@
 import ApplicationServices
 import CoreGraphics
 import ErwinCore
-import ErwinTestSupport
 import Testing
 
 @testable import ErwinPlatform

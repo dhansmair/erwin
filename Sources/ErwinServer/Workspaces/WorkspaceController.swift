@@ -44,20 +44,10 @@ struct WorkspaceController {
     return Decision(summary, effects: effects + [.focusCurrentWorkspace])
   }
 
-  /// The focused window goes to another workspace, where it becomes that workspace's focused
-  /// window; a floated one goes on floating, and comes back where it floats. Without `follow` it
-  /// slides off and parks, and focus stays on this workspace; with `follow` the view switches
-  /// along with it. `prev` and `next` count from the window's workspace and reach as far as
-  /// `scope`.
-  func moveToWorkspace(
-    _ target: WorkspaceTarget, follow: Bool, within scope: StepScope = .display,
-    model: inout Model
-  ) throws(Refusal) -> Decision {
-    try moveToWorkspace(
-      destination(of: target, within: scope, model: model), follow: follow, model: &model)
-  }
-
-  /// `moveToWorkspace(_:follow:within:)` to a destination already found.
+  /// The focused window goes to `destination`, where it becomes that workspace's focused window;
+  /// a floated one goes on floating, and comes back where it floats. Without `follow` it slides
+  /// off and parks, and focus stays on this workspace; with `follow` the view switches along
+  /// with it.
   func moveToWorkspace(
     _ destination: MoveDestination, follow: Bool, model: inout Model
   ) throws(Refusal) -> Decision {
@@ -306,6 +296,7 @@ struct WorkspaceController {
 
 /// Where `moveToWorkspace` sends the focused window, and whether it carries it there.
 extension WorkspaceController {
+  /// `prev` and `next` count from the window's workspace and reach as far as `scope`.
   func destination(
     of target: WorkspaceTarget, within scope: StepScope, model: Model
   ) throws(Refusal) -> MoveDestination {

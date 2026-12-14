@@ -43,10 +43,6 @@ extension WindowManager {
     focusRequest.note(windowID)
   }
 
-  func outcome(failures: Int) -> Response {
-    outcome(nil, Setbacks(unplaced: failures))
-  }
-
   /// The reply to a command that did what it was asked: `summary`, if any, followed by what went
   /// wrong on the way, so a failed placement or focus never hides what the command did.
   func outcome(_ summary: String?, _ setbacks: Setbacks) -> Response {

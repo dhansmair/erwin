@@ -14,7 +14,6 @@ package struct ManagerHarness {
   package let screenLock = FakeScreenLock()
   package let logLines = LogLines()
   package let display = FakeDisplays.main
-  package var area: CGRect { display.visibleFrame }
 
   /// A manager over `windows`, started, so the initial tiling has happened, and with recorded
   /// calls cleared unless `clearRecordedCalls` is false. The default animator snaps; pass one
@@ -98,13 +97,6 @@ package struct ManagerHarness {
 
   package func frame(of windowID: UInt32) -> CGRect? {
     windowSystem.frame(of: windowID)
-  }
-
-  /// Whether the window waits at the primary display's parking edge, as the manager sees that
-  /// display (another display beside it changes the edge).
-  package func isParked(_ windowID: UInt32) -> Bool {
-    guard let frame = frame(of: windowID) else { return false }
-    return frame == Parking.frame(for: frame, on: manager.display(for: display.key) ?? display)
   }
 
   /// Whether macOS would accept every position erwind asked for without pulling the window

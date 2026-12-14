@@ -15,8 +15,6 @@ struct PendingReads {
 
   private var depths: [WindowID: Depth] = [:]
 
-  var isEmpty: Bool { depths.isEmpty }
-
   /// Notes that `windowID` must be read again for `notification`; `false` for a notification
   /// that isn't put off.
   mutating func note(_ notification: String, for windowID: WindowID) -> Bool {

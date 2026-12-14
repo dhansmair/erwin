@@ -52,6 +52,7 @@ struct PointerCheckTests {
     Case(
       name: "the focused window", change: { $0.focusedID = WindowID(21) }, grab: nil,
       focus: .alreadyFocused),
+    Case(name: "nothing focused", change: { $0.focusedID = nil }, grab: nil, focus: nil),
   ])
   func eachReasonIsReported(_ test: Case) {
     let check = Self.check(test.change)

@@ -28,12 +28,10 @@ package struct TiledWindow: Equatable, Sendable {
     return bounded
   }
 
-  /// The window once, asked to be `asked`, it landed at `landed` in a strip on `area`. Only a frame
-  /// asked for wholly on the area tells: at a display's edge macOS cuts the size itself.
+  /// The window once, asked to be `asked` on `area`, it landed at `landed` in a strip there.
   func learningWidth(
     asked: CGRect, landed: CGRect, in area: CGRect, gaps: LayoutGaps
   ) -> TiledWindow {
-    guard area.contains(asked) else { return self }
     let taken = StripGeometry(area: area, gaps: gaps).columnWidth(spanning: landed.width)
     var learned = self
     if landed.width < asked.width - Self.widthTolerance {

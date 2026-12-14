@@ -22,11 +22,12 @@ package struct LearnedWidths: Equatable, Sendable {
   }
 
   /// Learns from a placement of `windowID` (see `TiledWindow.learningWidth`). Returns whether
-  /// what is known of it changed.
+  /// what is known of it changed. Only a frame asked for wholly on the area tells: at a display's
+  /// edge macOS cuts the size itself, and a parked frame teaches nothing on any area.
   mutating func learn(
     _ windowID: WindowID, asked: CGRect, landed: CGRect, in area: CGRect, gaps: LayoutGaps
   ) -> Bool {
-    guard !distrusted.contains(windowID) else { return false }
+    guard !distrusted.contains(windowID), area.contains(asked) else { return false }
     let old = window(windowID)
     let known = windows[windowID]?.areaWidth == area.width ? old : TiledWindow(windowID)
     let learned = known.learningWidth(asked: asked, landed: landed, in: area, gaps: gaps)

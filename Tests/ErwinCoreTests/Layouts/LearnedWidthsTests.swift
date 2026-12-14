@@ -88,4 +88,26 @@ struct LearnedWidthsTests {
     #expect(learnNarrower(&widths, in: wider))
     #expect(widths.window(id) == TiledWindow(id, maxWidth: 200))
   }
+
+  /// At a display's edge macOS cuts the size itself.
+  @Test func aFrameAskedForPastTheAreaTeachesNothing() {
+    var widths = LearnedWidths()
+    let learned = widths.learn(
+      id, asked: CGRect(x: 700, y: 0, width: 500, height: 600),
+      landed: CGRect(x: 700, y: 0, width: 300, height: 600), in: area, gaps: LayoutGaps())
+    #expect(!learned)
+    #expect(widths.window(id) == TiledWindow(id))
+  }
+
+  /// A parked frame teaches nothing on any area, so it doesn't drop limits learned on another.
+  @Test func aParkedPlacementOnAnAreaOfAnotherWidthChangesNothing() {
+    var widths = LearnedWidths()
+    _ = learnNarrower(&widths)
+    let wider = CGRect(x: 0, y: 0, width: 2000, height: 600)
+    let learned = widths.learn(
+      id, asked: CGRect(x: 2100, y: 0, width: 800, height: 600),
+      landed: CGRect(x: 2100, y: 0, width: 800, height: 600), in: wider, gaps: LayoutGaps())
+    #expect(!learned)
+    #expect(widths.window(id) == TiledWindow(id, maxWidth: 400))
+  }
 }

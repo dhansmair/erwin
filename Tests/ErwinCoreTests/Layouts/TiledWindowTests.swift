@@ -10,11 +10,11 @@ struct TiledWindowTests {
   private let id = WindowID(1)
 
   private func learned(
-    _ window: TiledWindow? = nil, asked: CGFloat, landed: CGFloat, left: CGFloat = 0
+    _ window: TiledWindow? = nil, asked: CGFloat, landed: CGFloat
   ) -> TiledWindow {
     (window ?? TiledWindow(id)).learningWidth(
-      asked: CGRect(x: left, y: 0, width: asked, height: 600),
-      landed: CGRect(x: left, y: 0, width: landed, height: 600), in: area, gaps: LayoutGaps())
+      asked: CGRect(x: 0, y: 0, width: asked, height: 600),
+      landed: CGRect(x: 0, y: 0, width: landed, height: 600), in: area, gaps: LayoutGaps())
   }
 
   @Test func aWindowNarrowerThanAskedHasAMaxWidth() {
@@ -30,11 +30,6 @@ struct TiledWindowTests {
   @Test(arguments: [480, 500, 520] as [CGFloat])
   func aFewPointsOffTeachNothing(landed: CGFloat) {
     #expect(learned(asked: 500, landed: landed) == TiledWindow(id))
-  }
-
-  /// At a display's edge macOS cuts the size itself.
-  @Test func aFrameAskedForPastTheAreaTeachesNothing() {
-    #expect(learned(asked: 500, landed: 300, left: 700) == TiledWindow(id))
   }
 
   /// A fixed width shows as both, from one placement asked too wide and one too narrow.

@@ -113,7 +113,8 @@ extension WindowManager {
     swipe?.throttle.hold(for: animator.frameInterval, on: clock) { [weak self] in
       self?.placeSwipe()
     }
-    run([.place(step.placements), .nudge(step.nudges)])
+    placeStep(step.placements)
+    run([.nudge(step.nudges)])
   }
 
   func endSwipe(velocity: Double) {

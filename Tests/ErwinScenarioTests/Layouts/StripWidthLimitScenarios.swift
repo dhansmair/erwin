@@ -82,4 +82,20 @@ struct StripWidthLimitScenarios {
     let scenario = await strip(fixedWidth: half - 8)
     #expect(scenario.frame(of: 2) == scenario.rect(.rightHalf))
   }
+
+  /// A swipe's steps teach no widths, so the view isn't changed under the fingers; the frames it
+  /// comes to rest at do.
+  @Test func aSwipeLearnsOnlyWhereItEnds() async {
+    let scenario = await Scenario(workspaces: [1: [1, 2, 3]], layout: .strip)
+    await scenario.focus(1)
+    let height = FakeDisplays.main.visibleFrame.height
+    scenario.windowSystem.fixedSizes[WindowID(2)] = CGSize(width: 600, height: height)
+    scenario.pointer.swipe(.began)
+    scenario.pointer.swipe(.moved(offset: -0.075))
+    await scenario.harness.settle()
+    #expect(scenario.tiledWindow(2) == TiledWindow(WindowID(2)))
+    scenario.pointer.swipe(.ended(velocity: 0))
+    await scenario.runUntilQuiet()
+    #expect(scenario.tiledWindow(2).maxWidth != nil)
+  }
 }

@@ -79,6 +79,11 @@ extension Scenario {
     return region.rect(in: area)
   }
 
+  /// Window `id` with the widths erwind learned it allows, on the focused workspace.
+  func tiledWindow(_ id: UInt32) -> TiledWindow {
+    harness.manager.rows.focused.current.layoutStates.tiledWindows([WindowID(id)])[0]
+  }
+
   /// The layout of workspace `number`, as the menu bar shows it while it is on screen.
   func layout(_ number: Int) -> LayoutKind? {
     harness.manager.rows.entries.lazy

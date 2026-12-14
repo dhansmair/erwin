@@ -27,6 +27,13 @@ extension WindowManager {
     return recordLanded(placed)
   }
 
+  /// Places the frames of a step of a slide or a swipe, which teach no widths: learning one there
+  /// would change the view under the motion.
+  @discardableResult
+  func placeStep(_ placements: [Placement]) -> Int {
+    recordLanded(mover.place(placements, known: registry))
+  }
+
   func recordLanded(_ placed: WindowMover.Placed) -> Int {
     registry.record(placed.landed)
     return placed.failures

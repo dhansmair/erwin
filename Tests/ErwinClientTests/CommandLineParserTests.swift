@@ -149,7 +149,7 @@ struct CommandLineParserTests {
       config get [<setting>]         show a setting, or every setting
       config set <setting> <value>   change a setting until erwind stops or reloads
       config reload                  read the config file again (drops what set changed)
-      config edit                    open the config file in your editor
+      config edit                    open the config file in your editor (or erwin config)
 
       debug at [<x> <y>] [--json]    what erwind sees and does at a point
       debug windows [--json]         where erwind's picture of the windows differs from macOS's
@@ -168,8 +168,9 @@ struct CommandLineParserTests {
     #expect(try CommandLineParser.parse(arguments) == Invocation(request: request))
   }
 
-  @Test func configEditIsDoneByTheClient() throws {
-    #expect(try CommandLineParser.parse(["config", "edit"]) == Invocation(action: .editConfig))
+  @Test(arguments: [["config", "edit"], ["config"]])
+  func configEditIsDoneByTheClient(arguments: [String]) throws {
+    #expect(try CommandLineParser.parse(arguments) == Invocation(action: .editConfig))
   }
 
   @Test(arguments: [

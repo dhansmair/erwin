@@ -404,6 +404,7 @@ Prints `reloaded <path>`. If the file has an error, `erwin config reload` prints
 
 ```bash
 erwin config edit
+erwin config        # the same
 ```
 
 Opens the config file in an editor, writing the sample config there first if there is none. In a terminal with `$VISUAL` or `$EDITOR` set, it runs that editor right there and waits for it; when you quit the editor, it runs `erwin config reload` and prints what that prints. If erwin isn't running, it edits the file erwin would read (`ERWIN_CONFIG` or `~/.config/erwin/erwin.toml`) and doesn't reload.

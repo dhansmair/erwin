@@ -78,36 +78,18 @@ struct StripColumns: Equatable {
     return first..<(last + 1)
   }
 
-  /// The view after a change, from `previous`, showing the `focused` column whole. Where whole
-  /// columns that fill the view exactly show it, the nearest such view; otherwise scrolled just
-  /// far enough, its left edge at the view's left edge if it was to the left, its right edge at
+  /// The view after a change, from `previous`, scrolled just far enough to show the `focused`
+  /// column whole: its left edge at the view's left edge if it was to the left, its right edge at
   /// the view's right edge if it was to the right, and the column beyond it cut.
   func fitted(previous: ViewAnchor<Int>, focused: Int?) -> ViewAnchor<Int> {
     let view = clamped(previous)
     guard let focused, widths.indices.contains(focused) else { return view }
     let position = position(of: view)
-    let nearest: ViewAnchor<Int>
-    if offset(of: focused) < position {
-      nearest = .start(focused)
-    } else if offset(of: focused) + widths[focused] > position + Self.viewWidth {
-      nearest = .end(focused)
-    } else {
-      return view
+    if offset(of: focused) < position { return clamped(.start(focused)) }
+    if offset(of: focused) + widths[focused] > position + Self.viewWidth {
+      return clamped(.end(focused))
     }
-    return clamped(wholeView(showing: focused, near: clamped(nearest)) ?? nearest)
-  }
-
-  /// Of the views that start at a column and end where another ends, the one nearest `view` that
-  /// shows `column` whole.
-  private func wholeView(showing column: Int, near view: ViewAnchor<Int>) -> ViewAnchor<Int>? {
-    let target = position(of: view)
-    let starts = widths.indices.filter { start in
-      offset(of: start) <= offset(of: column)
-        && offset(of: column) + widths[column] <= offset(of: start) + Self.viewWidth
-        && offsets.contains(offset(of: start) + Self.viewWidth)
-    }
-    return starts.min { abs(offset(of: $0) - target) < abs(offset(of: $1) - target) }
-      .map { .start($0) }
+    return view
   }
 
   /// `view`, kept from showing empty space before the strip's first column or after its last.

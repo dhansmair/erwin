@@ -132,7 +132,7 @@ erwin logs --level debug    # more detail, from now on
 
 Shows the end of `~/.erwin/erwin.log` (with `ERWIN_SOCKET`, the log next to that socket) and keeps following it, across `erwin restart` too. When its output isn't a terminal, it prints the last 50 lines and exits. It reads the file, so it works while erwin isn't running, and shows what the last run wrote. An `erwind` run by hand in a terminal logs to that terminal, not to the file.
 
-The log holds warnings and errors unless you change [`log.level`](configuration.md), so it can stay quiet for a long time. `--level` first does `erwin config set log.level <level>`, and needs erwin running. The level stays after you press Ctrl-C, until `erwin config reload` or until erwin stops or restarts: `debug` writes many lines a second to the file while it lasts.
+The log holds warnings and errors unless you change [`log.level`](configuration.md), so it can stay quiet for a long time. `--level` first does `erwin config set log.level <level>`, and needs erwin running. The level stays after you press Ctrl-C, until the config file is read again (a save that changes it, or `erwin config reload`) or until erwin stops or restarts: `debug` writes many lines a second to the file while it lasts.
 
 ## ping
 
@@ -388,7 +388,7 @@ erwin config set layouts.cycle '["tall", "strip"]'
 erwin config set apps.Slack.workspace 3
 ```
 
-Changes one setting until erwin stops or `erwin config reload` reads the file again, to try a setting without editing the file; `erwin restart` drops it too. It takes effect as if the file said so, and is checked as the file is: a value that can't be used is an error and changes nothing. Values are written as in the file (`8`, `true`, `"tall"`, `[1, 2]`); a word without quotes is a string. `erwin status` lists the settings `config set` changed.
+Changes one setting until erwin stops or reads the file again (a save that changes it, or `erwin config reload`), to try a setting without editing the file; `erwin restart` drops it too. It takes effect as if the file said so, and is checked as the file is: a value that can't be used is an error and changes nothing. Values are written as in the file (`8`, `true`, `"tall"`, `[1, 2]`); a word without quotes is a string. `erwin status` lists the settings `config set` changed.
 
 ## config reload
 
@@ -396,7 +396,7 @@ Changes one setting until erwin stops or `erwin config reload` reads the file ag
 erwin config reload
 ```
 
-Reads the config file again and applies it, dropping what `config set` changed. Windows on the current workspace move to their new frames at once; the other workspaces use the new settings when you switch to them. With tiling off, nothing moves until you turn it back on.
+Reads the config file again and applies it, dropping what `config set` changed. erwin does the same by itself whenever the file is saved with a change, so you need this only to apply the file by hand. Windows on the current workspace move to their new frames at once; the other workspaces use the new settings when you switch to them. With tiling off, nothing moves until you turn it back on.
 
 Prints `reloaded <path>`. If the file has an error, `erwin config reload` prints it with its line number, exits with status 1, and the current settings stay, `config set` changes included. erwin also posts the error as a [notification](troubleshooting.md#notifications). If there is no file, the defaults apply.
 
@@ -407,13 +407,13 @@ erwin config edit
 erwin config        # the same
 ```
 
-Opens the config file in an editor, writing the sample config there first if there is none. In a terminal with `$VISUAL` or `$EDITOR` set, it runs that editor right there and waits for it; when you quit the editor, it runs `erwin config reload` and prints what that prints. If erwin isn't running, it edits the file erwin would read (`ERWIN_CONFIG` or `~/.config/erwin/erwin.toml`) and doesn't reload.
+Opens the config file in an editor, writing the sample config there first if there is none. In a terminal with `$VISUAL` or `$EDITOR` set, it runs that editor right there and waits for it; each save applies at once, and when you quit the editor after changing the file, it runs `erwin config reload` and prints what that prints. If erwin isn't running, it edits the file erwin would read (`ERWIN_CONFIG` or `~/.config/erwin/erwin.toml`) and doesn't reload.
 
 Run from a hotkey, without a terminal, or with neither variable set, it asks `erwind` to open the file as the menu's Open config does: with [`editor.command`](configuration.md) if you set it, else in `$VISUAL` or `$EDITOR`, else in the first of `nvim`, `hx`, `micro` and `kak` that is installed, else in your default text editor. vim, vi and nano aren't looked for: they come with macOS, so having them doesn't say you use them.
 
 macOS has no setting for a default terminal, so a terminal editor opens in the first of: one of Ghostty, iTerm2, kitty, WezTerm and Alacritty that you made open `.command` scripts (iTerm2's Make iTerm2 Default Term does); one of those that runs, then Terminal if it runs; one of those that is installed; Terminal. Set `editor.command` to choose yourself.
 
-It prints `opened <path>`, and needs erwin running. Run `erwin config reload` after saving.
+It prints `opened <path>`, and needs erwin running. Each save applies at once.
 
 ## debug at
 

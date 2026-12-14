@@ -104,7 +104,7 @@ cmd + shift - 1 : erwin window move-to-workspace 1 --follow
 
 ## Configuration
 
-erwin reads `~/.config/erwin/erwin.toml`. After editing it, run `erwin config reload`. When there is no such file, erwin writes
+erwin reads `~/.config/erwin/erwin.toml`. A save applies it at once. When there is no such file, erwin writes
 [`docs/erwin.toml`](docs/erwin.toml) there: every setting at its default with a comment each, to
 edit; the
 [Configuration](https://dhansmair.github.io/erwin/docs/configuration/) page explains every setting.

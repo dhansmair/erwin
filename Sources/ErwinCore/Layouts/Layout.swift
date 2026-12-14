@@ -11,13 +11,13 @@ package protocol Layout: Sendable {
   static var placesWindows: Bool { get }
 
   func frames(
-    of windows: LayoutWindows, state: State, in area: CGRect, gaps: LayoutGaps
+    of windows: [TiledWindow], state: State, in area: CGRect, gaps: LayoutGaps
   ) -> [CGRect]
 
   /// The state that puts the resized window's edges where the user dragged them, or `nil` if the
   /// layout doesn't follow: no edge it can move was moved. The other edges snap back.
   func state(
-    after resize: ResizedWindow, of windows: LayoutWindows, state: State, in area: CGRect,
+    after resize: ResizedWindow, of windows: [TiledWindow], state: State, in area: CGRect,
     gaps: LayoutGaps
   ) -> State?
 }
@@ -26,7 +26,7 @@ extension Layout {
   package static var placesWindows: Bool { true }
 
   package func state(
-    after resize: ResizedWindow, of windows: LayoutWindows, state: State, in area: CGRect,
+    after resize: ResizedWindow, of windows: [TiledWindow], state: State, in area: CGRect,
     gaps: LayoutGaps
   ) -> State? {
     nil

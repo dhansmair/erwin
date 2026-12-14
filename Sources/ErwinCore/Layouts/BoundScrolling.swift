@@ -12,7 +12,7 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     gaps: LayoutGaps
   ) -> [CGRect] {
     layout.frames(
-      of: LayoutWindows(windows, of: states), state: states[keyPath: state], view: view, in: area,
+      of: states.tiledWindows(windows), state: states[keyPath: state], view: view, in: area,
       gaps: gaps)
   }
 
@@ -29,7 +29,7 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     gaps: LayoutGaps
   ) -> [RestingView] {
     layout.restingViews(
-      of: LayoutWindows(windows, of: states), state: states[keyPath: state], current: current,
+      of: states.tiledWindows(windows), state: states[keyPath: state], current: current,
       in: area, gaps: gaps)
   }
 
@@ -38,7 +38,7 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     showing focused: Int?
   ) -> ViewAnchor<Int>? {
     layout.fittedView(
-      of: LayoutWindows(windows, of: states), state: states[keyPath: state], from: view,
+      of: states.tiledWindows(windows), state: states[keyPath: state], from: view,
       showing: focused)
   }
 
@@ -46,7 +46,7 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, focused: Int?
   ) -> ScrollTarget? {
     layout.scrollTarget(
-      to: view, of: LayoutWindows(windows, of: states), state: states[keyPath: state],
+      to: view, of: states.tiledWindows(windows), state: states[keyPath: state],
       focused: focused)
   }
 
@@ -54,7 +54,7 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: [WindowID], states: LayoutStates
   ) -> ViewAnchor<Int>? {
     layout.view(
-      view, whenLeaving: index, of: LayoutWindows(windows, of: states),
+      view, whenLeaving: index, of: states.tiledWindows(windows),
       state: states[keyPath: state])
   }
 
@@ -62,7 +62,7 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     for windowID: WindowID, at index: Int, of windows: [WindowID], states: LayoutStates
   ) -> Int {
     layout.insertionIndex(
-      for: windowID, at: index, of: LayoutWindows(windows, of: states),
+      for: windowID, at: index, of: states.tiledWindows(windows),
       state: states[keyPath: state])
   }
 }

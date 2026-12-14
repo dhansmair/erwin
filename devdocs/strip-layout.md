@@ -103,9 +103,9 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
   full column after a half one, 600 and 600) one of them is cut, hanging off the display's edge.
   Before, the view always started at a column, so a column focused on the right started it and
   the one before it left the view altogether.
-- A column is as wide as its windows allow (`StripLayoutState.columns(of:)` with `LayoutWindows`):
-  its width as set, bounded by the widest minimum and the narrowest maximum its windows were seen
-  to take (`WidthLimits`, learned from where placements land; `design.md`). Everything that reads
+- A column is as wide as its windows allow (`StripLayoutState.columns(of:)` with `[TiledWindow]`):
+  its width as set, bounded by the widest `minWidth` and the narrowest `maxWidth` of its windows,
+  learned from where placements land (`TiledWindow`, `design.md`). Everything that reads
   a column's width for placing (frames, views, scrolls, a resize's old width) reads the bounded
   one; `shrink`, `grow` and a resize change the width as set.
 - When a window leaves (it closes, floats, hides or is sent away), the edge the view is anchored

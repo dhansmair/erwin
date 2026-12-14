@@ -10,7 +10,7 @@ package struct LayoutStates: Codable, Equatable, Sendable {
   package var vstack: StackLayoutState
   package var strip: StripLayoutState
   package var float: FloatLayoutState
-  package private(set) var widthLimits = WindowWidthLimits()
+  private var learnedWidths = LearnedWidths()
 
   private enum CodingKeys: String, CodingKey {
     case tall, grid, full, hstack, vstack, strip, float
@@ -52,13 +52,13 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     hstack.remove(windowID, from: windows)
     vstack.remove(windowID, from: windows)
     strip.remove(windowID, from: windows)
-    widthLimits.forget(windowID)
+    learnedWidths.forget(windowID)
   }
 
   /// Only the strip keeps state per window; the others keep it by place in the list.
   mutating func replace(_ old: WindowID, with new: WindowID) {
     strip.replace(old, with: new)
-    widthLimits.replace(old, with: new)
+    learnedWidths.replace(old, with: new)
   }
 
   mutating func swap(_ first: WindowID, _ second: WindowID) {
@@ -77,7 +77,7 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     hstack.adopt(windowID, from: other.hstack)
     vstack.adopt(windowID, from: other.vstack)
     strip.adopt(windowID, from: other.strip)
-    widthLimits.adopt(windowID, from: other.widthLimits)
+    learnedWidths.adopt(windowID, from: other.learnedWidths)
   }
 
   /// A column the user made wider or narrower asks its windows for the new width again: a limit
@@ -90,22 +90,27 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     where old.place(of: windowID, in: windows)?.width
       != strip.place(of: windowID, in: windows)?.width
     {
-      widthLimits.reset(windowID)
+      learnedWidths.reset(windowID)
     }
   }
 
   /// Whether `frame`, reported for `windowID` on `area`, is outside the widths it was seen to
   /// allow.
-  package func widthLimits(
-    of windowID: WindowID, areContradictedBy frame: CGRect, in area: CGRect, gaps: LayoutGaps
+  package func isWidthContradicted(
+    of windowID: WindowID, by frame: CGRect, in area: CGRect, gaps: LayoutGaps
   ) -> Bool {
-    widthLimits.limits(of: windowID).isContradicted(by: frame, in: area, gaps: gaps)
+    learnedWidths.window(windowID).isWidthContradicted(by: frame, in: area, gaps: gaps)
   }
 
   /// Drops the limits a report contradicted, and learns no more for the window: its app reported
   /// a size it hadn't taken.
   package mutating func distrustWidthLimits(of windowID: WindowID) {
-    widthLimits.distrust(windowID)
+    learnedWidths.distrust(windowID)
+  }
+
+  /// `windowIDs` with the widths each was seen to allow: what the layouts place.
+  package func tiledWindows(_ windowIDs: [WindowID]) -> [TiledWindow] {
+    windowIDs.map(learnedWidths.window)
   }
 
   /// Learns from a placement of `windowID` on `area` the widths it allows. Returns whether they
@@ -113,6 +118,6 @@ package struct LayoutStates: Codable, Equatable, Sendable {
   package mutating func learnWidth(
     of windowID: WindowID, asked: CGRect, landed: CGRect, in area: CGRect, gaps: LayoutGaps
   ) -> Bool {
-    widthLimits.learn(windowID, asked: asked, landed: landed, in: area, gaps: gaps)
+    learnedWidths.learn(windowID, asked: asked, landed: landed, in: area, gaps: gaps)
   }
 }

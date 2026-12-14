@@ -304,17 +304,19 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   band in view was built and dropped: the window's width then differed from its column's, and
   everything reading a window's width (a scroll, a mouse resize) had to translate between the
   two.
-- **A strip column is as wide as its windows allow** (`WidthLimits`), for the same reason: a
+- **A strip column is as wide as its windows allow** (`TiledWindow.minWidth`, `maxWidth`), for the same reason: a
   window that keeps its own width (System Settings) in a column of another made a gap or an
   overlap with the next column, and parked at a left edge reached into the display, as its parked
   frame came from the column's width. No API tells another app's size limits
   (`macos-behaviour.md`), so they are learned from where placements land, past a tolerance that
   keeps a terminal's rounding out. They are stored in thousandths of the view, the columns' unit,
   as a workspace's view is fitted without knowing its display's area; a window on a display of
-  another width relearns them with one more retile. `LayoutStates` holds them, beside the other
-  per-window state that follows a window to another workspace, and the layouts take them with the
-  windows (`LayoutWindows`), so a layout other than the strip can use them too; storing them in
-  the strip's own state would have lost them on a layout change. The width set stays the intent,
+  another width relearns them with one more retile. `LayoutStates` holds them (`LearnedWidths`),
+  beside the other per-window state that follows a window to another workspace, and the layouts
+  take their windows as `TiledWindow`s, a window as tiling knows it, so a layout other than the
+  strip can use them too; storing them in the strip's own state would have lost them on a layout
+  change. `WindowInfo` was the other candidate: it is what macOS last reported, owned by the
+  server's registry, which the layouts and a workspace's view fitting don't have. The width set stays the intent,
   bounded where it is read, so a column gets it back once its windows allow it. A learned change
   is retiled by a reconcile once the placements under way and any slide are done (`WidthRetile`);
   the bound depends only on the learned limits, never on where windows are, so two windows can't

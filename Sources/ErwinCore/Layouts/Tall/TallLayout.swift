@@ -8,7 +8,7 @@ package struct TallLayout: Layout {
   package init() {}
 
   package func frames(
-    of windows: LayoutWindows, state: TallLayoutState, in area: CGRect, gaps: LayoutGaps
+    of windows: [TiledWindow], state: TallLayoutState, in area: CGRect, gaps: LayoutGaps
   ) -> [CGRect] {
     Self.columns(count: windows.count, state: state).frames(in: area, gaps: gaps)
   }
@@ -16,7 +16,7 @@ package struct TallLayout: Layout {
   /// Follows the divider between the master section and the stack, and the dividers between the
   /// windows of a column.
   package func state(
-    after resize: ResizedWindow, of windows: LayoutWindows, state: TallLayoutState, in area: CGRect,
+    after resize: ResizedWindow, of windows: [TiledWindow], state: TallLayoutState, in area: CGRect,
     gaps: LayoutGaps
   ) -> TallLayoutState? {
     let columns = Self.columns(count: windows.count, state: state)

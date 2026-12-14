@@ -22,8 +22,8 @@ extension DisplayRows {
   ) -> Bool {
     guard let place = location(of: windowID), let area = area(entries[place.position].key)
     else { return false }
-    return self[place.position][place.index].layoutStates.widthLimits(
-      of: windowID, areContradictedBy: frame, in: area, gaps: gaps)
+    return self[place.position][place.index].layoutStates.isWidthContradicted(
+      of: windowID, by: frame, in: area, gaps: gaps)
   }
 
   /// Drops the window's limits and learns no more for it. Returns whether its workspace's frames

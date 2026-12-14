@@ -15,14 +15,14 @@ package struct StackLayout: Layout {
   }
 
   package func frames(
-    of windows: LayoutWindows, state: StackLayoutState, in area: CGRect, gaps: LayoutGaps
+    of windows: [TiledWindow], state: StackLayoutState, in area: CGRect, gaps: LayoutGaps
   ) -> [CGRect] {
     columns(count: windows.count, state: state).frames(in: area, gaps: gaps)
   }
 
   /// Follows the dividers between the windows, along the stack's axis.
   package func state(
-    after resize: ResizedWindow, of windows: LayoutWindows, state: StackLayoutState,
+    after resize: ResizedWindow, of windows: [TiledWindow], state: StackLayoutState,
     in area: CGRect,
     gaps: LayoutGaps
   ) -> StackLayoutState? {

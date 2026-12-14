@@ -12,7 +12,7 @@ struct Bound<L: Layout>: BoundLayout {
     gaps: LayoutGaps
   ) -> [CGRect] {
     layout.frames(
-      of: LayoutWindows(windows, of: states), state: states[keyPath: state], in: area, gaps: gaps)
+      of: states.tiledWindows(windows), state: states[keyPath: state], in: area, gaps: gaps)
   }
 
   func states(
@@ -20,7 +20,7 @@ struct Bound<L: Layout>: BoundLayout {
     gaps: LayoutGaps
   ) -> LayoutStates? {
     layout.state(
-      after: resize, of: LayoutWindows(windows, of: states), state: states[keyPath: state],
+      after: resize, of: states.tiledWindows(windows), state: states[keyPath: state],
       in: area, gaps: gaps
     ).map { updated in
       var states = states

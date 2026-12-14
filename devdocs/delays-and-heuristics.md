@@ -140,7 +140,7 @@ it was asked to. Nothing else is: a window on its own display keeps the size its
 
 | What | Value | Why | Based on |
 |---|---|---|---|
-| A window landing narrower or wider than asked has a width limit (`WidthLimits.tolerance`) | more than 20 points off | A strip column takes the width its window allows; a terminal's rounding to whole characters isn't a limit, and taking it for one would narrow the column at every placement | Ghostty rounds by a few points (`macos-behaviour.md`); System Settings is 130 or more off a half column. The value is a judgment |
+| A window landing narrower or wider than asked has a width limit (`TiledWindow.widthTolerance`) | more than 20 points off | A strip column takes the width its window allows; a terminal's rounding to whole characters isn't a limit, and taking it for one would narrow the column at every placement | Ghostty rounds by a few points (`macos-behaviour.md`); System Settings is 130 or more off a half column. The value is a judgment |
 | The retile for a learned width (`WidthRetile`) | the next turn, after any slide, swipe or drag | Never inside a placement: a slide places its start frames before it runs | Order of work, not a measurement |
 
 Width limits are learned only from a frame asked for wholly on its display (at an edge macOS cuts

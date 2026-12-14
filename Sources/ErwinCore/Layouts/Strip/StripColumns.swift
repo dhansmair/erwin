@@ -43,12 +43,12 @@ struct StripColumns: Equatable {
     }
   }
 
-  /// Each column as wide as its windows allow, `limits` giving a window's by its index.
-  func limited(by limits: (Int) -> WidthLimits) -> StripColumns {
+  /// Each column as wide as its `windows`, by index, allow.
+  func limited(to windows: [TiledWindow]) -> StripColumns {
     StripColumns(
       columns: columns,
       widths: zip(columns, widths).map { members, width in
-        WidthLimits.combined(members.map(limits)).bounding(width)
+        TiledWindow.width(width, allowedBy: members.lazy.map { windows[$0] })
       })
   }
 

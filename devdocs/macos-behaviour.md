@@ -85,6 +85,16 @@ macOS version and the setup described in general terms.
   cells, so a window may not fill its slot exactly. Ghostty 1.3 rounds a height set through AX up
   to the next whole row, even with `window-step-resize` off (asked for 630 points it took 640, for
   643 it took 662), so a bottom window can reach a few points past its display.
+- **System Settings has a fixed width on macOS 27**: 740 points, both in a strip column of 701
+  points and in a wider one, and on every pane tried (Displays, Wallpaper, Keyboard,
+  Accessibility). Its height follows what is asked. Measured 2026-12-14 on macOS 27.2.
+- **Nothing tells another app a window's size limits.** The Accessibility windows of System
+  Settings, Ghostty and Firefox have only `AXSize` and `AXFrame` for their size; `AXMinimumSize`,
+  `AXMaximumSize`, `AXMinSize`, `AXMaxSize` and `AXSizeConstraints` answer
+  `kAXErrorAttributeUnsupported` (-25205), `AXGrowArea` `kAXErrorFailure` (-25200). The window
+  server's list (`CGWindowListCopyWindowInfo`) gives the bounds only, and `NSWindow.minSize` and
+  `maxSize` live inside the app. A limit shows only in the size an app gives back when asked for
+  another. Measured 2026-12-14 on macOS 27.2, listing each window's attribute names.
 
 - **While the screen is locked, the Accessibility API reports no windows**: an `erwind` started
   then found none (`erwin window list`: "no windows", `erwin debug windows`: 0 windows), while the

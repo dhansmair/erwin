@@ -119,9 +119,10 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
 
 - Windows out of view **park at the right edge** of the display, like the windows of other
   workspaces, because macOS won't take a window further off screen. A window counts as in view
-  when any of its frame is on the visible area (`DisplayInfo.shows`), unless it reaches past an
-  edge with a neighbouring display: it would reach onto that display, where macOS may cut it to
-  that display's height, so it parks instead.
+  when any of its frame is on the visible area (`DisplayInfo.shows`), unless it reaches more than
+  a quarter of its width past an edge with a neighbouring display (`NeighbourEdge`): further, macOS
+  pulls it back or hands it to that display and cuts it to that display's height, so it parks
+  instead.
 - A column wholly out of view lies wholly off the area, also with an outer gap wider than the inner
   one (`StripGeometry.left(ofColumnAt:width:)`).
 - They stay on their workspace even when the parked frame lies mostly on a display to the right.

@@ -298,7 +298,10 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
 - **The strip's columns follow each other without gaps**, and a window partly in view shows the
   part that fits (`DisplayInfo.shows`: any of it on the display), at the right edge or, with a
   view that ends at a column, at the left. At an edge with a neighbouring display such a window
-  parks instead, since nothing reaches onto another display.
+  parks instead once more than a quarter of it is past (see below). Narrowing it to fill the
+  band in view was built and dropped: the window's width then differed from its column's, and
+  everything reading a window's width (a scroll, a mouse resize) had to translate between the
+  two.
 - **At an edge with a neighbouring display, a window reaches at most a quarter of its width
   past it** (`NeighbourEdge`, the cap in `Parking.allowedX`), on every frame of a scroll or a
   swipe. macOS keeps about two thirds of a window on its display: one further past is pulled

@@ -149,7 +149,8 @@ restarted erwind learns them again at a window's first placement. A limit learne
 read stays, as erwin then only asks for widths within it, so two rules undo one:
 
 - **A report outside a limit drops it.** A window reported on its display more than the tolerance
-  outside its limits loses them, and nothing more is learned from it while it is open: its app
+  outside its limits loses them (only on a display area as wide as the one they were learned on:
+  they are in thousandths of it, and on another they are learned anew), and nothing more is learned from it while it is open: its app
   reported a size it hadn't taken yet, and learning from it again would repeat the mistake, a
   retile each time. Whether any app reports its old size right after a write is in
   `macos-behaviour.md`.

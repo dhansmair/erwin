@@ -101,7 +101,7 @@ package struct LayoutStates: Codable, Equatable, Sendable {
   package func isWidthContradicted(
     of windowID: WindowID, by frame: CGRect, in area: CGRect, gaps: LayoutGaps
   ) -> Bool {
-    learnedWidths.window(windowID).isWidthContradicted(by: frame, in: area, gaps: gaps)
+    learnedWidths.isContradicted(windowID, by: frame, in: area, gaps: gaps)
   }
 
   /// Drops the limits a report contradicted, and learns no more for the window: its app reported

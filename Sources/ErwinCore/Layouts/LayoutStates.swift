@@ -80,8 +80,10 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     learnedWidths.adopt(windowID, from: other.learnedWidths)
   }
 
-  /// A column the user made wider or narrower asks its windows for the new width again: a limit
-  /// learned from a wrong report, or one the app has since changed, gives way.
+  /// A column `grow` or `shrink` made wider or narrower asks its windows for the new width again:
+  /// a limit learned from a wrong report, or one the app has since changed, gives way. Not a mouse
+  /// resize, whose divider stops at a window's limit: forgetting it at the first step of the drag
+  /// would let the next steps pass it.
   mutating func forgetWidthLimits(
     ofColumnsResizedSince old: StripLayoutState, in windows: [WindowID]
   ) {

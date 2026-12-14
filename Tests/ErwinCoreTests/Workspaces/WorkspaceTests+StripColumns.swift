@@ -1,3 +1,4 @@
+import CoreGraphics
 import Testing
 
 @testable import ErwinCore
@@ -81,5 +82,23 @@ struct WorkspaceStripColumnsTests {
     workspace.layout = .full
     workspace.insert(WindowID(9))
     #expect(workspace.windows == ids(1, 9, 2, 3, 4, 5))
+  }
+
+  /// A mouse drag comes step by step: the first step must not forget the limit the next one
+  /// reaches, or the divider passes the window's minimum width and the columns overflow.
+  @Test func aDividerDragStopsAtALearnedMinWidthStepAfterStep() {
+    var workspace = makeWorkspace(1, 2, focus: 2)
+    workspace.layout = .strip
+    let area = CGRect(x: 0, y: 0, width: 1000, height: 600)
+    let gaps = LayoutGaps()
+    _ = workspace.learnWidth(
+      of: WindowID(1), asked: CGRect(x: 0, y: 0, width: 400, height: 600),
+      landed: CGRect(x: 0, y: 0, width: 450, height: 600), in: area, gaps: gaps)
+    for left in [460, 300] as [CGFloat] {
+      workspace.resize(
+        WindowID(2), to: CGRect(x: left, y: 0, width: 1000 - left, height: 600), in: area,
+        gaps: gaps)
+    }
+    #expect(workspace.arrangement(in: area, gaps: gaps).map(\.frame.width) == [450, 550])
   }
 }

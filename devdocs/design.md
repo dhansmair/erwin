@@ -323,8 +323,8 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   push each other's columns back and forth. A wrong limit would stay, as erwin then asks only for
   widths within it: a report outside a limit drops it and stops learning from that window (an app
   that reports a size before it takes it would otherwise teach the same mistake at every
-  placement), and changing a column's width forgets its windows' limits, so the next placement
-  asks again. Waiting for a second placement to confirm a limit was the alternative; it would show
+  placement), and `grow` or `shrink` on a column forgets its windows' limits, so the next placement
+  asks again (a mouse resize keeps them: its divider stops at a limit). Waiting for a second placement to confirm a limit was the alternative; it would show
   every fixed-width window's gap until then.
 - **At an edge with a neighbouring display, a window reaches at most a quarter of its width
   past it** (`NeighbourEdge`, the cap in `Parking.allowedX`), on every frame of a scroll or a

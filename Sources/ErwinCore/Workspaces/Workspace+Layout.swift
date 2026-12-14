@@ -35,9 +35,7 @@ extension Workspace {
         in: area, gaps: gaps),
       updated != layoutStates
     else { return false }
-    let before = layoutStates.strip
     layoutStates = updated
-    layoutStates.forgetWidthLimits(ofColumnsResizedSince: before, in: windows)
     return true
   }
 

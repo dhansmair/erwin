@@ -131,9 +131,8 @@ display.
   pushed past the edge wait parked. Drag the edge between two windows of a column to change their
   heights. See [Resizing with the mouse](features.md#resizing-with-the-mouse).
 - **Scrolling.** Focusing a window out of view (`erwin window focus`, a click, Cmd-Tab) shows its
-  whole column. Where whole columns fill the display with it, as halves do, the view shows those;
-  otherwise it scrolls just far enough, so a column on the right ends up at the right edge, one on
-  the left at the left edge. The strip never scrolls past its first or last column. `erwin window swap`,
+  whole column, scrolling just far enough: a column on the right ends up at the right edge, one on
+  the left at the left edge, and the column beyond it shows the part that fits. The strip never scrolls past its first or last column. `erwin window swap`,
   `shrink` and `grow` scroll too, when they need to.
 - **Swiping.** On a strip workspace a sideways swipe scrolls the strip, and never switches
   workspaces: use `erwin workspace focus` to leave it, or give scrolling its own swipe

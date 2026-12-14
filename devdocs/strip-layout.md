@@ -92,10 +92,9 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
   only the strip scrolls. Other layouts leave the view alone, and switching to the strip fits it to
   the focused window.
 - After every change (focus, insert, remove, swap, shrink, grow), the view shows the focused
-  window's column whole (`StripColumns.fitted`). Where whole columns that fill the view exactly
-  show it, the view is the nearest of those, so with half columns the view always holds two whole
-  ones. Otherwise it moves the least distance: a column on the left starts the view, one on the
-  right ends it, and a column cut by the other edge shows the part that fits. The view is kept
+  window's column whole (`StripColumns.fitted`), moving the least distance: a column on the left
+  starts the view, one on the right ends it, and a column cut by the other edge shows the part that
+  fits. With half columns that always leaves two whole ones in view. The view is kept
   within the strip's ends (`StripColumns.clamped`), so it never shows empty space before the first
   column or after the last.
 - The columns follow each other without gaps, so with columns that don't add up to one view (a

@@ -50,7 +50,7 @@ struct StripScenarios {
   }
 
   /// Window 1 a full column, then window 2 a half one, and window 2 clicked: it hangs past the
-  /// right edge, and no view of whole columns shows it, so the view scrolls just far enough.
+  /// right edge, so the view scrolls just far enough.
   private func fullThenHalfFocused(displays: [DisplayInfo] = [FakeDisplays.main]) async
     -> Scenario
   {
@@ -67,13 +67,13 @@ struct StripScenarios {
     #expect((scenario.frame(of: 1)?.minX ?? 0) < halves[0].minX)
   }
 
-  @Test func clickingAColumnPastTheRightEdgeShowsWholeColumnsThatFit() async {
+  @Test func clickingAColumnPastTheRightEdgeScrollsNoFurtherThanItNeeds() async {
     let scenario = await strip()
     await scenario.command("window grow")
     await scenario.focus(2)
-    #expect(scenario.isParked(1), "rather than cut")
-    #expect(scenario.frame(of: 2) == halves[0])
-    #expect(scenario.frame(of: 3) == halves[1])
+    #expect(scenario.frame(of: 2) == halves[1])
+    #expect(scenario.frame(of: 1)?.maxX == halves[0].maxX, "cut, though 2 and 3 fill the view")
+    #expect(scenario.isParked(3))
   }
 
   @Test func focusingTheCutColumnStartsTheViewAtIt() async {

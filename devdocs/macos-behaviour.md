@@ -44,6 +44,31 @@ macOS version and the setup described in general terms.
   with its bottom edge 6 points above its display's, where macOS doesn't shrink it (the next
   note), so it moves down at its full height until the height follows. No jumping
   back and forth; accepted. Measured 2026-12-11 on macOS 27.2.1, the same setup.
+- **A window held past the edge toward a display beside it keeps about two thirds of its width on
+  its own display.** Held further past, macOS pulls it back 30 to 90 ms after the write, to 33 to
+  35% of its width past the edge, whatever its width; held further still (80% or more), it hands
+  the window to the other display: below that display's menu bar, cut to its height. Up to 30%
+  past, it stays where it was put. The part past the edge isn't drawn on the other display. Held
+  5 s, or 3 s across widths, a floating window 1219 high:
+
+  | Width | Stayed | Pulled back to |
+  |---|---|---|
+  | 600 | 30% and 33% (200 pt) past | 197 to 203 pt (33 to 34%) |
+  | 1271 | up to 31% (400 pt) past | 430 to 435 pt (34%) |
+  | 2524 | up to 30% (757 pt) past | 871 pt (35%) |
+
+  So the limit is a share of the window's width, not a distance. Measured 2026-12-14 on macOS
+  27.2.1, displays with separate Spaces, an external display to the right of the built-in one
+  and higher up, so most of a window's part past the edge lies beside no display; displays
+  aligned at the top weren't measured.
+- **A strip swipe on such a display hands a window over and back.** A swipe scrolling a column
+  out toward the built-in display handed the window over 5 times in about 10 s: moved under the
+  built-in display's menu bar and cut to its height, put back by the next step, handed over again,
+  seen as a flicker at the top of the built-in display. Each handover came 20 to 50 ms after a
+  step that put 72% or more of the window past the edge, yet a step 79% past held still for
+  0.5 s was left alone, so a moving window doesn't follow the rule above exactly. The cut height
+  stayed for the rest of the swipe. Same setup, a tiled window 2548 wide, its frame read from the
+  window server every 10 ms.
 - **A window that reaches past the bottom of its display onto the display below is clamped when it
   shrinks to just above that edge.** With the bottom edge asked for within about 25 points above
   the display's (23 points clamped, 33 not), macOS puts it 63 points onto the display below

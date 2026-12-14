@@ -1,3 +1,4 @@
+import CoreGraphics
 import Testing
 
 @testable import ErwinCore
@@ -81,5 +82,66 @@ struct WorkspaceStripColumnsTests {
     workspace.layout = .full
     workspace.insert(WindowID(9))
     #expect(workspace.windows == ids(1, 9, 2, 3, 4, 5))
+  }
+
+  /// A mouse drag comes step by step: the first step must not forget the limit the next one
+  /// reaches, or the divider passes the window's minimum width and the columns overflow.
+  @Test func aDividerDragStopsAtALearnedMinWidthStepAfterStep() {
+    var workspace = makeWorkspace(1, 2, focus: 2)
+    workspace.layout = .strip
+    let area = CGRect(x: 0, y: 0, width: 1000, height: 600)
+    let gaps = LayoutGaps()
+    _ = workspace.learnWidth(
+      of: WindowID(1), asked: CGRect(x: 0, y: 0, width: 400, height: 600),
+      landed: CGRect(x: 0, y: 0, width: 450, height: 600), in: area, gaps: gaps)
+    for left in [460, 300] as [CGFloat] {
+      workspace.resize(
+        WindowID(2), to: CGRect(x: left, y: 0, width: 1000 - left, height: 600), in: area,
+        gaps: gaps)
+    }
+    #expect(workspace.arrangement(in: area, gaps: gaps).map(\.frame.width) == [450, 550])
+  }
+
+  /// Window 1 asked for `asked` thousandths took 370, on an area where a thousandth is a point.
+  private func heldTo370(_ workspace: inout Workspace, asked: CGFloat) {
+    let area = CGRect(x: 0, y: 0, width: 1000, height: 600)
+    _ = workspace.learnWidth(
+      of: WindowID(1), asked: CGRect(x: 0, y: 0, width: asked, height: 600),
+      landed: CGRect(x: 0, y: 0, width: 370, height: 600), in: area, gaps: LayoutGaps())
+  }
+
+  /// The column is set full, but its window holds it narrower than half: turning it half would
+  /// change nothing on screen, so shrink pulls in the next window at once.
+  @Test func shrinkOnAColumnItsWindowHoldsNarrowPullsInTheNextWindow() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.layout = .strip
+    workspace.setColumns(full: [1])
+    heldTo370(&workspace, asked: 1000)
+    #expect(workspace.shrink(WindowID(1)) == .changed)
+    #expect(workspace.place(of: WindowID(1))?.description == "37%, 1st of 2 in its column")
+  }
+
+  /// Alone in its column and held narrower, the window gets no wider whatever the column is set
+  /// to: grow is refused, and nothing moves.
+  @Test(arguments: [[1], []] as [[UInt32]])
+  func growOnAWindowAtItsWidestIsRefused(full: [UInt32]) {
+    var workspace = makeWorkspace(1, 2)
+    workspace.layout = .strip
+    workspace.setColumns(full: full)
+    heldTo370(&workspace, asked: full.isEmpty ? 500 : 1000)
+    let before = workspace.layoutStates
+    #expect(workspace.grow(WindowID(1)) == .alreadyFull)
+    #expect(workspace.layoutStates == before)
+  }
+
+  /// A window held narrower than half shares a half column: grow lets the bottom window out, as
+  /// it would without the limit, instead of turning the column half again at every press.
+  @Test func growLetsTheBottomWindowOutOfAColumnItsWindowHoldsNarrow() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.layout = .strip
+    workspace.setColumns([[1, 2]])
+    heldTo370(&workspace, asked: 500)
+    #expect(workspace.grow(WindowID(1)) == .changed)
+    #expect(workspace.stripColumns == [[WindowID(1)], [WindowID(2)], [WindowID(3)]])
   }
 }

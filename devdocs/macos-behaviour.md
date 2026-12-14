@@ -85,6 +85,24 @@ macOS version and the setup described in general terms.
   cells, so a window may not fill its slot exactly. Ghostty 1.3 rounds a height set through AX up
   to the next whole row, even with `window-step-resize` off (asked for 630 points it took 640, for
   643 it took 662), so a bottom window can reach a few points past its display.
+- **System Settings has a fixed width on macOS 27**: 740 points, both in a strip column of 701
+  points and in a wider one, and on every pane tried (Displays, Wallpaper, Keyboard,
+  Accessibility). Its height follows what is asked. Measured 2026-12-14 on macOS 27.2.
+- **Nothing tells another app a window's size limits.** The Accessibility windows of System
+  Settings, Ghostty and Firefox have only `AXSize` and `AXFrame` for their size; `AXMinimumSize`,
+  `AXMaximumSize`, `AXMinSize`, `AXMaxSize` and `AXSizeConstraints` answer
+  `kAXErrorAttributeUnsupported` (-25205), `AXGrowArea` `kAXErrorFailure` (-25200). The window
+  server's list (`CGWindowListCopyWindowInfo`) gives the bounds only, and `NSWindow.minSize` and
+  `maxSize` live inside the app. A limit shows only in the size an app gives back when asked for
+  another. Measured 2026-12-14 on macOS 27.2, listing each window's attribute names.
+- **The size read right after an AX size write is the one the window keeps**, for Ghostty and
+  Firefox: the read at once matched reads 20, 100 and 400 ms later, whether the app took the size,
+  refused it or stopped short. Electron apps and System Settings weren't timed. Growing a window
+  stops at its display's edge (Ghostty asked for 1091 at x 903 on a display 1800 wide took 897),
+  and a window parked past the left edge of a display, a point of it showing, doesn't shrink at all
+  (Firefox kept 1788 when asked for 1588): macOS keeps its right edge on the display. So only a
+  frame asked for wholly on the display says what the app allows. Measured 2026-12-14 on macOS 27.2
+  with a probe writing `AXSize` and reading the frame.
 
 - **While the screen is locked, the Accessibility API reports no windows**: an `erwind` started
   then found none (`erwin window list`: "no windows", `erwin debug windows`: 0 windows), while the

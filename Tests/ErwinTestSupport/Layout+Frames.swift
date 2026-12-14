@@ -7,6 +7,7 @@ extension Layout {
     count: Int, in area: CGRect, state: State = State(), gaps: LayoutGaps = LayoutGaps()
   ) -> [CGRect] {
     frames(
-      of: (0..<count).map { WindowID(UInt32($0 + 1)) }, state: state, in: area, gaps: gaps)
+      of: (0..<count).map { TiledWindow(WindowID(UInt32($0 + 1))) }, state: state, in: area,
+      gaps: gaps)
   }
 }

@@ -56,6 +56,7 @@ extension WindowManager {
     switch intent {
     case .moved(let window, let previous):
       followDrag(of: window, from: previous)
+      checkWidthLimits(against: window)
       updateIndicator(afterMoving: window.id)
     case .listsMayHaveChanged:
       reconcile(since: rowsBefore)

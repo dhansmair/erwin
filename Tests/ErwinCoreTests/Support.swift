@@ -23,7 +23,7 @@ extension Layout {
   func frames(
     count: Int, in area: CGRect, state: State = State(), gaps: LayoutGaps = LayoutGaps()
   ) -> [CGRect] {
-    frames(of: windowIDs(count: count), state: state, in: area, gaps: gaps)
+    frames(of: windowIDs(count: count).map { TiledWindow($0) }, state: state, in: area, gaps: gaps)
   }
 
   /// `state(after:of:state:in:gaps:)` for windows 1 to `count`.
@@ -33,7 +33,7 @@ extension Layout {
   ) -> State? {
     self.state(
       after: ResizedWindow(index: index, frame: frame, view: .start(0)),
-      of: windowIDs(count: count),
+      of: windowIDs(count: count).map { TiledWindow($0) },
       state: state, in: area, gaps: gaps)
   }
 }
@@ -54,21 +54,32 @@ extension Workspace {
   }
 
   func place(of windowID: WindowID) -> ColumnPlace? {
-    layoutStates.strip.place(of: windowID, in: windows)
+    columnPlace(of: windowID)
   }
 
   @discardableResult
   mutating func shrink(_ windowID: WindowID) -> ColumnChange {
-    update(\.strip) { strip, windows in strip.shrink(windowID, in: windows) }
+    changeColumn(of: windowID) { $0.shrink($1, in: $2) }
   }
 
   @discardableResult
   mutating func grow(_ windowID: WindowID) -> ColumnChange {
-    update(\.strip) { strip, windows in strip.grow(windowID, in: windows) }
+    changeColumn(of: windowID) { $0.grow($1, in: $2) }
   }
 
   @discardableResult
   mutating func adjustRatio(by delta: Double) -> Bool {
     update(\.tall) { tall, _ in tall.adjustRatio(by: delta) }
+  }
+}
+
+/// Windows without width limits, where placed and set widths are the same.
+extension StripLayoutState {
+  func place(of windowID: WindowID, in windows: [WindowID]) -> ColumnPlace? {
+    place(of: windowID, in: windows.map { TiledWindow($0) })
+  }
+
+  func widths(of windows: [WindowID]) -> [Int] {
+    widths(of: windows.map { TiledWindow($0) })
   }
 }

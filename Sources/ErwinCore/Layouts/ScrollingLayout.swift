@@ -4,42 +4,42 @@ import CoreGraphics
 /// index of a window.
 package protocol ScrollingLayout: Layout {
   func frames(
-    of windows: [WindowID], state: State, view: ViewAnchor<Int>, in area: CGRect,
+    of windows: [TiledWindow], state: State, view: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps
   ) -> [CGRect]
 
   /// Left to right: where a swipe can settle, the `current` view among them.
   func restingViews(
-    of windows: [WindowID], state: State, current: ViewAnchor<Int>, in area: CGRect,
+    of windows: [TiledWindow], state: State, current: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps
   ) -> [RestingView]
 
   /// `view` moved the least that shows window `focused` whole.
   func fittedView(
-    of windows: [WindowID], state: State, from view: ViewAnchor<Int>, showing focused: Int?
+    of windows: [TiledWindow], state: State, from view: ViewAnchor<Int>, showing focused: Int?
   ) -> ViewAnchor<Int>
 
   /// `view`, or the nearest the layout's ends allow, and where focus goes: to the nearest window
   /// in view if the focused one isn't. `nil` if there is no such window.
   func scrollTarget(
-    to view: ViewAnchor<Int>, of windows: [WindowID], state: State, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [TiledWindow], state: State, focused: Int?
   ) -> ScrollTarget?
 
   /// `view` once the window at `index` leaves the list, by its index in the list before: the
   /// edge the view is anchored at stays where it is. `nil` if no window is left.
   func view(
-    _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: [WindowID], state: State
+    _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: [TiledWindow], state: State
   ) -> ViewAnchor<Int>?
 
   /// Where `windowID`, joining the list at `index`, goes instead.
   func insertionIndex(
-    for windowID: WindowID, at index: Int, of windows: [WindowID], state: State
+    for windowID: WindowID, at index: Int, of windows: [TiledWindow], state: State
   ) -> Int
 }
 
 extension ScrollingLayout {
   package func frames(
-    of windows: [WindowID], state: State, in area: CGRect, gaps: LayoutGaps
+    of windows: [TiledWindow], state: State, in area: CGRect, gaps: LayoutGaps
   ) -> [CGRect] {
     frames(of: windows, state: state, view: .start(0), in: area, gaps: gaps)
   }

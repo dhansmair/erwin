@@ -126,10 +126,21 @@ display.
   keep them.
 - **Resizing with the mouse.** Drag the edge between two columns in view, or the gap between them,
   to move the divider: one gets wider and the other narrower, so two columns that fill the display
-  keep filling it. Neither gets narrower than a tenth of the area. Any other side edge makes its
+  keep filling it. Neither gets narrower than a tenth of the area, nor narrower or wider than a
+  window in it allows: the divider stops there. Any other side edge makes its
   column any width from a tenth of the area to all of it; the columns after it move along, and those
   pushed past the edge wait parked. Drag the edge between two windows of a column to change their
   heights. See [Resizing with the mouse](features.md#resizing-with-the-mouse).
+- **Windows with a fixed width.** Some windows keep a width of their own whatever they are asked
+  for: System Settings has one width, and other apps a smallest or largest one. Their column takes
+  that width, so the next column follows it without a gap. erwin learns the width the first time
+  the window refuses its column's, so the columns after it move once. The width you set stays
+  set, and comes back once the column holds a window that allows it. A few points off, as a
+  terminal rounds its width to whole characters, don't count. `window grow` and `shrink` skip a step
+  that wouldn't change what you see: `grow` on a window that can't get wider lets a window out
+  of its column or says it is as wide as it gets, and `shrink` on one that can't get narrower
+  pulls in the next window. Dragging a divider
+  with the mouse stops at the window's width.
 - **Scrolling.** Focusing a window out of view (`erwin window focus`, a click, Cmd-Tab) shows its
   whole column, scrolling just far enough: a column on the right ends up at the right edge, one on
   the left at the left edge, and the column beyond it shows the part that fits. The strip never scrolls past its first or last column. `erwin window swap`,

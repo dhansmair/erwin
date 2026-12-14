@@ -304,6 +304,31 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   band in view was built and dropped: the window's width then differed from its column's, and
   everything reading a window's width (a scroll, a mouse resize) had to translate between the
   two.
+- **A strip column is as wide as its windows allow** (`TiledWindow.minWidth`, `maxWidth`), for the same reason: a
+  window that keeps its own width (System Settings) in a column of another made a gap or an
+  overlap with the next column, and parked at a left edge reached into the display, as its parked
+  frame came from the column's width. No API tells another app's size limits
+  (`macos-behaviour.md`), so they are learned from where placements land, past a tolerance that
+  keeps a terminal's rounding out. They are stored in thousandths of the view, the columns' unit,
+  as a workspace's view is fitted without knowing its display's area; a window on a display of
+  another width relearns them with one more retile. `LayoutStates` holds them (`LearnedWidths`),
+  beside the other per-window state that follows a window to another workspace, and the layouts
+  take their windows as `TiledWindow`s, a window as tiling knows it, so a layout other than the
+  strip can use them too; storing them in the strip's own state would have lost them on a layout
+  change. `WindowInfo` was the other candidate: it is what macOS last reported, owned by the
+  server's registry, which the layouts and a workspace's view fitting don't have. The width set stays the intent,
+  bounded where it is read, so a column gets it back once its windows allow it. A learned change
+  is retiled by a reconcile once the placements under way and any slide are done (`WidthRetile`);
+  the bound depends only on the learned limits, never on where windows are, so two windows can't
+  push each other's columns back and forth. A wrong limit would stay, as erwin then asks only for
+  widths within it: a report outside a limit drops it and stops learning from that window (an app
+  that reports a size before it takes it would otherwise teach the same mistake at every
+  placement). Nothing asks a window to try a width again: asking one that keeps its width moved
+  the columns after it out and back at every `grow`. Instead `grow` and `shrink` walk their ladder
+  over the width shown and skip a step the limits would leave unseen, so every press changes what
+  is on screen or is refused; their steps by the width as set made a `shrink` that showed nothing,
+  and by the width shown without skipping a `grow` that never let a window out. Waiting for a second placement to confirm a limit was the alternative; it would show
+  every fixed-width window's gap until then.
 - **At an edge with a neighbouring display, a window reaches at most a quarter of its width
   past it** (`NeighbourEdge`, the cap in `Parking.allowedX`), on every frame of a scroll or a
   swipe. macOS keeps about two thirds of a window on its display: one further past is pulled

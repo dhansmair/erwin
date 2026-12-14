@@ -12,7 +12,8 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     gaps: LayoutGaps
   ) -> [CGRect] {
     layout.frames(
-      of: windows, state: states[keyPath: state], view: view, in: area, gaps: gaps)
+      of: states.tiledWindows(windows), state: states[keyPath: state], view: view, in: area,
+      gaps: gaps)
   }
 
   func states(
@@ -28,7 +29,8 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     gaps: LayoutGaps
   ) -> [RestingView] {
     layout.restingViews(
-      of: windows, state: states[keyPath: state], current: current, in: area, gaps: gaps)
+      of: states.tiledWindows(windows), state: states[keyPath: state], current: current,
+      in: area, gaps: gaps)
   }
 
   func fittedView(
@@ -36,26 +38,31 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     showing focused: Int?
   ) -> ViewAnchor<Int>? {
     layout.fittedView(
-      of: windows, state: states[keyPath: state], from: view, showing: focused)
+      of: states.tiledWindows(windows), state: states[keyPath: state], from: view,
+      showing: focused)
   }
 
   func scrollTarget(
     to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, focused: Int?
   ) -> ScrollTarget? {
     layout.scrollTarget(
-      to: view, of: windows, state: states[keyPath: state], focused: focused)
+      to: view, of: states.tiledWindows(windows), state: states[keyPath: state],
+      focused: focused)
   }
 
   func view(
     _ view: ViewAnchor<Int>, whenLeaving index: Int, of windows: [WindowID], states: LayoutStates
   ) -> ViewAnchor<Int>? {
-    layout.view(view, whenLeaving: index, of: windows, state: states[keyPath: state])
+    layout.view(
+      view, whenLeaving: index, of: states.tiledWindows(windows),
+      state: states[keyPath: state])
   }
 
   func insertionIndex(
     for windowID: WindowID, at index: Int, of windows: [WindowID], states: LayoutStates
   ) -> Int {
     layout.insertionIndex(
-      for: windowID, at: index, of: windows, state: states[keyPath: state])
+      for: windowID, at: index, of: states.tiledWindows(windows),
+      state: states[keyPath: state])
   }
 }

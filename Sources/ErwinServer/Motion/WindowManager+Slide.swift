@@ -27,7 +27,7 @@ extension WindowManager {
     }
     let animator = animation.duration.map(animator.over) ?? animator
     guard animator.stepCount > 0, !animation.tracks.isEmpty else { return place(animation.finals) }
-    let failures = place(animation.start)
+    let failures = placeStep(animation.start)
     slideCount += 1
     let id = slideCount
     let running = RunningTransition(

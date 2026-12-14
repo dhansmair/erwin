@@ -102,7 +102,7 @@ extension WindowManager {
   /// lost) ends the swipe at the next move, with the windows back where they were.
   private func showPictureSwipe(_ swiping: PictureSwipeRun) {
     let step = swiping.step()
-    place(step.placements)
+    placeStep(step.placements)
     if let revealed = step.revealed { slidePresenter?.reveal(revealed) }
     guard slidePresenter?.show(progress: step.progress) == true else {
       log.info("picture swipe abandoned - the panel was lifted")

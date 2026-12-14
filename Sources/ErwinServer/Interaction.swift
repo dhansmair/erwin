@@ -68,6 +68,13 @@ enum Interaction {
 /// only if it is the one running. Callers end the running interaction first (`endInteraction`),
 /// so replacing one is a bug, and logged.
 extension WindowManager {
+  /// What waits for the windows to come to rest: writing the state down, and a retile for widths
+  /// windows took during the interaction.
+  func interactionEnded() {
+    scheduleStateSaving()
+    if widthRetile.isDue { scheduleWidthRetile() }
+  }
+
   var slide: RunningTransition? {
     get {
       if case .sliding(let running) = interaction { running } else { nil }

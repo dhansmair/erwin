@@ -39,8 +39,14 @@ package struct StripLayoutState: LayoutState {
     for windowID in full { setOwnWidth(StripColumns.viewWidth, of: windowID) }
   }
 
+  /// The columns as set, each as wide as it was made.
   func columns(of windows: [WindowID]) -> StripColumns {
     StripColumns(columnIDs: windows.map { columnOf[$0] }, widths: widths)
+  }
+
+  /// The columns as placed: each as wide as it was made, within what its windows allow.
+  func columns(of windows: [TiledWindow]) -> StripColumns {
+    columns(of: windows.map(\.id)).limited(to: windows)
   }
 
   /// The heights of the `count` rows of `windowID`'s column, sanitised as `ColumnWeights` does.
@@ -49,7 +55,7 @@ package struct StripLayoutState: LayoutState {
     return ColumnWeights(rows: [stored]).rows(inColumn: 0, count: count)
   }
 
-  /// The columns of `windows`, and which one `windowID` is in.
+  /// The columns of `windows` as set, and which one `windowID` is in.
   private func locate(
     _ windowID: WindowID, in windows: [WindowID]
   ) -> (columns: StripColumns, column: Int)? {
@@ -59,28 +65,33 @@ package struct StripLayoutState: LayoutState {
     return (columns, column)
   }
 
-  /// Each column's width in thousandths of the view, left to right.
-  package func widths(of windows: [WindowID]) -> [Int] {
+  /// Each column's width in thousandths of the view, left to right, as placed.
+  package func widths(of windows: [TiledWindow]) -> [Int] {
     columns(of: windows).widths
   }
 
-  package func place(of windowID: WindowID, in windows: [WindowID]) -> ColumnPlace? {
-    guard let (columns, column) = locate(windowID, in: windows) else { return nil }
+  /// Where `windowID` sits, its column as wide as placed.
+  package func place(of windowID: WindowID, in windows: [TiledWindow]) -> ColumnPlace? {
+    guard let (set, column) = locate(windowID, in: windows.map(\.id)) else { return nil }
+    let columns = set.limited(to: windows)
     let members = columns.columns[column]
     return ColumnPlace(
       width: columns.widths[column],
-      position: members.firstIndex { windows[$0] == windowID } ?? 0, count: members.count)
+      position: members.firstIndex { windows[$0].id == windowID } ?? 0, count: members.count)
   }
 
-  /// One step down the ladder: a column wider than half turns half; a half or narrower one pulls
-  /// in the next column's top window.
-  package mutating func shrink(_ windowID: WindowID, in windows: [WindowID]) -> ColumnChange {
+  /// One step down the ladder, over the width shown: a column wider than half turns half; a half or
+  /// narrower one pulls in the next column's top window. A step its windows' limits would leave
+  /// unseen isn't one: the next is taken.
+  package mutating func shrink(_ windowID: WindowID, in tiled: [TiledWindow]) -> ColumnChange {
+    let windows = tiled.map(\.id)
     guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
-    if columns.widths[column] > StripColumns.halfWidth {
+    let members = columns.columns[column]
+    let shown = Shown(columns: columns, column: column, tiled: tiled)
+    if shown.width > StripColumns.halfWidth, shown.changes(to: StripColumns.halfWidth) {
       if let id = columnOf[windowID] { setWidth(StripColumns.halfWidth, of: id) }
       return .changed
     }
-    let members = columns.columns[column]
     guard members.count < Self.maxPerColumn else { return .columnFull }
     guard columns.columns.indices.contains(column + 1) else { return .nothingToPullIn }
     let id = columnOf[windows[members[0]]] ?? newColumnID()
@@ -105,13 +116,16 @@ package struct StripLayoutState: LayoutState {
     }
   }
 
-  /// One step up the ladder: a column narrower than half turns half; otherwise it lets its
-  /// bottom window out as a half column of its own, and a single window narrower than the view
-  /// turns full.
-  package mutating func grow(_ windowID: WindowID, in windows: [WindowID]) -> ColumnChange {
+  /// One step up the ladder, over the width shown: a column narrower than half turns half;
+  /// otherwise it lets its bottom window out as a half column of its own, and a single window
+  /// narrower than the view turns full. A step its windows' limits would leave unseen isn't one:
+  /// the next is taken.
+  package mutating func grow(_ windowID: WindowID, in tiled: [TiledWindow]) -> ColumnChange {
+    let windows = tiled.map(\.id)
     guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
     let members = columns.columns[column]
-    if columns.widths[column] < StripColumns.halfWidth {
+    let shown = Shown(columns: columns, column: column, tiled: tiled)
+    if shown.width < StripColumns.halfWidth, shown.changes(to: StripColumns.halfWidth) {
       resize(members, in: windows, width: StripColumns.halfWidth, heights: nil)
       return .changed
     }
@@ -119,29 +133,66 @@ package struct StripLayoutState: LayoutState {
       columnOf[windows[bottom]] = nil
       return .changed
     }
-    guard columns.widths[column] < StripColumns.viewWidth else { return .alreadyFull }
+    guard shown.changes(to: StripColumns.viewWidth) else { return .alreadyFull }
     setOwnWidth(StripColumns.viewWidth, of: windowID)
     return .changed
   }
 
+  /// A column's width as shown, and whether setting another would change it.
+  private struct Shown {
+    let width: Int
+    let members: [TiledWindow]
+
+    init(columns: StripColumns, column: Int, tiled: [TiledWindow]) {
+      members = columns.columns[column].map { tiled[$0] }
+      width = TiledWindow.width(columns.widths[column], allowedBy: members)
+    }
+
+    func changes(to set: Int) -> Bool {
+      TiledWindow.width(set, allowedBy: members) != width
+    }
+  }
+
   /// `windowID`'s column becomes `width` wide and its rows `heights` high, as a resize left
   /// them. With a `partner`, a window of the column beside it, the divider between the two moved:
-  /// the partner's column takes what this one gains or gives up, both kept within `widthRange`.
+  /// the partner's column takes what this one gains or gives up, of the widths the two have on
+  /// screen, both kept within `widthRange` and what their windows allow, so the two still fill what
+  /// they filled.
   mutating func resize(
-    columnOf windowID: WindowID, in windows: [WindowID], width: Int, heights: [Double],
+    columnOf windowID: WindowID, in windows: [TiledWindow], width: Int, heights: [Double],
     sharingWith partner: WindowID? = nil
   ) {
-    guard let (columns, column) = locate(windowID, in: windows) else { return }
-    guard let partner, let (_, other) = locate(partner, in: windows) else {
-      resize(columns.columns[column], in: windows, width: width, heights: heights)
+    let ids = windows.map(\.id)
+    let columns = columns(of: windows)
+    guard let index = ids.firstIndex(of: windowID), let column = columns.column(of: index)
+    else { return }
+    guard let partner, let partnerIndex = ids.firstIndex(of: partner),
+      let other = columns.column(of: partnerIndex)
+    else {
+      resize(columns.columns[column], in: ids, width: width, heights: heights)
       return
     }
     let total = columns.widths[column] + columns.widths[other]
-    let narrowest = max(Self.widthRange.lowerBound, total - Self.widthRange.upperBound)
-    let widest = min(Self.widthRange.upperBound, total - Self.widthRange.lowerBound)
+    let own = Self.allowedWidths(of: columns.columns[column], in: windows)
+    let theirs = Self.allowedWidths(of: columns.columns[other], in: windows)
+    let narrowest = max(own.lowerBound, total - theirs.upperBound)
+    let widest = min(own.upperBound, total - theirs.lowerBound)
+    // No share both columns' windows allow: the divider stays.
+    guard narrowest <= widest else { return }
     let kept = width.clamped(to: narrowest...widest)
-    resize(columns.columns[column], in: windows, width: kept, heights: heights)
-    resize(columns.columns[other], in: windows, width: total - kept, heights: nil)
+    resize(columns.columns[column], in: ids, width: kept, heights: heights)
+    resize(columns.columns[other], in: ids, width: total - kept, heights: nil)
+  }
+
+  /// The widths a divider may give the column of `members`: within `widthRange`, and what its
+  /// windows allow.
+  private static func allowedWidths(
+    of members: [Int], in windows: [TiledWindow]
+  ) -> ClosedRange<Int> {
+    let tiled = members.map { windows[$0] }
+    let narrowest = TiledWindow.width(widthRange.lowerBound, allowedBy: tiled)
+    let widest = TiledWindow.width(widthRange.upperBound, allowedBy: tiled)
+    return narrowest...max(narrowest, widest)
   }
 
   /// The column of `members` becomes `width` wide, and its rows `heights` high if given. A window

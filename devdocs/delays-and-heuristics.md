@@ -138,6 +138,28 @@ while the old workspace was still in view (`CarryTiming`).
 A window crossing displays is written a second time, once, if it didn't land within a point of where
 it was asked to. Nothing else is: a window on its own display keeps the size its app chose.
 
+| What | Value | Why | Based on |
+|---|---|---|---|
+| A window landing narrower or wider than asked has a width limit (`TiledWindow.widthTolerance`) | more than 20 points off | A strip column takes the width its window allows; a terminal's rounding to whole characters isn't a limit, and taking it for one would narrow the column at every placement | Ghostty rounds by a few points (`macos-behaviour.md`); System Settings is 130 or more off a half column. The value is a judgment |
+| The retile for a learned width (`WidthRetile`) | the next turn, after any slide, swipe or drag | Never inside a placement: a slide places its start frames before it runs | Order of work, not a measurement |
+
+Width limits are learned only from a frame asked for wholly on its display (at an edge macOS cuts
+the size itself), from final placements, never from an animation's steps nor from a window still
+crossing to another display (it can stop at the old display's edge even after its second write), and aren't saved: a
+restarted erwind learns them again at a window's first placement. A limit learned from a wrong
+read stays, as erwin then only asks for widths within it, and `grow` and `shrink` skip the steps
+it rules out. erwin never asks a window to try a width again: asking a window that keeps its width
+moves the columns after it twice, out and back. What undoes a limit:
+
+- **A report outside a limit drops it.** A window reported on its display more than the tolerance
+  outside its limits loses them (only on a display area as wide as the one they were learned on:
+  they are in thousandths of it, and on another they are learned anew), and nothing more is learned from it while it is open: its app
+  reported a size it hadn't taken yet, and learning from it again would repeat the mistake, a
+  retile each time. Whether any app reports its old size right after a write is in
+  `macos-behaviour.md`.
+- **The window closes**: one that opens again is learned from anew. Floating, hiding or sending it
+  to another workspace keeps them, as they are a fact about the window.
+
 ## Displays and the lock screen
 
 | What | Value | Why |

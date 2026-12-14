@@ -13,6 +13,27 @@ extension Workspace {
     return result
   }
 
+  /// `grow` or `shrink` on the strip column of `windowID`, from the widths its windows have on
+  /// screen.
+  package mutating func changeColumn(
+    of windowID: WindowID,
+    _ change: (inout StripLayoutState, WindowID, [TiledWindow]) -> ColumnChange
+  ) -> ColumnChange {
+    let result = change(&layoutStates.strip, windowID, layoutStates.tiledWindows(windows))
+    refitView()
+    return result
+  }
+
+  /// Where `windowID` sits in the strip, its column as wide as placed.
+  package func columnPlace(of windowID: WindowID) -> ColumnPlace? {
+    layoutStates.strip.place(of: windowID, in: layoutStates.tiledWindows(windows))
+  }
+
+  /// The strip's column widths, as placed.
+  package var columnWidths: [Int] {
+    layoutStates.strip.widths(of: layoutStates.tiledWindows(windows))
+  }
+
   /// `windowID`, now in this workspace, brings its per-window layout state from `other`.
   mutating func adopt(_ windowID: WindowID, from other: LayoutStates) {
     guard tiles(windowID) else { return }
@@ -35,6 +56,31 @@ extension Workspace {
     else { return false }
     layoutStates = updated
     return true
+  }
+
+  /// Learns from a placement of `windowID` on `area` the widths it allows, and fits the view to
+  /// the columns that changed. Returns whether the windows' frames changed: a layout that gives
+  /// every window its share whatever it allows keeps them.
+  package mutating func learnWidth(
+    of windowID: WindowID, asked: CGRect, landed: CGRect, in area: CGRect, gaps: LayoutGaps
+  ) -> Bool {
+    let before = arrangement(in: area, gaps: gaps)
+    guard
+      layoutStates.learnWidth(of: windowID, asked: asked, landed: landed, in: area, gaps: gaps)
+    else { return false }
+    refitView()
+    return arrangement(in: area, gaps: gaps) != before
+  }
+
+  /// Drops the limits of `windowID`, which a report contradicted, and learns no more for it.
+  /// Returns whether the windows' frames on `area` changed.
+  package mutating func distrustWidthLimits(
+    of windowID: WindowID, in area: CGRect, gaps: LayoutGaps
+  ) -> Bool {
+    let before = arrangement(in: area, gaps: gaps)
+    layoutStates.distrustWidthLimits(of: windowID)
+    refitView()
+    return arrangement(in: area, gaps: gaps) != before
   }
 
   /// The view stays put while a resize goes on, so the dragged edge doesn't scroll away; once it

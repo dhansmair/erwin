@@ -10,7 +10,8 @@ struct StripLayoutLeavingTests {
   ) -> ViewAnchor<Int>? {
     let windows = windowIDs(count: 4)
     let state = StripLayoutState(columns: stacked.isEmpty ? [] : [stacked.map { windows[$0] }])
-    return StripLayout().view(view, whenLeaving: index, of: windows, state: state)
+    return StripLayout().view(
+      view, whenLeaving: index, of: windows.map { TiledWindow($0) }, state: state)
   }
 
   /// The edge the view is anchored at stays where it is: a view ending at a column that goes

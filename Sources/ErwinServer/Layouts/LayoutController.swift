@@ -15,6 +15,46 @@ struct LayoutController {
       "layout \(layout.rawValue)", effects: [.reconcile()] + notice(of: layout, in: model.rows))
   }
 
+  /// Learns, from where placed windows `landed` against where they were `asked` to go, the widths
+  /// they allow. Returns whether any changed: their workspaces need retiling. A window `crossing`
+  /// to another display teaches nothing: it can stop at the old display's edge even after a
+  /// second write (`macos-behaviour.md`).
+  func learnWidths(
+    asked: [Placement], landed: [Placement], crossing: Set<WindowID>, model: inout Model
+  ) -> Bool {
+    let askedFrames = Dictionary(asked.map { ($0.id, $0.frame) }) { _, last in last }
+    var changed = false
+    for placement in landed where !crossing.contains(placement.id) {
+      guard let frame = askedFrames[placement.id],
+        model.rows.learnWidth(
+          of: placement.id, asked: frame, landed: placement.frame,
+          area: { context.display(for: $0)?.visibleFrame }, gaps: context.gaps)
+      else { continue }
+      changed = true
+      context.log.info(
+        "window width limits learned - "
+          + "\(WindowInfo.logName(placement.id, context.registry.window(withID: placement.id)))"
+          + " - asked for \(Int(frame.width)) wide, took \(Int(placement.frame.width))")
+    }
+    return changed
+  }
+
+  func contradictsWidthLimits(_ window: WindowInfo, in model: Model) -> Bool {
+    model.rows.widthLimits(
+      of: window.id, areContradictedBy: window.frame,
+      area: { context.display(for: $0)?.visibleFrame }, gaps: context.gaps)
+  }
+
+  /// Drops the limits `window`'s report contradicted, and learns no more for it. Returns whether
+  /// its workspace needs retiling.
+  func distrustWidthLimits(of window: WindowInfo, model: inout Model) -> Bool {
+    context.log.info(
+      "window width limits dropped - \(WindowInfo.logName(window.id, window)) - "
+        + "reported \(Int(window.frame.width)) wide, outside what it was seen to take")
+    return model.rows.distrustWidthLimits(
+      of: window.id, area: { context.display(for: $0)?.visibleFrame }, gaps: context.gaps)
+  }
+
   private func notice(of layout: LayoutKind, in rows: DisplayRows) -> [Effect] {
     guard context.config.layouts.showsNotice else { return [] }
     return context.screenNotice(layout.rawValue, on: rows.focusedKey)
@@ -32,20 +72,16 @@ struct LayoutController {
   }
 
   func shrink(model: inout Model) throws(Refusal) -> Decision {
-    try changeColumn("shrink", model: &model) { strip, windowID, windows in
-      strip.shrink(windowID, in: windows)
-    }
+    try changeColumn("shrink", model: &model) { $0.shrink($1, in: $2) }
   }
 
   func grow(model: inout Model) throws(Refusal) -> Decision {
-    try changeColumn("grow", model: &model) { strip, windowID, windows in
-      strip.grow(windowID, in: windows)
-    }
+    try changeColumn("grow", model: &model) { $0.grow($1, in: $2) }
   }
 
   private func changeColumn(
     _ command: String, model: inout Model,
-    _ change: (inout StripLayoutState, WindowID, [WindowID]) -> ColumnChange
+    _ change: (inout StripLayoutState, WindowID, [TiledWindow]) -> ColumnChange
   ) throws(Refusal) -> Decision {
     let layout = model.rows.focused.current.layout
     guard layout == .strip else {
@@ -56,12 +92,9 @@ struct LayoutController {
       model.rows.focused.current.tiles(windowID)
     else { throw .declined("the focused window is not tiled") }
     let slots = context.focusedArrangement(in: model.rows)
-    let result = model.rows.focused.current.update(\.strip) { strip, windows in
-      change(&strip, windowID, windows)
-    }
+    let result = model.rows.focused.current.changeColumn(of: windowID, change)
     if let refusal = Self.refusal(for: result) { throw refusal }
-    let workspace = model.rows.focused.current
-    let place = workspace.layoutStates.strip.place(of: windowID, in: workspace.windows)
+    let place = model.rows.focused.current.columnPlace(of: windowID)
     let effect = context.retiling(
       from: slots, to: context.focusedArrangement(in: model.rows), in: model.rows,
       over: .milliseconds(context.config.animations.swap))
@@ -71,7 +104,7 @@ struct LayoutController {
   private static func refusal(for change: ColumnChange) -> Refusal? {
     switch change {
     case .changed: nil
-    case .alreadyFull: .message("the window is already full")
+    case .alreadyFull: .message("the window is already as wide as it gets")
     case .nothingToPullIn: .message("there is no column after this one to pull a window from")
     case .columnFull:
       .message("a column holds at most \(StripLayoutState.maxPerColumn) windows")

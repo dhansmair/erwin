@@ -231,7 +231,7 @@ struct DragController {
     context.log.info(
       "window resizing stopped - \(context.name(of: session.windowID))"
         + (workspace.scrolls
-          ? " - columns \(workspace.layoutStates.strip.widths(of: workspace.windows))" : ""))
+          ? " - columns \(workspace.columnWidths)" : ""))
     return position
   }
 

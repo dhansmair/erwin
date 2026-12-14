@@ -7,7 +7,8 @@ extension WindowManager {
   func learnWidths(asked: [Placement], landed: [Placement]) {
     var learned = model
     guard isTiling,
-      LayoutController(context: context).learnWidths(asked: asked, landed: landed, model: &learned)
+      LayoutController(context: context).learnWidths(
+        asked: asked, landed: landed, crossing: mover.crossing, model: &learned)
     else { return }
     model = learned
     scheduleWidthRetile()

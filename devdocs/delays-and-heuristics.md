@@ -144,7 +144,8 @@ it was asked to. Nothing else is: a window on its own display keeps the size its
 | The retile for a learned width (`WidthRetile`) | the next turn, after any slide, swipe or drag | Never inside a placement: a slide places its start frames before it runs | Order of work, not a measurement |
 
 Width limits are learned only from a frame asked for wholly on its display (at an edge macOS cuts
-the size itself), from final placements, never from an animation's steps, and aren't saved: a
+the size itself), from final placements, never from an animation's steps nor from a window still
+crossing to another display (it can stop at the old display's edge even after its second write), and aren't saved: a
 restarted erwind learns them again at a window's first placement. A limit learned from a wrong
 read stays, as erwin then only asks for widths within it, and `grow` and `shrink` skip the steps
 it rules out. erwin never asks a window to try a width again: asking a window that keeps its width

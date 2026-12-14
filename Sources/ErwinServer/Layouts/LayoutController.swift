@@ -16,11 +16,15 @@ struct LayoutController {
   }
 
   /// Learns, from where placed windows `landed` against where they were `asked` to go, the widths
-  /// they allow. Returns whether any changed: their workspaces need retiling.
-  func learnWidths(asked: [Placement], landed: [Placement], model: inout Model) -> Bool {
+  /// they allow. Returns whether any changed: their workspaces need retiling. A window `crossing`
+  /// to another display teaches nothing: it can stop at the old display's edge even after a
+  /// second write (`macos-behaviour.md`).
+  func learnWidths(
+    asked: [Placement], landed: [Placement], crossing: Set<WindowID>, model: inout Model
+  ) -> Bool {
     let askedFrames = Dictionary(asked.map { ($0.id, $0.frame) }) { _, last in last }
     var changed = false
-    for placement in landed {
+    for placement in landed where !crossing.contains(placement.id) {
       guard let frame = askedFrames[placement.id],
         model.rows.learnWidth(
           of: placement.id, asked: frame, landed: placement.frame,

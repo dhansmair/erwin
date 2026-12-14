@@ -108,4 +108,16 @@ struct LayoutControllerTests {
     }
     #expect(scroll.finals.contains { $0.id == WindowID(2) })
   }
+
+  /// A window carried to another display can stop at the old display's edge even after a second
+  /// write (`macos-behaviour.md`); its width there says nothing of the app, so it teaches nothing.
+  @Test(arguments: [false, true])
+  func aCrossingWindowTeachesNoWidth(isCrossing: Bool) {
+    var (controller, model) = setUp(.strip)
+    let asked = Placement(id: WindowID(1), frame: CGRect(x: 0, y: 0, width: 500, height: 600))
+    let landed = Placement(id: WindowID(1), frame: CGRect(x: 0, y: 0, width: 300, height: 600))
+    let learned = controller.learnWidths(
+      asked: [asked], landed: [landed], crossing: isCrossing ? [WindowID(1)] : [], model: &model)
+    #expect(learned == !isCrossing)
+  }
 }

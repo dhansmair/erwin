@@ -105,11 +105,16 @@ package struct StripLayoutState: LayoutState {
     }
   }
 
-  /// One step up the ladder: the column lets its bottom window out as a half column of its own;
-  /// a single window narrower than the view turns full.
+  /// One step up the ladder: a column narrower than half turns half; otherwise it lets its
+  /// bottom window out as a half column of its own, and a single window narrower than the view
+  /// turns full.
   package mutating func grow(_ windowID: WindowID, in windows: [WindowID]) -> ColumnChange {
     guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
     let members = columns.columns[column]
+    if columns.widths[column] < StripColumns.halfWidth {
+      resize(members, in: windows, width: StripColumns.halfWidth, heights: nil)
+      return .changed
+    }
     if let bottom = members.last, members.count > 1 {
       columnOf[windows[bottom]] = nil
       return .changed

@@ -239,8 +239,10 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   next column fit" exact; one geometry rule (that share of a page, halves of a point rounded up,
   as `IntegerBox.split` rounds two halves) gives halves and full columns their old frames to the
   point. The width and the row heights belong to the column's ID, so `swap` keeps them with the
-  slots. The commands keep their ladder over the free widths: `shrink` turns anything wider than
-  half half, `grow` a lone window of any width full; presets between them (niri's ⅓, ½, ⅔) are
+  slots. The commands keep their ladder over the free widths, each press stepping to the next
+  rung in its direction: `shrink` turns anything wider than half half, `grow` anything narrower
+  than half half and a lone window wider than that full. Going straight to full from a narrow
+  window skipped the half that two side by side need. Presets between them (niri's ⅓, ½, ⅔) are
   left out. A column's width is measured the same anywhere in the view, so the layout follows a
   resize without being told where the view is. The view isn't refitted while the edges move (it
   would scroll the dragged edge away from the pointer), only when the resize ends; meanwhile a

@@ -32,8 +32,10 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
 | Column | `shrink` | `grow` |
 |---|---|---|
 | wider than half | half | 1 window: full if narrower, else refused; several: lets the bottom window out |
-| half or narrower, n < 4 windows | pulls in the next column's top window | 1 window: full; several: lets the bottom window out |
-| half or narrower, 4 windows | refused: at most 4 | lets the bottom window out |
+| half, n < 4 windows | pulls in the next column's top window | 1 window: full; several: lets the bottom window out |
+| half, 4 windows | refused: at most 4 | lets the bottom window out |
+| narrower than half, n < 4 windows | pulls in the next column's top window | half |
+| narrower than half, 4 windows | refused: at most 4 | half |
 
 - New windows are half columns, so two windows look exactly like `tall` at 50% (the frames are
   equal to the point, gaps included).

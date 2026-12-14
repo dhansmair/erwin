@@ -23,11 +23,33 @@ struct StripLayoutStateWidthsTests {
     #expect(workspace.place(of: WindowID(1))?.description == place)
   }
 
-  @Test func growTurnsALoneWindowOfAnyWidthFull() {
+  /// Narrower than half turns half first; only the next press makes it full.
+  @Test func growTurnsANarrowLoneWindowHalfThenFull() {
     var workspace = makeWorkspace(1, 2)
     setWidth(300, of: 1, in: &workspace)
     #expect(workspace.grow(WindowID(1)) == .changed)
+    #expect(workspace.place(of: WindowID(1))?.description == "half")
+    #expect(workspace.grow(WindowID(1)) == .changed)
     #expect(workspace.place(of: WindowID(1))?.description == "full")
+  }
+
+  @Test func growTurnsALoneWindowWiderThanHalfFull() {
+    var workspace = makeWorkspace(1, 2)
+    setWidth(700, of: 1, in: &workspace)
+    #expect(workspace.grow(WindowID(1)) == .changed)
+    #expect(workspace.place(of: WindowID(1))?.description == "full")
+  }
+
+  /// A narrow column of several windows turns half before it lets one out.
+  @Test func growTurnsANarrowColumnHalfBeforeLettingAWindowOut() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.setColumns([[1, 2]])
+    setWidth(300, of: 1, in: &workspace)
+    #expect(workspace.grow(WindowID(1)) == .changed)
+    #expect(workspace.place(of: WindowID(1))?.description == "half, 1st of 2 in its column")
+    #expect(workspace.grow(WindowID(1)) == .changed)
+    #expect(workspace.place(of: WindowID(1))?.description == "half")
+    #expect(workspace.place(of: WindowID(2))?.description == "half")
   }
 
   @Test func growLetsTheBottomWindowOutOfAWideColumnAsAHalfOne() {

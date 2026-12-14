@@ -254,16 +254,18 @@ erwin window shrink   # full → half → 2, 3, 4 windows in the column
 erwin window grow     # back: one window fewer in the column, then half → full
 ```
 
-Changes the focused window's column in the `strip` layout by one step and prints where the window is now, such as `half, 2nd of 3 in its column` (a width set [with the mouse](features.md#resizing-with-the-mouse) shows as a percentage, `70%`). The windows slide into their new places as in a swap, changing size on the way, over `animations.swap` milliseconds, the strip scrolling with them when the step moves the view. Like the strip layout, these commands are experimental and may change.
+Changes the focused window's column in the `strip` layout by one step and prints where the window is now, such as `half, 2nd of 3 in its column` (a width set [with the mouse](features.md#resizing-with-the-mouse) shows as a percentage, `70%`). A column resized with the mouse first steps to the nearest width on the ladder in the direction you go: `shrink` turns a wider column half, `grow` a narrower one half, and only the next press goes on from there. The windows slide into their new places as in a swap, changing size on the way, over `animations.swap` milliseconds, the strip scrolling with them when the step moves the view. Like the strip layout, these commands are experimental and may change.
 
 | The focused window's column | `window shrink` | `window grow` |
 |---|---|---|
 | the whole width, one window | half the width | already full: nothing changes |
 | wider than half but not the whole width, one window | half the width | the whole width |
 | wider than half, several windows | half the width | lets the bottom window out |
-| half the width or narrower, one window | pulls in the next column's top window | the whole width |
-| half the width or narrower, 2 or 3 windows | pulls in the next column's top window | lets the bottom window out |
-| half the width or narrower, 4 windows | at most 4: nothing changes | lets the bottom window out |
+| half the width, one window | pulls in the next column's top window | the whole width |
+| half the width, 2 or 3 windows | pulls in the next column's top window | lets the bottom window out |
+| half the width, 4 windows | at most 4: nothing changes | lets the bottom window out |
+| narrower than half, 1 to 3 windows | pulls in the next column's top window | half the width |
+| narrower than half, 4 windows | at most 4: nothing changes | half the width |
 
 The windows of a column are equally high unless you changed their heights with the mouse, in their order in the list, and the focused window keeps its place. A window pulled in takes the column's width. `window swap` moves windows through the columns without changing them, and a new window opens as a column of its own after the focused window's column. `shrink` pulls in the next column's top window whatever its width was; in the last column there is nothing to pull in. `grow` lets out the bottom window, even when it is the focused one, as a column of its own beside the column, half the width.
 

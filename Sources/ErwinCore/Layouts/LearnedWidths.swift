@@ -2,7 +2,7 @@ import CoreGraphics
 
 /// What was learned of the widths a workspace's windows allow. Not saved: an erwind that starts
 /// learns them again at a window's first placement.
-package struct LearnedWidths: Equatable, Sendable {
+struct LearnedWidths: Equatable, Sendable {
   /// A window's limits are in thousandths of the area they were learned on, so they hold only on an
   /// area of that width: a workspace moved to a display of another width learns them anew.
   private struct Learned: Equatable, Sendable {
@@ -15,9 +15,9 @@ package struct LearnedWidths: Equatable, Sendable {
   /// repeat the mistake, a retile each time.
   private var distrusted: Set<WindowID> = []
 
-  package init() {}
+  init() {}
 
-  package func window(_ windowID: WindowID) -> TiledWindow {
+  func window(_ windowID: WindowID) -> TiledWindow {
     windows[windowID]?.window ?? TiledWindow(windowID)
   }
 

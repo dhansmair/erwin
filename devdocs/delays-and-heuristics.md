@@ -145,7 +145,16 @@ it was asked to. Nothing else is: a window on its own display keeps the size its
 
 Width limits are learned only from a frame asked for wholly on its display (at an edge macOS cuts
 the size itself), from final placements, never from an animation's steps, and aren't saved: a
-restarted erwind learns them again at a window's first placement.
+restarted erwind learns them again at a window's first placement. A limit learned from a wrong
+read stays, as erwin then only asks for widths within it, so two rules undo one:
+
+- **A report outside a limit drops it.** A window reported on its display more than the tolerance
+  outside its limits loses them, and nothing more is learned from it while it is open: its app
+  reported a size it hadn't taken yet, and learning from it again would repeat the mistake, a
+  retile each time. Whether any app reports its old size right after a write is in
+  `macos-behaviour.md`.
+- **A column made wider or narrower** (`grow`, `shrink`, a resize) forgets its windows' limits, so
+  the next placement asks for the new width and learns again.
 
 ## Displays and the lock screen
 

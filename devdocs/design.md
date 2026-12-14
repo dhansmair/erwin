@@ -318,7 +318,12 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   bounded where it is read, so a column gets it back once its windows allow it. A learned change
   is retiled by a reconcile once the placements under way and any slide are done (`WidthRetile`);
   the bound depends only on the learned limits, never on where windows are, so two windows can't
-  push each other's columns back and forth.
+  push each other's columns back and forth. A wrong limit would stay, as erwin then asks only for
+  widths within it: a report outside a limit drops it and stops learning from that window (an app
+  that reports a size before it takes it would otherwise teach the same mistake at every
+  placement), and changing a column's width forgets its windows' limits, so the next placement
+  asks again. Waiting for a second placement to confirm a limit was the alternative; it would show
+  every fixed-width window's gap until then.
 - **At an edge with a neighbouring display, a window reaches at most a quarter of its width
   past it** (`NeighbourEdge`, the cap in `Parking.allowedX`), on every frame of a scroll or a
   swipe. macOS keeps about two thirds of a window on its display: one further past is pulled

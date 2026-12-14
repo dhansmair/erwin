@@ -156,8 +156,8 @@ moves the columns after it twice, out and back. What undoes a limit:
   reported a size it hadn't taken yet, and learning from it again would repeat the mistake, a
   retile each time. Whether any app reports its old size right after a write is in
   `macos-behaviour.md`.
-- **The window leaves** (it closes, or is no longer tiled): a window that comes back is learned
-  from anew.
+- **The window closes**: one that opens again is learned from anew. Floating, hiding or sending it
+  to another workspace keeps them, as they are a fact about the window.
 
 ## Displays and the lock screen
 

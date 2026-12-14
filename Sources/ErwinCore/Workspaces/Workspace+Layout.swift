@@ -8,11 +8,31 @@ extension Workspace {
     _ state: WritableKeyPath<LayoutStates, State>,
     _ change: (inout State, _ windows: [WindowID]) -> Result
   ) -> Result {
-    let before = layoutStates.strip
     let result = change(&layoutStates[keyPath: state], windows)
-    layoutStates.forgetWidthLimits(ofColumnsResizedSince: before, in: windows)
     refitView()
     return result
+  }
+
+  /// `grow` or `shrink` on the strip column of `windowID`, from the widths its windows have on
+  /// screen.
+  package mutating func changeColumn(
+    of windowID: WindowID,
+    _ change: (inout StripLayoutState, WindowID, [TiledWindow]) -> ColumnChange
+  ) -> ColumnChange {
+    let result = change(&layoutStates.strip, windowID, layoutStates.tiledWindows(windows))
+    if result == .resized { layoutStates.forgetWidthLimits(inColumnOf: windowID, in: windows) }
+    refitView()
+    return result
+  }
+
+  /// Where `windowID` sits in the strip, its column as wide as placed.
+  package func columnPlace(of windowID: WindowID) -> ColumnPlace? {
+    layoutStates.strip.place(of: windowID, in: layoutStates.tiledWindows(windows))
+  }
+
+  /// The strip's column widths, as placed.
+  package var columnWidths: [Int] {
+    layoutStates.strip.widths(of: layoutStates.tiledWindows(windows))
   }
 
   /// `windowID`, now in this workspace, brings its per-window layout state from `other`.

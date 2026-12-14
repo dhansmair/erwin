@@ -154,8 +154,9 @@ read stays, as erwin then only asks for widths within it, so two rules undo one:
   reported a size it hadn't taken yet, and learning from it again would repeat the mistake, a
   retile each time. Whether any app reports its old size right after a write is in
   `macos-behaviour.md`.
-- **A column `grow` or `shrink` made wider or narrower** forgets its windows' limits, so the next
-  placement asks for the new width and learns again. A mouse resize keeps them: its divider stops at
+- **A column `grow` or `shrink` gave a width** (`ColumnChange.resized`) forgets its windows'
+  limits, so the next placement asks for that width and learns again, even when the width as set
+  was already that (a full column held narrower by a limit). A mouse resize keeps them: its divider stops at
   a limit, and forgetting it at the first step of the drag would let the next steps pass it.
 
 ## Displays and the lock screen

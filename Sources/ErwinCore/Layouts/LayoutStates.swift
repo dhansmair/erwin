@@ -80,20 +80,15 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     learnedWidths.adopt(windowID, from: other.learnedWidths)
   }
 
-  /// A column `grow` or `shrink` made wider or narrower asks its windows for the new width again:
-  /// a limit learned from a wrong report, or one the app has since changed, gives way. Not a mouse
-  /// resize, whose divider stops at a window's limit: forgetting it at the first step of the drag
-  /// would let the next steps pass it.
-  mutating func forgetWidthLimits(
-    ofColumnsResizedSince old: StripLayoutState, in windows: [WindowID]
-  ) {
-    guard strip != old else { return }
-    for windowID in windows
-    where old.place(of: windowID, in: windows)?.width
-      != strip.place(of: windowID, in: windows)?.width
-    {
-      learnedWidths.reset(windowID)
-    }
+  /// `grow` or `shrink` gave the column of `windowID` another width: its windows are asked for it
+  /// again, so a limit learned from a wrong report, or one the app has since changed, gives way. Not
+  /// a mouse resize, whose divider stops at a window's limit: forgetting it at the first step of
+  /// the drag would let the next steps pass it.
+  mutating func forgetWidthLimits(inColumnOf windowID: WindowID, in windows: [WindowID]) {
+    let columns = strip.columns(of: windows)
+    guard let index = windows.firstIndex(of: windowID), let column = columns.column(of: index)
+    else { return }
+    for member in columns.columns[column] { learnedWidths.reset(windows[member]) }
   }
 
   /// Whether `frame`, reported for `windowID` on `area`, is outside the widths it was seen to

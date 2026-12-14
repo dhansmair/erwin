@@ -55,36 +55,39 @@ package struct StripLayoutState: LayoutState {
     return ColumnWeights(rows: [stored]).rows(inColumn: 0, count: count)
   }
 
-  /// The columns of `windows`, and which one `windowID` is in.
+  /// The columns of `windows` as placed, and which one `windowID` is in.
   private func locate(
-    _ windowID: WindowID, in windows: [WindowID]
+    _ windowID: WindowID, in windows: [TiledWindow]
   ) -> (columns: StripColumns, column: Int)? {
     let columns = columns(of: windows)
-    guard let index = windows.firstIndex(of: windowID), let column = columns.column(of: index)
+    guard let index = windows.firstIndex(where: { $0.id == windowID }),
+      let column = columns.column(of: index)
     else { return nil }
     return (columns, column)
   }
 
-  /// Each column's width in thousandths of the view, left to right.
-  package func widths(of windows: [WindowID]) -> [Int] {
+  /// Each column's width in thousandths of the view, left to right, as placed.
+  package func widths(of windows: [TiledWindow]) -> [Int] {
     columns(of: windows).widths
   }
 
-  package func place(of windowID: WindowID, in windows: [WindowID]) -> ColumnPlace? {
+  /// Where `windowID` sits, its column as wide as placed.
+  package func place(of windowID: WindowID, in windows: [TiledWindow]) -> ColumnPlace? {
     guard let (columns, column) = locate(windowID, in: windows) else { return nil }
     let members = columns.columns[column]
     return ColumnPlace(
       width: columns.widths[column],
-      position: members.firstIndex { windows[$0] == windowID } ?? 0, count: members.count)
+      position: members.firstIndex { windows[$0].id == windowID } ?? 0, count: members.count)
   }
 
-  /// One step down the ladder: a column wider than half turns half; a half or narrower one pulls
-  /// in the next column's top window.
-  package mutating func shrink(_ windowID: WindowID, in windows: [WindowID]) -> ColumnChange {
-    guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
+  /// One step down the ladder, from the width the column has on screen: a column wider than half
+  /// turns half; a half or narrower one pulls in the next column's top window.
+  package mutating func shrink(_ windowID: WindowID, in tiled: [TiledWindow]) -> ColumnChange {
+    guard let (columns, column) = locate(windowID, in: tiled) else { return .notInList }
+    let windows = tiled.map(\.id)
     if columns.widths[column] > StripColumns.halfWidth {
       if let id = columnOf[windowID] { setWidth(StripColumns.halfWidth, of: id) }
-      return .changed
+      return .resized
     }
     let members = columns.columns[column]
     guard members.count < Self.maxPerColumn else { return .columnFull }
@@ -111,15 +114,16 @@ package struct StripLayoutState: LayoutState {
     }
   }
 
-  /// One step up the ladder: a column narrower than half turns half; otherwise it lets its
-  /// bottom window out as a half column of its own, and a single window narrower than the view
-  /// turns full.
-  package mutating func grow(_ windowID: WindowID, in windows: [WindowID]) -> ColumnChange {
-    guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
+  /// One step up the ladder, from the width the column has on screen: a column narrower than half
+  /// turns half; otherwise it lets its bottom window out as a half column of its own, and a single
+  /// window narrower than the view turns full.
+  package mutating func grow(_ windowID: WindowID, in tiled: [TiledWindow]) -> ColumnChange {
+    guard let (columns, column) = locate(windowID, in: tiled) else { return .notInList }
+    let windows = tiled.map(\.id)
     let members = columns.columns[column]
     if columns.widths[column] < StripColumns.halfWidth {
       resize(members, in: windows, width: StripColumns.halfWidth, heights: nil)
-      return .changed
+      return .resized
     }
     if let bottom = members.last, members.count > 1 {
       columnOf[windows[bottom]] = nil
@@ -127,7 +131,7 @@ package struct StripLayoutState: LayoutState {
     }
     guard columns.widths[column] < StripColumns.viewWidth else { return .alreadyFull }
     setOwnWidth(StripColumns.viewWidth, of: windowID)
-    return .changed
+    return .resized
   }
 
   /// `windowID`'s column becomes `width` wide and its rows `heights` high, as a resize left

@@ -101,4 +101,34 @@ struct WorkspaceStripColumnsTests {
     }
     #expect(workspace.arrangement(in: area, gaps: gaps).map(\.frame.width) == [450, 550])
   }
+
+  /// Window 1 asked for `asked` thousandths took 370, on an area where a thousandth is a point.
+  private func heldTo370(_ workspace: inout Workspace, asked: CGFloat) {
+    let area = CGRect(x: 0, y: 0, width: 1000, height: 600)
+    _ = workspace.learnWidth(
+      of: WindowID(1), asked: CGRect(x: 0, y: 0, width: asked, height: 600),
+      landed: CGRect(x: 0, y: 0, width: 370, height: 600), in: area, gaps: LayoutGaps())
+  }
+
+  /// The column is set wider than half, but its window holds it narrower: shrink takes the next
+  /// step from what is on screen.
+  @Test func shrinkOnAColumnItsWindowHoldsNarrowPullsInTheNextWindow() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.layout = .strip
+    workspace.setColumns(full: [1])
+    heldTo370(&workspace, asked: 1000)
+    #expect(workspace.shrink(WindowID(1)) == .changed)
+    #expect(workspace.place(of: WindowID(1))?.description == "37%, 1st of 2 in its column")
+  }
+
+  /// A full column its window holds narrower isn't full: grow makes it half, and asks the window
+  /// for that width again.
+  @Test func growOnAFullColumnItsWindowHoldsNarrowAsksTheWindowAgain() {
+    var workspace = makeWorkspace(1, 2)
+    workspace.layout = .strip
+    workspace.setColumns(full: [1])
+    heldTo370(&workspace, asked: 1000)
+    #expect(workspace.grow(WindowID(1)) == .resized)
+    #expect(workspace.place(of: WindowID(1))?.description == "half")
+  }
 }

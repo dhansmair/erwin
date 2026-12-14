@@ -65,14 +65,15 @@ struct StripWidthLimitScenarios {
   }
 
   /// Making the column wider or narrower asks the window for the new width again, so a limit the
-  /// app no longer has gives way.
+  /// app no longer has gives way. Held narrower than half, the column turns half first, as grow
+  /// steps from the width on screen.
   @Test func growingTheColumnAsksTheWindowAgain() async {
     let scenario = await strip(fixedWidth: 740)
     scenario.windowSystem.fixedSizes[WindowID(1)] = nil
     await scenario.focus(1)
     _ = await scenario.command("window grow")
     await scenario.runUntilQuiet()
-    #expect(scenario.frame(of: 1) == scenario.rect(.full))
+    #expect(scenario.frame(of: 1) == scenario.rect(.leftHalf))
   }
 
   /// As a terminal rounds its width to whole characters: the column keeps its width.

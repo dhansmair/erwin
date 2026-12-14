@@ -13,7 +13,8 @@ package struct PointerCheck: Codable, Equatable, Sendable {
   package var isMenuOpen = false
   /// The topmost on-screen window at the point, of any app and layer.
   package var topmost: StackedWindow?
-  /// The windows in their slots on each display's current workspace, and the floated ones.
+  /// The windows in their slots on each display's current workspace, and the floated ones. Not a
+  /// parked window's sliver at a display's edge: focusing it would switch workspaces or scroll.
   package var inView: Set<WindowID> = []
   package var focusedID: WindowID?
   /// The current workspace of the display at the point holds no window.

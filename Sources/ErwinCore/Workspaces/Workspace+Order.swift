@@ -77,15 +77,4 @@ extension Workspace {
     swapSlots(current, other)
     return true
   }
-
-  /// Swaps two windows' slots, whatever has focus; focus stays on the window it was on. Returns
-  /// false if either window isn't in the list or they are the same window.
-  @discardableResult
-  package mutating func swap(_ first: WindowID, with second: WindowID) -> Bool {
-    guard first != second, let firstIndex = windows.firstIndex(of: first),
-      let secondIndex = windows.firstIndex(of: second)
-    else { return false }
-    swapSlots(firstIndex, secondIndex)
-    return true
-  }
 }

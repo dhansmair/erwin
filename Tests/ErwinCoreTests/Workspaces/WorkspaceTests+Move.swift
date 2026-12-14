@@ -36,6 +36,6 @@ struct WorkspaceMoveTests {
     var target = makeWorkspace(3)
     target.receive(WindowID(2), from: source)
     target.tile(WindowID(2))
-    #expect(target.place(of: WindowID(2))?.isFull == true)
+    #expect(target.place(of: WindowID(2))?.width == StripColumns.viewWidth)
   }
 }

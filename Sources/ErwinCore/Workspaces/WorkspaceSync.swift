@@ -79,20 +79,6 @@ package struct WorkspaceSync: Equatable, Sendable {
       rows: rows, windows: windows, displays: displays, marks: marks, assignments: assignments)
     return planner.plan()
   }
-
-  /// The sync of a single row on the primary display (the first of `displays`); windows on the
-  /// other displays are left alone.
-  package static func plan(
-    for row: WorkspaceRow, windows: [WindowInfo], displays: [DisplayInfo], marks: Marks,
-    assignedWorkspace: (WindowInfo) -> Int?
-  ) -> WorkspaceSync? {
-    guard let primary = displays.first else { return nil }
-    let rows = DisplayRows(
-      entries: [DisplayRows.Entry(key: primary.key, row: row)], homes: [:], focusedKey: nil)
-    return plan(
-      for: rows, windows: windows, displays: displays, marks: marks,
-      assignedWorkspace: assignedWorkspace)?.first
-  }
 }
 
 extension WorkspaceSync {

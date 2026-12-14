@@ -16,7 +16,7 @@ struct WorkspaceStripColumnsTests {
 
   @Test func aSwapMovesTheWindowsThroughTheColumns() {
     var workspace = strip(focus: 1)
-    workspace.swap(WindowID(1), with: WindowID(4))
+    workspace.swapSlots(0, 3)
     #expect(workspace.windows == ids(4, 2, 3, 1, 5))
     #expect(workspace.stripColumns == [ids(4, 2, 3), ids(1), ids(5)])
   }
@@ -32,8 +32,8 @@ struct WorkspaceStripColumnsTests {
     workspace.layout = .strip
     workspace.setColumns(full: [1])
     workspace.swap(.next)
-    #expect(workspace.place(of: WindowID(2))?.isFull == true)
-    #expect(workspace.place(of: WindowID(1))?.isFull == false)
+    #expect(workspace.place(of: WindowID(2))?.width == StripColumns.viewWidth)
+    #expect(workspace.place(of: WindowID(1))?.width == StripColumns.halfWidth)
   }
 
   @Test(arguments: [1, 2, 3] as [UInt32])

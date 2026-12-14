@@ -59,10 +59,6 @@ package struct OverviewMotion: Equatable, Sendable {
     }
   }
 
-  package func progress(after elapsed: Duration) -> Double {
-    start + (end - start) * share(after: elapsed)
-  }
-
   package func isFinished(after elapsed: Duration) -> Bool {
     elapsed >= duration
   }

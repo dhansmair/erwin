@@ -113,7 +113,7 @@ struct DragSessionTests {
     var session = session
     let arrival = try #require(session.arrival(at: overExternal, in: tiling))
     _ = session.preview(arrival, in: tiling)
-    let away = session.previewAway(at: overWindow2, in: tiling)
+    let away = session.previewMove(at: overWindow2, in: tiling)
     #expect(
       away == [
         Placement(id: WindowID(2), frame: slot(of: 1)),

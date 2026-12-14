@@ -6,8 +6,6 @@ package struct ColumnPlace: Equatable, Sendable, CustomStringConvertible {
   package let position: Int
   package let count: Int
 
-  package var isFull: Bool { width == StripColumns.viewWidth }
-
   package var description: String {
     guard count > 1 else { return widthName }
     return "\(widthName), \(Self.ordinal(position + 1)) of \(count) in its column"

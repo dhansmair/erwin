@@ -6,24 +6,6 @@ import Testing
 /// The parts of `Workspace` that dragging a window and dropping it builds on.
 @Suite("Workspace: dropping")
 struct WorkspaceDropTests {
-  // MARK: - Swapping by ID
-
-  @Test func swappingTwoWindowsByIDKeepsFocusAndTheOthersInOrder() {
-    var workspace = makeWorkspace(1, 2, 3, 4, focus: 2)
-    let swapped = workspace.swap(WindowID(4), with: WindowID(1))
-    #expect(swapped)
-    #expect(workspace.windows == ids(4, 2, 3, 1))
-    #expect(workspace.focused == WindowID(2))
-  }
-
-  @Test(arguments: [(UInt32(1), UInt32(1)), (1, 9), (9, 1)])
-  func swappingByIDNeedsTwoDifferentTiledWindows(first: UInt32, second: UInt32) {
-    var workspace = makeWorkspace(1, 2)
-    let swapped = workspace.swap(WindowID(first), with: WindowID(second))
-    #expect(!swapped)
-    #expect(workspace.windows == ids(1, 2))
-  }
-
   // MARK: - Drop targets
 
   /// In `tall` with 3 windows in 1000 × 600 and a 20-point inner gap, window 1 has the left half

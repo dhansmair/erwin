@@ -43,10 +43,6 @@ package struct OverviewLayout: Equatable, Sendable {
     reach > 0 && workspace.scrolls
   }
 
-  /// The part of the display a column of more than `columnLength` cards is seen through: the
-  /// cards it shows and a sliver of the one past either end. Nil when every card is in view.
-  package var viewport: CGRect? { columnScroll.viewport }
-
   /// `frame`, a window's frame on the display, at the same place in `card`, scaled evenly.
   package func miniature(of frame: CGRect, in card: CGRect) -> CGRect {
     let scale = card.width / display.frame.width

@@ -17,11 +17,6 @@ struct GestureBindingTests {
     #expect(GestureBinding(rawValue: name) == nil)
   }
 
-  @Test func onlyThreeOrFourFingersBind() {
-    #expect(GestureBinding(fingers: 2) == nil)
-    #expect(GestureBinding(fingers: 4)?.fingers == 4)
-  }
-
   @Test(arguments: [
     // The action, the axis: the direction a binding without one gets.
     (GestureAction.workspaces, WorkspaceAxis.horizontal, SwipeGesture.Direction.horizontal),
@@ -41,7 +36,7 @@ struct GestureBindingTests {
 
   @Test(arguments: GestureAction.allCases)
   func aDirectionGivenStands(action: GestureAction) throws {
-    let binding = try #require(GestureBinding(fingers: 4, direction: .vertical))
+    let binding = try #require(GestureBinding(rawValue: "swipe-4-vertical"))
     #expect(
       binding.gesture(for: action, on: .horizontal)
         == SwipeGesture(fingers: 4, direction: .vertical))

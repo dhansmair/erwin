@@ -51,7 +51,7 @@ struct OverviewLayoutColumnTests {
     display: DisplayInfo, sizes: (count: Int, columnLength: Int)
   ) throws {
     let layout = Self.layout(display, count: sizes.count, columnLength: sizes.columnLength)
-    let viewport = try #require(layout.viewport)
+    let viewport = try #require(layout.columnScroll.viewport)
     let style = layout.style
     let overshoot = OverviewStyle.overshoot
     let below = Self.below(display)
@@ -72,7 +72,7 @@ struct OverviewLayoutColumnTests {
     display: DisplayInfo, sizes: (count: Int, columnLength: Int)
   ) {
     let layout = Self.layout(display, count: sizes.count, columnLength: sizes.columnLength)
-    #expect(layout.viewport == nil)
+    #expect(layout.columnScroll.viewport == nil)
     let below = Self.below(display)
     let column = layout.cards[0].union(layout.cards[sizes.count - 1])
     #expect(below.insetBy(dx: layout.style.margin, dy: layout.style.margin).contains(column))
@@ -128,6 +128,6 @@ struct OverviewLayoutColumnTests {
   @Test func noWorkspacesNoCards() {
     let layout = Self.layout(Self.laptop, count: 0, columnLength: 3)
     #expect(layout.cards.isEmpty)
-    #expect(layout.viewport == nil)
+    #expect(layout.columnScroll.viewport == nil)
   }
 }

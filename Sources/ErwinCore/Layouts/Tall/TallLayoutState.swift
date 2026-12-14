@@ -60,16 +60,6 @@ package struct TallLayoutState: LayoutState {
     adjustRatio(by: ratio - mainRatio)
   }
 
-  /// Keeps the weights of the rows past `weights.count`, for when those rows fill again.
-  package mutating func setRowWeights(_ weights: [Double], inColumn column: Int) {
-    self.weights.setRows(weights, inColumn: column)
-  }
-
-  /// Missing rows weigh 1.
-  package func rowWeights(inColumn column: Int, count: Int) -> [Double] {
-    weights.rows(inColumn: column, count: count)
-  }
-
   private static func clamp(_ ratio: Double) -> Double {
     // Rounded to three places so repeated +0.05 / -0.05 steps don't accumulate float noise.
     let rounded = (ratio * 1000).rounded() / 1000

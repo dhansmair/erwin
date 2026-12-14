@@ -37,7 +37,7 @@ struct OverviewLayoutTests {
 
   @Test func theNumberSitsBelowItsCardClearOfItsFan() {
     let layout = OverviewLayout(display: Self.laptop, count: 3, style: style)
-    #expect(layout.viewport == nil)
+    #expect(layout.columnScroll.viewport == nil)
     for card in layout.cards {
       let label = style.labelFrame(of: card)
       #expect(label.maxY == card.maxY + OverviewStyle.labelRoom)

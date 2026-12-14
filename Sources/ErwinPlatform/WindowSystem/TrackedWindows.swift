@@ -23,14 +23,9 @@ struct TrackedWindows {
 
   func contains(_ windowID: WindowID) -> Bool { entries[windowID] != nil }
   func element(of windowID: WindowID) -> AXUIElement? { entries[windowID]?.element }
-  func processID(of windowID: WindowID) -> pid_t? { entries[windowID]?.processID }
   func lastRead(of windowID: WindowID) -> WindowInfo? { entries[windowID]?.lastRead }
   func placedFrame(of windowID: WindowID) -> CGRect? { entries[windowID]?.placedFrame }
   var hasUnlisted: Bool { entries.values.contains(where: \.isUnlisted) }
-
-  func ids(ownedBy processID: pid_t) -> [WindowID] {
-    entries.filter { $0.value.processID == processID }.map(\.key)
-  }
 
   /// The window `element` stands for, found by identity: for an element that can't be asked for
   /// its id any more (destroyed).

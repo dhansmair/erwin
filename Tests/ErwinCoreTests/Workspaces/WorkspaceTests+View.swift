@@ -64,7 +64,7 @@ struct WorkspaceViewTests {
       case .swapNextTwice:
         workspace.swap(.next)
         workspace.swap(.next)
-      case .swapWithTheLast: workspace.swap(WindowID(1), with: WindowID(4))
+      case .swapWithTheLast: workspace.swapSlots(0, 3)
       case .syncDroppingOne: workspace.sync(eligible: ids(1, 3, 4))
       case .syncAddingTwo: workspace.sync(eligible: ids(1, 2, 3, 4, 5, 6))
       }

@@ -26,9 +26,6 @@ package struct Animator {
     self.clock = clock
   }
 
-  /// An animator that never animates, whatever duration an animation asks for (see `over`).
-  package static var snap: Animator { Animator(duration: .zero) }
-
   /// This animator, taking `duration` instead; a snap animator stays one.
   package func over(_ duration: Duration) -> Animator {
     guard self.duration > .zero else { return self }

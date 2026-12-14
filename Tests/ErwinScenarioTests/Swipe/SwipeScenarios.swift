@@ -199,7 +199,7 @@ struct SwipeScenarios {
   @Test func thePointerWatchesForTheBoundFingerCounts() async throws {
     var config = Config()
     config.gestures.bindings = GestureBindings(
-      workspaces: [try #require(GestureBinding(fingers: 4))], scroll: [])
+      workspaces: [try #require(GestureBinding(rawValue: "swipe-4"))], scroll: [])
     let scenario = await scenario(config: config)
     #expect(scenario.pointer.swipeFingers == [4])
   }

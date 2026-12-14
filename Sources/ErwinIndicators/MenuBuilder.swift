@@ -1,6 +1,4 @@
 import AppKit
-import ErwinCore
-import ErwinProtocol
 
 /// Turns an `IndicatorMenu` into an `NSMenu` whose items hand their choices to `perform`.
 /// Each indicator owns one.

@@ -1,8 +1,6 @@
 import ErwinConfig
 import Foundation
 
-@testable import ErwinServer
-
 /// A config file whose contents the test can change between reloads. `@unchecked Sendable`
 /// because `contents` is only touched under `lock`.
 package final class FakeConfigFile: @unchecked Sendable {

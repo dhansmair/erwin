@@ -128,27 +128,6 @@ package enum CommandLineParser {
     }
   }
 
-  /// One argument: a `Choice` by name, or `next` (`nil`).
-  private static func parseNameOrNext<Choice: CaseIterable & RawRepresentable>(
-    _ arguments: [String], for command: String
-  ) throws -> Choice? where Choice.RawValue == String {
-    let names = namesOrNext(Choice.self)
-    guard arguments.count == 1, let name = arguments.first else {
-      throw CommandLineError.usage("\(command) takes exactly one argument: \(names)")
-    }
-    if name == "next" { return nil }
-    guard let choice = Choice(rawValue: name) else {
-      throw CommandLineError.usage("unknown \(command) '\(name)' (use \(names))")
-    }
-    return choice
-  }
-
-  private static func namesOrNext<Choice: CaseIterable & RawRepresentable>(
-    _: Choice.Type
-  ) -> String where Choice.RawValue == String {
-    choices(Array(Choice.allCases)) + "|next"
-  }
-
   /// A signed step such as `+0.05` or `-0.1`. The sign is required so `layout ratio 0.05` can't
   /// be mistaken for "set the ratio to 0.05".
   private static func parseRatio(_ arguments: [String]) throws -> Double {

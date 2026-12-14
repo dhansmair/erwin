@@ -1,4 +1,3 @@
-import ErwinCore
 import Foundation
 
 extension Config {

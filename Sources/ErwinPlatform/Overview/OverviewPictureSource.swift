@@ -53,7 +53,7 @@ final class OverviewPictureSource {
       }
       guard !Task.isCancelled, let self, session == current else { return }
       isOpen = true
-      opened(opening(from: taken, of: mode))
+      opened(opening(from: taken))
       mode.opened(scene) { [weak self] windowID, content in
         self?.arrived(content, of: windowID, for: current)
       }
@@ -79,9 +79,7 @@ final class OverviewPictureSource {
     }
   }
 
-  private func opening(
-    from taken: OverviewOpening, of mode: any OverviewPictureMode
-  ) -> OverviewOpening {
+  private func opening(from taken: OverviewOpening) -> OverviewOpening {
     var opening = taken
     opening.windows.merge(early) { taken, _ in taken }
     early = [:]

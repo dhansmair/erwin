@@ -144,8 +144,4 @@ struct ControllerContext {
   func moves(toward desired: [Placement]) -> [Placement] {
     Reconciler.moves(toward: desired) { registry.window(withID: $0)?.frame }
   }
-
-  func isInPlace(_ placement: Placement) -> Bool {
-    moves(toward: [placement]).isEmpty
-  }
 }

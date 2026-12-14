@@ -1,5 +1,3 @@
-import ErwinCore
-
 /// How long the windows `WindowEventInterpreter` remembers for a close of the focused window
 /// count: the window a focus nobody asked for left, and the window that closed with the focus.
 @MainActor

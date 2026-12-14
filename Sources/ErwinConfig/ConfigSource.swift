@@ -1,4 +1,3 @@
-import ErwinCore
 import Foundation
 
 /// Where the config comes from. `read` returns `nil` when there is no config file, which means

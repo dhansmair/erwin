@@ -42,11 +42,6 @@ extension WindowManager {
     connectedDisplays.first { $0.key == key }
   }
 
-  /// The display of the row at `position` in `rows`, if connected.
-  func display(at position: Int) -> DisplayInfo? {
-    display(for: rows.entries[position].key)
-  }
-
   // MARK: - Reconfiguration
 
   /// How long erwind waits after the last display change before it acts. macOS sends each

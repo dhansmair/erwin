@@ -1,7 +1,6 @@
 import AppKit
 import ErwinCore
 import ErwinRuntime
-import ErwinServer
 import ScreenCaptureKit
 
 /// The pictures a slide's panel shows, taken with ScreenCaptureKit (`WindowPictureTaker`): the

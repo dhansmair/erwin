@@ -75,7 +75,7 @@ struct WindowPicture {
 
   /// The alpha of one column of `image`, from the top.
   private static func alpha(of image: CGImage, column: Int) -> [UInt8] {
-    line(of: image, width: 1, height: image.height) { context in
+    line(width: 1, height: image.height) { context in
       context.draw(
         image, in: CGRect(x: -column, y: 0, width: image.width, height: image.height))
     }
@@ -83,7 +83,7 @@ struct WindowPicture {
 
   /// The alpha of one row of `image`, from the left; `row` counts from the top.
   private static func alpha(of image: CGImage, row: Int) -> [UInt8] {
-    line(of: image, width: image.width, height: 1) { context in
+    line(width: image.width, height: 1) { context in
       context.draw(
         image,
         in: CGRect(x: 0, y: row - image.height + 1, width: image.width, height: image.height))
@@ -92,9 +92,7 @@ struct WindowPicture {
 
   /// Draws into a bitmap `width` × `height` pixels large, whose drawing has its origin at the
   /// bottom left, and returns the alpha of its pixels from the top row down.
-  private static func line(
-    of image: CGImage, width: Int, height: Int, draw: (CGContext) -> Void
-  ) -> [UInt8] {
+  private static func line(width: Int, height: Int, draw: (CGContext) -> Void) -> [UInt8] {
     var pixels = [UInt8](repeating: 0, count: width * height * 4)
     pixels.withUnsafeMutableBytes { buffer in
       guard let space = CGColorSpace(name: CGColorSpace.sRGB),

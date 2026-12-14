@@ -55,10 +55,6 @@ final class PictureGroup {
     CATransaction.commit()
   }
 
-  func remove() {
-    layer.removeFromSuperlayer()
-  }
-
   /// At once, with no fade.
   var isHidden: Bool {
     get { layer.isHidden }

@@ -1,7 +1,6 @@
 import AppKit
 import ApplicationServices
 import ErwinCore
-import ErwinServer
 
 /// Reading every window again, for `erwin debug windows` and to find the windows missed.
 extension MacWindowSystem {

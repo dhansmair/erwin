@@ -22,14 +22,14 @@ package struct DisplayInfo: Codable, Equatable, Sendable, Identifiable {
 }
 
 extension DisplayInfo {
-  /// Whether `frame` counts as in view: any of it is on the visible frame. A frame reaching past
-  /// an edge with a neighbouring display doesn't count, since the window would reach onto that
-  /// display (where macOS may cut it to that display's height).
+  /// Whether `frame` counts as in view: any of it is on the visible frame, and it reaches no
+  /// further past an edge with a neighbouring display than `NeighbourEdge` allows.
   package func shows(_ frame: CGRect) -> Bool {
     let shown = visibleFrame.intersection(frame)
     guard !shown.isNull, shown.width >= 1, shown.height >= 1 else { return false }
-    let reachesPastLeft = frame.minX < visibleFrame.minX && neighbours.contains(.left)
-    let reachesPastRight = frame.maxX > visibleFrame.maxX && neighbours.contains(.right)
+    let reach = NeighbourEdge.reach(width: frame.width)
+    let reachesPastLeft = visibleFrame.minX - frame.minX > reach && neighbours.contains(.left)
+    let reachesPastRight = frame.maxX - visibleFrame.maxX > reach && neighbours.contains(.right)
     return !reachesPastLeft && !reachesPastRight
   }
 }

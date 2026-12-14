@@ -37,6 +37,12 @@ extension WindowManager {
   private func reloadIfChanged() {
     guard let configSource else { return }
     let load = configSource.load()
+    // A tool that deletes the file and writes it again leaves it missing for a moment; only a
+    // `config reload` falls back to the defaults.
+    guard load != .missing else {
+      log.info("config reloading skipped - \(configSource.path) - no file")
+      return
+    }
     guard configWatching.hasChanged(load) else {
       log.debug("config reloading skipped - \(configSource.path) - unchanged")
       return

@@ -15,6 +15,7 @@ package final class MacConfigFileWatch: ConfigFileWatch {
 
   private var stream: FSEventStreamRef?
   private var files: Set<String> = []
+  private var folders: Set<String> = []
   private var onChange: (@MainActor () -> Void)?
 
   package init() {}
@@ -22,7 +23,7 @@ package final class MacConfigFileWatch: ConfigFileWatch {
   package func start(path: String, onChange: @escaping @MainActor () -> Void) {
     files = Self.realPaths(of: path)
     self.onChange = onChange
-    let folders = Set(files.map { ($0 as NSString).deletingLastPathComponent })
+    folders = Set(files.map { ($0 as NSString).deletingLastPathComponent })
     // The manager holds the watch until erwind exits, so the stream can point at it unretained.
     var context = FSEventStreamContext(
       version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil,
@@ -48,17 +49,27 @@ package final class MacConfigFileWatch: ConfigFileWatch {
     Self.log.info("config watching started - \(path)")
   }
 
-  private func changed(_ paths: [String]) {
-    guard paths.contains(where: files.contains) else { return }
+  /// Events dropped under load, or a folder moved or replaced, come as one event on a folder
+  /// rather than one per file; the config may have changed then too, and a reload of an
+  /// unchanged file is skipped anyway.
+  private static let folderWideFlags = FSEventStreamEventFlags(
+    kFSEventStreamEventFlagMustScanSubDirs | kFSEventStreamEventFlagRootChanged)
+
+  private func changed(_ paths: [String], flags: [FSEventStreamEventFlags]) {
+    let concernsConfig =
+      paths.contains { files.contains($0) || folders.contains($0) }
+      || flags.contains { $0 & Self.folderWideFlags != 0 }
+    guard concernsConfig else { return }
     onChange?()
   }
 
-  private static let callback: FSEventStreamCallback = { _, info, _, eventPaths, _, _ in
+  private static let callback: FSEventStreamCallback = { _, info, count, eventPaths, flags, _ in
     guard let info else { return }
     let watch = Unmanaged<MacConfigFileWatch>.fromOpaque(info).takeUnretainedValue()
     let paths = unsafeBitCast(eventPaths, to: NSArray.self) as? [String] ?? []
+    let eventFlags = Array(UnsafeBufferPointer(start: flags, count: count))
     // The stream's queue is `.main`.
-    MainActor.assumeIsolated { watch.changed(paths) }
+    MainActor.assumeIsolated { watch.changed(paths, flags: eventFlags) }
   }
 
   /// The paths FSEvents names the config by: its folder with symlinks resolved, and the file a

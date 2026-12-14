@@ -70,6 +70,17 @@ struct ConfigWatchScenarios {
     #expect(scenario.notifier.posted.map(\.key) == [Notice.configKey])
   }
 
+  @Test func aFileMissingForAMomentKeepsTheSettings() async {
+    let file = FakeConfigFile(.config(gaps))
+    let scenario = await Scenario(openAtStart: spread([1, 2]), config: gaps, configFile: file)
+    scenario.harness.manager.configAtStart(.loaded(gaps))
+    await scenario.command("config set gaps.inner 20")
+
+    await save(.missing, to: file, in: scenario)
+    await scenario.wait(ConfigWatching.delay)
+    #expect(scenario.config?.gaps.inner == 20)
+  }
+
   @Test func onlyAConfigFileIsWatched() async {
     #expect(await scenario().harness.configFileWatch.watchedPath == FakeConfigFile.path)
     #expect(await scenario(file: nil).harness.configFileWatch.watchedPath == nil)

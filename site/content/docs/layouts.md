@@ -136,9 +136,10 @@ display.
   that width, so the next column follows it without a gap. erwin learns the width the first time
   the window refuses its column's, so the columns after it move once. The width you set stays
   set, and comes back once the column holds a window that allows it. A few points off, as a
-  terminal rounds its width to whole characters, don't count. `window grow` and `shrink` step from
-  the width you set, not the window's own, and ask the window for the new width again; `grow` on
-  a full column the window holds narrower asks it for the whole view again. Dragging a divider
+  terminal rounds its width to whole characters, don't count. `window grow` and `shrink` skip a step
+  that wouldn't change what you see: `grow` on a window that can't get wider lets a window out
+  of its column or says it is as wide as it gets, and `shrink` on one that can't get narrower
+  pulls in the next window. Dragging a divider
   with the mouse stops at the window's width.
 - **Scrolling.** Focusing a window out of view (`erwin window focus`, a click, Cmd-Tab) shows its
   whole column, scrolling just far enough: a column on the right ends up at the right edge, one on

@@ -80,17 +80,6 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     learnedWidths.adopt(windowID, from: other.learnedWidths)
   }
 
-  /// `grow` or `shrink` gave the column of `windowID` another width: its windows are asked for it
-  /// again, so a limit learned from a wrong report, or one the app has since changed, gives way. Not
-  /// a mouse resize, whose divider stops at a window's limit: forgetting it at the first step of
-  /// the drag would let the next steps pass it.
-  mutating func forgetWidthLimits(inColumnOf windowID: WindowID, in windows: [WindowID]) {
-    let columns = strip.columns(of: windows)
-    guard let index = windows.firstIndex(of: windowID), let column = columns.column(of: index)
-    else { return }
-    for member in columns.columns[column] { learnedWidths.reset(windows[member]) }
-  }
-
   package func isWidthContradicted(
     of windowID: WindowID, by frame: CGRect, in area: CGRect, gaps: LayoutGaps
   ) -> Bool {

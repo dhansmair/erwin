@@ -146,7 +146,9 @@ it was asked to. Nothing else is: a window on its own display keeps the size its
 Width limits are learned only from a frame asked for wholly on its display (at an edge macOS cuts
 the size itself), from final placements, never from an animation's steps, and aren't saved: a
 restarted erwind learns them again at a window's first placement. A limit learned from a wrong
-read stays, as erwin then only asks for widths within it, so two rules undo one:
+read stays, as erwin then only asks for widths within it, and `grow` and `shrink` skip the steps
+it rules out. erwin never asks a window to try a width again: asking a window that keeps its width
+moves the columns after it twice, out and back. What undoes a limit:
 
 - **A report outside a limit drops it.** A window reported on its display more than the tolerance
   outside its limits loses them (only on a display area as wide as the one they were learned on:
@@ -154,10 +156,8 @@ read stays, as erwin then only asks for widths within it, so two rules undo one:
   reported a size it hadn't taken yet, and learning from it again would repeat the mistake, a
   retile each time. Whether any app reports its old size right after a write is in
   `macos-behaviour.md`.
-- **A column `grow` or `shrink` gave a width** (`ColumnChange.resized`) forgets its windows'
-  limits, so the next placement asks for that width and learns again, even when the width as set
-  was already that (a full column held narrower by a limit). A mouse resize keeps them: its divider stops at
-  a limit, and forgetting it at the first step of the drag would let the next steps pass it.
+- **The window leaves** (it closes, or is no longer tiled): a window that comes back is learned
+  from anew.
 
 ## Displays and the lock screen
 

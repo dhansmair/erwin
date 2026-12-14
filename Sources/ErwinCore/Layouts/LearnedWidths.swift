@@ -42,11 +42,6 @@ package struct LearnedWidths: Equatable, Sendable {
     return learned.window.isWidthContradicted(by: frame, in: area, gaps: gaps)
   }
 
-  /// The window is asked for its column's width again, and learned from anew.
-  mutating func reset(_ windowID: WindowID) {
-    windows[windowID] = nil
-  }
-
   mutating func distrust(_ windowID: WindowID) {
     windows[windowID] = nil
     distrusted.insert(windowID)

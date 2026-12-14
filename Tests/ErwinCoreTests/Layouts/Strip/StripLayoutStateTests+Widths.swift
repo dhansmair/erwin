@@ -15,16 +15,11 @@ struct StripLayoutStateWidthsTests {
   }
 
   /// Wider than half turns half; half or narrower pulls in the next window, at its width.
-  @Test(arguments: [
-    (600, ColumnChange.resized, "half"), (1000, .resized, "half"),
-    (300, .changed, "30%, 1st of 2 in its column"),
-  ])
-  func shrinkTurnsAWideColumnHalfAndANarrowOnePullsIn(
-    width: Int, change: ColumnChange, place: String
-  ) {
+  @Test(arguments: [(600, "half"), (1000, "half"), (300, "30%, 1st of 2 in its column")])
+  func shrinkTurnsAWideColumnHalfAndANarrowOnePullsIn(width: Int, place: String) {
     var workspace = makeWorkspace(1, 2)
     setWidth(width, of: 1, in: &workspace)
-    #expect(workspace.shrink(WindowID(1)) == change)
+    #expect(workspace.shrink(WindowID(1)) == .changed)
     #expect(workspace.place(of: WindowID(1))?.description == place)
   }
 
@@ -32,16 +27,16 @@ struct StripLayoutStateWidthsTests {
   @Test func growTurnsANarrowLoneWindowHalfThenFull() {
     var workspace = makeWorkspace(1, 2)
     setWidth(300, of: 1, in: &workspace)
-    #expect(workspace.grow(WindowID(1)) == .resized)
+    #expect(workspace.grow(WindowID(1)) == .changed)
     #expect(workspace.place(of: WindowID(1))?.description == "half")
-    #expect(workspace.grow(WindowID(1)) == .resized)
+    #expect(workspace.grow(WindowID(1)) == .changed)
     #expect(workspace.place(of: WindowID(1))?.description == "full")
   }
 
   @Test func growTurnsALoneWindowWiderThanHalfFull() {
     var workspace = makeWorkspace(1, 2)
     setWidth(700, of: 1, in: &workspace)
-    #expect(workspace.grow(WindowID(1)) == .resized)
+    #expect(workspace.grow(WindowID(1)) == .changed)
     #expect(workspace.place(of: WindowID(1))?.description == "full")
   }
 
@@ -50,7 +45,7 @@ struct StripLayoutStateWidthsTests {
     var workspace = makeWorkspace(1, 2, 3)
     workspace.setColumns([[1, 2]])
     setWidth(300, of: 1, in: &workspace)
-    #expect(workspace.grow(WindowID(1)) == .resized)
+    #expect(workspace.grow(WindowID(1)) == .changed)
     #expect(workspace.place(of: WindowID(1))?.description == "half, 1st of 2 in its column")
     #expect(workspace.grow(WindowID(1)) == .changed)
     #expect(workspace.place(of: WindowID(1))?.description == "half")

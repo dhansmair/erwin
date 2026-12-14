@@ -99,8 +99,8 @@ struct LayoutController {
 
   private static func refusal(for change: ColumnChange) -> Refusal? {
     switch change {
-    case .changed, .resized: nil
-    case .alreadyFull: .message("the window is already full")
+    case .changed: nil
+    case .alreadyFull: .message("the window is already as wide as it gets")
     case .nothingToPullIn: .message("there is no column after this one to pull a window from")
     case .columnFull:
       .message("a column holds at most \(StripLayoutState.maxPerColumn) windows")

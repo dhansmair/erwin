@@ -64,15 +64,18 @@ struct StripWidthLimitScenarios {
     #expect(scenario.frame(of: 2) == scenario.rect(.rightHalf))
   }
 
-  /// Making the column wider or narrower asks the window for the new width again, so a limit the
-  /// app no longer has gives way.
-  @Test func growingTheColumnAsksTheWindowAgain() async {
+  /// The window takes no more width, so grow is refused and nothing moves: the next column
+  /// doesn't slide away and back.
+  @Test func growOnAWindowAtItsWidestMovesNothing() async {
     let scenario = await strip(fixedWidth: 740)
-    scenario.windowSystem.fixedSizes[WindowID(1)] = nil
     await scenario.focus(1)
-    _ = await scenario.command("window grow")
+    scenario.windowSystem.clearRecordedCalls()
+    let reply = await scenario.command("window grow")
     await scenario.runUntilQuiet()
-    #expect(scenario.frame(of: 1) == scenario.rect(.full))
+    #expect(reply == .message("the window is already as wide as it gets"))
+    #expect(scenario.windowSystem.moves.isEmpty)
+    #expect(scenario.windowSystem.nudges.isEmpty)
+    #expect(scenario.windowSystem.frameSteps.isEmpty)
   }
 
   /// As a terminal rounds its width to whole characters: the column keeps its width.

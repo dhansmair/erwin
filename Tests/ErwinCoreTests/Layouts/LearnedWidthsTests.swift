@@ -32,7 +32,6 @@ struct LearnedWidthsTests {
   @Test func aDistrustedWindowTeachesNothing() {
     var widths = LearnedWidths()
     widths.distrust(id)
-    widths.reset(id)
     #expect(!learnNarrower(&widths))
     #expect(widths.window(id) == TiledWindow(id))
   }

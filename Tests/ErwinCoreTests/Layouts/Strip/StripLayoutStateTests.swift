@@ -27,8 +27,8 @@ struct StripLayoutStateTests {
       ([[1, 2, 3], [4], [5]], "half, 1st of 3 in its column"),
       ([[1, 2, 3, 4], [5]], "half, 1st of 4 in its column"),
     ]
-    for (index, step) in ladder.enumerated() {
-      #expect(workspace.shrink(WindowID(1)) == (index == 0 ? .resized : .changed))
+    for step in ladder {
+      #expect(workspace.shrink(WindowID(1)) == .changed)
       #expect(columns(workspace) == step.columns)
       #expect(workspace.place(of: WindowID(1))?.description == step.place)
     }
@@ -36,7 +36,7 @@ struct StripLayoutStateTests {
       #expect(workspace.grow(WindowID(1)) == .changed)
       #expect(columns(workspace) == step.columns)
     }
-    #expect(workspace.grow(WindowID(1)) == .resized)
+    #expect(workspace.grow(WindowID(1)) == .changed)
     #expect(workspace.place(of: WindowID(1))?.description == "full")
   }
 

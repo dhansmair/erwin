@@ -258,7 +258,7 @@ Changes the focused window's column in the `strip` layout by one step and prints
 
 | The focused window's column | `window shrink` | `window grow` |
 |---|---|---|
-| the whole width, one window | half the width | already full: nothing changes |
+| the whole width, one window | half the width | already as wide as it gets: nothing changes |
 | wider than half but not the whole width, one window | half the width | the whole width |
 | wider than half, several windows | half the width | lets the bottom window out |
 | half the width, one window | pulls in the next column's top window | the whole width |
@@ -266,6 +266,8 @@ Changes the focused window's column in the `strip` layout by one step and prints
 | half the width, 4 windows | at most 4: nothing changes | lets the bottom window out |
 | narrower than half, 1 to 3 windows | pulls in the next column's top window | half the width |
 | narrower than half, 4 windows | at most 4: nothing changes | half the width |
+
+The steps go by the width you see. A window that keeps its own width ([layouts](layouts.md)) skips a step it wouldn't change: `grow` on one that can't get wider goes on to letting a window out, or says `the window is already as wide as it gets`, and `shrink` on one that can't get narrower pulls in the next window.
 
 The windows of a column are equally high unless you changed their heights with the mouse, in their order in the list, and the focused window keeps its place. A window pulled in takes the column's width. `window swap` moves windows through the columns without changing them, and a new window opens as a column of its own after the focused window's column. `shrink` pulls in the next column's top window whatever its width was; in the last column there is nothing to pull in. `grow` lets out the bottom window, even when it is the focused one, as a column of its own beside the column, half the width.
 

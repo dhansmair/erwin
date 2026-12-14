@@ -20,7 +20,6 @@ extension Workspace {
     _ change: (inout StripLayoutState, WindowID, [TiledWindow]) -> ColumnChange
   ) -> ColumnChange {
     let result = change(&layoutStates.strip, windowID, layoutStates.tiledWindows(windows))
-    if result == .resized { layoutStates.forgetWidthLimits(inColumnOf: windowID, in: windows) }
     refitView()
     return result
   }

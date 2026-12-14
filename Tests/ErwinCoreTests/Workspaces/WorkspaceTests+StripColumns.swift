@@ -110,26 +110,28 @@ struct WorkspaceStripColumnsTests {
       landed: CGRect(x: 0, y: 0, width: 370, height: 600), in: area, gaps: LayoutGaps())
   }
 
-  /// The column is set full, but its window holds it narrower: shrink takes the step from the
-  /// width as set, and asks the window for half.
-  @Test func shrinkOnAColumnItsWindowHoldsNarrowTurnsItHalf() {
+  /// The column is set full, but its window holds it narrower than half: turning it half would
+  /// change nothing on screen, so shrink pulls in the next window at once.
+  @Test func shrinkOnAColumnItsWindowHoldsNarrowPullsInTheNextWindow() {
     var workspace = makeWorkspace(1, 2, 3)
     workspace.layout = .strip
     workspace.setColumns(full: [1])
     heldTo370(&workspace, asked: 1000)
-    #expect(workspace.shrink(WindowID(1)) == .resized)
-    #expect(workspace.place(of: WindowID(1))?.description == "half")
+    #expect(workspace.shrink(WindowID(1)) == .changed)
+    #expect(workspace.place(of: WindowID(1))?.description == "37%, 1st of 2 in its column")
   }
 
-  /// A full column its window holds narrower isn't full: grow asks the window for the whole view
-  /// again.
-  @Test func growOnAFullColumnItsWindowHoldsNarrowAsksTheWindowAgain() {
+  /// Alone in its column and held narrower, the window gets no wider whatever the column is set
+  /// to: grow is refused, and nothing moves.
+  @Test(arguments: [[1], []] as [[UInt32]])
+  func growOnAWindowAtItsWidestIsRefused(full: [UInt32]) {
     var workspace = makeWorkspace(1, 2)
     workspace.layout = .strip
-    workspace.setColumns(full: [1])
-    heldTo370(&workspace, asked: 1000)
-    #expect(workspace.grow(WindowID(1)) == .resized)
-    #expect(workspace.place(of: WindowID(1))?.description == "full")
+    workspace.setColumns(full: full)
+    heldTo370(&workspace, asked: full.isEmpty ? 500 : 1000)
+    let before = workspace.layoutStates
+    #expect(workspace.grow(WindowID(1)) == .alreadyFull)
+    #expect(workspace.layoutStates == before)
   }
 
   /// A window held narrower than half shares a half column: grow lets the bottom window out, as

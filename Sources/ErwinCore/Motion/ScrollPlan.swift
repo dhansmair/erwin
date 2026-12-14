@@ -55,8 +55,7 @@ package struct ScrollPlan: Equatable, Sendable {
   /// The way of a window leaving the view through an edge with a neighbouring display, or coming
   /// in through one: it moves with the others as far as `NeighbourEdge` lets it reach past that
   /// edge and jumps to where it is parked there, or waits parked and jumps in there; nil for a
-  /// window whose way doesn't reach that far. Going on toward the other display, macOS would
-  /// pull it back or hand it over to that display.
+  /// window whose way doesn't reach that far.
   private static func jumpingTrack(
     _ id: WindowID, from previous: CGRect, to target: CGRect, on display: DisplayInfo
   ) -> Track? {

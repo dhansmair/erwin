@@ -48,4 +48,15 @@ package struct WidthLimits: Equatable, Sendable {
     }
     return learned
   }
+
+  /// Whether a window reported at `frame` on `area` is more than the tolerance outside the limits:
+  /// one of them was learned from a size the app reported before it had taken the one asked for.
+  func isContradicted(by frame: CGRect, in area: CGRect, gaps: LayoutGaps) -> Bool {
+    guard minimum != nil || maximum != nil, area.contains(frame) else { return false }
+    let geometry = StripGeometry(area: area, gaps: gaps)
+    let points = { (width: Int) in CGFloat(geometry.width(of: width, at: 0)) }
+    if let maximum, frame.width > points(maximum) + Self.tolerance { return true }
+    if let minimum, frame.width < points(minimum) - Self.tolerance { return true }
+    return false
+  }
 }

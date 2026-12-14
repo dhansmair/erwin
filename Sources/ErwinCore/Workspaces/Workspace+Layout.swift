@@ -8,7 +8,9 @@ extension Workspace {
     _ state: WritableKeyPath<LayoutStates, State>,
     _ change: (inout State, _ windows: [WindowID]) -> Result
   ) -> Result {
+    let before = layoutStates.strip
     let result = change(&layoutStates[keyPath: state], windows)
+    layoutStates.forgetWidthLimits(ofColumnsResizedSince: before, in: windows)
     refitView()
     return result
   }
@@ -33,7 +35,9 @@ extension Workspace {
         in: area, gaps: gaps),
       updated != layoutStates
     else { return false }
+    let before = layoutStates.strip
     layoutStates = updated
+    layoutStates.forgetWidthLimits(ofColumnsResizedSince: before, in: windows)
     return true
   }
 
@@ -47,6 +51,17 @@ extension Workspace {
     guard
       layoutStates.learnWidth(of: windowID, asked: asked, landed: landed, in: area, gaps: gaps)
     else { return false }
+    refitView()
+    return arrangement(in: area, gaps: gaps) != before
+  }
+
+  /// Drops the limits of `windowID`, which a report contradicted, and learns no more for it.
+  /// Returns whether the windows' frames on `area` changed.
+  package mutating func distrustWidthLimits(
+    of windowID: WindowID, in area: CGRect, gaps: LayoutGaps
+  ) -> Bool {
+    let before = arrangement(in: area, gaps: gaps)
+    layoutStates.distrustWidthLimits(of: windowID)
     refitView()
     return arrangement(in: area, gaps: gaps) != before
   }

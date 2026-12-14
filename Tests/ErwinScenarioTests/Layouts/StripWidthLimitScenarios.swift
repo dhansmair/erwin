@@ -43,6 +43,38 @@ struct StripWidthLimitScenarios {
     #expect(scenario.isParked(1))
   }
 
+  /// An app that reports its old size when asked, and the size it took a moment later: the
+  /// limit taken from the first report gives way to the second.
+  @Test func aLaterReportOutsideALimitDropsIt() async throws {
+    let scenario = await Scenario(
+      displays: [FakeDisplays.main, FakeDisplays.right], workspaces: [1: [1, 2, 3]],
+      layout: .strip)
+    let slot = scenario.rect(.leftHalf)
+    scenario.windowSystem.offLandings[WindowID(1)] = CGRect(
+      origin: slot.origin, size: CGSize(width: 500, height: slot.height))
+    _ = await scenario.command("workspace retile")
+    await scenario.runUntilQuiet()
+    // A limit is kept in thousandths of the view, so the column may be a point wider.
+    let second = try #require(scenario.frame(of: 2))
+    #expect(abs(second.minX - (slot.minX + 500)) <= 1, "learned from the first report")
+
+    var window = try #require(scenario.windowSystem.windows.first { $0.id == WindowID(1) })
+    window.frame = slot
+    await scenario.change(window)
+    #expect(scenario.frame(of: 2) == scenario.rect(.rightHalf))
+  }
+
+  /// Making the column wider or narrower asks the window for the new width again, so a limit the
+  /// app no longer has gives way.
+  @Test func growingTheColumnAsksTheWindowAgain() async {
+    let scenario = await strip(fixedWidth: 740)
+    scenario.windowSystem.fixedSizes[WindowID(1)] = nil
+    await scenario.focus(1)
+    _ = await scenario.command("window grow")
+    await scenario.runUntilQuiet()
+    #expect(scenario.frame(of: 1) == scenario.rect(.full))
+  }
+
   /// As a terminal rounds its width to whole characters: the column keeps its width.
   @Test func aWindowAFewPointsShortLeavesItsColumnAlone() async throws {
     let half = Region.leftHalf.rect(in: Self.display.visibleFrame).width

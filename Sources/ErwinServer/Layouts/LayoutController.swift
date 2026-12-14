@@ -35,6 +35,23 @@ struct LayoutController {
     return changed
   }
 
+  /// Whether `window`, as reported, is outside the widths it was seen to allow.
+  func contradictsWidthLimits(_ window: WindowInfo, in model: Model) -> Bool {
+    model.rows.widthLimits(
+      of: window.id, areContradictedBy: window.frame,
+      area: { context.display(for: $0)?.visibleFrame }, gaps: context.gaps)
+  }
+
+  /// Drops the limits `window`'s report contradicted, and learns no more for it. Returns whether
+  /// its workspace needs retiling.
+  func distrustWidthLimits(of window: WindowInfo, model: inout Model) -> Bool {
+    context.log.info(
+      "window width limits dropped - \(WindowInfo.logName(window.id, window)) - "
+        + "reported \(Int(window.frame.width)) wide, outside what it was seen to take")
+    return model.rows.distrustWidthLimits(
+      of: window.id, area: { context.display(for: $0)?.visibleFrame }, gaps: context.gaps)
+  }
+
   private func notice(of layout: LayoutKind, in rows: DisplayRows) -> [Effect] {
     guard context.config.layouts.showsNotice else { return [] }
     return context.screenNotice(layout.rawValue, on: rows.focusedKey)

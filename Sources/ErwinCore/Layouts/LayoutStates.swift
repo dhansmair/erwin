@@ -80,6 +80,34 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     widthLimits.adopt(windowID, from: other.widthLimits)
   }
 
+  /// A column the user made wider or narrower asks its windows for the new width again: a limit
+  /// learned from a wrong report, or one the app has since changed, gives way.
+  mutating func forgetWidthLimits(
+    ofColumnsResizedSince old: StripLayoutState, in windows: [WindowID]
+  ) {
+    guard strip != old else { return }
+    for windowID in windows
+    where old.place(of: windowID, in: windows)?.width
+      != strip.place(of: windowID, in: windows)?.width
+    {
+      widthLimits.reset(windowID)
+    }
+  }
+
+  /// Whether `frame`, reported for `windowID` on `area`, is outside the widths it was seen to
+  /// allow.
+  package func widthLimits(
+    of windowID: WindowID, areContradictedBy frame: CGRect, in area: CGRect, gaps: LayoutGaps
+  ) -> Bool {
+    widthLimits.limits(of: windowID).isContradicted(by: frame, in: area, gaps: gaps)
+  }
+
+  /// Drops the limits a report contradicted, and learns no more for the window: its app reported
+  /// a size it hadn't taken.
+  package mutating func distrustWidthLimits(of windowID: WindowID) {
+    widthLimits.distrust(windowID)
+  }
+
   /// Learns from a placement of `windowID` on `area` the widths it allows. Returns whether they
   /// changed.
   package mutating func learnWidth(

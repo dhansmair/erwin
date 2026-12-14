@@ -72,4 +72,29 @@ struct WidthLimitsTests {
     ])
     #expect(combined == WidthLimits(minimum: 300, maximum: 600))
   }
+
+  private func contradicts(_ width: CGFloat) -> Bool {
+    WidthLimits(minimum: 400, maximum: 600).isContradicted(
+      by: CGRect(x: 0, y: 0, width: width, height: 600), in: area, gaps: LayoutGaps())
+  }
+
+  @Test(arguments: [370, 630] as [CGFloat])
+  func aReportFarOutsideTheLimitsContradictsThem(width: CGFloat) {
+    #expect(contradicts(width))
+  }
+
+  @Test(arguments: [385, 400, 500, 600, 615] as [CGFloat])
+  func aReportWithinTheToleranceDoesNot(width: CGFloat) {
+    #expect(!contradicts(width))
+  }
+
+  @Test func noLimitsAreNeverContradicted() {
+    let frame = CGRect(x: 0, y: 0, width: 100, height: 600)
+    #expect(!WidthLimits().isContradicted(by: frame, in: area, gaps: LayoutGaps()))
+  }
+
+  @Test func aReportPastTheAreaContradictsNothing() {
+    let frame = CGRect(x: 800, y: 0, width: 600, height: 600)
+    #expect(!WidthLimits(maximum: 400).isContradicted(by: frame, in: area, gaps: LayoutGaps()))
+  }
 }

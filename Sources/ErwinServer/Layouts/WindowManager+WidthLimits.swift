@@ -13,6 +13,14 @@ extension WindowManager {
     scheduleWidthRetile()
   }
 
+  /// A report outside a window's limits shows one of them came from a size its app reported
+  /// before it took the one asked for. Checked at every report, so the model is written only then.
+  func checkWidthLimits(against window: WindowInfo) {
+    let controller = LayoutController(context: context)
+    guard isTiling, controller.contradictsWidthLimits(window, in: model) else { return }
+    if controller.distrustWidthLimits(of: window, model: &model) { scheduleWidthRetile() }
+  }
+
   /// Again when the interaction ends, if a retile is still due.
   func scheduleWidthRetile() {
     widthRetile.schedule { [weak self] in self?.retileForLearnedWidths() }

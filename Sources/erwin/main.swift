@@ -74,7 +74,8 @@ func setLogLevel(_ level: LogLevel) {
   let request = Request.configSet(name: "log.level", value: level.rawValue)
   let (text, success) = ResponseFormatter.format(answer(to: request), as: .text)
   guard success else { fail("erwin: \(text)", code: 1) }
-  let note = "erwin: log.level is \(level.rawValue) until `erwin config reload` or erwind stops\n"
+  let note =
+    "erwin: log.level is \(level.rawValue) until erwind reads the config file again or stops\n"
   FileHandle.standardError.write(Data(note.utf8))
 }
 

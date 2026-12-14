@@ -101,7 +101,7 @@ extension WindowManager {
       return Response(error)
     }
     if !configChanges.contains(changed.name) { configChanges.append(changed.name) }
-    let until = "(until erwind stops or `erwin config reload`)"
+    let until = "(until erwind stops or reads the config file again)"
     return apply(changed.config, summary: "\(changed.name) = \(changed.value.written) \(until)")
   }
 

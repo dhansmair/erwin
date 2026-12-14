@@ -24,7 +24,7 @@ When something goes wrong, two commands put things right:
   something, run `erwin logs --level info` (or `debug`), reproduce the problem, and watch the
   lines arrive. `grep pointer ~/.erwin/erwin.log` searches the whole file.
   Each line has the date and time, the level, a category (`ax`, `manager`, `pointer`, `ipc`,
-  `indicator`, `erwind`) and what happened, such as `window focusing - #7349 (Firefox)`: a window by its number and app, never its title. `erwin restart` or `config reload` puts the level back.
+  `indicator`, `erwind`) and what happened, such as `window focusing - #7349 (Firefox)`: a window by its number and app, never its title. `erwin restart`, `config reload` or a save of the config file puts the level back.
 - `log stream --predicate 'subsystem == "erwin"'` shows the same lines and more in the unified log
   (it may need an administrator).
 

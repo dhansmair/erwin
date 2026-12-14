@@ -137,8 +137,9 @@ display.
   the window refuses its column's, so the columns after it move once. The width you set stays
   set, and comes back once the column holds a window that allows it. A few points off, as a
   terminal rounds its width to whole characters, don't count. `window grow` and `shrink` step from
-  the width the column has on screen and ask the window for the new width again; dragging a
-  divider with the mouse stops at the window's width.
+  the width you set, not the window's own, and ask the window for the new width again; `grow` on
+  a full column the window holds narrower asks it for the whole view again. Dragging a divider
+  with the mouse stops at the window's width.
 - **Scrolling.** Focusing a window out of view (`erwin window focus`, a click, Cmd-Tab) shows its
   whole column, scrolling just far enough: a column on the right ends up at the right edge, one on
   the left at the left edge, and the column beyond it shows the part that fits. The strip never scrolls past its first or last column. `erwin window swap`,

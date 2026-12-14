@@ -110,25 +110,36 @@ struct WorkspaceStripColumnsTests {
       landed: CGRect(x: 0, y: 0, width: 370, height: 600), in: area, gaps: LayoutGaps())
   }
 
-  /// The column is set wider than half, but its window holds it narrower: shrink takes the next
-  /// step from what is on screen.
-  @Test func shrinkOnAColumnItsWindowHoldsNarrowPullsInTheNextWindow() {
+  /// The column is set full, but its window holds it narrower: shrink takes the step from the
+  /// width as set, and asks the window for half.
+  @Test func shrinkOnAColumnItsWindowHoldsNarrowTurnsItHalf() {
     var workspace = makeWorkspace(1, 2, 3)
     workspace.layout = .strip
     workspace.setColumns(full: [1])
     heldTo370(&workspace, asked: 1000)
-    #expect(workspace.shrink(WindowID(1)) == .changed)
-    #expect(workspace.place(of: WindowID(1))?.description == "37%, 1st of 2 in its column")
+    #expect(workspace.shrink(WindowID(1)) == .resized)
+    #expect(workspace.place(of: WindowID(1))?.description == "half")
   }
 
-  /// A full column its window holds narrower isn't full: grow makes it half, and asks the window
-  /// for that width again.
+  /// A full column its window holds narrower isn't full: grow asks the window for the whole view
+  /// again.
   @Test func growOnAFullColumnItsWindowHoldsNarrowAsksTheWindowAgain() {
     var workspace = makeWorkspace(1, 2)
     workspace.layout = .strip
     workspace.setColumns(full: [1])
     heldTo370(&workspace, asked: 1000)
     #expect(workspace.grow(WindowID(1)) == .resized)
-    #expect(workspace.place(of: WindowID(1))?.description == "half")
+    #expect(workspace.place(of: WindowID(1))?.description == "full")
+  }
+
+  /// A window held narrower than half shares a half column: grow lets the bottom window out, as
+  /// it would without the limit, instead of turning the column half again at every press.
+  @Test func growLetsTheBottomWindowOutOfAColumnItsWindowHoldsNarrow() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.layout = .strip
+    workspace.setColumns([[1, 2]])
+    heldTo370(&workspace, asked: 500)
+    #expect(workspace.grow(WindowID(1)) == .changed)
+    #expect(workspace.stripColumns == [[WindowID(1)], [WindowID(2)], [WindowID(3)]])
   }
 }

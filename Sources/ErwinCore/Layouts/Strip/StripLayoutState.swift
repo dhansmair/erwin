@@ -55,13 +55,12 @@ package struct StripLayoutState: LayoutState {
     return ColumnWeights(rows: [stored]).rows(inColumn: 0, count: count)
   }
 
-  /// The columns of `windows` as placed, and which one `windowID` is in.
+  /// The columns of `windows` as set, and which one `windowID` is in.
   private func locate(
-    _ windowID: WindowID, in windows: [TiledWindow]
+    _ windowID: WindowID, in windows: [WindowID]
   ) -> (columns: StripColumns, column: Int)? {
     let columns = columns(of: windows)
-    guard let index = windows.firstIndex(where: { $0.id == windowID }),
-      let column = columns.column(of: index)
+    guard let index = windows.firstIndex(of: windowID), let column = columns.column(of: index)
     else { return nil }
     return (columns, column)
   }
@@ -73,18 +72,20 @@ package struct StripLayoutState: LayoutState {
 
   /// Where `windowID` sits, its column as wide as placed.
   package func place(of windowID: WindowID, in windows: [TiledWindow]) -> ColumnPlace? {
-    guard let (columns, column) = locate(windowID, in: windows) else { return nil }
+    guard let (set, column) = locate(windowID, in: windows.map(\.id)) else { return nil }
+    let columns = set.limited(to: windows)
     let members = columns.columns[column]
     return ColumnPlace(
       width: columns.widths[column],
       position: members.firstIndex { windows[$0].id == windowID } ?? 0, count: members.count)
   }
 
-  /// One step down the ladder, from the width the column has on screen: a column wider than half
-  /// turns half; a half or narrower one pulls in the next column's top window.
+  /// One step down the ladder: a column wider than half turns half; a half or narrower one pulls in
+  /// the next column's top window. The steps go by the width as set, the user's intent: a window
+  /// holding its column narrower doesn't change which step comes next.
   package mutating func shrink(_ windowID: WindowID, in tiled: [TiledWindow]) -> ColumnChange {
-    guard let (columns, column) = locate(windowID, in: tiled) else { return .notInList }
     let windows = tiled.map(\.id)
+    guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
     if columns.widths[column] > StripColumns.halfWidth {
       if let id = columnOf[windowID] { setWidth(StripColumns.halfWidth, of: id) }
       return .resized
@@ -114,12 +115,13 @@ package struct StripLayoutState: LayoutState {
     }
   }
 
-  /// One step up the ladder, from the width the column has on screen: a column narrower than half
-  /// turns half; otherwise it lets its bottom window out as a half column of its own, and a single
-  /// window narrower than the view turns full.
+  /// One step up the ladder, by the width as set: a column narrower than half turns half;
+  /// otherwise it lets its bottom window out as a half column of its own, and a single window
+  /// narrower than the view turns full. A full column its windows hold narrower isn't full: it asks
+  /// them again, so a limit an app no longer has gives way.
   package mutating func grow(_ windowID: WindowID, in tiled: [TiledWindow]) -> ColumnChange {
-    guard let (columns, column) = locate(windowID, in: tiled) else { return .notInList }
     let windows = tiled.map(\.id)
+    guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
     let members = columns.columns[column]
     if columns.widths[column] < StripColumns.halfWidth {
       resize(members, in: windows, width: StripColumns.halfWidth, heights: nil)
@@ -129,7 +131,8 @@ package struct StripLayoutState: LayoutState {
       columnOf[windows[bottom]] = nil
       return .changed
     }
-    guard columns.widths[column] < StripColumns.viewWidth else { return .alreadyFull }
+    let shown = columns.limited(to: tiled).widths[column]
+    guard min(columns.widths[column], shown) < StripColumns.viewWidth else { return .alreadyFull }
     setOwnWidth(StripColumns.viewWidth, of: windowID)
     return .resized
   }

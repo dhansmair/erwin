@@ -107,8 +107,9 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
   its width as set, bounded by the widest `minWidth` and the narrowest `maxWidth` of its windows,
   learned from where placements land (`TiledWindow`, `design.md`). Everything that reads
   a column's width for placing (frames, views, scrolls, a resize's old width) reads the bounded
-  one, and so do `shrink` and `grow` when they pick their step; they and a resize change the width
-  as set.
+  one. `shrink` and `grow` pick their step by the width as set, the intent (a window held narrower
+  than half would otherwise turn its column half at every `grow`, never letting a window out),
+  except that a full column held narrower isn't full; they and a resize change the width as set.
 - When a window leaves (it closes, floats, hides or is sent away), the edge the view is anchored
   at stays (`StripLayout.view(_:whenLeaving:of:state:)`, asked while the window is still listed):
   a view ending at a column that goes ends at the column before, so the windows on its left close

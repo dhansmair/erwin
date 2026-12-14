@@ -20,6 +20,6 @@ These come from how erwin works and from what macOS allows, and are not expected
 - **`window focus next-tab` and `prev-tab` don't see the tabs of a window in native fullscreen**, which has no tab bar to read: there they act as `next` and `prev`. Ghostty with `macos-titlebar-style = hidden` has no tab groups either; its tabs are windows, tiled as such.
 - **An app that doesn't answer slows erwin down** for a second, the first time erwin moves one of its windows. Its windows then stay where they are, and aren't focused, for 5 seconds (a command says so); the first switch or command after that tries again.
 - **Option-drag in apps** (Finder's copy, block selection in terminals) is erwin's while `mouse.modifier` is Option.
-- **Terminals and windows with a minimum size** don't fill their slot exactly.
+- **Terminals and windows with a minimum size** don't fill their slot exactly, except in the strip, whose columns take a window's own width (a terminal's few points of rounding aside).
 - **Switching off or removing the Accessibility permission while erwin runs can freeze input** until a forced restart, a macOS bug that hits any app that takes over mouse presses. Run `erwin stop` first ([Troubleshooting](troubleshooting.md#nothing-is-tiled-or-commands-say-there-is-no-permission)).
 - **Tried on macOS 26 on Apple silicon, with one and two displays.** Older macOS versions, Intel Macs, three displays and long sleeps where an external display drops off haven't been tried.

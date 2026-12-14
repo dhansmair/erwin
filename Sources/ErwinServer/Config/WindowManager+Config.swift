@@ -25,10 +25,33 @@ extension WindowManager {
   /// can't be used changes nothing, and no file at all means the defaults.
   package func reload() -> Response {
     guard let configSource else { return .error("erwind was started without a config file") }
+    return apply(configSource.load(), from: configSource)
+  }
+
+  /// The config file may have changed: once the save is over, a file that says something new is
+  /// reloaded.
+  package func configFileChanged() {
+    configWatching.schedule { [weak self] in self?.reloadIfChanged() }
+  }
+
+  private func reloadIfChanged() {
+    guard let configSource else { return }
+    let load = configSource.load()
+    guard configWatching.hasChanged(load) else {
+      log.debug("config reloading skipped - \(configSource.path) - unchanged")
+      return
+    }
+    log.info("config reloading - \(configSource.path) - file changed")
+    _ = apply(load, from: configSource)
+  }
+
+  private func apply(_ load: ConfigLoad, from configSource: ConfigSource) -> Response {
+    configWatching.remember(load)
     let loaded: Config?
-    do {
-      loaded = try configSource.read()
-    } catch {
+    switch load {
+    case .loaded(let config): loaded = config
+    case .missing: loaded = nil
+    case .broken(let error):
       notify(
         .configBroken(
           path: configSource.path, error: "\(error)", consequence: "The current settings stay."))
@@ -46,6 +69,7 @@ extension WindowManager {
   /// What erwind found in its config file at the start: one it can't read is posted, since it
   /// starts with the defaults; one it can takes away a notice an earlier erwind left.
   package func configAtStart(_ load: ConfigLoad) {
+    configWatching.remember(load)
     guard case .broken(let error) = load, let configSource else {
       withdrawNotice(Notice.configKey)
       return

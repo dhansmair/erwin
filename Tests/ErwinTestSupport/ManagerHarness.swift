@@ -12,6 +12,7 @@ package struct ManagerHarness {
   package let manager: WindowManager
   package let windowSystem: FakeWindowSystem
   package let screenLock = FakeScreenLock()
+  package let configFileWatch = FakeConfigFileWatch()
   package let logLines = LogLines()
   package let display = FakeDisplays.main
 
@@ -47,7 +48,8 @@ package struct ManagerHarness {
     manager = WindowManager(
       windowSystem: windowSystem, displays: displays, gate: gate, screenLock: screenLock,
       animator: animator, config: config,
-      configSource: configFile?.source, indicator: indicator, pointer: pointer, stacking: stacking,
+      configSource: configFile?.source, configFileWatch: configFileWatch, indicator: indicator,
+      pointer: pointer, stacking: stacking,
       gapCursor: gapCursor, screenNotice: screenNotice, overviewPresenter: overviewPresenter,
       slidePresenter: slidePresenter, notifier: notifier, clock: clock,
       logOutput: logOutput, restoring: saved, savedInThisBoot: savedInThisBoot,

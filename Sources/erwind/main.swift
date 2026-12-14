@@ -123,6 +123,7 @@ let manager = WindowManager(
   screenLock: screenLock,
   config: configLoad.config,
   configSource: configSource,
+  configFileWatch: MacConfigFileWatch(),
   indicator: indicator,
   pointer: MacPointerInput(),
   stacking: MacWindowStacking(),

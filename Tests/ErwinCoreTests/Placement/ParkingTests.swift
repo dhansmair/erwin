@@ -32,6 +32,16 @@ struct ParkingTests {
     #expect(Parking.allowedX(width: 856, on: display) == -800...1799)
   }
 
+  @Test func aWindowReachesAQuarterOfItsWidthPastAnEdgeWithANeighbour() {
+    var beside = display
+    beside.neighbours = [.left]
+    #expect(Parking.allowedX(width: 800, on: beside) == -145...1799)
+    beside.neighbours = [.right]
+    #expect(Parking.allowedX(width: 800, on: beside) == -744...1200)
+    beside.neighbours = [.left, .right]
+    #expect(Parking.allowedX(width: 800, on: beside) == -145...1200)
+  }
+
   @Test func aDisplayThatParksOnTheLeftHidesWindowsPastItsLeftEdge() {
     var left = display
     left.parkingEdge = .left

@@ -33,6 +33,10 @@ Run `erwin stop` before you switch off or remove that permission: taking it away
 
 [`erwin overview`](commands.md#overview) needs the Screen Recording permission, for the same app, in System Settings > Privacy & Security > Screen & System Audio Recording, to show pictures of your windows; nothing else does. Without it the overview shows outlines instead, and when the overview closes, macOS asks for the permission, unless `overview.pictures = "outlines"`. macOS then asks once more whether erwin may "bypass the system private window picker and directly access your screen and audio": allow it. It asks again for an `Erwin.app` at another place, such as a build of your own.
 
+## Several displays
+
+Keep **Displays have separate Spaces** on (System Settings > Desktop & Dock), as macOS has it by default. erwin parks the windows of the workspaces you don't see just past an edge of each display, and in the [strip](layouts.md) a column scrolling out lies partly past an edge; with the setting on, macOS shows none of that on the display beside it. With it off, those parts show there.
+
 ## Your windows, tiled
 
 As soon as it has the Accessibility permission, erwin tiles the windows on the main display, ordered left to right as they were on screen. Each display has a row of workspaces, four by default, and the menu bar shows them as

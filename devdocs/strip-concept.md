@@ -301,7 +301,8 @@ lands, a vertical swipe can't follow the fingers. It switches once it passes the
 ## Open questions
 
 1. Should the strip's view scroll through the overlay too? That would make scrolling smooth and
-   would also cure the windows leaving beside a left Dock (#34) and the sliding over a neighbour
-   (#35).
+   would also cure the windows leaving beside a left Dock (#34). The sliding over a neighbour
+   (#35) no longer needs it: a window reaches at most a quarter past such an edge and jumps
+   there (`design.md`); pictures would hide that jump.
 2. A vertical swipe following the fingers through the overlay: the prototype covers slides started
    by a command, not a swipe. What is the delay before the first frame there?

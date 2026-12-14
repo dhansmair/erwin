@@ -140,6 +140,11 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
   two halves of the view) keeps one size.
 - Windows coming in from the right start where they are parked, sized for their slot already. Windows leaving on the left stop
   at the edge (1 point visible, or a 56-point strip beside a left Dock), then park.
+- At an edge with a neighbouring display, a window moves with the others only until a quarter
+  of its width is past the edge (`NeighbourEdge`). One leaving then parks at once; one coming in
+  waits where it is parked (at the other edge, if the display parks there) and appears a quarter
+  past, then slides in. Further on, macOS would pull it back or hand it to the other display.
+  This holds for a swipe as well.
 - Windows out of view at both ends of a scroll stay parked.
 - A window closing, floating or sent to another workspace leaves a gap the others close over
   `animations.retile`, one out of view sliding in from where it is parked.

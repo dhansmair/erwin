@@ -299,6 +299,21 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   part that fits (`DisplayInfo.shows`: any of it on the display), at the right edge or, with a
   view that ends at a column, at the left. At an edge with a neighbouring display such a window
   parks instead, since nothing reaches onto another display.
+- **At an edge with a neighbouring display, a window reaches at most a quarter of its width
+  past it** (`NeighbourEdge`, the cap in `Parking.allowedX`), on every frame of a scroll or a
+  swipe. macOS keeps about two thirds of a window on its display: one further past is pulled
+  back within 30 to 90 ms, and further out it is handed to the other display, put under its
+  menu bar and cut to its height, which it keeps (`macos-behaviour.md`). A strip swipe toward
+  the other display showed that as a flicker there and a cut height. Up to 30% past, windows of
+  every width stayed put, so a quarter leaves a margin. The part past the edge isn't drawn on the
+  other display with "Displays have separate Spaces" on, which erwin asks for rather than
+  handling it off (the other display would show that quarter). A window leaving the view
+  through such an edge moves with the others until a quarter of it is past, then parks at once;
+  one coming in waits parked and appears there (`ScrollPlan`, with the carry's `Track.Jump`).
+  Making the whole scroll instant there, as a workspace switch is, was the other choice: the
+  jump keeps the rest of the strip sliding, and only the column at that edge pops. Narrowing the
+  window as it crosses was tried on real windows and read worse (the content reflows while it
+  moves).
 - **`tall` and `grid` share `ColumnLayout`** ("columns of rows"), which also does mouse resizing.
   It takes the slots' sizes in as `ColumnWeights` and gives them back after a resize; each layout
   keeps its own (`tall`: the master ratio and its row weights).

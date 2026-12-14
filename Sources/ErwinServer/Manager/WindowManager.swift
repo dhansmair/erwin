@@ -89,6 +89,9 @@ package final class WindowManager {
   private var accessBeforeStart: WindowAccess?
   /// Where `reload` reads the config from; `nil` when there is nothing to reload.
   let configSource: ConfigSource?
+  let configWatching: ConfigWatching
+  /// Held for erwind's life: it calls back while the file is watched.
+  private let configFileWatch: (any ConfigFileWatch)?
   var pump: Task<Void, Never>?
   /// The mouse, or `nil` when erwind doesn't follow it.
   let pointer: (any PointerInput)?
@@ -134,6 +137,7 @@ package final class WindowManager {
     animator: Animator = Animator(),
     config: Config = Config(),
     configSource: ConfigSource? = nil,
+    configFileWatch: (any ConfigFileWatch)? = nil,
     indicator: (any Indicator)? = nil,
     pointer: (any PointerInput)? = nil,
     stacking: (any WindowStacking)? = nil,
@@ -160,6 +164,8 @@ package final class WindowManager {
     self.logOutput = logOutput
     logOutput.level = config.log.level
     self.configSource = configSource
+    configWatching = ConfigWatching(clock: clock)
+    self.configFileWatch = configFileWatch
     self.indicator = indicator
     self.pointer = pointer
     self.stacking = stacking
@@ -185,6 +191,9 @@ package final class WindowManager {
         configured: Self.configuredNumbers(config, displayCount: displays.displays.count),
         newLayout: config.layouts.initial))
     updateIndicator()
+    if let configSource {
+      configFileWatch?.start(path: configSource.path) { [weak self] in self?.configFileChanged() }
+    }
   }
 
   // MARK: - Lifecycle

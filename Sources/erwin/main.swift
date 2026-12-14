@@ -74,11 +74,12 @@ func setLogLevel(_ level: LogLevel) {
   let request = Request.configSet(name: "log.level", value: level.rawValue)
   let (text, success) = ResponseFormatter.format(answer(to: request), as: .text)
   guard success else { fail("erwin: \(text)", code: 1) }
-  let note = "erwin: log.level is \(level.rawValue) until `erwin config reload` or erwind stops\n"
+  let note =
+    "erwin: log.level is \(level.rawValue) until erwind reads the config file again or stops\n"
   FileHandle.standardError.write(Data(note.utf8))
 }
 
-/// Edits erwind's config file here and reloads it; without erwind, the file it would read.
+/// Edits erwind's config file here; without erwind, the file it would read.
 func editInTerminal(with editor: String) {
   var status: ServerStatus?
   do {
@@ -88,12 +89,16 @@ func editInTerminal(with editor: String) {
   } catch {
     fail("erwin: \(error)", code: 1)
   }
+  let path = status?.configPath ?? Paths.configPath()
+  let before = FileManager.default.contents(atPath: path)
   do {
-    try TerminalEditor.edit(status?.configPath ?? Paths.configPath(), with: editor)
+    try TerminalEditor.edit(path, with: editor)
   } catch {
     fail("erwin: \(error)", code: 1)
   }
-  if status != nil { send(.reload) }
+  // erwind applied each save already; reloading once more prints what it made of the file. An
+  // edit left unsaved keeps what `config set` changed.
+  if status != nil, FileManager.default.contents(atPath: path) != before { send(.reload) }
 }
 
 switch invocation.action {

@@ -858,9 +858,19 @@ Commands are bound to keys through skhd, Karabiner or Raycast, which throw away 
   reader, so the checks between settings (an app's workspace against the displays' lists) and the
   error messages are exactly the file's. A word without quotes is a string, so
   `layouts.default tall` needs no shell quoting. `erwin status` lists what `set` changed.
+- **erwind reloads the config when its file is saved.** The watch is in erwind, not in
+  `config edit`, so every way of editing applies on save: the terminal, the menu's Open config, a
+  GUI editor, a `git pull` of dotfiles. `MacConfigFileWatch` watches the file's folder with
+  FSEvents, not the file: most editors save by writing a new file and renaming it over the old
+  one, which a watch on the old file loses. A symlinked config is watched where it points too.
+  `ConfigWatching` waits until the file has been quiet for 150 ms, since a save is several writes,
+  and reloads only when the file reads differently from the last time (`ConfigLoad` compared): a
+  save without an edit, or a `touch`, keeps what `config set` changed. A broken save is a reload
+  of a broken file: the settings stay and the notice is posted.
 - **`erwin config edit` edits in the terminal it runs in, or asks erwind.** A terminal editor
   (`$VISUAL`, `$EDITOR`) needs a terminal, which only the client has, so in one the client runs it
-  in the foreground on the file erwind reads (from `status`) and reloads after. From a hotkey there
+  in the foreground on the file erwind reads (from `status`), and reloads after if the file changed,
+  for what the reload prints (erwind applied each save already). From a hotkey there
   is no terminal, so the client sends `configEdit` and erwind opens the file as the menu's Open
   config does; the menu sends the same request, so the two can't drift apart. Opening an editor is
   platform code, so erwind hands it to `CommandRouter` as a closure rather than ErwinServer

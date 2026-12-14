@@ -24,7 +24,7 @@ When something goes wrong, two commands put things right:
   something, run `erwin logs --level info` (or `debug`), reproduce the problem, and watch the
   lines arrive. `grep pointer ~/.erwin/erwin.log` searches the whole file.
   Each line has the date and time, the level, a category (`ax`, `manager`, `pointer`, `ipc`,
-  `indicator`, `erwind`) and what happened, such as `window focusing - #7349 (Firefox)`: a window by its number and app, never its title. `erwin restart` or `config reload` puts the level back.
+  `indicator`, `erwind`) and what happened, such as `window focusing - #7349 (Firefox)`: a window by its number and app, never its title. `erwin restart`, `config reload` or a save of the config file puts the level back.
 - `log stream --predicate 'subsystem == "erwin"'` shows the same lines and more in the unified log
   (it may need an administrator).
 
@@ -111,7 +111,7 @@ back on, and `erwin status` says how often that happened. If a feature still doe
 
 While `mouse.modifier` is `"option"` (the default), Option-drag anywhere in a window moves it, so
 Finder's Option-drag copy and block selection in terminals don't reach the app. Set
-`mouse.modifier = "none"` (or another combination, such as `"ctrl+option"`) and run `erwin config reload`.
+`mouse.modifier = "none"` (or another combination, such as `"ctrl+option"`) and save the file.
 Option-click still reaches the app.
 
 ## `unknown request: erwind is probably older than erwin`
@@ -141,7 +141,7 @@ drag erwin's item further right.
 
 ## Notifications
 
-When the config file can't be read, at the start or on `erwin config reload`, erwin posts a macOS notification that says why, so the error doesn't go unseen when the command ran from a hotkey. Clicking it opens the config file. The same error within 10 seconds isn't posted again; another error is. Once the file is read again, the notification goes away.
+When the config file can't be read, at the start, on a save or on `erwin config reload`, erwin posts a macOS notification that says why, so the error doesn't go unseen when the command ran from a hotkey. Clicking it opens the config file. The same error within 10 seconds isn't posted again; another error is. Once the file is read again, the notification goes away.
 
 A command that fails from a hotkey (skhd, Karabiner, Raycast) is posted too, such as *Command failed: erwin workspace focus 9* with why; clicking it opens the log. A command that had nothing to act on, such as `window focus next` on an empty workspace, isn't: it does nothing, as it should. Commands that only ask, such as `erwin window list` or `erwin status`, are never posted: scripts run them, and a status bar may run them every second. In a terminal, the error printed there is enough, and nothing is posted. When erwin isn't running, or can't post (a bare `erwind`), the command posts the notice itself, such as *erwind isn't running*; macOS shows those as Script Editor's, the same one isn't posted again within 10 seconds, and they come whatever `notifications.enabled` says.
 

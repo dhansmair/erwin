@@ -15,7 +15,7 @@ struct ConfigGetSetScenarios {
     await Scenario(workspaces: [1: [1, 2]], config: config, configFile: file)
   }
 
-  private static let until = "(until erwind stops or `erwin config reload`)"
+  private static let until = "(until erwind stops or reads the config file again)"
   private static let stays = "(the current settings stay)"
 
   @Test func settingTheGapsRetilesAtOnce() async {

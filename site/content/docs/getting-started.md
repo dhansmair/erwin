@@ -73,8 +73,7 @@ cmd + shift - 1 : erwin window move-to-workspace 1 --follow
 ## Change a setting
 
 ```bash
-erwin config                  # open ~/.config/erwin/erwin.toml in your editor
-erwin config reload           # apply what you changed
+erwin config                  # open ~/.config/erwin/erwin.toml; a save applies it
 erwin config set gaps.inner 8 # or try a setting until erwin stops
 ```
 

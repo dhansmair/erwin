@@ -163,6 +163,7 @@ A failure notice with the same key and text as one posted less than 10 s ago isn
 |---|---|---|
 | Re-enable event taps macOS turned off | Every 2 s | macOS disables slow taps |
 | Check the Accessibility permission | Every 1 s | Starts, or removes taps, promptly |
+| Reload the config after its file changes | 150 ms after the last change (`ConfigWatching.delay`), plus FSEvents' 50 ms latency | An editor writes a save in a few steps within milliseconds (a new file, a rename); one reload follows them. Not measured |
 | State file valid for | The boot it was written in (`kern.bootsessionuuid`) | Window IDs never repeat within a boot and start again after a reboot (`macos-behaviour.md`, Window IDs) |
 | Write the workspaces down | 2 s after a change to the model (`StateSaving.delay`), put off while windows move | A burst of changes (a drag's steps, windows opening at login) makes one write; a crash loses at most that much. Not measured |
 | A window of an app that had one before a reboot takes its place | 3 min after the start (`WindowManager.appSlotLifetime`) | An app opens its windows over the first minutes of a login; later one is a new window. Scenario tests run the clock to it with `wait`, as `runUntilQuiet` ignores waits beyond `Scenario.quietHorizon` (60 s) |

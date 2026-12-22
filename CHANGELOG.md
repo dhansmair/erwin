@@ -3,6 +3,76 @@
 erwin follows [semantic versioning](https://semver.org). Before 1.0, a minor version (0.x) may
 change commands, the config file and the socket protocol; the entry says how.
 
+## 0.10.0 (2026-12-22)
+
+Workspaces survive a stop, a crash and a restart of the Mac; they can lie one above the other;
+workspace switches can slide as pictures; each trackpad gesture can be set; a saved config file
+applies at once; and the experimental strip layout gets new commands and mouse resizing.
+
+**Changed, and may need a change of yours:**
+
+- `gestures.swipe` and `gestures.fingers` are gone, and `gestures.overview` is no longer `true` or
+  `false`. `gestures.workspaces`, `gestures.scroll` and `gestures.overview` each name a swipe:
+  `"swipe-3"` or `"swipe-4"`, with `-horizontal` or `-vertical` to choose the way, a list of them,
+  or `"off"`. **A config file with the old settings is refused**, with a message naming what
+  replaced them, and erwin starts with its defaults until it is changed: `swipe = false` becomes
+  `workspaces = "off"` and `scroll = "off"`, `fingers = 4` becomes `workspaces = "swipe-4"` and
+  `scroll = "swipe-4"`, and `overview = true` becomes `overview = "swipe-3"` (or `"swipe-4"`).
+- `window size` is replaced by `window shrink` and `window grow`, in the strip layout. Change key
+  bindings that use it.
+- The socket protocol changes with them: run `erwin restart` after updating, so that `erwin` and
+  the erwin in the background are the same version.
+- `erwin start` after `erwin stop` now puts windows back on their workspaces instead of starting
+  afresh. To start afresh, remove `~/.erwin/erwin.state.json` in between.
+- `window move-to-workspace prev|next` counts from the window's own workspace, as the docs said,
+  not from the one on screen (#246).
+
+**Workspaces and windows**
+
+- erwin writes its workspaces down while it runs and when it stops, and every start carries on
+  from them, after a crash too. After the Mac restarts, a window is found again by its app if the
+  app had one window, also when the app opens it up to 3 minutes later (#241). A notification at
+  each start says what came back.
+- `workspaces.axis = "vertical"` puts a display's workspaces one above the other: a swipe up or
+  down switches them, and the overview shows them as a column (`overview.column-length`).
+- `slides.mode = "pictures"` slides pictures of the windows at a workspace switch or swipe while
+  the windows themselves jump underneath: smooth with many windows or a slow app, and also on a
+  display with another beside it, where switches were instant (#25). It needs the Screen Recording
+  permission. `slides.scale` sets how far the workspaces shrink on the way.
+- `workspaces.notice = true` briefly shows "Workspace 3" on the display at each switch (#259).
+- A window sent to another workspace with `--follow` stays in sight and travels to its slot while
+  the workspaces slide underneath. One sent to another display travels there instead of jumping,
+  and a floated window keeps its relative place and scales with the display.
+- A window moved back to a workspace takes the place it left there.
+
+**Config, commands and notifications**
+
+- The config file is read again as soon as it is saved; `config reload` is no longer needed after
+  an edit. `erwin config` alone opens the file, as `config edit` does.
+- A command that fails from a hotkey posts a macOS notification with the error.
+- Return closes the overview into the selected workspace.
+
+**The strip layout** (still experimental)
+
+- `window shrink` and `window grow` change the focused window's column step by step: the whole
+  width, half, then two, three or four windows stacked in it (#38).
+- Columns and the windows in them can be resized with the mouse (#30, #293). The divider between
+  two columns trades width between them (#306).
+- A column takes the width of a window that keeps its own, such as System Settings, so no gap is
+  left beside it (#328).
+- Swaps, drops, and windows that close, float or leave slide as in the other layouts (#292, #294).
+- Focusing a column scrolls only as far as it needs (#321), and a drag puts the window where the
+  pointer is, also in a scrolled strip (#317).
+- Beside another display, a window scrolling out goes no further than a quarter past the edge, so
+  macOS no longer moves it onto that display (#35).
+- With `workspaces.axis = "vertical"`, the overview shows the whole strip, and a sideways swipe
+  scrolls it.
+
+**Known issues:** a floating window dragged to another display stays on its old workspace (#305);
+the modifier resize can't widen a strip's last column in view by its right edge (#303); in the
+overview, a strip doesn't follow windows that change while it is open (#311); an unknown setting
+of a command is ignored when `erwin` and the erwin in the background differ in version (#245).
+
 ## 0.9.0 (2026-12-08)
 
 `prev` and `next` can reach past the workspace or the display, a config file that can't be read

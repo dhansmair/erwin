@@ -1,0 +1,250 @@
+# Workspace model: one model for workspaces, both axes and the strip
+
+> **Working document**, under discussion (#279). Nothing here is decided. It lists what a model
+> has to do, the models on the table, and how each does against each criterion. Once settled, the
+> decisions move to `design.md` and `architecture.md`, and this file goes away.
+>
+> `strip-concept.md` holds the discussion before this one: how the strip fits in, which led to
+> `workspaces.axis`. Its criteria C1 to C6 are kept here under the same numbers.
+
+## The question
+
+A display has one row of workspaces, lying either side by side or one above the other
+(`workspaces.axis`). So one direction is always unused, or used only by the strip. Wanted is a
+model that:
+
+- uses both directions: one to change **what you're doing** (work, social, a project), the other
+  to move between **the screens that belong to it**;
+- has room for one more window without squeezing the ones there. In practice three windows on a
+  display are fine and the fourth hurts;
+- covers horizontal workspaces, vertical workspaces, the strip and the other layouts as cases of
+  one thing, not as modes with exceptions.
+
+Two words are used below for all models alike. A **group** is a set of windows used together. A
+**screen** is what a display shows at one time.
+
+## Criteria
+
+C7 is proposed as a **rule**: a model that can't keep it is out. The others are weighed against
+each other.
+
+### Consistency
+
+- **C1, one meaning per input.** A gesture or a command does the same thing on every workspace,
+  whatever its layout.
+- **C2, layouts are local, navigation is global.** A layout decides how windows lie inside a
+  workspace, never how you get from one workspace to another.
+- **C3, the picture matches the geometry.** Slides, swipes and the overview show things where the
+  model says they are, and the overview can draw every configuration. (The menu bar is an index.)
+- **C4, one name per concept**, and the words users know keep their meaning.
+
+### Compatibility
+
+- **C5, it degrades gracefully.** Without the Screen Recording permission erwin still works and
+  makes sense. Windows can't leave through the top or bottom of a display, so without pictures a
+  vertical switch is instant.
+- **C6, it keeps what works.** Today's configs, key bindings and workspace numbers go on working,
+  and the horizontal setup stays fully usable.
+
+### What happens to windows
+
+- **C7, the round trip (rule).** Opening a window and closing it again, with nothing in between,
+  puts back every window's place and frame, the view and the focus.
+- **C8, nothing leaves unasked.** Opening or closing a window doesn't send another window to a
+  different screen.
+- **C9, a new window opens beside the one in use**, as it does today.
+
+### What it lets you do
+
+- **C10, groups.** One direction switches the group, and a group can have more than one screen.
+- **C11, room for one more.** A window too many has somewhere to go within its group.
+- **C12, neighbours together.** With half-width windows A B C D, B and C can be seen side by side,
+  not only A B and C D.
+- **C13, a layout per screen.** Two screens of one group can have different layouts.
+
+### Fit
+
+- **C14, several displays.** Each display has its own, numbers stay unique across displays, and
+  unplugging a display and plugging it in again puts everything back.
+- **C15, one set of commands and settings.** They mean the same in every configuration, and no
+  combination of settings is invalid or without effect.
+- **C16, a contained change.** How much of the model and the code has to change.
+
+## Two separate choices
+
+The ideas so far answer two different questions, so they are compared separately:
+
+1. **The structure (M):** what lies in each direction, and which level has the number and the
+   layout.
+2. **The overflow (O):** what happens to a window too many.
+
+Most structures work with several overflow rules. Two bring their own: M4 is built on O4, and M5
+on O6.
+
+## Structures
+
+| | Up and down | Sideways | Has the number | Has the layout |
+|---|---|---|---|---|
+| **M0. Today** | workspaces, or nothing | workspaces, or the strip's view | workspace | workspace |
+| **M1. Lanes, fixed** | lanes | the lane's workspaces | workspace | workspace |
+| **M2. Lanes, growing** | lanes | the lane's workspaces | see below | workspace |
+| **M3. Pages** | workspaces | the workspace's pages | workspace | page |
+| **M4. Paged layouts** | workspaces | parts of the layout | workspace | workspace |
+| **M5. Strip only** | workspaces | the strip's view | workspace | none to choose |
+
+**M0. Today.** One row of workspaces per display, on the axis `workspaces.axis` names. The strip is
+a layout whose content is wider than the display.
+
+**M1. Lanes, fixed.** A display has lanes, one above the other. A lane is a row of workspaces side
+by side, set in the config, and remembers which one is current. A workspace is what it is today;
+a strip workspace is one wider than the display. A sideways swipe moves along the lane, through a
+strip and on to the next workspace (#40). Today's two axes are special cases:
+
+```
+lane 1   [1 tall] [2 tall] [3 full]       horizontal axis = one lane of N workspaces
+lane 2   [4 <---- strip ----> ] [5 grid]  vertical axis   = N lanes of one workspace
+lane 3   [6 tall]                         niri            = N lanes of one strip each
+```
+
+**M2. Lanes, growing.** As M1, but workspaces appear in a lane when they are needed and go away
+when empty. A number then belongs either to a position, which shifts, or to the lane.
+
+**M3. Pages.** A workspace is a list of pages, each with its own windows and layout: what a
+workspace is today becomes a page. Pages appear and go away as needed. Workspaces lie vertically,
+because on the horizontal axis both would want the sideways swipe. The strip could stay as a
+page's layout.
+
+**M4. Paged layouts.** A layout can have a maximum number of windows. The workspace's list is cut
+into parts of that size, and each part is laid out one display further to the right. The parts
+follow from the list and hold no state. Workspaces lie vertically, as in M3.
+
+**M5. Strip only.** As niri: workspaces vertically, each of them a strip. The other layouts go.
+
+### Matrix
+
+`+` meets it, `~` partly, `-` doesn't. **O** means the overflow rule decides (next section).
+
+| | M0 Today | M1 Lanes, fixed | M2 Lanes, growing | M3 Pages | M4 Paged layouts | M5 Strip only |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| **C1** one meaning per input | ~ | ~ | ~ | ~ | + | + |
+| **C2** layouts are local | ~ | ~ | ~ | ~ | + | + |
+| **C3** picture matches geometry | ~ | + | + | + | + | + |
+| **C4** one name per concept | ~ | + | + | ~ | + | + |
+| **C5** degrades gracefully | + | + | + | ~ | ~ | ~ |
+| **C6** keeps what works | + | + | - | ~ | ~ | - |
+| **C7** round trip (rule) | O | O | O | O | + | ~ |
+| **C8** nothing leaves unasked | O | O | O | O | - | ~ |
+| **C9** opens beside the one in use | O | O | O | O | ~ | + |
+| **C10** groups | ~ | + | + | + | + | + |
+| **C11** room for one more | ~ | ~ | + | + | + | + |
+| **C12** neighbours together | ~ | ~ | ~ | ~ | ~ | + |
+| **C13** a layout per screen | - | + | ~ | + | - | - |
+| **C14** several displays | + | + | ~ | + | + | ~ |
+| **C15** one set of commands and settings | ~ | + | ~ | ~ | ~ | + |
+| **C16** a contained change | + | ~ | - | - | ~ | ~ |
+
+### Why
+
+- **C1, C2.** Wherever a strip has neighbours sideways (M0 on the horizontal axis, M1, M2, M3), a
+  sideways swipe scrolls it first and leaves it at its end, so the layout has a say in how far the
+  next screen is. "Move along the lane" makes that one movement, but not the same effect
+  everywhere. In M1 to M3 it is `+` for a strip alone in its lane or workspace, and without the
+  strip. In M4 and M5 nothing but the workspace's own content lies sideways.
+- **C3.** Today a strip is drawn whole in the overview on the vertical axis only. In the others a
+  line per lane or workspace, with the current screens under each other, is the model itself.
+- **C4.** M0 says "row" for what is a column on the vertical axis. M1 and M2 add one word and leave
+  the others alone. In M3 "workspace" goes from a screen to a group of them.
+- **C5.** M1 and M2 slide real windows sideways, and only a switch between lanes is instant. In M3
+  to M5 that is every switch between workspaces.
+- **C6.** In M1 a config without lanes is one lane, and numbers are unique across lanes as they are
+  across displays, so `workspace focus 3` stays clear. In M2 numbers come and go, and with them key
+  bindings and `[apps] workspace = 3`. M3 and M4 keep the numbers but have no answer for
+  horizontal workspaces. M5 drops both those and the other layouts.
+- **C7 to C9 for M4 and M5.** They are those of O4 and O6 below.
+- **C10.** In M0 a group is one workspace, or several with nothing that holds them together.
+- **C11.** M0 has room only in a strip: the next workspace belongs to something else. In M1 there
+  is room until the lane's workspaces are full.
+- **C12.** Only a view that moves by less than a screen can do it, so in M0 to M4 only a strip.
+- **C13.** In M2 a workspace that appears needs a layout from somewhere, and it is lost when the
+  workspace goes.
+- **C14.** An unplugged display's lanes can wait below those of display 1, whole. In M2 numbers of
+  one display shift those of another. In M5 every workspace has windows reaching past the display's
+  edge, with the exceptions beside a neighbouring display (`strip-layout.md`).
+- **C15.** M0 has settings that do nothing on one axis (`overview.wrap-at`,
+  `overview.column-length`). M1 needs one list (`workspaces = [[1, 2, 3], [4, 5]]`) and no axis. In M2
+  there is nothing to list, so nothing to configure per workspace. In M3 every command has to say
+  whether it means the page or the workspace. In M4 a maximum means nothing in `full` or `float`.
+- **C16.** M1 puts a level above `WorkspaceRow`, which reaches the saved state, the config, the
+  swipes, the slides and the overview, and leaves `Workspace` alone. M2 adds creating, removing and
+  numbering. M3 splits `Workspace`. M4 reuses the strip's view and parking. M5 is mostly removal,
+  plus the strip's open edge cases.
+
+## Overflow rules
+
+| | A window too many… |
+|---|---|
+| **O1. Squeeze** | joins the workspace's layout, as today |
+| **O2. The new one goes on** | opens on the next workspace or page of the group with room; the others stay |
+| **O3. The last one is pushed** | goes in beside the one in use; the last window moves to the next workspace or page, and comes back when there is room |
+| **O4. Parts of the list** | goes in beside the one in use; the last window of each full part moves on to the next, and back when one closes |
+| **O5. Stack** | shares the last slot, one of them showing at a time |
+| **O6. The row grows** | adds a column; the view scrolls (the strip) |
+| **O7. A view of N windows** | goes in the list; the layout shows N windows that follow each other, and focusing past them moves the view on by one |
+| **O8. A fixed master** | goes in the stack, which scrolls; the master stays |
+
+| | O1 | O2 | O3 | O4 | O5 | O6 | O7 | O8 |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **C7** round trip (rule) | + | + | ~ | + | + | ~ | ~ | ~ |
+| **C8** nothing leaves unasked | + | + | - | - | ~ | ~ | ~ | ~ |
+| **C9** opens beside the one in use | + | - | ~ | ~ | ~ | + | + | + |
+| **C11** room for one more | - | ~ | ~ | + | + | + | + | + |
+| **C12** neighbours together | - | - | - | - | - | + | + | ~ |
+| **C16** a contained change | + | ~ | ~ | ~ | ~ | + | ~ | ~ |
+
+- **C7.** O2 moves no window that was there, so only the focus and the view have to go back. O3 has
+  to remember where the pushed window came from, and it is unclear what that is worth once
+  something else happened in between. In O6 to O8 the windows return by themselves and the view has
+  to be put back; whether the strip does that today hasn't been checked.
+- **C8.** O5 covers a window. O6 to O8 scroll one out of view, but it stays next to where it was.
+- **C9.** In O3 and O4 it fails when the window in use is the last one: then the new one moves on.
+- **C11.** O2 and O3 are `+` where screens appear as needed (M2, M3), `~` in M1, where the group can
+  fill up. Then the window is squeezed in, as in O1.
+- **C12.** In O8 only the windows of the stack.
+- O4 doesn't suit M1 to M3: it keeps every part but the last full, so it would pull windows out of
+  workspaces and pages arranged by hand.
+- O7 and O8 are layouts, not structures. Like the strip, they could be added to any of M0 to M3.
+
+**Left out:** making room by recency and a hidden pool windows are called back from. In both, a
+window's place no longer follows from the list. Overflow onto another display, because displays
+are kept apart.
+
+## What the matrices show
+
+- **M1 is the only structure besides M0 without a `-`, apart from what the overflow decides, and
+  M0 has one**, on layouts per screen. M1's weak points are the strip among neighbours (C1, C2), a
+  lane that can fill up (C11) and neighbours on two workspaces (C12).
+- **M4 is the strongest rival.** It is cleaner in use (C1, C2) and never runs out of room, but
+  windows change screens by themselves (C8) and a group has one layout (C13).
+- **M1 and M3 have the same shape.** They differ in which level keeps today's meaning of
+  "workspace", which is what C4, C6, C15 and C16 pick up.
+- **No overflow rule meets everything.** O2 is the only one with room that moves nothing (C8), and
+  the only one that never opens a window beside the one in use (C9). That is one trade, not two
+  faults.
+- **C12 needs a view that scrolls**, whatever the structure. If it matters often, the strip or O7
+  stays in the picture.
+
+The marks aren't weighted, so counting them decides nothing.
+
+## Open questions
+
+1. **Is a workspace a screen (M1, M2) or a group (M3, M4, M5)?**
+2. **Is C7 a rule**, and are there others?
+3. **C8 or C9:** when a workspace is full, may the new window open elsewhere, or may another one
+   leave to make room?
+4. **How often is C12 needed** in daily use?
+5. **Fixed or growing** (M1 or M2)? Could a lane grow only at its end, its configured workspaces
+   keeping their numbers?
+6. **A strip with neighbours (M1):** does a swipe leave it only when it starts at the strip's end?
+   Does a swipe into it open the near end, so that swiping back returns, or the place it was left?
+7. **The name:** docs and code say "row" for what M1 calls a lane, and a strip's columns have rows
+   too. One of them has to give.

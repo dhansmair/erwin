@@ -3,6 +3,9 @@
 > **Working document**, under discussion (#279). Decisions taken so far are marked **Decided**;
 > the rest is open. Once everything is settled, the decisions move to `design.md` and this file
 > goes away.
+>
+> The discussion goes on in `workspace-model.md`, which looks for one model for both axes and the
+> strip.
 
 ## The question
 

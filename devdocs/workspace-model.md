@@ -94,6 +94,18 @@ each other.
   This answers #40 with no. It is about the swipe within a workspace: a swipe between workspaces and
   the commands go round at the ends as they do today.
 
+- **Closing a window never moves the focus off its workspace or its display (Q15)**, in any layout.
+  With the workspace's last window gone, the empty workspace stays and nothing has the focus.
+  Otherwise the focus goes:
+  1. to a window on the same page, if one is left: the one used just before if it is there, else the
+     one before the closed window in the list, else the one after it;
+  2. with the page gone, to the page before it, by the same order (with no page before, to the one
+     after).
+
+  Layouts without pages count as one page. Today the focus goes to the window after the closed one,
+  so this changes every layout, and `focus.md` with it. It makes C7 hold for the focus too: in
+  `A B/C`, `W`, `D` with A used before W, closing W leads back to A and not to D.
+
 **Where this leads:** workspaces up and down are the groups, with numbers; the pages of the
 workspace's layout lie sideways, without. That is M0 on the vertical axis with the pages layout:
 no new level in the model. Lanes (M1) stay an option until daily use has shown they aren't missed
@@ -233,7 +245,8 @@ follow from the list and hold no state. Workspaces lie vertically, as in M3.
 | **C16** a contained change | + | ~ | ~ | ~ | ~ | + | ~ | ~ | ~ | ~ |
 
 - **C7.** The marks are for the places of windows. The focus doesn't come back today in any layout
-  when the window wasn't opened at the end of the list (Q15). O2 moves no window that was there, so only the focus and the view have to go back. O3 has
+  when the window wasn't opened at the end of the list (see "Decided for every
+  model" for what is to change). O2 moves no window that was there, so only the focus and the view have to go back. O3 has
   to remember where the pushed window came from, and it is unclear what that is worth once
   something else happened in between. In O6 to O8 the windows return by themselves and the view has
   to be put back; whether the strip does that today hasn't been checked.
@@ -305,7 +318,7 @@ windows. The next window opens on a page of its own, right after, and fills it.
 So three windows look as they do in `tall`, and the fourth no longer squeezes them. The window
 goes in after the one in use, as in every layout: with A in use in `A B`, W gives `A W/B`.
 
-For the windows' places, the round trip (C7) holds with nothing remembered (the focus is Q15): a new second column halves the first and gives
+For the windows' places, the round trip (C7) holds with nothing remembered (the focus has its own rule, above): a new second column halves the first and gives
 the width back when it goes, a new window in the second column splits its height with the one
 there, and a new page goes away with its last window.
 
@@ -433,12 +446,8 @@ time, and an answer moves to the part of this document it settles, marked **Deci
 
 ### The pages layout
 
-- **Q15. Which window gets the focus when one closes?** That decides which page shows. Today it is
-  the one that takes the closed window's place in the list, so the next one. With C7 it would have
-  to be the window focused before: with A in use in `A B`, W opens and closes again, and today the
-  focus ends on B, not on A. With pages that shows more: after `A B/C`, `W`, `D`, closing W would
-  show D's page.
 - **Q16. Do half-empty pages need a command that tidies up**, or is `shrink` enough?
-- **Q17. More than two columns on a page:** possible by hand, or never?
+- **Q17. More than two columns on a page?** No step of `shrink`, `grow` or a new window makes a
+  third, so **leaning: no**, until it is missed.
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
   has to go once a page is something else.

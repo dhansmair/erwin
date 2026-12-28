@@ -30,6 +30,11 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   .win > div { width: 100%; height: 100%; border-radius: 8px; display: grid; place-items: center; font: 700 44px system-ui; color: #fff; border: 4px solid transparent; }
   .win.float > div { box-shadow: 0 8px 24px #0006; }
   .win.focus > div { border-color: light-dark(#18181b, #fff); }
+  .bar { position: absolute; z-index: 1; touch-action: none; }
+  .bar.down { width: 12px; margin-left: -6px; cursor: col-resize; }
+  .bar.across { height: 12px; margin-top: -6px; cursor: row-resize; }
+  .bar:hover, .dragging .bar:active { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .dragging .win { transition: none; }
   .keys { display: flex; flex-wrap: wrap; gap: 6px; }
   button { font: inherit; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; cursor: pointer; }
   button b { font-family: ui-monospace, monospace; color: var(--accent); margin-right: 4px; }
@@ -65,13 +70,15 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 
 <script id="model">
 // A workspace is a list of windows and, between neighbours, a break: 0 "/" below in the same
-// column, 1 " " a new column, 2 "|" a new page. Windows that float, are hidden or were sent away
+// column, 1 " " a new column, 2 "|" a new page. A break also holds the sizes on its two sides
+// (`sizes`): the share of the page left of it, and how high the window below is next to the one
+// above. It keeps both whatever it is now, so a break that comes back has the size it had. Windows that float, are hidden or were sent away
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
   const defaults = { limit: 3 };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
-    spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], used: [] })) });
+    spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
 
   const isTiled = w => !w.flag && !w.gone; // flag: 'float'; gone: 'hidden' or 'away'
@@ -122,14 +129,19 @@ const Model = (() => {
       ...u.floating.map(w => `(${w.id})`)].join(' ')).join(ws.layout === 'strip' ? ' ' : SIGN[2]);
   }
 
+  const addBreak = (ws, k, kind) => { ws.breaks.splice(k, 0, kind); ws.sizes.splice(k, 0, { left: .5, below: 1 }); };
+  const dropBreak = (ws, k) => { ws.breaks.splice(k, 1); ws.sizes.splice(k, 1); };
+
   // Takes the window out of the list for good, with the weakest break of its unit.
   function drop(ws, id) {
     const i = at(ws, id); if (i < 0) return;
     const [lo, hi] = unit(ws, i);
     let k;
-    if (lo === hi) k = i < ws.breaks.length ? i : i - 1;
+    if (lo === hi) k = i > 0 ? i - 1 : i;
     else { const inner = []; for (let x = lo; x < hi; x++) inner.push(x); k = weakest(ws, inner, i); }
-    if (k >= 0) ws.breaks.splice(k, 1);
+    // Out of the middle of a column, the windows above and below keep their heights to each other.
+    if (i > 0 && ws.breaks[i - 1] === 0 && ws.breaks[i] === 0) ws.sizes[i].below *= ws.sizes[i - 1].below;
+    if (ws.breaks.length) dropBreak(ws, k);
     ws.wins.splice(i, 1);
     ws.used = ws.used.filter(x => x !== id);
   }
@@ -154,13 +166,13 @@ const Model = (() => {
     if (!ws.wins.length) { ws.wins.push({ id }); return focus(ws, id); }
     let i = at(ws, focused(ws)); if (i < 0) i = ws.wins.length - 1;
     const [lo, hi] = unit(ws, i);
-    if (ws.layout === 'strip') { ws.wins.splice(hi + 1, 0, { id }); ws.breaks.splice(hi, 0, 1); return focus(ws, id); }
+    if (ws.layout === 'strip') { ws.wins.splice(hi + 1, 0, { id }); addBreak(ws, hi, 1); return focus(ws, id); }
     const tiled = ws.wins.slice(lo, hi + 1).filter(isTiled);
-    if (tiled.length >= ws.opts.limit) { ws.wins.splice(hi + 1, 0, { id }); ws.breaks.splice(hi, 0, 2); }
-    else if (lo === hi) { ws.wins.splice(i + 1, 0, { id }); ws.breaks.splice(i, 0, 1); }
+    if (tiled.length >= ws.opts.limit) { ws.wins.splice(hi + 1, 0, { id }); addBreak(ws, hi, 2); }
+    else if (lo === hi) { ws.wins.splice(i + 1, 0, { id }); addBreak(ws, i, 1); }
     else { // after the one in use, but never into the first column, as in tall
       const second = ws.breaks.findIndex((b, k) => k >= lo && k < hi && b === 1) + 1, j = Math.max(i + 1, second);
-      ws.wins.splice(j, 0, { id }); ws.breaks.splice(j === second ? j : j - 1, 0, 0);
+      ws.wins.splice(j, 0, { id }); addBreak(ws, j === second ? j : j - 1, 0);
     }
     focus(ws, id);
   }
@@ -216,7 +228,7 @@ const Model = (() => {
   function run(state, command) {
     const s = structuredClone(state), ws = s.spaces[s.current], id = focused(ws);
     s.spaces.forEach(w => { w.opts = s.opts; });
-    const [name, arg] = command.split(' ');
+    const [name, arg, share] = command.split(' ');
     const needs = tiled => !id ? 'no window' : tiled && ws.wins[at(ws, id)].flag ? 'the window floats' : null;
     const step = (list, by) => list[(list.indexOf(id) + by + list.length) % list.length];
     const by = arg === 'prev' ? -1 : 1;
@@ -230,6 +242,10 @@ const Model = (() => {
         [ws.wins[a], ws.wins[b]] = [ws.wins[b], ws.wins[a]]; } break;
       case 'grow': note = needs(true) ?? resize(ws, id, grow); break;
       case 'shrink': note = needs(true) ?? resize(ws, id, shrink); break;
+      case 'divide': divide(ws, +arg, +share); break;
+      case 'split': { const u = units(ws)[pageOf(ws, id)]; // the divider after the window in use, or before it
+        const k = u?.inner.find(k => k >= at(ws, id)) ?? u?.inner.at(-1);
+        if (k === undefined) note = 'no divider'; else divide(ws, k, +arg); break; }
       case 'float': if (!(note = needs())) { const w = ws.wins[at(ws, id)]; if (w.flag) delete w.flag; else w.flag = 'float'; } break;
       case 'hide': if (!(note = needs())) leave(ws, id, () => { ws.wins[at(ws, id)].gone = 'hidden'; }); break;
       case 'show': ws.wins.forEach(w => { if (w.gone === 'hidden') delete w.gone; }); if (!focused(ws) && shown(ws).length) focus(ws, shown(ws)[0]); break;
@@ -282,31 +298,85 @@ const Model = (() => {
     }
   }
 
+  // The column in the list window i is in, and its windows' heights to each other.
+  function heights(ws, i) {
+    let lo = i, hi = i;
+    while (lo > 0 && ws.breaks[lo - 1] === 0) lo--;
+    while (ws.breaks[hi] === 0) hi++;
+    const h = [1]; for (let k = lo; k < hi; k++) h.push(h.at(-1) * ws.sizes[k].below);
+    return { lo, h, of: at => h[at - lo] };
+  }
+  // Each window as a share of the display, x counted along the workspace, and the dividers
+  // between them: k is the break, `from` and `size` the stretch it moves in.
+  function geometry(ws) {
+    const wins = [], dividers = []; let x = 0;
+    const strip = ws.layout === 'strip', wide = strip ? .5 : 1;
+    for (const u of units(ws)) {
+      const across = u.inner.find(k => ws.breaks[k] === 1), left = u.columns.length > 1 ? ws.sizes[across].left : 1;
+      u.columns.forEach((c, n) => {
+        const cx = x + (n ? left : 0), w = strip ? wide : n ? 1 - left : left;
+        const { of } = heights(ws, c[0].at), all = c.reduce((sum, m) => sum + of(m.at), 0); let y = 0;
+        c.forEach((m, k) => {
+          const h = of(m.at) / all;
+          if (k) dividers.push({ k: u.inner.findLast(b => b < m.at), row: true, x: cx, w, y, from: wins.at(-1).y, size: wins.at(-1).h + h });
+          wins.push({ id: m.id, x: cx, y, w, h }); y += h;
+        });
+      });
+      if (u.columns.length > 1) dividers.push({ k: across, row: false, x: x + left, y: 0, from: x, size: 1 });
+      u.floating.forEach((m, n) => wins.push({ id: m.id, x: x + .2 + n * .06, y: .22 + n * .06, w: strip ? .3 : .45, h: .5, float: true }));
+      x += wide;
+    }
+    return { wins, dividers, width: Math.max(1, x) };
+  }
+  // The divider at break k goes to `share` of the stretch it moves in; only the windows on its two
+  // sides change, so the two keep what they had between them.
+  function divide(ws, k, share) {
+    share = Math.min(.9, Math.max(.1, share));
+    if (ws.breaks[k] === 1) { ws.sizes[k].left = share; return; }
+    const u = units(ws).find(u => u.inner.includes(k)); if (!u) return;
+    const above = u.tiled.findLast(m => m.at <= k).at, below = u.tiled.find(m => m.at > k).at;
+    const { lo, h, of } = heights(ws, above), both = of(above) + of(below);
+    h[above - lo] = both * share; h[below - lo] = both * (1 - share);
+    h.slice(1).forEach((x, n) => { ws.sizes[lo + n].below = x / h[n]; });
+  }
+
   // MARK: checker
   const picture = s => s.spaces.map(w => `${text(w)} @${focused(w)}`).join(' ; ');
-  const places = s => s.spaces.map(text).join(' ; ');
+  const drawn = ws => geometry(ws).wins.map(b => [b.id, ...[b.x, b.y, b.w, b.h].map(v => v.toFixed(5))].join()).join(' ');
+  const places = s => s.spaces.map(w => text(w) + drawn(w)).join(' ; ');
+  // With the sizes breaks remember but don't show now.
+  const whole = s => picture(s) + places(s) + JSON.stringify(s.spaces.map(w => w.sizes.map(z => [z.left.toFixed(5), z.below.toFixed(5)])));
   const mates = ws => { const m = {}; units(ws).forEach((u, n) => [...u.tiled, ...u.floating].forEach(w => { m[w.id] = n; })); return m; };
   const rules = {
     'at most two columns on a page': s => s.spaces.every(columnsOk),
     'a page with two or more windows has two columns': s => s.spaces.every(w => units(w).every(u => !isStack(w, u))),
     'a window is on one workspace': s => { const all = s.spaces.flatMap(w => w.wins.filter(x => x.gone !== 'away').map(x => x.id)); return new Set(all).size === all.length; },
-    'one break between each two windows': s => s.spaces.every(w => w.breaks.length === Math.max(0, w.wins.length - 1)),
+    'one break between each two windows': s => s.spaces.every(w => w.breaks.length === Math.max(0, w.wins.length - 1) && w.sizes.length === w.breaks.length),
     'the focus is on a window shown, if there is one': s => s.spaces.every(w => shown(w).length ? shown(w).includes(focused(w)) : focused(w) === null),
-    'open, close: all as before': s => { const o = run(s, 'open').state; return picture(run(o, 'close').state) === picture(s); },
+    'open, close: all as before': s => { const o = run(s, 'open').state; return whole(run(o, 'close').state) === whole(s); },
     'hide, show: places as before': s => { const w = s.spaces[s.current]; if (w.wins.some(x => x.gone === 'hidden') || !focused(w)) return true; return places(run(run(s, 'hide').state, 'show').state) === places(s); },
-    'float, tile: all as before': s => picture(run(run(s, 'float').state, 'float').state) === picture(s),
+    'float, tile: all as before': s => whole(run(run(s, 'float').state, 'float').state) === whole(s),
     'send away and back: places as before': s => { if (!focused(s.spaces[s.current])) return true; const to = (s.current + 1) % 4 + 1; return places(run(run(s, `send ${to}`).state, `send ${s.current + 1}`).state) === places(s); },
     'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
       const a = mates(s.spaces[s.current]), b = mates(run(s, c).state.spaces[s.current]), both = Object.keys(a).filter(x => x in b);
       return s.spaces[s.current].layout === 'strip' || both.every(x => both.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
     'closing a window sent away changes nothing where it was': s => { const w = s.spaces[s.current]; if (!focused(w)) return true;
-      const sent = run(s, `send ${(s.current + 1) % 4 + 1}`).state, closed = run(sent, 'close').state; return text(sent.spaces[s.current]) === text(closed.spaces[s.current]); },
+      const sent = run(s, `send ${(s.current + 1) % 4 + 1}`).state, closed = run(sent, 'close').state; return places({ spaces: [sent.spaces[s.current]] }) === places({ spaces: [closed.spaces[s.current]] }); },
+    'tiled windows fill their page and none is cut': s => s.spaces.every(w => w.layout === 'strip' || units(w).every((u, n) => {
+      const mine = geometry(w).wins.filter(b => !b.float && u.tiled.some(t => t.id === b.id));
+      return !mine.length || Math.abs(mine.reduce((a, b) => a + b.w * b.h, 0) - 1) < 1e-6 && mine.every(b => b.w > 0 && b.h > 0 && b.x > n - 1e-9 && b.x + b.w < n + 1 + 1e-9); })),
+    'a divider between rows moves only the windows beside it': s => { const g = geometry(s.spaces[s.current]);
+      return g.dividers.filter(d => d.row).every(d => { const b = geometry(run(s, `divide ${d.k} 0.8`).state.spaces[s.current]).wins;
+        return g.wins.filter((w, n) => JSON.stringify([w.y, w.h].map(v => v.toFixed(5))) !== JSON.stringify([b[n].y, b[n].h].map(v => v.toFixed(5)))).length <= 2; }); },
   };
+  const undone = (s, a, b, see) => { const g = run(s, a); return g.note ? null : see(run(g.state, b).state) === see(s); };
   const wishes = {
-    'grow, shrink: as before': s => { const g = run(s, 'grow'); return g.note ? null : places(run(g.state, 'shrink').state) === places(s); },
-    'shrink, grow: as before': s => { const g = run(s, 'shrink'); return g.note ? null : places(run(g.state, 'grow').state) === places(s); },
+    'grow, shrink: places as before': s => undone(s, 'grow', 'shrink', s => s.spaces.map(text).join()),
+    'shrink, grow: places as before': s => undone(s, 'shrink', 'grow', s => s.spaces.map(text).join()),
+    'of those, sizes too, grow, shrink': s => undone(s, 'grow', 'shrink', s => s.spaces.map(text).join()) ? undone(s, 'grow', 'shrink', places) : null,
+    'of those, sizes too, shrink, grow': s => undone(s, 'shrink', 'grow', s => s.spaces.map(text).join()) ? undone(s, 'shrink', 'grow', places) : null,
   };
-  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'swap next', 'swap prev', 'grow', 'shrink', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
+  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'swap next', 'swap prev', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
   function broken(s) { return Object.keys(rules).find(r => !rules[r](s)); }
   const play = (steps, opts) => steps.reduce((s, c) => run(s, c).state, initial(opts));
   function check(opts, sequences = 3000, length = 14, seed = 1) {
@@ -329,7 +399,7 @@ const Model = (() => {
     }
     return { states, failures, met };
   }
-  return { initial, run, units, text, focused, shown, pageOf, check, play, picture, rules, defaults };
+  return { initial, run, units, geometry, text, focused, shown, pageOf, check, play, picture, rules, defaults, wishes: Object.keys(wishes) };
 })();
 </script>
 
@@ -351,17 +421,7 @@ function act(command) {
   render(r.note ? `${command}: ${r.note}` : command);
 }
 
-// Each window as a share of the display, x counted along the workspace.
-function boxes(ws) {
-  const out = []; let x = 0;
-  for (const u of Model.units(ws)) {
-    const strip = ws.layout === 'strip', wide = strip ? .5 : 1 / (u.columns.length || 1);
-    u.columns.forEach((c, n) => c.forEach((w, r) => out.push({ id: w.id, x: x + n * wide, y: r / c.length, w: wide, h: 1 / c.length })));
-    u.floating.forEach((w, n) => out.push({ id: w.id, x: x + .2 + n * .06, y: .22 + n * .06, w: strip ? .3 : .45, h: .5, float: true }));
-    x += strip ? .5 : 1;
-  }
-  return { list: out, width: Math.max(1, x) };
-}
+const boxes = ws => { const g = Model.geometry(ws); return { ...g, list: g.wins }; };
 
 function render(note = '') {
   const display = $('#display'), ws = state.spaces[state.current];
@@ -369,7 +429,7 @@ function render(note = '') {
     let row = display.children[n];
     if (!row) { row = display.appendChild(document.createElement('div')); row.className = 'row'; row.dataset.n = n + 1;
       row.addEventListener('scroll', follow); }
-    const { list, width } = boxes(w), unit = w.layout === 'strip' ? .5 : 1;
+    const { list, width, dividers } = boxes(w), unit = w.layout === 'strip' ? .5 : 1;
     const snaps = Math.round(width / unit), have = row.querySelectorAll('.snap');
     for (let k = have.length; k < snaps; k++) row.append(Object.assign(document.createElement('div'), { className: 'snap' }));
     row.querySelectorAll('.snap').forEach((e, k) => { if (k >= snaps) e.remove(); else { e.style.left = k * unit * 100 + '%'; e.style.width = unit * 100 + '%'; } });
@@ -382,6 +442,15 @@ function render(note = '') {
       Object.assign(e.style, { left: b.x * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%' });
     }
     old.forEach(e => e.remove());
+    const bars = row.querySelectorAll('.bar');
+    bars.forEach((e, k) => { if (k >= dividers.length) e.remove(); });
+    dividers.forEach((d, k) => {
+      const e = bars[k] ?? row.appendChild(document.createElement('div'));
+      e.className = 'bar ' + (d.row ? 'across' : 'down');
+      Object.assign(e.style, { left: d.x * 100 + '%', top: d.y * 100 + '%', width: d.row ? d.w * 100 + '%' : '', height: d.row ? '' : '100%' });
+      e.onpointerdown = down => drag(e, d, down);
+      e.ondblclick = () => act(`divide ${d.k} 0.5`);
+    });
     const f = list.find(b => b.id === Model.focused(w)), size = row.clientWidth;
     if (f && !swiping) {
       let to = Math.floor(f.x) * size;
@@ -429,6 +498,20 @@ function follow() {
 $('#display').addEventListener('scroll', follow);
 for (const e of ['wheel', 'touchstart']) $('#display').addEventListener(e, () => { swiping = true; }, { passive: true });
 
+// Drags divider d: every move starts from the state before the drag, which is one step for undo.
+function drag(bar, d, down) {
+  const start = state, display = $('#display'), row = bar.parentElement, box = display.getBoundingClientRect();
+  down.preventDefault(); bar.setPointerCapture(down.pointerId); display.classList.add('dragging');
+  let moved = false;
+  bar.onpointermove = e => {
+    const at = d.row ? (e.clientY - box.top) / display.clientHeight : (e.clientX - box.left + row.scrollLeft) / row.clientWidth;
+    if (!moved) { past.push(start); moved = true; }
+    state = Model.run(start, `divide ${d.k} ${(at - d.from) / d.size}`).state;
+    render('divider');
+  };
+  bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; display.classList.remove('dragging'); };
+}
+
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('select, input')) return;
   const digit = e.code.match(/^Digit([1-4])$/)?.[1];
@@ -438,7 +521,7 @@ addEventListener('keydown', e => {
 $('#keys').append(...KEYS.map(([key, command, label]) => {
   const b = Object.assign(document.createElement('button'), { innerHTML: `<b>${key}</b>${label}` });
   b.onclick = () => { act(command); b.blur(); }; return b;
-}), Object.assign(document.createElement('span'), { innerHTML: '<b>1–4</b> workspace, with <b>shift</b> send there. Two fingers: sideways turns pages, up and down switches.' }));
+}), Object.assign(document.createElement('span'), { innerHTML: '<b>1–4</b> workspace, with <b>shift</b> send there. Two fingers: sideways turns pages, up and down switches. Drag the gap between windows to resize, double-click it for equal halves.' }));
 document.querySelectorAll('[data-opt]').forEach(e => { e.onchange = () => { state = structuredClone(state); state.opts[e.dataset.opt] = e.dataset.opt === 'limit' ? +e.value : e.value; e.blur(); }; });
 
 $('#check').onclick = () => {

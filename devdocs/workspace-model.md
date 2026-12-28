@@ -317,8 +317,8 @@ there is a **break**, one of three, from weak to strong:
 | column | a space | beside, in a new column |
 | page | `│` | on a new page |
 
-So `A B/C │ D` is not only how a workspace is written down here: with the sizes and the focus, it is
-the whole state. A page is what lies between two page breaks and needs no identity of its own. Two rules
+So `A B/C │ D` is not only how a workspace is written down here: with the focus and the sizes, which
+are on the breaks too, it is the whole state. A page is what lies between two page breaks and needs no identity of its own. Two rules
 hold at all times:
 
 - **A page has at most two columns.**
@@ -352,6 +352,24 @@ one stack opens into two columns.
 | `*A B │ C` | `*A │ B │ C` | `*A/B C` |
 | `A *B/C/E │ D` | `A *B/C │ E │ D` | `A *B/C/E/D` |
 
+### Sizes
+
+**Decided: a break holds the sizes on its two sides.** A column break has the share of the page left of
+it, half to begin with. A row break has how high the window below is next to the one above, equal to
+begin with. Dragging a divider changes its break and moves only what it lies between: the two sides
+keep what they had together, as in every layout.
+
+- **The round trip holds for sizes too**: opening adds a break and closing takes that one away, and
+  the others were never touched. A window that opens takes as much height as the one above it, or
+  below it at the top of a column, and all in the column shrink alike.
+- **A break remembers both sizes whatever it is now**, so `A B` at 70 to 30 comes back as that after
+  `grow` and `shrink`.
+- **Sizes belong to the places, not to the windows**: swapping leaves them, and closing A in `A B/C`
+  leaves B at the width A had. They go with their break: with B closed in `A B`, the next window
+  beside A starts at half again.
+- When a window leaves the middle of a column, those above and below it keep their heights to each
+  other.
+
 ### What follows from it
 
 - **The round trip (C7) holds by construction**: opening adds the break that closing takes away. Focus
@@ -375,8 +393,8 @@ one stack opens into two columns.
 ### The prototype
 
 `devtools/model-prototype.html` is this model in a browser, to try by hand; `devtools/model-check` runs
-it through random sequences against the rules above and the round trips. They cover places and focus
-only, not sizes, the mouse or anything macOS decides. Most of the rules here came from trying the
+it through random sequences against the rules above and the round trips. They cover places,
+focus and sizes, not windows that refuse a size or anything else macOS decides. Most of the rules here came from trying the
 earlier ones there. Once the layout is built, its Swift tests take over: the sequences tried here
 become scenario tests, and the prototype can go.
 
@@ -406,7 +424,7 @@ have one state, and most of the code.
 | Shared | Differs |
 |---|---|
 | The list with its breaks, in place of `ColumnID`; closing, `grow`, `shrink`, windows not shown | The strongest break, and what closes up: a page or a column |
-| The heights of rows, and learning windows' minimum and maximum widths | Widths: on a page they add up to the whole view |
+| The heights of rows, and learning windows' minimum and maximum widths | Widths: a share of the page on its one column break; in the strip each column has its own |
 | Mouse resize: the divider between two columns in view, and between rows | The outer edges of a page aren't dividers |
 | The view that scrolls, parking, swipes, the overview's wide card (`ScrollingLayout`) | Where the view can rest |
 
@@ -481,8 +499,6 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 - **Q21. A command to turn the page?** Without one the keyboard goes window by window.
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
   has to go once a page is something else.
-- **Q22. Whose are the sizes?** A width for each page's columns and heights for the rows have to
-  survive the breaks changing. The prototype has none.
 - **Q23. How many windows can a column hold?** Today's strip stops at 4. The prototype has no limit.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it

@@ -232,7 +232,8 @@ follow from the list and hold no state. Workspaces lie vertically, as in M3.
 | **C12** neighbours together | - | - | - | - | - | + | + | ~ | - | - |
 | **C16** a contained change | + | ~ | ~ | ~ | ~ | + | ~ | ~ | ~ | ~ |
 
-- **C7.** O2 moves no window that was there, so only the focus and the view have to go back. O3 has
+- **C7.** The marks are for the places of windows. The focus doesn't come back today in any layout
+  when the window wasn't opened at the end of the list (Q15). O2 moves no window that was there, so only the focus and the view have to go back. O3 has
   to remember where the pushed window came from, and it is unclear what that is worth once
   something else happened in between. In O6 to O8 the windows return by themselves and the view has
   to be put back; whether the strip does that today hasn't been checked.
@@ -304,7 +305,7 @@ windows. The next window opens on a page of its own, right after, and fills it.
 So three windows look as they do in `tall`, and the fourth no longer squeezes them. The window
 goes in after the one in use, as in every layout: with A in use in `A B`, W gives `A W/B`.
 
-The round trip (C7) holds with nothing remembered: a new second column halves the first and gives
+For the windows' places, the round trip (C7) holds with nothing remembered (the focus is Q15): a new second column halves the first and gives
 the width back when it goes, a new window in the second column splits its height with the one
 there, and a new page goes away with its last window.
 
@@ -416,8 +417,8 @@ today's strip stays useful, not whether lanes are needed.
 ## Open questions
 
 Coming back to a group shows the page last used there, which Q3 settled. The numbers missing below
-are answered or fell away with the lanes. Asked one at a time, the first ones first: most of the others follow from them. An answer moves to
-the part of this document it settles, marked **Decided**.
+are answered or fell away with the lanes. They are asked one at a
+time, and an answer moves to the part of this document it settles, marked **Decided**.
 
 ### The structure
 
@@ -432,8 +433,11 @@ the part of this document it settles, marked **Decided**.
 
 ### The pages layout
 
-- **Q15. What shows when a page's last window closes**, the page before or the one after? For a
-  window just opened, C7 answers it: the page in view before.
+- **Q15. Which window gets the focus when one closes?** That decides which page shows. Today it is
+  the one that takes the closed window's place in the list, so the next one. With C7 it would have
+  to be the window focused before: with A in use in `A B`, W opens and closes again, and today the
+  focus ends on B, not on A. With pages that shows more: after `A B/C`, `W`, `D`, closing W would
+  show D's page.
 - **Q16. Do half-empty pages need a command that tidies up**, or is `shrink` enough?
 - **Q17. More than two columns on a page:** possible by hand, or never?
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That

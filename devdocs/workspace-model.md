@@ -83,7 +83,16 @@ each other.
   Numbers belong to workspaces, so this makes **a workspace the group**, as in M3 to M5, and in M0
   with the pages layout. It takes away most of what M1 is for: numbered workspaces within a group.
   A lane would have to carry the number instead, and `workspace focus 3` would change its meaning
-  (C6). What could still ask for more than one workspace with pages is Q4.
+  (C6).
+
+- **One layout per workspace is enough (Q4).** In the pages layout, `shrink` and `grow` give a page
+  the shapes that matter (one full window, two side by side, one beside a stack), so no page needs
+  a layout of its own. That leaves out M3.
+
+**Where this leads:** workspaces up and down are the groups, with numbers; the pages of the
+workspace's layout lie sideways, without. That is M0 on the vertical axis with the pages layout:
+no new level in the model. Lanes (M1) stay an option until daily use has shown they aren't missed
+(see Order).
 
 ## Two separate choices
 
@@ -371,7 +380,7 @@ turns the pages of its one workspace.
 
 Signs that lanes are missing:
 
-- two parts of one group want different layouts, such as `tall` beside `full` (C13);
+- two parts of one group want different layouts after all, such as `tall` beside `full` (C13);
 - a fixed place within a group is wanted, with a number to jump to or to send an app to, rather than
   a page that moves as others come and go;
 - workspaces are used in pairs or runs that belong together, with the others in between in the way.
@@ -382,7 +391,8 @@ today's strip stays useful, not whether lanes are needed.
 
 ## Open questions
 
-Asked one at a time, the first ones first: most of the others follow from them. An answer moves to
+Coming back to a group shows the page last used there, which Q3 settled. The numbers missing below
+are answered or fell away with the lanes. Asked one at a time, the first ones first: most of the others follow from them. An answer moves to
 the part of this document it settles, marked **Decided**.
 
 ### The structure
@@ -393,21 +403,14 @@ the part of this document it settles, marked **Decided**.
   Still open: how a temporary group starts (a command, or going past the last group), and whether it
   has a number, which numbers being unique across displays makes harder. It can come after the
   pages layout.
-- **Q4. If one group needs two layouts, is the answer lanes (M1) or a layout per page (M3)?**
 - **Q5. Is C7 a rule**, and are there others?
 - **Q6. How often is C12 needed** in daily use?
-- **Q7. The name:** docs and code say "row" for what M1 calls a lane, and a strip's columns have rows
-  too. One of them has to give.
 
 ### Moving around
 
-- **Q8. Coming back to a group, where do you land?** Where you left it, or on its first screen?
 - **Q9. What happens at the ends?** Past the last workspace comes the first today. Do groups and
   pages go round too, or stop?
 - **Q10. May a sideways swipe leave a group?**
-- **Q11. A strip with neighbours (M1):** does a swipe leave it only when it starts at the strip's
-  end? Does a swipe into it open the near end, so that swiping back returns, or the place it was
-  left?
 - **Q12. A window sent to another group: where does it go?** To the page last used there, or to a new
   one at the end?
 

@@ -343,8 +343,8 @@ Everything else is what a command does to the breaks (`*` marks the window in us
   places and the breaks stay. What it does at the column's edge is being tried (Q25). At the page's edge it is the page break: the window joins the next page
   at the side it came over, `A B/*C │ D E` becoming `A B │ *C/D E`, and no other window changes page.
   Trading places there sent a window back the other way, which was confusing to watch. The limit
-  doesn't apply, as with shrink. Past the last page, or before the first, the window gets a page of
-  its own; alone there already, it stays.
+  doesn't apply, as with shrink. What it does past the first or last window is
+  being tried (Q26).
 - **Swap** trades two windows, wherever they are, such as the one in use with the first on its page.
   The breaks stay.
 
@@ -516,6 +516,10 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   (`A *B/C` becomes `*B A/C`), or joins that column (`A/*B C`), as it joins the next page at a page's
   edge. Joining needs an exception: a window alone in its column still trades places, as it would
   leave one stack behind. A column of its own in between (`A *B C`) would need three columns on a page.
+- **Q26. What does a move do past the first or last window**, where there is no page to join? A page of
+  its own (`*B/A C` becomes `*B │ A C`) isn't what one expects, and `grow` can make one. **Leaning: a
+  column of its own**, `*B A/C`, and nothing once it has that. `*B A │ C` sends C away, and is
+  what `grow` makes of it already.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

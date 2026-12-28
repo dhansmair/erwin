@@ -58,6 +58,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   <section><h2>Rules to try</h2>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
     <label>Shrink takes under it <select data-opt="shrink"><option value="window">one window<option value="column">the next column</select></label>
+    <label>A page of one stack <select data-opt="stack"><option value="open">opens into two columns<option value="allow">is allowed</select></label>
     <label>Shrink on the last window <select data-opt="end"><option value="back">moves it back<option value="nothing">does nothing</select></label>
     <label>A page grown to full <select data-opt="keep"><option value="no">takes new windows<option value="yes">takes none</select></label>
     <label>Turning a page focuses <select data-opt="turn"><option value="last">the last used<option value="first">the first</select></label>
@@ -73,7 +74,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, shrink: 'window', keep: 'no', turn: 'last', end: 'back' };
+  const defaults = { limit: 3, shrink: 'window', keep: 'no', turn: 'last', end: 'back', stack: 'open' };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], used: [], kept: null })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -222,7 +223,7 @@ const Model = (() => {
     // rule, with its column too). The old break goes after it, so what follows stays apart.
     let column = n + 1; while (all[column] && ws.breaks[all[column].k] === 0) column++;
     const k = all[n].k, down = []; for (let v = ws.breaks[k] - 1; v >= 0; v--) down.push(v);
-    const ok = set(ws, k, down, (old, v) => { const end = v === 1 || ws.opts.shrink === 'column' ? column : n + 1; if (all[end]) ws.breaks[all[end].k] = Math.max(ws.breaks[all[end].k], old); });
+    const ok = set(ws, k, down, (old, v) => { const end = v === 1 && ws.opts.stack === 'allow' || ws.opts.shrink === 'column' ? column : n + 1; if (all[end]) ws.breaks[all[end].k] = Math.max(ws.breaks[all[end].k], old); });
     if (!ok) return 'no room';
     if (ws.kept === id) ws.kept = null;
     return null;
@@ -244,14 +245,15 @@ const Model = (() => {
       case 'swap': if (!(note = needs(true))) {
         const list = tiledIds(ws), a = at(ws, id), b = at(ws, step(list, by));
         [ws.wins[a], ws.wins[b]] = [ws.wins[b], ws.wins[a]]; } break;
-      case 'grow': note = needs(true) ?? grow(ws, id); break;
-      case 'shrink': note = needs(true) ?? shrink(ws, id); break;
+      case 'grow': note = needs(true) ?? resize(ws, id, grow); break;
+      case 'shrink': note = needs(true) ?? resize(ws, id, shrink); break;
       case 'float': if (!(note = needs())) { const w = ws.wins[at(ws, id)]; if (w.flag) delete w.flag; else w.flag = 'float'; } break;
       case 'hide': if (!(note = needs())) leave(ws, id, () => { ws.wins[at(ws, id)].gone = 'hidden'; }); break;
       case 'show': ws.wins.forEach(w => { if (w.gone === 'hidden') delete w.gone; }); if (!focused(ws) && shown(ws).length) focus(ws, shown(ws)[0]); break;
       case 'layout': ws.layout = ws.layout === 'pages' ? 'strip' : 'pages'; {
         let n = 1;
         ws.breaks = ws.breaks.map(b => ws.layout === 'strip' ? Math.min(b, 1) : b === 0 ? 0 : (n = n === 2 ? 1 : 2) === 1 ? 2 : 1);
+        openStacks(ws, id);
       } break;
       case 'workspace': s.current = arg === 'next' || arg === 'prev' ? (s.current + by + 4) % 4 : arg - 1; break;
       case 'send': { const to = s.spaces[arg - 1];
@@ -273,12 +275,37 @@ const Model = (() => {
     return { state: s, note };
   }
 
+  // A page of one stacked column, where the rule says it has to have two.
+  const isStack = (ws, u) => ws.layout === 'pages' && ws.opts.stack === 'open' && u.tiled.length > 1 && u.columns.length === 1;
+  // grow and shrink go on past a page that is one stack; the pages they leave behind open up,
+  // at the end nearer to where the window left.
+  function resize(ws, id, step) {
+    const old = structuredClone([ws.breaks, ws.kept]);
+    let note = step(ws, id);
+    if (!note && isStack(ws, units(ws)[pageOf(ws, id)])) note = step(ws, id);
+    if (note) { [ws.breaks, ws.kept] = old; return note; }
+    openStacks(ws, id);
+    return null;
+  }
+  // For every page in the list, windows not shown included: with one of them back, or the ones
+  // shown gone, it still has two columns. `from`: a window on the page that was changed.
+  function openStacks(ws, id) {
+    if (ws.layout !== 'pages' || ws.opts.stack !== 'open') return;
+    const from = at(ws, id);
+    for (let i = 0; i < ws.wins.length;) {
+      const [lo, hi] = unit(ws, i);
+      if (hi > lo && !ws.breaks.slice(lo, hi).includes(1)) ws.breaks[hi < from ? hi - 1 : lo] = 1;
+      i = hi + 1;
+    }
+  }
+
   // MARK: checker
   const picture = s => s.spaces.map(w => `${text(w)} @${focused(w)}`).join(' ; ');
   const places = s => s.spaces.map(text).join(' ; ');
   const mates = ws => { const m = {}; units(ws).forEach((u, n) => [...u.tiled, ...u.floating].forEach(w => { m[w.id] = n; })); return m; };
   const rules = {
     'at most two columns on a page': s => s.spaces.every(columnsOk),
+    'no page is one stack, if that is chosen': s => s.spaces.every(w => units(w).every(u => !isStack({ ...w, opts: s.opts }, u))),
     'a window is on one workspace': s => { const all = s.spaces.flatMap(w => w.wins.filter(x => x.gone !== 'away').map(x => x.id)); return new Set(all).size === all.length; },
     'one break between each two windows': s => s.spaces.every(w => w.breaks.length === Math.max(0, w.wins.length - 1)),
     'the focus is on a window shown, if there is one': s => s.spaces.every(w => shown(w).length ? shown(w).includes(focused(w)) : focused(w) === null),

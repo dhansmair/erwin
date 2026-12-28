@@ -19,7 +19,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   #text { font: 600 18px ui-monospace, monospace; min-height: 1.5em; white-space: pre-wrap; }
   #text .f { color: var(--accent); }
   #note { color: var(--dim); min-height: 1.5em; }
-  #display { aspect-ratio: 16/10; max-height: calc(100vh - 210px); width: 100%; border: 1px solid var(--line); border-radius: 10px;
+  #display { container-type: size; aspect-ratio: 16/10; max-height: calc(100vh - 210px); width: 100%; border: 1px solid var(--line); border-radius: 10px;
     background: var(--desk); overflow-y: scroll; overflow-x: hidden; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
   .row { height: 100%; position: relative; overflow-x: scroll; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
     scroll-snap-align: start; scroll-snap-stop: always; scrollbar-width: none; }
@@ -27,9 +27,16 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   .snap { position: absolute; top: 0; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
   .win { position: absolute; padding: 4px; transition: left .2s, top .2s, width .2s, height .2s; z-index: 1; cursor: pointer; }
   .win.float { z-index: 2; }
-  .win > div { width: 100%; height: 100%; border-radius: 8px; display: grid; place-items: center; font: 700 44px system-ui; color: #fff; border: 4px solid transparent; }
-  .win.float > div { box-shadow: 0 8px 24px #0006; }
-  .win.focus > div { border-color: light-dark(#18181b, #fff); }
+  /* As the windows on the homepage (site/static/style.css), with an outline for the focus. */
+  .win > div { width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; font: 700 44px system-ui; color: #fff;
+    border: .15cqw solid #ffffff14; border-radius: 1.2cqw; box-shadow: inset 0 0 1.6cqw #0000008c; }
+  .win header { flex: none; display: flex; gap: .6cqw; padding: .9cqw 1cqw; background: #181a21f0; }
+  .win header i { width: 1cqw; height: 1cqw; border-radius: 50%; background: #ffffff2e; }
+  .win.focus header i { background: #ff5f57; }
+  .win.focus header i:nth-child(2) { background: #febc2e; }
+  .win.focus header i:nth-child(3) { background: #28c840; }
+  .win span { margin: auto; }
+  .win.focus > div { box-shadow: 0 .8cqw 2.4cqw #0009; outline: 3px solid light-dark(#18181b, #fff); outline-offset: -1px; }
   .bar { position: absolute; z-index: 1; touch-action: none; }
   .bar.down { width: 12px; margin-left: -6px; cursor: col-resize; }
   .bar.across { height: 12px; margin-top: -6px; cursor: row-resize; }
@@ -405,7 +412,7 @@ const Model = (() => {
 
 <script>
 const $ = q => document.querySelector(q);
-const KEYS = [['n', 'open', 'open'], ['q', 'close', 'close'], ['j', 'focus next', 'focus next'], ['k', 'focus prev', 'focus prev'],
+const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['j', 'focus next', 'focus next'], ['k', 'focus prev', 'focus prev'],
   ['J', 'swap next', 'swap next'], ['K', 'swap prev', 'swap prev'], ['h', 'shrink', 'shrink'], ['l', 'grow', 'grow'],
   ['t', 'float', 'float / tile'], ['x', 'hide', 'hide'], ['X', 'show', 'show hidden'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
@@ -436,8 +443,8 @@ function render(note = '') {
     const old = new Map([...row.querySelectorAll('.win')].map(e => [e.dataset.id, e]));
     for (const b of list) {
       let e = old.get(b.id); old.delete(b.id);
-      if (!e) { e = row.appendChild(document.createElement('div')); e.dataset.id = b.id; e.innerHTML = '<div></div>';
-        e.firstChild.textContent = b.id; e.firstChild.style.background = colour(b.id); e.onclick = () => act(`focus ${b.id}`); }
+      if (!e) { e = row.appendChild(document.createElement('div')); e.dataset.id = b.id; e.innerHTML = '<div><header><i></i><i></i><i></i></header><span></span></div>';
+        e.querySelector('span').textContent = b.id; e.firstChild.style.background = colour(b.id); e.onclick = () => act(`focus ${b.id}`); }
       e.className = 'win' + (b.float ? ' float' : '') + (b.id === Model.focused(w) ? ' focus' : '');
       Object.assign(e.style, { left: b.x * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%' });
     }

@@ -1,7 +1,7 @@
 # Workspace model: one model for workspaces, both axes and the strip
 
 > **Working document**, under discussion (#279). The structure isn't decided; what is decided
-> about the discrete strip is marked **Decided**. It lists what a model
+> about the pages layout is marked **Decided**. It lists what a model
 > has to do, the models on the table, and how each does against each criterion. Once settled, the
 > decisions move to `design.md` and `architecture.md`, and this file goes away.
 >
@@ -192,8 +192,8 @@ follow from the list and hold no state. Workspaces lie vertically, as in M3.
 | **O6. The row grows** | adds a column; the view scrolls (the strip) |
 | **O7. A view of N windows** | goes in the list; the layout shows N windows that follow each other, and focusing past them moves the view on by one |
 | **O8. A fixed master** | goes in the stack, which scrolls; the master stays |
-| **O9. Discrete strip, filled** | goes in beside the one in use; the strip's columns are cut into screens in list order, so later ones move on |
-| **O10. Discrete strip, fixed screens** | goes on the screen in use if that has room, else on a new screen right after it |
+| **O9. Pages layout, filled** | goes in beside the one in use; the columns are cut into pages in list order, so later ones move on |
+| **O10. Pages layout, fixed** | goes on the page in use if that has room, else on a new page right after it |
 
 | | O1 | O2 | O3 | O4 | O5 | O6 | O7 | O8 | O9 | O10 |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -223,46 +223,49 @@ follow from the list and hold no state. Workspaces lie vertically, as in M3.
 window's place no longer follows from the list. Overflow onto another display, because displays
 are kept apart.
 
-## The discrete strip (O9, O10)
+## The pages layout (O9, O10)
 
-A strip divided into screens, each exactly one display wide. The view only ever rests on a whole
-screen, so no window is cut at an edge or left half in view, unlike in today's strip. The columns
-of a screen always fill it: a column between two halves that takes the full width has a screen to
+**Decided:** the discrete strip is called `pages` (`layout set pages`), and its parts are **pages**.
+M3 also has pages, but there they are a level of the model, each with a layout of its own.
+
+A strip divided into pages, each exactly one display wide. The view only ever rests on a whole
+page, so no window is cut at an edge or left half in view, unlike in today's strip. The columns
+of a page always fill it: a column between two halves that takes the full width has a page to
 itself, and leaves no gap.
 
 ### In each structure
 
-| | With a discrete strip |
+| | With the pages layout |
 |---|---|
 | **M0 Today** | No cut windows, and each sideways swipe is one screen. Still no groups of several workspaces. |
 | **M1 Lanes, fixed** | C1, C2 and C11 become `+`: each swipe moves one screen, whether the next one is in the strip or the next workspace, and the strip grows while the numbers stay. |
 | **M2 Lanes, growing** | Mostly redundant: two things in the lane grow. |
-| **M3 Pages** | Redundant: its screens are pages inside a layout. |
+| **M3 Pages** | Redundant: both have pages. |
 | **M4 Paged layouts** | The same idea for one layout. O9 is O4 with columns. |
 | **M5 Strip only** | The simplest strip, but without C12, the main reason to have only strips. |
 
 The cost is C12 everywhere: B and C on two screens are never seen together. Keeping today's strip
 as a second layout gives that back, along with its exceptions (C1, C2) wherever it is used.
 
-### How the strip is divided
+### How the windows are divided
 
-To keep the example short, two windows fill a screen here. A is in use, and W opens:
+To keep the example short, two windows fill a page here. A is in use, and W opens:
 
-| | O9, filled | O10, fixed screens |
+| | O9, filled | O10, fixed pages |
 |---|---|---|
 | `A B / C D` becomes | `A W / B C / D` | `A B / W / C D` |
-| State | none: the screens follow from the list and the widths | which screen each column is on |
-| W closes | the later columns move back | its screen goes away again |
-| Weakness | windows change screens unasked (C8) | screens with few windows can build up |
+| State | none: the pages follow from the list and the widths | which page each column is on |
+| W closes | the later columns move back | its page goes away again |
+| Weakness | windows change pages unasked (C8) | pages with few windows can build up |
 
-**Decided: fixed screens (O10)**, as follows from where new windows open, below.
+**Decided: fixed pages (O10)**, as follows from where new windows open, below.
 
 ### Where a new window opens
 
-**Decided.** A screen takes new windows until it has two columns, the second of them with two
-windows. The next window opens on a screen of its own, right after, and fills it.
+**Decided.** A page takes new windows until it has two columns, the second of them with two
+windows. The next window opens on a page of its own, right after, and fills it.
 
-| Windows | Screens |
+| Windows | Pages |
 |---|---|
 | 1 | `A` |
 | 2 | `A B` |
@@ -275,50 +278,60 @@ goes in after the one in use, as in every layout: with A in use in `A B`, W give
 
 The round trip (C7) holds with nothing remembered: a new second column halves the first and gives
 the width back when it goes, a new window in the second column splits its height with the one
-there, and a new screen goes away with its last window.
+there, and a new page goes away with its last window.
 
-The limit is for windows that open. By hand a screen can take other shapes, such as two windows in
+**Decided: a page grown to one full window takes no new ones.** With A grown to full, W opens on the
+next page. So the layout has to remember that A was grown: a page with one window because nothing
+else is there, or because the other one closed, has room. Shrinking A, or A leaving, ends it.
+
+The limit is for windows that open. By hand a page can take other shapes, such as two windows in
 the first column.
 
 ### `window shrink` and `window grow`
 
 **Decided:** they work much as in today's strip. The steps in detail are a proposal, with one
-difference that follows from screens always being full: a column can't be half wide with nothing
+difference that follows from pages always being full: a column can't be half wide with nothing
 beside it.
 
 | The column in use | `shrink` | `grow` |
 |---|---|---|
-| alone on its screen, 1 window | the next window comes onto the screen as the second column; refused if there is none | refused: already full |
-| alone on its screen, several windows | as above | lets the bottom window out, as the second column |
-| beside another, 1 window | pulls in the next column's top window, from this screen or the next | fills a screen of its own; the other column fills another |
-| beside another, several windows | as above, up to 4 | lets the bottom window out, onto a new screen right after |
+| alone on its page, 1 window | the next window comes onto the page as the second column. On the last page, the window moves back to the page before (**decided**) | keeps the page for itself: new windows open on the next one |
+| alone on its page, several windows | the next window comes onto the page as the second column; refused on the last page | lets the bottom window out, as the second column |
+| beside another, 1 window | pulls in the next column's top window, from this page or the next; refused if there is none | fills a page of its own; the other column fills another |
+| beside another, several windows | as above, up to 4 | lets the bottom window out, onto a new page right after |
 
-Each undoes the other: `A B` grows to `A`, `B`, and shrinks back to `A B`.
+Moving back, the window becomes the second column if the page before has only one, and otherwise
+goes in at the bottom of its last column. It is refused when that column holds 4 windows, or when
+there is no page before.
+
+Each undoes the other: `A B` grows to `A`, `B`, and shrinks back to `A B`. After moving back, `grow`
+puts the window on a page of its own again. The exception is `grow` on a window already alone on its
+page: `shrink` then pulls a window in or moves it back, and doesn't only make room again.
 
 ### Beside today's strip
 
-**Decided:** the discrete strip is a layout of its own next to today's, and the two share what
+**Decided:** the pages layout is a layout of its own next to today's, and the two share what
 they can.
 
 | Shared | Differs |
 |---|---|
-| Columns as runs of the list (`ColumnID`), with their widths and the heights of their rows (`StripLayoutState`) | Which columns make up a screen: only the discrete strip has screens |
-| Windows' minimum and maximum widths | Widths on a screen add up to the whole view |
-| Mouse resize: the divider between two columns in view, and between rows | The outer edges of a screen aren't dividers, as in `tall` |
-| A view that scrolls, parking, swipes and the overview's wide card (`ScrollingLayout`) | Where the view can rest: at screens only |
+| Columns as runs of the list (`ColumnID`), with their widths and the heights of their rows (`StripLayoutState`) | Which columns make up a page: only the pages layout has pages |
+| Windows' minimum and maximum widths | Widths on a page add up to the whole view |
+| Mouse resize: the divider between two columns in view, and between rows | The outer edges of a page aren't dividers, as in `tall` |
+| A view that scrolls, parking, swipes and the overview's wide card (`ScrollingLayout`) | Where the view can rest: at pages only |
 | `shrink` and `grow` as commands, and most of their steps | The steps that would leave a gap |
 | | Where a new window goes |
 
 Two things in the code don't fit yet:
 
 - `ScrollingLayout.insertionIndex` lets a layout say where in the list a new window goes, but not
-  change its state. Here a new window joins a column or starts a screen, so the layout has to be
+  change its state. Here a new window joins a column or starts a page, so the layout has to be
   able to do that when one arrives.
 - `window shrink` and `grow` ask for the layout by name (`LayoutController`). They should ask
   whether the layout can do it.
 
-Switching between the two keeps the columns. Coming from today's strip, columns are put on screens
-from left to right, two to a screen, and one wider than half on a screen of its own.
+Switching between the two keeps the columns. Coming from today's strip, columns are put on pages
+from left to right, two to a page, and one wider than half on a page of its own.
 
 ## What the matrices show
 
@@ -352,10 +365,6 @@ The marks aren't weighted, so counting them decides nothing.
    Does a swipe into it open the near end, so that swiping back returns, or the place it was left?
 7. **The name:** docs and code say "row" for what M1 calls a lane, and a strip's columns have rows
    too. One of them has to give.
-8. **A screen grown to one full window:** does it have room for a new one, which would undo the
-   `grow`, or does the new window open on the next screen?
-9. **`shrink` on the last screen, alone:** refused, as proposed, or does the window go back to the
-   screen before it?
-10. **More than two columns on a screen:** possible by hand, or never?
-11. **What the discrete strip is called** (`layout set <name>`), and whether "screen" is the word
-    for its parts: a display is a physical screen in the docs.
+8. **More than two columns on a page:** possible by hand, or never?
+9. **The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
+   has to go once a page is something else.

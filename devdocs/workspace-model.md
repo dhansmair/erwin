@@ -378,9 +378,12 @@ the part of this document it settles, marked **Decided**.
 
 ### The structure
 
-- **Q2. Is a group a fixed place or a temporary collection?** Always there, perhaps named and in the
-  config, or coming and going with what you're doing. Decides between M1 and M2, or something
-  between: a lane that grows only at its end, its configured workspaces keeping their numbers.
+- **Q2. Is a group a fixed place or a temporary collection?** **Leaning: both.** Fixed groups from the
+  config, always there and always in the same place, and below them temporary ones that go away with
+  their last window. The fixed ones keep their numbers whatever the temporary ones do, so C6 holds.
+  Still open: how a temporary group starts (a command, or going past the last group), and whether it
+  has a number, which numbers being unique across displays makes harder. It can come after the
+  pages layout.
 - **Q3. What does a number lead to?** A group, a workspace within one, or an app or window. The first
   two are the question whether a workspace is a group (M3, M4, M5) or a screen (M1, M2).
 - **Q4. If one group needs two layouts, is the answer lanes (M1) or a layout per page (M3)?**

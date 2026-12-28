@@ -193,13 +193,13 @@ const Model = (() => {
   }
   const tiledIds = ws => ws.wins.filter(isTiled).map(w => w.id);
 
-  // Both move the end of the column in use by one window: shrink takes the next one in, grow lets
-  // the bottom one out. A column of one window grows by the break after it, or else before it.
+  // Grow strengthens the break after the last window of the column in use: what is beside it goes
+  // to another page. Where that can't get stronger, it is the break before that window: the bottom
+  // one is let out, or a column of one window leaves the column before it.
   function grow(ws, id) {
     const n = tiledIds(ws).indexOf(id), all = shownBreaks(ws), top = ws.layout === 'strip' ? 1 : 2;
     let end = n; while (all[end] && ws.breaks[all[end].k] === 0) end++;
-    const bottom = all[end - 1];
-    for (const b of bottom && ws.breaks[bottom.k] === 0 ? [bottom] : [all[n], all[n - 1]]) {
+    for (const b of [all[end], all[end - 1]]) {
       if (!b || ws.breaks[b.k] >= top) continue;
       const up = []; for (let v = ws.breaks[b.k] + 1; v <= top; v++) up.push(v);
       if (set(ws, b.k, up)) {

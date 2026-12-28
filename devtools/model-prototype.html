@@ -67,13 +67,12 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 </main>
 <aside>
   <section><h2>Overview</h2><div id="overview"></div></section>
-  <section><h2>Rules to try</h2>
-    <label>The opposite of grow and shrink <select data-opt="back"><option value="restores">takes the last steps back<option value="rule">follows the rule alone</select></label>
+  <section><h2>Rule to try</h2>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
     <button id="check">Run 3000 random sequences</button> <button id="replay" hidden>Next step</button>
-    <pre id="report">Uses the rules chosen above.</pre></section>
+    <pre id="report">Uses the rule chosen above.</pre></section>
 </aside>
 
 <script id="model">
@@ -84,7 +83,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, back: 'restores' };
+  const defaults = { limit: 3 };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -288,7 +287,7 @@ const Model = (() => {
   // them back one at a time, as long as the workspace is as the last of them left it.
   const arrangement = ws => JSON.stringify([ws.layout, ws.wins, ws.breaks]);
   function resize(ws, id, step, by) {
-    const old = [...ws.breaks], run = ws.steps, valid = ws.opts.back === 'restores' && run?.id === id && run.left === arrangement(ws);
+    const old = [...ws.breaks], run = ws.steps, valid = run?.id === id && run.left === arrangement(ws);
     if (valid && run.by !== by) {
       ws.breaks = run.before.pop();
       if (run.before.length) run.left = arrangement(ws); else delete ws.steps;
@@ -397,7 +396,7 @@ const Model = (() => {
     'swapping sends no other window to another page': s => ['swap next', 'swap prev'].every(c => {
       const ws = s.spaces[s.current], a = mates(ws), b = mates(run(s, c).state.spaces[s.current]), others = Object.keys(a).filter(x => x !== focused(ws));
       return ws.layout === 'strip' || others.every(x => others.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
-    'grow and shrink take each other back, step by step': s => s.opts.back === 'rule' || [['grow', 'shrink'], ['shrink', 'grow']].every(([a, b]) => {
+    'grow and shrink take each other back, step by step': s => [['grow', 'shrink'], ['shrink', 'grow']].every(([a, b]) => {
       const fresh = structuredClone(s); fresh.spaces.forEach(w => { delete w.steps; });
       const seen = [fresh]; for (let n = 0; n < 4; n++) { const next = run(seen.at(-1), a); if (next.note) break; seen.push(next.state); }
       let now = seen.pop(); while (seen.length) { now = run(now, b).state; if (whole(now) !== whole(seen.pop())) return false; }
@@ -414,10 +413,6 @@ const Model = (() => {
   const undone = (s, a, b, see) => { const g = run(s, a); return g.note ? null : see(run(g.state, b).state) === see(s); };
   const wishes = {
     'swap next, prev: places as before': s => undone(s, 'swap next', 'swap prev', s => s.spaces.map(text).join()),
-    'grow, shrink: places as before': s => undone(s, 'grow', 'shrink', s => s.spaces.map(text).join()),
-    'shrink, grow: places as before': s => undone(s, 'shrink', 'grow', s => s.spaces.map(text).join()),
-    'of those, sizes too, grow, shrink': s => undone(s, 'grow', 'shrink', s => s.spaces.map(text).join()) ? undone(s, 'grow', 'shrink', places) : null,
-    'of those, sizes too, shrink, grow': s => undone(s, 'shrink', 'grow', s => s.spaces.map(text).join()) ? undone(s, 'shrink', 'grow', places) : null,
   };
   const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'swap next', 'swap prev', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
   function broken(s) { return Object.keys(rules).find(r => !rules[r](s)); }
@@ -565,7 +560,7 @@ $('#keys').append(...KEYS.map(([key, command, label]) => {
   const b = Object.assign(document.createElement('button'), { innerHTML: `<b>${key}</b>${label}` });
   b.onclick = () => { act(command); b.blur(); }; return b;
 }), Object.assign(document.createElement('span'), { innerHTML: '<b>1–4</b> workspace, with <b>shift</b> send there. Two fingers: sideways turns pages, up and down switches. Drag the gap between windows to resize, double-click it for equal halves.' }));
-document.querySelectorAll('[data-opt]').forEach(e => { e.onchange = () => { state = structuredClone(state); state.opts[e.dataset.opt] = e.dataset.opt === 'limit' ? +e.value : e.value; e.blur(); }; });
+document.querySelectorAll('[data-opt]').forEach(e => { e.onchange = () => { state = structuredClone(state); state.opts[e.dataset.opt] = +e.value; e.blur(); }; });
 
 $('#check').onclick = () => {
   const { states, failures, met } = Model.check(state.opts), names = Object.keys(failures);

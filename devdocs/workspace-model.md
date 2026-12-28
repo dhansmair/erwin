@@ -318,7 +318,8 @@ there is a **break**, one of three, from weak to strong:
 | page | `│` | on a new page |
 
 So `A B/C │ D` is not only how a workspace is written down here: with the focus and the sizes, which
-are on the breaks too, it is the whole state. A page is what lies between two page breaks and needs no identity of its own. Two rules
+are on the breaks too, it is the whole state, but for the steps grow and shrink can take back (below).
+A page is what lies between two page breaks and needs no identity of its own. Two rules
 hold at all times:
 
 - **A page has at most two columns.**
@@ -348,6 +349,13 @@ Everything else is what a command does to the breaks (`*` marks the window in us
 A break is strengthened or weakened to the next value that keeps a page to two columns. Where grow or
 shrink would leave the page in use as one stack, it goes on for one more step; a page left behind as
 one stack opens into two columns.
+
+**Grow and shrink take each other's steps back.** Both `A/*B C` and `A *B/C` grow to `A *B │ C`, so no
+rule that looks at the arrangement alone can lead back to each. The workspace therefore remembers the
+last run of steps one window took in one direction, and the other command takes them back one at a
+time. That holds while the same window is in use and the workspace is as the run left it: moving the
+focus away and back, or opening a window and closing it, keeps it. Otherwise the rules above apply.
+It can be forgotten at any time, as on a restart, and nothing else depends on it.
 
 | | `grow` | `shrink` |
 |---|---|---|
@@ -391,9 +399,6 @@ keep what they had together, as in every layout.
   can't hold, and closing the new window makes it full again.
 - **Windows change pages only by a command** (C8). Pages with few windows can build up, such as
   `A │ D`; `shrink` on A brings D over, and there is no command that packs them all (Q16).
-- **`shrink` doesn't always undo `grow`**, about nine times in ten. It takes from what follows, and
-  can't tell from which side a window came: `A *D │ B` grows to `A │ *D │ B` and shrinks to
-  `A │ *D B`. For the last window it always does.
 
 ### The prototype
 
@@ -410,7 +415,8 @@ become scenario tests, and the prototype can go.
   stays within the page and covers part of the one beside it, and nothing else moves. A window with a
   maximum width can leave its column partly empty.
 - **A swipe turns one page and focuses the window last used there** (Q20). It stops at the first and
-  last page (Q9). `window focus next|prev` goes on to the next page at a page's end.
+  last page (Q9). `window focus next|prev` goes on to the next page at a page's end; no
+  command of its own turns a page (Q21).
 - **On the horizontal axis** a sideways swipe turns pages and never leaves the workspace, while on
   `tall` it switches workspaces. That is the strip's exception (C1, C2), so the layout is meant for
   the vertical axis.
@@ -501,7 +507,6 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 
 ### The pages layout
 
-- **Q21. A command to turn the page?** Without one the keyboard goes window by window.
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
   has to go once a page is something else.
 - **Q23. How many windows can a column hold?** Today's strip stops at 4. The prototype has no limit.

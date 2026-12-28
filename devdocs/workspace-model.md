@@ -351,6 +351,10 @@ window last focused in that workspace, on that window's page if there is room, e
 right after it. A window sent back returns to the place it left, as today. If its page is gone by
 then, it arrives like a new one.
 
+**Decided (Q16): no command that packs the pages together.** After closing windows, a workspace can
+have more pages than its windows need, such as `A`, `D` where `A D` would fit. `shrink` on A brings D
+over. A command can be added if that turns out to be needed often.
+
 ### Floating windows
 
 **Decided (Q13): a floating window belongs to its page.** It leaves with the page when that turns and
@@ -446,7 +450,6 @@ time, and an answer moves to the part of this document it settles, marked **Deci
 
 ### The pages layout
 
-- **Q16. Do half-empty pages need a command that tidies up**, or is `shrink` enough?
 - **Q17. More than two columns on a page?** No step of `shrink`, `grow` or a new window makes a
   third, so **leaning: no**, until it is missed.
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That

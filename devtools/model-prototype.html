@@ -55,17 +55,12 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 </main>
 <aside>
   <section><h2>Overview</h2><div id="overview"></div></section>
-  <section><h2>Rules to try</h2>
+  <section><h2>Rule to try</h2>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
-    <label>Shrink takes under it <select data-opt="shrink"><option value="window">one window<option value="column">the next column</select></label>
-    <label>A page of one stack <select data-opt="stack"><option value="open">opens into two columns<option value="allow">is allowed</select></label>
-    <label>Shrink on the last window <select data-opt="end"><option value="back">moves it back<option value="nothing">does nothing</select></label>
-    <label>A page grown to full <select data-opt="keep"><option value="no">takes new windows<option value="yes">takes none</select></label>
-    <label>Turning a page focuses <select data-opt="turn"><option value="last">the last used<option value="first">the first</select></label>
   </section>
   <section><h2>Checker</h2>
     <button id="check">Run 3000 random sequences</button> <button id="replay" hidden>Next step</button>
-    <pre id="report">Uses the rules chosen above.</pre></section>
+    <pre id="report">Uses the rule chosen above.</pre></section>
 </aside>
 
 <script id="model">
@@ -74,9 +69,9 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, shrink: 'window', keep: 'no', turn: 'last', end: 'back', stack: 'open' };
+  const defaults = { limit: 3 };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
-    spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], used: [], kept: null })) });
+    spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
 
   const isTiled = w => !w.flag && !w.gone; // flag: 'float'; gone: 'hidden' or 'away'
@@ -137,7 +132,6 @@ const Model = (() => {
     if (k >= 0) ws.breaks.splice(k, 1);
     ws.wins.splice(i, 1);
     ws.used = ws.used.filter(x => x !== id);
-    if (ws.kept === id) ws.kept = null;
   }
 
   // Where the focus goes when `id` is about to leave the picture: it never leaves the workspace.
@@ -162,8 +156,7 @@ const Model = (() => {
     const [lo, hi] = unit(ws, i);
     if (ws.layout === 'strip') { ws.wins.splice(hi + 1, 0, { id }); ws.breaks.splice(hi, 0, 1); return focus(ws, id); }
     const tiled = ws.wins.slice(lo, hi + 1).filter(isTiled);
-    const kept = tiled.length === 1 && ws.kept === tiled[0].id;
-    if (tiled.length >= ws.opts.limit || kept) { ws.wins.splice(hi + 1, 0, { id }); ws.breaks.splice(hi, 0, 2); }
+    if (tiled.length >= ws.opts.limit) { ws.wins.splice(hi + 1, 0, { id }); ws.breaks.splice(hi, 0, 2); }
     else if (lo === hi) { ws.wins.splice(i + 1, 0, { id }); ws.breaks.splice(i, 0, 1); }
     else { // after the one in use, but never into the first column, as in tall
       const second = ws.breaks.findIndex((b, k) => k >= lo && k < hi && b === 1) + 1, j = Math.max(i + 1, second);
@@ -180,7 +173,7 @@ const Model = (() => {
   // Tries break k at the values given, first that keeps two columns a page; `then` adjusts more.
   function set(ws, k, values, then = () => {}) {
     const old = [...ws.breaks];
-    for (const v of values) { ws.breaks = [...old]; ws.breaks[k] = v; then(old[k], v); if (columnsOk(ws)) return true; }
+    for (const v of values) { ws.breaks = [...old]; ws.breaks[k] = v; then(old[k]); if (columnsOk(ws)) return true; }
     ws.breaks = old; return false;
   }
   // The breaks as shown, in order: { k: index in the list, before, after: positions of tiled }.
@@ -203,30 +196,20 @@ const Model = (() => {
     for (const b of [all[end], all[end - 1]]) {
       if (!b || ws.breaks[b.k] >= top) continue;
       const up = []; for (let v = ws.breaks[b.k] + 1; v <= top; v++) up.push(v);
-      if (set(ws, b.k, up)) {
-        const u = units(ws)[pageOf(ws, id)];
-        if (ws.opts.keep === 'yes' && u.tiled.length === 1) ws.kept = id;
-        return null;
-      }
+      if (set(ws, b.k, up)) return null;
     }
     return 'already full';
   }
+  // Shrink weakens the break after the column in use: the next window comes in, and the old break
+  // goes after it, so what follows stays apart. At the end of the list it is the break before the
+  // window in use, which moves back.
   function shrink(ws, id) {
-    const all = shownBreaks(ws); let n = tiledIds(ws).indexOf(id);
+    const all = shownBreaks(ws), own = tiledIds(ws).indexOf(id); let n = own;
     while (all[n] && ws.breaks[all[n].k] === 0) n++;
-    if (!all[n]) { // the end of the list: the break before it, if that rule is chosen
-      const b = all[tiledIds(ws).indexOf(id) - 1];
-      if (ws.opts.end === 'nothing' || !b || ws.breaks[b.k] === 0) return 'nothing after it to bring over';
-      return set(ws, b.k, ws.breaks[b.k] === 2 ? [1, 0] : [0]) ? null : 'no room';
-    }
-    // What comes beside brings its column along, what goes below comes alone (or, by the other
-    // rule, with its column too). The old break goes after it, so what follows stays apart.
-    let column = n + 1; while (all[column] && ws.breaks[all[column].k] === 0) column++;
-    const k = all[n].k, down = []; for (let v = ws.breaks[k] - 1; v >= 0; v--) down.push(v);
-    const ok = set(ws, k, down, (old, v) => { const end = v === 1 && ws.opts.stack === 'allow' || ws.opts.shrink === 'column' ? column : n + 1; if (all[end]) ws.breaks[all[end].k] = Math.max(ws.breaks[all[end].k], old); });
-    if (!ok) return 'no room';
-    if (ws.kept === id) ws.kept = null;
-    return null;
+    const last = !all[n], b = last ? all[own - 1] : all[n], next = last ? null : all[n + 1];
+    if (!b || ws.breaks[b.k] === 0) return 'nothing to bring over';
+    const down = []; for (let v = ws.breaks[b.k] - 1; v >= 0; v--) down.push(v);
+    return set(ws, b.k, down, old => { if (next) ws.breaks[next.k] = Math.max(ws.breaks[next.k], old); }) ? null : 'no room';
   }
 
   // Runs one command on a copy. Returns { state, note }: the note says why nothing happened.
@@ -268,29 +251,29 @@ const Model = (() => {
       case 'turn': { // to the page (or strip column) number arg, as a swipe does
         const u = units(ws)[arg]; if (!u) break;
         const ids = ws.wins.slice(u.lo, u.hi + 1).filter(w => !w.gone).map(w => w.id);
-        if (!ids.includes(id)) focus(ws, s.opts.turn === 'last' ? ws.used.find(x => ids.includes(x)) ?? ids[0] : ids[0]);
+        if (!ids.includes(id)) focus(ws, ws.used.find(x => ids.includes(x)) ?? ids[0]);
         break; }
     }
     s.spaces.forEach(w => { delete w.opts; });
     return { state: s, note };
   }
 
-  // A page of one stacked column, where the rule says it has to have two.
-  const isStack = (ws, u) => ws.layout === 'pages' && ws.opts.stack === 'open' && u.tiled.length > 1 && u.columns.length === 1;
+  // A page with two or more windows has two columns, so one of a single column isn't finished.
+  const isStack = (ws, u) => ws.layout === 'pages' && u.tiled.length > 1 && u.columns.length === 1;
   // grow and shrink go on past a page that is one stack; the pages they leave behind open up,
   // at the end nearer to where the window left.
   function resize(ws, id, step) {
-    const old = structuredClone([ws.breaks, ws.kept]);
+    const old = [...ws.breaks];
     let note = step(ws, id);
     if (!note && isStack(ws, units(ws)[pageOf(ws, id)])) note = step(ws, id);
-    if (note) { [ws.breaks, ws.kept] = old; return note; }
+    if (note) { ws.breaks = old; return note; }
     openStacks(ws, id);
     return null;
   }
   // For every page in the list, windows not shown included: with one of them back, or the ones
   // shown gone, it still has two columns. `from`: a window on the page that was changed.
   function openStacks(ws, id) {
-    if (ws.layout !== 'pages' || ws.opts.stack !== 'open') return;
+    if (ws.layout !== 'pages') return;
     const from = at(ws, id);
     for (let i = 0; i < ws.wins.length;) {
       const [lo, hi] = unit(ws, i);
@@ -305,7 +288,7 @@ const Model = (() => {
   const mates = ws => { const m = {}; units(ws).forEach((u, n) => [...u.tiled, ...u.floating].forEach(w => { m[w.id] = n; })); return m; };
   const rules = {
     'at most two columns on a page': s => s.spaces.every(columnsOk),
-    'no page is one stack, if that is chosen': s => s.spaces.every(w => units(w).every(u => !isStack({ ...w, opts: s.opts }, u))),
+    'a page with two or more windows has two columns': s => s.spaces.every(w => units(w).every(u => !isStack(w, u))),
     'a window is on one workspace': s => { const all = s.spaces.flatMap(w => w.wins.filter(x => x.gone !== 'away').map(x => x.id)); return new Set(all).size === all.length; },
     'one break between each two windows': s => s.spaces.every(w => w.breaks.length === Math.max(0, w.wins.length - 1)),
     'the focus is on a window shown, if there is one': s => s.spaces.every(w => shown(w).length ? shown(w).includes(focused(w)) : focused(w) === null),

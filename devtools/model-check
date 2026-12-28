@@ -1,19 +1,17 @@
 #!/bin/bash
-# Runs the checker of devtools/model-prototype.html in node, once for each combination of its
-# rules: random sequences against what must hold, with the shortest failing sequence for each.
+# Runs the checker of devtools/model-prototype.html in node: random sequences against what must
+# hold, for each number of windows a page takes, with the shortest failing sequence for each rule.
 set -euo pipefail
 page="$(cd "$(dirname "$0")" && pwd)/model-prototype.html"
 model="$(sed -n '/<script id="model">/,/<\/script>/p' "$page" | sed '1d;$d')"
 export model
 check='
-const [stack, shrink, end, keep, limit] = process.argv.slice(2).map(x => +x || x);
-const opts = { stack, shrink, end, keep, limit }, { states, failures, met } = Model.check(opts, 1500);
+const [limit, seed] = process.argv.slice(2).map(Number), { states, failures, met } = Model.check({ limit }, 3000, 14, seed);
 const undo = Object.values(met).map(([a, b]) => Math.round(100 * a / b) + "%").join(" / ");
-console.log([`stack=${stack} shrink=${shrink} end=${end} keep=${keep} limit=${limit}: ${states} states, undo grow/shrink ${undo}`,
+console.log([`limit=${limit} seed=${seed}: ${states} states, undo grow/shrink ${undo}`,
   ...Object.entries(failures).map(([rule, f]) =>
-    `  FAILED ${rule} (${f.count}): ${f.steps.join(", ")}  =>  ${Model.picture(Model.play(f.steps, opts))}`)].join("\n"));
+    `  FAILED ${rule} (${f.count}): ${f.steps.join(", ")}  =>  ${Model.picture(Model.play(f.steps, { limit }))}`)].join("\n"));
 process.exit(Object.keys(failures).length ? 1 : 0);'
 export check
-for stack in open allow; do for shrink in column window; do for end in nothing back; do for keep in no yes; do for limit in 1 2 3 4; do
-  echo "$stack $shrink $end $keep $limit"
-done; done; done; done; done | xargs -P "$(($(sysctl -n hw.ncpu) / 2 + 1))" -L 1 bash -c 'node - "$@" <<<"$model$check"' _
+for limit in 1 2 3 4; do for seed in 1 22 333; do echo "$limit $seed"; done; done |
+  xargs -P "$(($(sysctl -n hw.ncpu) / 2 + 1))" -L 1 bash -c 'node - "$@" <<<"$model$check"' _

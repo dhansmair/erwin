@@ -332,6 +332,11 @@ beside it.
 `A B` again. The exception is a window grown on to the last page: with B grown, `shrink` on B does
 nothing, and `shrink` on A brings B back.
 
+**Decided (Q12, Q14): a window sent from elsewhere arrives like a new one.** It goes in after the
+window last focused in that workspace, on that window's page if there is room, else on a new page
+right after it. A window sent back returns to the place it left, as today. If its page is gone by
+then, it arrives like a new one.
+
 ### Floating windows
 
 **Decided (Q13): a floating window belongs to its page.** It leaves with the page when that turns and
@@ -425,14 +430,8 @@ the part of this document it settles, marked **Decided**.
 - **Q5. Is C7 a rule**, and are there others?
 - **Q6. How often is C12 needed** in daily use?
 
-### Moving around
-
-- **Q12. A window sent to another group: where does it go?** To the page last used there, or to a new
-  one at the end?
-
 ### The pages layout
 
-- **Q14. Does a page's limit hold for windows sent or dragged there**, or only for new ones?
 - **Q15. What shows when a page's last window closes**, the page before or the one after? For a
   window just opened, C7 answers it: the page in view before.
 - **Q16. Do half-empty pages need a command that tidies up**, or is `shrink` enough?

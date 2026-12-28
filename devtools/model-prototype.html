@@ -67,12 +67,13 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 </main>
 <aside>
   <section><h2>Overview</h2><div id="overview"></div></section>
-  <section><h2>Rule to try</h2>
+  <section><h2>Rules to try</h2>
+    <label>Swapping past a page's edge <select data-opt="cross"><option value="move">moves the window over<option value="swap">trades two windows</select></label>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
     <button id="check">Run 3000 random sequences</button> <button id="replay" hidden>Next step</button>
-    <pre id="report">Uses the rule chosen above.</pre></section>
+    <pre id="report">Uses the rules chosen above.</pre></section>
 </aside>
 
 <script id="model">
@@ -83,7 +84,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3 };
+  const defaults = { limit: 3, cross: 'move' };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -244,9 +245,7 @@ const Model = (() => {
       case 'open': arrive(ws, letter(s.count++)); break;
       case 'close': if (!(note = needs())) { leave(ws, id, () => drop(ws, id)); s.spaces.forEach(w => drop(w, id)); } break;
       case 'focus': if (arg !== 'next' && arg !== 'prev') { if (shown(ws).includes(arg)) focus(ws, arg); } else if (!(note = needs())) focus(ws, step(shown(ws), by)); break;
-      case 'swap': if (!(note = needs(true))) {
-        const list = tiledIds(ws), a = at(ws, id), b = at(ws, step(list, by));
-        [ws.wins[a], ws.wins[b]] = [ws.wins[b], ws.wins[a]]; } break;
+      case 'swap': note = needs(true) ?? pass(ws, id, by); break;
       case 'grow': note = needs(true) ?? resize(ws, id, grow); break;
       case 'shrink': note = needs(true) ?? resize(ws, id, shrink); break;
       case 'divide': divide(ws, +arg, +share); break;
@@ -303,6 +302,25 @@ const Model = (() => {
       if (hi > lo && !ws.breaks.slice(lo, hi).includes(1)) ws.breaks[hi < from ? hi - 1 : lo] = 1;
       i = hi + 1;
     }
+  }
+
+  // The window in use passes what is next to it: a window on its page, by trading places, or the
+  // page break. Then it leaves its page as if it closed there and joins the next one at the edge
+  // it came over, where only the column there changes. Past the last page is a page of its own.
+  function pass(ws, id, by) {
+    const list = tiledIds(ws), n = list.indexOf(id), beside = list[n + by];
+    const trade = other => { const a = at(ws, id), b = at(ws, other); [ws.wins[a], ws.wins[b]] = [ws.wins[b], ws.wins[a]]; };
+    if (ws.layout === 'strip' || ws.opts.cross === 'swap') return trade(list[(n + by + list.length) % list.length]), null;
+    if (beside && pageOf(ws, beside) === pageOf(ws, id)) return trade(beside), null;
+    if (!beside && units(ws)[pageOf(ws, id)].tiled.length === 1) return by > 0 ? 'already on the last page' : 'already on the first page';
+    const used = [...ws.used], [entry] = ws.wins.slice(at(ws, id));
+    drop(ws, id);
+    const [lo, hi] = unit(ws, beside ? at(ws, beside) : by > 0 ? ws.wins.length - 1 : 0);
+    const kind = !beside ? 2 : hi === lo ? 1 : 0;
+    if (by > 0 === !!beside) { ws.wins.splice(lo, 0, entry); addBreak(ws, lo, kind); }
+    else { ws.wins.splice(hi + 1, 0, entry); addBreak(ws, hi, kind); }
+    ws.used = used;
+    return null;
   }
 
   // The column in the list window i is in, and its windows' heights to each other.
@@ -367,6 +385,9 @@ const Model = (() => {
     'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
       const a = mates(s.spaces[s.current]), b = mates(run(s, c).state.spaces[s.current]), both = Object.keys(a).filter(x => x in b);
       return s.spaces[s.current].layout === 'strip' || both.every(x => both.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
+    'swapping sends no other window to another page': s => s.opts.cross === 'swap' || ['swap next', 'swap prev'].every(c => {
+      const ws = s.spaces[s.current], a = mates(ws), b = mates(run(s, c).state.spaces[s.current]), others = Object.keys(a).filter(x => x !== focused(ws));
+      return ws.layout === 'strip' || others.every(x => others.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
     'closing a window sent away changes nothing where it was': s => { const w = s.spaces[s.current]; if (!focused(w)) return true;
       const sent = run(s, `send ${(s.current + 1) % 4 + 1}`).state, closed = run(sent, 'close').state; return places({ spaces: [sent.spaces[s.current]] }) === places({ spaces: [closed.spaces[s.current]] }); },
     'tiled windows fill their page and none is cut': s => s.spaces.every(w => w.layout === 'strip' || units(w).every((u, n) => {
@@ -378,6 +399,7 @@ const Model = (() => {
   };
   const undone = (s, a, b, see) => { const g = run(s, a); return g.note ? null : see(run(g.state, b).state) === see(s); };
   const wishes = {
+    'swap next, prev: places as before': s => undone(s, 'swap next', 'swap prev', s => s.spaces.map(text).join()),
     'grow, shrink: places as before': s => undone(s, 'grow', 'shrink', s => s.spaces.map(text).join()),
     'shrink, grow: places as before': s => undone(s, 'shrink', 'grow', s => s.spaces.map(text).join()),
     'of those, sizes too, grow, shrink': s => undone(s, 'grow', 'shrink', s => s.spaces.map(text).join()) ? undone(s, 'grow', 'shrink', places) : null,

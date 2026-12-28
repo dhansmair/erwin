@@ -339,12 +339,14 @@ Everything else is what a command does to the breaks (`*` marks the window in us
 - **Shrink** weakens the break after the column in use: the next window comes in, and the old break
   goes after it, so what follows stays apart. At the end of the list it weakens the break before the
   window in use, which moves back.
-- **Swap** moves the window in use past what is next to it. On its page that is a window: the two trade
-  places and the breaks stay. At the page's edge it is the page break: the window joins the next page
+- **Move** takes the window in use past what is next to it. In its column that is a window: the two trade
+  places and the breaks stay. What it does at the column's edge is being tried (Q25). At the page's edge it is the page break: the window joins the next page
   at the side it came over, `A B/*C │ D E` becoming `A B │ *C/D E`, and no other window changes page.
   Trading places there sent a window back the other way, which was confusing to watch. The limit
   doesn't apply, as with shrink. Past the last page, or before the first, the window gets a page of
   its own; alone there already, it stays.
+- **Swap** trades two windows, wherever they are, such as the one in use with the first on its page.
+  The breaks stay.
 
 A break is strengthened or weakened to the next value that keeps a page to two columns. Where grow or
 shrink would leave the page in use as one stack, it goes on for one more step; a page left behind as
@@ -377,7 +379,7 @@ keep what they had together, as in every layout.
   below it at the top of a column, and all in the column shrink alike.
 - **A break remembers both sizes whatever it is now**, so `A B` at 70 to 30 comes back as that after
   `grow` and `shrink`.
-- **Sizes belong to the places, not to the windows**: swapping on a page leaves them, and closing A in `A B/C`
+- **Sizes belong to the places, not to the windows**: trading places leaves them, and closing A in `A B/C`
   leaves B at the width A had. They go with their break: with B closed in `A B`, the next window
   beside A starts at half again.
 - When a window leaves the middle of a column, those above and below it keep their heights to each
@@ -510,6 +512,10 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
   has to go once a page is something else.
 - **Q23. How many windows can a column hold?** Today's strip stops at 4. The prototype has no limit.
+- **Q25. What does a move do at the column's edge?** It trades places with the window beside
+  (`A *B/C` becomes `*B A/C`), or joins that column (`A/*B C`), as it joins the next page at a page's
+  edge. Joining needs an exception: a window alone in its column still trades places, as it would
+  leave one stack behind. A column of its own in between (`A *B C`) would need three columns on a page.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

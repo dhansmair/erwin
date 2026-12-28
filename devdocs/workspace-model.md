@@ -1,7 +1,7 @@
 # Workspace model: one model for workspaces, both axes and the strip
 
-> **Working document**, under discussion (#279). The structure isn't decided; what is decided
-> about the pages layout is marked **Decided**. It lists what a model
+> **Working document**, under discussion (#279). What is decided is marked **Decided**. The
+> structure is chosen provisionally, until daily use confirms it (see Order). It lists what a model
 > has to do, the models on the table, and how each does against each criterion. Once settled, the
 > decisions move to `design.md` and `architecture.md`, and this file goes away.
 >
@@ -26,7 +26,7 @@ Two words are used below for all models alike. A **group** is a set of windows u
 
 ## Criteria
 
-C7 is proposed as a **rule**: a model that can't keep it is out. The others are weighed against
+C7 is a **rule**: a model that can't keep it is out. The others are weighed against
 each other.
 
 ### Consistency
@@ -50,7 +50,9 @@ each other.
 ### What happens to windows
 
 - **C7, the round trip (rule).** Opening a window and closing it again, with nothing in between,
-  puts back every window's place and frame, the view and the focus.
+  puts back every window's place and frame, the view and the focus. The exception is a window that
+  `[apps]` assigns to another workspace: it takes the focus there, and closing it stays there. In
+  the matrices `~` means the view or the focus would still have to be put back.
 - **C8, nothing leaves unasked.** Opening or closing a window doesn't send another window to a
   different screen.
 - **C9, a new window opens beside the one in use**, as it does today.
@@ -165,24 +167,28 @@ follow from the list and hold no state. Workspaces lie vertically, as in M3.
 
 `+` meets it, `~` partly, `-` doesn't. **O** means the overflow rule decides (next section).
 
-| | M0 Today | M1 Lanes, fixed | M2 Lanes, growing | M3 Pages | M4 Paged layouts | M5 Strip only |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| **C1** one meaning per input | ~ | ~ | ~ | ~ | + | + |
-| **C2** layouts are local | ~ | ~ | ~ | ~ | + | + |
-| **C3** picture matches geometry | ~ | + | + | + | + | + |
-| **C4** one name per concept | ~ | + | + | ~ | + | + |
-| **C5** degrades gracefully | + | + | + | ~ | ~ | ~ |
-| **C6** keeps what works | + | + | - | ~ | ~ | - |
-| **C7** round trip (rule) | O | O | O | O | + | ~ |
-| **C8** nothing leaves unasked | O | O | O | O | - | ~ |
-| **C9** opens beside the one in use | O | O | O | O | ~ | + |
-| **C10** groups | ~ | + | + | + | + | + |
-| **C11** room for one more | ~ | ~ | + | + | + | + |
-| **C12** neighbours together | ~ | ~ | ~ | ~ | ~ | + |
-| **C13** a layout per screen | - | + | ~ | + | - | - |
-| **C14** several displays | + | + | ~ | + | + | ~ |
-| **C15** one set of commands and settings | ~ | + | ~ | ~ | ~ | + |
-| **C16** a contained change | + | ~ | - | - | ~ | ~ |
+| | M0 Today | M1 Lanes, fixed | M2 Lanes, growing | M3 Pages | M4 Paged layouts | M5 Strip only | Chosen |
+|---|:-:|:-:|:-:|:-:|:-:|:-:| :-: |
+| **C1** one meaning per input | ~ | ~ | ~ | ~ | + | + | + |
+| **C2** layouts are local | ~ | ~ | ~ | ~ | + | + | + |
+| **C3** picture matches geometry | ~ | + | + | + | + | + | + |
+| **C4** one name per concept | ~ | + | + | ~ | + | + | ~ |
+| **C5** degrades gracefully | + | + | + | ~ | ~ | ~ | ~ |
+| **C6** keeps what works | + | + | - | ~ | ~ | - | + |
+| **C7** round trip (rule) | O | O | O | O | + | ~ | + |
+| **C8** nothing leaves unasked | O | O | O | O | - | ~ | + |
+| **C9** opens beside the one in use | O | O | O | O | ~ | + | ~ |
+| **C10** groups | ~ | + | + | + | + | + | + |
+| **C11** room for one more | ~ | ~ | + | + | + | + | + |
+| **C12** neighbours together | ~ | ~ | ~ | ~ | ~ | + | ~ |
+| **C13** a layout per screen | - | + | ~ | + | - | - | - |
+| **C14** several displays | + | + | ~ | + | + | ~ | + |
+| **C15** one set of commands and settings | ~ | + | ~ | ~ | ~ | + | ~ |
+| **C16** a contained change | + | ~ | - | - | ~ | ~ | ~ |
+
+**Chosen** is what the decisions below lead to: M0 on the vertical axis, with the pages layout (O10).
+Its marks are for workspaces in that layout, with today's strip still there for C12. Its one `-`, a
+layout per screen, was accepted (Q4).
 
 ### Why
 
@@ -195,7 +201,8 @@ follow from the list and hold no state. Workspaces lie vertically, as in M3.
   line per lane or workspace, with the current screens under each other, is the model itself.
 - **C4.** M0 says "row" for what is a column on the vertical axis. M1 and M2 add one word and leave
   the others alone. In M3 "workspace" goes from a screen to a group of them.
-- **C5.** M1 and M2 slide real windows sideways, and only a switch between lanes is instant. In M3
+- **C5.** M0 is `+` on the horizontal axis; on the vertical one, as chosen, it is `~` like M3 to M5. M1
+  and M2 slide real windows sideways, and only a switch between lanes is instant. In M3
   to M5 that is every switch between workspaces.
 - **C6.** In M1 a config without lanes is one lane, and numbers are unique across lanes as they are
   across displays, so `workspace focus 3` stays clear. In M2 numbers come and go, and with them key
@@ -275,12 +282,16 @@ page, so no window is cut at an edge or left half in view, unlike in today's str
 of a page always fill it: a column between two halves that takes the full width has a page to
 itself, and leaves no gap.
 
+**Decided: windows that don't fit side by side overlap.** An app can refuse a width. Its window then
+stays within the page and covers part of the one beside it; nothing moves to another page and no
+column changes. A window with a maximum width can leave its column partly empty.
+
 ### In each structure
 
 | | With the pages layout |
 |---|---|
-| **M0 Today** | No cut windows, and each sideways swipe is one screen. Still no groups of several workspaces. |
-| **M1 Lanes, fixed** | C1, C2 and C11 become `+`: each swipe moves one screen, whether the next one is in the strip or the next workspace, and the strip grows while the numbers stay. |
+| **M0 Today** | No cut windows, and each sideways swipe is one screen. A workspace is the group (Q3). |
+| **M1 Lanes, fixed** | C1, C2 and C11 become `+`: each swipe moves one screen, whether the next one is in the strip or the next workspace, and the strip grows while the numbers stay. Q9 would then mean that a swipe never leaves the lane. |
 | **M2 Lanes, growing** | Mostly redundant: two things in the lane grow. |
 | **M3 Pages** | Redundant: both have pages. |
 | **M4 Paged layouts** | The same idea for one layout. O9 is O4 with columns. |
@@ -315,16 +326,23 @@ windows. The next window opens on a page of its own, right after, and fills it.
 | 4 | `A B/C`, `D` |
 | 5, with D in use | `A B/C`, `D E` |
 
-So three windows look as they do in `tall`, and the fourth no longer squeezes them. The window
-goes in after the one in use, as in every layout: with A in use in `A B`, W gives `A W/B`.
+So three windows look as they do in `tall`, and the fourth no longer squeezes them. In
+full, a new window goes in after the one in use where it can:
+
+- on a page with one column, it becomes the second;
+- on a page with room in the second column, it goes in after the one in use, or at the top if the one
+  in use is in the first column (with A in use in `A B`, W gives `A W/B`, as in `tall`);
+- on a page without room, it opens on a new page right after, whatever was in use on this one.
 
 For the windows' places, the round trip (C7) holds with nothing remembered (the focus has its own rule, above): a new second column halves the first and gives
 the width back when it goes, a new window in the second column splits its height with the one
 there, and a new page goes away with its last window.
 
-**Decided: a page grown to one full window takes no new ones.** With A grown to full, W opens on the
-next page. So the layout has to remember that A was grown: a page with one window because nothing
-else is there, or because the other one closed, has room. It ends when `shrink` brings a window onto the page, or A leaves it.
+**Decided: a page grown to one full window takes no new ones.** With A grown to full, W opens on a
+new page right after. The page remembers it, not the window: it ends when another window joins the
+page or the grown one leaves it, and is saved with the page. Only the page of the window that grew
+is kept, so with A grown in `A B`, B's page has room. A page with one window because nothing else is
+there, or because the others left, has room too.
 
 The limit is for windows that open. By hand a page can take other shapes, such as two windows in
 the first column.
@@ -337,19 +355,29 @@ beside it.
 
 | The column in use | `shrink` | `grow` |
 |---|---|---|
-| alone on its page, 1 window | the next window comes onto the page as the second column. On the last page it does nothing (**decided**) | refused: already full |
-| alone on its page, several windows | the next window comes onto the page as the second column; refused on the last page | lets the bottom window out, as the second column |
+| alone on its page, 1 window | the next column comes onto the page as the second, with all its windows. On the last page nothing moves (**decided**), and `erwin` says so | refused: already full |
+| alone on its page, several windows | as above | lets the bottom window out, as the second column |
 | beside another, 1 window | pulls in the next column's top window, from this page or the next; refused if there is none | fills a page of its own; the other column fills another |
-| beside another, several windows | as above, up to 4 | lets the bottom window out, onto a new page right after |
+| beside another, several windows | the same, up to 4 windows in the column | lets the bottom window out, onto a new page right after |
 
-`shrink` undoes `grow` on the same window: `A B` with A grown is `A`, `B`, and shrinking A gives
-`A B` again. The exception is a window grown on to the last page: with B grown, `shrink` on B does
-nothing, and `shrink` on A brings B back.
+`shrink` on a window grown from the first column undoes it: `A B/C` with A grown is `A`, `B/C`, and
+shrinking A gives `A B/C` again. For one grown from the second column it doesn't, as `shrink` always
+takes from what comes next: with B grown in `A B`, it is `shrink` on A that brings B back.
+
+### Windows sent away, hidden and coming back
 
 **Decided (Q12, Q14): a window sent from elsewhere arrives like a new one.** It goes in after the
 window last focused in that workspace, on that window's page if there is room, else on a new page
-right after it. A window sent back returns to the place it left, as today. If its page is gone by
-then, it arrives like a new one.
+right after it.
+
+**A window that comes back takes the place it left**: its page, its column and its row, even if the
+page then holds more than its limit. With two other columns there by then, it joins the nearer one.
+That is for windows that were hidden, floated, or sent to another workspace and back. So the
+workspace remembers a place for each window away; a page or column gone meanwhile comes back with
+it. Minimized windows come back as new ones, as today. Today's `Departures` remembers the place in
+the list only, so it has to learn about pages.
+
+### Tidying up
 
 **Decided (Q16): no command that packs the pages together.** After closing windows, a workspace can
 have more pages than its windows need, such as `A`, `D` where `A D` would fit. `shrink` on A brings D
@@ -362,12 +390,28 @@ is there again when it comes back, where it was. What follows:
 
 - A page goes away with its last window, floating ones included, so a page can hold only a floating
   window.
+- A page is therefore more than its columns, with an identity of its own. A new window opened while a
+  floating window has the focus opens on that window's page.
 - A floating window takes no room: the page's limit counts tiled windows only.
 - Dragging a floating window doesn't change its page; the page it is on is the one in view.
 - Today a workspace's floating windows don't scroll with the strip's view. Turning a page has to
   park them and bring them back, as switching workspaces does.
 
 Dialogs and other windows erwin never tiles belong to no workspace, so to no page either.
+
+### Moving windows and turning pages
+
+- **`window swap`** trades places, across pages too, as in every layout, and the view follows the
+  window in use. A drag onto another slot of the page in view does the same.
+- **`window focus next|prev`** goes on to the next page at a page's end, and round at the
+  workspace's.
+- **Saved state:** pages, their columns and the page in view are saved with the workspace, so they
+  survive a restart, and an unplugged display's workspaces keep them.
+- **On the horizontal axis** a sideways swipe turns pages and never leaves the workspace, while on
+  `tall` it switches workspaces. That is the strip's exception (C1, C2), so the layout is meant for
+  the vertical axis.
+- **To or from another display** a window jumps, as with the strip: the carry is off for every
+  layout that scrolls (`WorkspaceController+CarryAcross`).
 
 ### Beside today's strip
 
@@ -377,7 +421,7 @@ they can.
 | Shared | Differs |
 |---|---|
 | Columns as runs of the list (`ColumnID`), with their widths and the heights of their rows (`StripLayoutState`) | Which columns make up a page: only the pages layout has pages |
-| Windows' minimum and maximum widths | Widths on a page add up to the whole view |
+| Learning windows' minimum and maximum widths | Widths on a page add up to the whole view, and a limit makes windows overlap instead of widening the column |
 | Mouse resize: the divider between two columns in view, and between rows | The outer edges of a page aren't dividers, as in `tall` |
 | A view that scrolls, parking, swipes and the overview's wide card (`ScrollingLayout`) | Where the view can rest: at pages only |
 | `shrink` and `grow` as commands, and most of their steps | The steps that would leave a gap |
@@ -392,13 +436,17 @@ Two things in the code don't fit yet:
   whether the layout can do it.
 
 Switching between the two keeps the columns. Coming from today's strip, columns are put on pages
-from left to right, two to a page, and one wider than half on a page of its own.
+from left to right, two to a page, and one wider than half on a page of its own. Coming from another
+layout, the windows fill pages in list order as if opened one after the other. The widths on pages
+are kept apart from the strip's, so going back finds those as they were.
 
 ## What the matrices show
 
 - **M1 is the only structure besides M0 without a `-`, apart from what the overflow decides, and
   M0 has one**, on layouts per screen. M1's weak points are today's strip among neighbours (C1, C2), a
   lane that can fill up (C11) and neighbours on two workspaces (C12).
+- **The chosen combination has the shape of M4**: workspaces vertically, parts of the layout sideways.
+  It differs in the overflow, O10 for O4, so no window changes pages unasked (C8).
 - **M4 is the strongest rival.** It is cleaner in use (C1, C2) and never runs out of room, but
   windows change screens by themselves (C8) and a group has one layout (C13).
 - **M1 and M3 have the same shape.** They differ in which level keeps today's meaning of
@@ -415,8 +463,8 @@ The marks aren't weighted, so counting them decides nothing.
 
 ## Order
 
-**Decided: the pages layout first, the structure after.** The layout fits M0 as it is and is needed
-in M1 too, so building it settles nothing about the structure. Whether lanes (M1) are needed is
+**Decided: the pages layout first, the structure after.** The layout fits M0 as it is and would be
+needed in M1 too, so it is no loss if the structure changes. M0 is the provisional choice. Whether lanes (M1) are needed is
 decided by daily use, with `workspaces.axis = "vertical"`: up and down switches the group, sideways
 turns the pages of its one workspace.
 
@@ -445,11 +493,15 @@ time, and an answer moves to the part of this document it settles, marked **Deci
   Still open: how a temporary group starts (a command, or going past the last group), and whether it
   has a number, which numbers being unique across displays makes harder. It can come after the
   pages layout.
-- **Q5. Is C7 a rule**, and are there others?
 - **Q6. How often is C12 needed** in daily use?
 
 ### The pages layout
 
+- **Q19. What happens to `A B/C` when A closes?** `B/C` stacked over the full width, by the rules as
+  they are, or `B C` side by side, as `tall` would show them?
+- **Q20. Which window gets the focus when a swipe turns the page?** Today's strip takes the first of
+  the nearest column.
+- **Q21. A command to turn the page?** Without one the keyboard goes window by window.
 - **Q17. More than two columns on a page?** No step of `shrink`, `grow` or a new window makes a
   third, so **leaning: no**, until it is missed.
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That

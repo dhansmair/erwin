@@ -68,7 +68,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 <aside>
   <section><h2>Overview</h2><div id="overview"></div></section>
   <section><h2>Rules to try</h2>
-    <label>Swapping past a page's edge <select data-opt="cross"><option value="move">moves the window over<option value="swap">trades two windows</select></label>
+    <label>The opposite of grow and shrink <select data-opt="back"><option value="restores">takes the last steps back<option value="rule">follows the rule alone</select></label>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
@@ -84,7 +84,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, cross: 'move' };
+  const defaults = { limit: 3, back: 'restores' };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -246,8 +246,8 @@ const Model = (() => {
       case 'close': if (!(note = needs())) { leave(ws, id, () => drop(ws, id)); s.spaces.forEach(w => drop(w, id)); } break;
       case 'focus': if (arg !== 'next' && arg !== 'prev') { if (shown(ws).includes(arg)) focus(ws, arg); } else if (!(note = needs())) focus(ws, step(shown(ws), by)); break;
       case 'swap': note = needs(true) ?? pass(ws, id, by); break;
-      case 'grow': note = needs(true) ?? resize(ws, id, grow); break;
-      case 'shrink': note = needs(true) ?? resize(ws, id, shrink); break;
+      case 'grow': note = needs(true) ?? resize(ws, id, grow, 1); break;
+      case 'shrink': note = needs(true) ?? resize(ws, id, shrink, -1); break;
       case 'divide': divide(ws, +arg, +share); break;
       case 'split': { const u = units(ws)[pageOf(ws, id)]; // the divider after the window in use, or before it
         const k = u?.inner.find(k => k >= at(ws, id)) ?? u?.inner.at(-1);
@@ -284,12 +284,21 @@ const Model = (() => {
   const isStack = (ws, u) => ws.layout === 'pages' && u.tiled.length > 1 && u.columns.length === 1;
   // grow and shrink go on past a page that is one stack; the pages they leave behind open up,
   // at the end nearer to where the window left.
-  function resize(ws, id, step) {
-    const old = [...ws.breaks];
+  // The steps of one window in one direction are remembered (`steps`), and the other command takes
+  // them back one at a time, as long as the workspace is as the last of them left it.
+  const arrangement = ws => JSON.stringify([ws.layout, ws.wins, ws.breaks]);
+  function resize(ws, id, step, by) {
+    const old = [...ws.breaks], run = ws.steps, valid = ws.opts.back === 'restores' && run?.id === id && run.left === arrangement(ws);
+    if (valid && run.by !== by) {
+      ws.breaks = run.before.pop();
+      if (run.before.length) run.left = arrangement(ws); else delete ws.steps;
+      return null;
+    }
     let note = step(ws, id);
     if (!note && isStack(ws, units(ws)[pageOf(ws, id)])) note = step(ws, id);
     if (note) { ws.breaks = old; return note; }
     openStacks(ws, id);
+    ws.steps = { id, by, before: [...(valid ? run.before : []), old], left: arrangement(ws) };
     return null;
   }
   // For every page in the list, windows not shown included: with one of them back, or the ones
@@ -310,7 +319,7 @@ const Model = (() => {
   function pass(ws, id, by) {
     const list = tiledIds(ws), n = list.indexOf(id), beside = list[n + by];
     const trade = other => { const a = at(ws, id), b = at(ws, other); [ws.wins[a], ws.wins[b]] = [ws.wins[b], ws.wins[a]]; };
-    if (ws.layout === 'strip' || ws.opts.cross === 'swap') return trade(list[(n + by + list.length) % list.length]), null;
+    if (ws.layout === 'strip') return trade(list[(n + by + list.length) % list.length]), null;
     if (beside && pageOf(ws, beside) === pageOf(ws, id)) return trade(beside), null;
     if (!beside && units(ws)[pageOf(ws, id)].tiled.length === 1) return by > 0 ? 'already on the last page' : 'already on the first page';
     const used = [...ws.used], [entry] = ws.wins.slice(at(ws, id));
@@ -385,9 +394,14 @@ const Model = (() => {
     'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
       const a = mates(s.spaces[s.current]), b = mates(run(s, c).state.spaces[s.current]), both = Object.keys(a).filter(x => x in b);
       return s.spaces[s.current].layout === 'strip' || both.every(x => both.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
-    'swapping sends no other window to another page': s => s.opts.cross === 'swap' || ['swap next', 'swap prev'].every(c => {
+    'swapping sends no other window to another page': s => ['swap next', 'swap prev'].every(c => {
       const ws = s.spaces[s.current], a = mates(ws), b = mates(run(s, c).state.spaces[s.current]), others = Object.keys(a).filter(x => x !== focused(ws));
       return ws.layout === 'strip' || others.every(x => others.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
+    'grow and shrink take each other back, step by step': s => s.opts.back === 'rule' || [['grow', 'shrink'], ['shrink', 'grow']].every(([a, b]) => {
+      const fresh = structuredClone(s); fresh.spaces.forEach(w => { delete w.steps; });
+      const seen = [fresh]; for (let n = 0; n < 4; n++) { const next = run(seen.at(-1), a); if (next.note) break; seen.push(next.state); }
+      let now = seen.pop(); while (seen.length) { now = run(now, b).state; if (whole(now) !== whole(seen.pop())) return false; }
+      return true; }),
     'closing a window sent away changes nothing where it was': s => { const w = s.spaces[s.current]; if (!focused(w)) return true;
       const sent = run(s, `send ${(s.current + 1) % 4 + 1}`).state, closed = run(sent, 'close').state; return places({ spaces: [sent.spaces[s.current]] }) === places({ spaces: [closed.spaces[s.current]] }); },
     'tiled windows fill their page and none is cut': s => s.spaces.every(w => w.layout === 'strip' || units(w).every((u, n) => {

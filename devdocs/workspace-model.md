@@ -338,7 +338,12 @@ Everything else is what a command does to the breaks (`*` marks the window in us
 - **Shrink** weakens the break after the column in use: the next window comes in, and the old break
   goes after it, so what follows stays apart. At the end of the list it weakens the break before the
   window in use, which moves back.
-- **Swap** trades two windows; the breaks stay where they are.
+- **Swap** moves the window in use past what is next to it. On its page that is a window: the two trade
+  places and the breaks stay. At the page's edge it is the page break: the window joins the next page
+  at the side it came over, `A B/*C │ D E` becoming `A B │ *C/D E`, and no other window changes page.
+  Trading places there sent a window back the other way, which was confusing to watch. The limit
+  doesn't apply, as with shrink. Past the last page, or before the first, the window gets a page of
+  its own; alone there already, it stays.
 
 A break is strengthened or weakened to the next value that keeps a page to two columns. Where grow or
 shrink would leave the page in use as one stack, it goes on for one more step; a page left behind as
@@ -364,7 +369,7 @@ keep what they had together, as in every layout.
   below it at the top of a column, and all in the column shrink alike.
 - **A break remembers both sizes whatever it is now**, so `A B` at 70 to 30 comes back as that after
   `grow` and `shrink`.
-- **Sizes belong to the places, not to the windows**: swapping leaves them, and closing A in `A B/C`
+- **Sizes belong to the places, not to the windows**: swapping on a page leaves them, and closing A in `A B/C`
   leaves B at the width A had. They go with their break: with B closed in `A B`, the next window
   beside A starts at half again.
 - When a window leaves the middle of a column, those above and below it keep their heights to each

@@ -57,7 +57,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   <section><h2>Overview</h2><div id="overview"></div></section>
   <section><h2>Rules to try</h2>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
-    <label>Shrink brings over <select data-opt="shrink"><option value="column">the next column<option value="window">one window</select></label>
+    <label>Shrink takes under it <select data-opt="shrink"><option value="window">one window<option value="column">the next column</select></label>
     <label>Shrink on the last window <select data-opt="end"><option value="nothing">does nothing<option value="back">moves it back</select></label>
     <label>A page grown to full <select data-opt="keep"><option value="no">takes new windows<option value="yes">takes none</select></label>
     <label>Turning a page focuses <select data-opt="turn"><option value="last">the last used<option value="first">the first</select></label>
@@ -73,7 +73,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, shrink: 'column', keep: 'no', turn: 'last', end: 'nothing' };
+  const defaults = { limit: 3, shrink: 'window', keep: 'no', turn: 'last', end: 'nothing' };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], used: [], kept: null })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -179,7 +179,7 @@ const Model = (() => {
   // Tries break k at the values given, first that keeps two columns a page; `then` adjusts more.
   function set(ws, k, values, then = () => {}) {
     const old = [...ws.breaks];
-    for (const v of values) { ws.breaks = [...old]; ws.breaks[k] = v; then(old[k]); if (columnsOk(ws)) return true; }
+    for (const v of values) { ws.breaks = [...old]; ws.breaks[k] = v; then(old[k], v); if (columnsOk(ws)) return true; }
     ws.breaks = old; return false;
   }
   // The breaks as shown, in order: { k: index in the list, before, after: positions of tiled }.
@@ -193,9 +193,13 @@ const Model = (() => {
   }
   const tiledIds = ws => ws.wins.filter(isTiled).map(w => w.id);
 
+  // Both move the end of the column in use by one window: shrink takes the next one in, grow lets
+  // the bottom one out. A column of one window grows by the break after it, or else before it.
   function grow(ws, id) {
     const n = tiledIds(ws).indexOf(id), all = shownBreaks(ws), top = ws.layout === 'strip' ? 1 : 2;
-    for (const b of [all[n], all[n - 1]]) {
+    let end = n; while (all[end] && ws.breaks[all[end].k] === 0) end++;
+    const bottom = all[end - 1];
+    for (const b of bottom && ws.breaks[bottom.k] === 0 ? [bottom] : [all[n], all[n - 1]]) {
       if (!b || ws.breaks[b.k] >= top) continue;
       const up = []; for (let v = ws.breaks[b.k] + 1; v <= top; v++) up.push(v);
       if (set(ws, b.k, up)) {
@@ -214,12 +218,11 @@ const Model = (() => {
       if (ws.opts.end === 'nothing' || !b || ws.breaks[b.k] === 0) return 'nothing after it to bring over';
       return set(ws, b.k, ws.breaks[b.k] === 2 ? [1, 0] : [0]) ? null : 'no room';
     }
-    // What comes over ends at the next break, or at the end of the next column; the old break
-    // goes there, so what follows stays apart as it was.
-    let end = n + 1;
-    if (ws.opts.shrink === 'column') while (all[end] && ws.breaks[all[end].k] === 0) end++;
+    // What comes beside brings its column along, what goes below comes alone (or, by the other
+    // rule, with its column too). The old break goes after it, so what follows stays apart.
+    let column = n + 1; while (all[column] && ws.breaks[all[column].k] === 0) column++;
     const k = all[n].k, down = []; for (let v = ws.breaks[k] - 1; v >= 0; v--) down.push(v);
-    const ok = set(ws, k, down, old => { if (all[end]) ws.breaks[all[end].k] = Math.max(ws.breaks[all[end].k], old); });
+    const ok = set(ws, k, down, (old, v) => { const end = v === 1 || ws.opts.shrink === 'column' ? column : n + 1; if (all[end]) ws.breaks[all[end].k] = Math.max(ws.breaks[all[end].k], old); });
     if (!ok) return 'no room';
     if (ws.kept === id) ws.kept = null;
     return null;

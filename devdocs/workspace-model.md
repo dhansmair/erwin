@@ -348,7 +348,28 @@ from left to right, two to a page, and one wider than half on a page of its own.
 
 The marks aren't weighted, so counting them decides nothing.
 
+## Order
+
+**Decided: the pages layout first, the structure after.** The layout fits M0 as it is and is needed
+in M1 too, so building it settles nothing about the structure. Whether lanes (M1) are needed is
+decided by daily use, with `workspaces.axis = "vertical"`: up and down switches the group, sideways
+turns the pages of its one workspace.
+
+Signs that lanes are missing:
+
+- two parts of one group want different layouts, such as `tall` beside `full` (C13);
+- a fixed place within a group is wanted, with a number to jump to or to send an app to, rather than
+  a page that moves as others come and go;
+- workspaces are used in pairs or runs that belong together, with the others in between in the way.
+
+Signs that pages are enough: a group rarely has more than two or three pages, and the page wanted is
+found without looking for it. How often B and C on two pages are wanted together (C12) says whether
+today's strip stays useful, not whether lanes are needed.
+
 ## Open questions
+
+Questions 1 and 5 to 7 wait for that daily use; 8 and 9 belong to building the layout.
+
 
 1. **Is a workspace a screen (M1, M2) or a group (M3, M4, M5)?**
 2. **Is C7 a rule**, and are there others?

@@ -71,6 +71,11 @@ each other.
   combination of settings is invalid or without effect.
 - **C16, a contained change.** How much of the model and the code has to change.
 
+## Decided for every model
+
+- **A group belongs to one display (Q1).** Switching the group on one display leaves the others as
+  they are, as switching workspaces does today.
+
 ## Two separate choices
 
 The ideas so far answer two different questions, so they are compared separately:
@@ -373,9 +378,6 @@ the part of this document it settles, marked **Decided**.
 
 ### The structure
 
-- **Q1. Does a group belong to one display, or span all of them?** Every model here has each display
-  switch on its own. If a group spans displays, the order turns round: a group holds displays, and
-  none of M0 to M5 covers that yet.
 - **Q2. Is a group a fixed place or a temporary collection?** Always there, perhaps named and in the
   config, or coming and going with what you're doing. Decides between M1 and M2, or something
   between: a lane that grows only at its end, its configured workspaces keeping their numbers.

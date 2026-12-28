@@ -323,8 +323,8 @@ const Model = (() => {
 <script>
 const $ = q => document.querySelector(q);
 const KEYS = [['n', 'open', 'open'], ['q', 'close', 'close'], ['j', 'focus next', 'focus next'], ['k', 'focus prev', 'focus prev'],
-  ['J', 'swap next', 'swap next'], ['K', 'swap prev', 'swap prev'], ['.', 'grow', 'grow'], [',', 'shrink', 'shrink'],
-  ['t', 'float', 'float / tile'], ['h', 'hide', 'hide'], ['H', 'show', 'show hidden'], ['l', 'layout', 'pages / strip'],
+  ['J', 'swap next', 'swap next'], ['K', 'swap prev', 'swap prev'], ['h', 'shrink', 'shrink'], ['l', 'grow', 'grow'],
+  ['t', 'float', 'float / tile'], ['x', 'hide', 'hide'], ['X', 'show', 'show hidden'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
 let state = Model.initial(), past = [], swiping = false, replay = null;
 const colour = id => `hsl(${(id.charCodeAt(0) - 65) * 137.5 + (id.slice(1) || 0) * 40 + 215} 55% 46%)`;

@@ -89,6 +89,11 @@ each other.
   the shapes that matter (one full window, two side by side, one beside a stack), so no page needs
   a layout of its own. That leaves out M3.
 
+- **A sideways swipe never leaves the group (Q9, Q10).** At the first and last page it gives a little
+  and springs back (as #32 asks for the strip); it doesn't go round or on to the next workspace.
+  This answers #40 with no. It is about the swipe within a workspace: a swipe between workspaces and
+  the commands go round at the ends as they do today.
+
 **Where this leads:** workspaces up and down are the groups, with numbers; the pages of the
 workspace's layout lie sideways, without. That is M0 on the vertical axis with the pages layout:
 no new level in the model. Lanes (M1) stay an option until daily use has shown they aren't missed
@@ -408,9 +413,6 @@ the part of this document it settles, marked **Decided**.
 
 ### Moving around
 
-- **Q9. What happens at the ends?** Past the last workspace comes the first today. Do groups and
-  pages go round too, or stop?
-- **Q10. May a sideways swipe leave a group?**
 - **Q12. A window sent to another group: where does it go?** To the page last used there, or to a new
   one at the end?
 

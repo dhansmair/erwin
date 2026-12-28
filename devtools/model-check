@@ -6,7 +6,7 @@ page="$(cd "$(dirname "$0")" && pwd)/model-prototype.html"
 model="$(sed -n '/<script id="model">/,/<\/script>/p' "$page" | sed '1d;$d')"
 export model
 check='
-const [limit, seed] = process.argv.slice(2).map(Number), { states, failures, met } = Model.check({ limit }, 3000, 14, seed);
+const [limit, seed] = process.argv.slice(2).map(Number), { states, failures } = Model.check({ limit }, 3000, 14, seed);
 console.log([`limit=${limit} seed=${seed}: ${states} states`,
   ...Object.entries(failures).map(([rule, f]) =>
     `  FAILED ${rule} (${f.count}): ${f.steps.join(", ")}  =>  ${Model.picture(Model.play(f.steps, { limit }))}`)].join("\n"));

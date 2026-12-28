@@ -443,7 +443,7 @@ const Model = (() => {
   const play = (steps, opts) => steps.reduce((s, c) => run(s, c).state, initial(opts));
   function check(opts, sequences = 3000, length = 14, seed = 1) {
     const random = () => ((seed = seed * 16807 % 2147483647) - 1) / 2147483646;
-    const failures = {}, met = {}; let states = 0;
+    const failures = {}; let states = 0;
     for (let n = 0; n < sequences; n++) {
       let s = initial(opts); const steps = random() < .2 ? ['layout'] : []; s = steps.reduce((s, c) => run(s, c).state, s);
       for (let k = 0; k < length; k++) {
@@ -458,7 +458,7 @@ const Model = (() => {
         break;
       }
     }
-    return { states, failures, met };
+    return { states, failures };
   }
   return { initial, run, units, geometry, text, focused, shown, pageOf, check, play, picture, rules, defaults };
 })();
@@ -586,10 +586,9 @@ $('#keys').append(...KEYS.map(([key, command, label]) => {
 document.querySelectorAll('[data-opt]').forEach(e => { e.onchange = () => { state = structuredClone(state); state.opts[e.dataset.opt] = +e.value; e.blur(); }; });
 
 $('#check').onclick = () => {
-  const { states, failures, met } = Model.check(state.opts), names = Object.keys(failures);
+  const { states, failures } = Model.check(state.opts), names = Object.keys(failures);
   $('#report').textContent = `${states} states, ${names.length ? 'rules broken:' : `all ${Object.keys(Model.rules).length} rules hold`}\n` +
-    names.map(r => `\n✗ ${r} (${failures[r].count}×)\n  ${failures[r].steps.join(', ')}\n`).join('') +
-    '\nNot rules, but good to know:\n' + Object.entries(met).map(([w, [a, b]]) => `  ${w}: ${Math.round(100 * a / b)}%`).join('\n');
+    names.map(r => `\n✗ ${r} (${failures[r].count}×)\n  ${failures[r].steps.join(', ')}\n`).join('');
   replay = names.length ? [...failures[names[0]].steps] : null;
   $('#replay').hidden = !replay;
   if (replay) { past.push(state); state = Model.initial(state.opts); render('replay the first one with Next step'); }

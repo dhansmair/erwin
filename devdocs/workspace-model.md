@@ -332,6 +332,20 @@ beside it.
 `A B` again. The exception is a window grown on to the last page: with B grown, `shrink` on B does
 nothing, and `shrink` on A brings B back.
 
+### Floating windows
+
+**Decided (Q13): a floating window belongs to its page.** It leaves with the page when that turns and
+is there again when it comes back, where it was. What follows:
+
+- A page goes away with its last window, floating ones included, so a page can hold only a floating
+  window.
+- A floating window takes no room: the page's limit counts tiled windows only.
+- Dragging a floating window doesn't change its page; the page it is on is the one in view.
+- Today a workspace's floating windows don't scroll with the strip's view. Turning a page has to
+  park them and bring them back, as switching workspaces does.
+
+Dialogs and other windows erwin never tiles belong to no workspace, so to no page either.
+
 ### Beside today's strip
 
 **Decided:** the pages layout is a layout of its own next to today's, and the two share what
@@ -418,8 +432,6 @@ the part of this document it settles, marked **Decided**.
 
 ### The pages layout
 
-- **Q13. Do floating windows belong to a page or to the workspace?** They leave when the page turns,
-  or stay in view on every page.
 - **Q14. Does a page's limit hold for windows sent or dragged there**, or only for new ones?
 - **Q15. What shows when a page's last window closes**, the page before or the one after? For a
   window just opened, C7 answers it: the page in view before.

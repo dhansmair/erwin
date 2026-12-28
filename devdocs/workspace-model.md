@@ -282,7 +282,7 @@ there, and a new page goes away with its last window.
 
 **Decided: a page grown to one full window takes no new ones.** With A grown to full, W opens on the
 next page. So the layout has to remember that A was grown: a page with one window because nothing
-else is there, or because the other one closed, has room. Shrinking A, or A leaving, ends it.
+else is there, or because the other one closed, has room. It ends when `shrink` brings a window onto the page, or A leaves it.
 
 The limit is for windows that open. By hand a page can take other shapes, such as two windows in
 the first column.
@@ -295,18 +295,14 @@ beside it.
 
 | The column in use | `shrink` | `grow` |
 |---|---|---|
-| alone on its page, 1 window | the next window comes onto the page as the second column. On the last page, the window moves back to the page before (**decided**) | keeps the page for itself: new windows open on the next one |
+| alone on its page, 1 window | the next window comes onto the page as the second column. On the last page it does nothing (**decided**) | refused: already full |
 | alone on its page, several windows | the next window comes onto the page as the second column; refused on the last page | lets the bottom window out, as the second column |
 | beside another, 1 window | pulls in the next column's top window, from this page or the next; refused if there is none | fills a page of its own; the other column fills another |
 | beside another, several windows | as above, up to 4 | lets the bottom window out, onto a new page right after |
 
-Moving back, the window becomes the second column if the page before has only one, and otherwise
-goes in at the bottom of its last column. It is refused when that column holds 4 windows, or when
-there is no page before.
-
-Each undoes the other: `A B` grows to `A`, `B`, and shrinks back to `A B`. After moving back, `grow`
-puts the window on a page of its own again. The exception is `grow` on a window already alone on its
-page: `shrink` then pulls a window in or moves it back, and doesn't only make room again.
+`shrink` undoes `grow` on the same window: `A B` with A grown is `A`, `B`, and shrinking A gives
+`A B` again. The exception is a window grown on to the last page: with B grown, `shrink` on B does
+nothing, and `shrink` on A brings B back.
 
 ### Beside today's strip
 

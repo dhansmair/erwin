@@ -58,7 +58,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   <section><h2>Rules to try</h2>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
     <label>Shrink takes under it <select data-opt="shrink"><option value="window">one window<option value="column">the next column</select></label>
-    <label>Shrink on the last window <select data-opt="end"><option value="nothing">does nothing<option value="back">moves it back</select></label>
+    <label>Shrink on the last window <select data-opt="end"><option value="back">moves it back<option value="nothing">does nothing</select></label>
     <label>A page grown to full <select data-opt="keep"><option value="no">takes new windows<option value="yes">takes none</select></label>
     <label>Turning a page focuses <select data-opt="turn"><option value="last">the last used<option value="first">the first</select></label>
   </section>
@@ -73,7 +73,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, shrink: 'window', keep: 'no', turn: 'last', end: 'nothing' };
+  const defaults = { limit: 3, shrink: 'window', keep: 'no', turn: 'last', end: 'back' };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], used: [], kept: null })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');

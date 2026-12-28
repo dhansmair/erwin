@@ -191,45 +191,107 @@ follow from the list and hold no state. Workspaces lie vertically, as in M3.
 | **O6. The row grows** | adds a column; the view scrolls (the strip) |
 | **O7. A view of N windows** | goes in the list; the layout shows N windows that follow each other, and focusing past them moves the view on by one |
 | **O8. A fixed master** | goes in the stack, which scrolls; the master stays |
+| **O9. Discrete strip, filled** | goes in beside the one in use; the strip's columns are cut into screens in list order, so later ones move on |
+| **O10. Discrete strip, fixed screens** | goes on the screen in use if that has room, else on a new screen right after it |
 
-| | O1 | O2 | O3 | O4 | O5 | O6 | O7 | O8 |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| **C7** round trip (rule) | + | + | ~ | + | + | ~ | ~ | ~ |
-| **C8** nothing leaves unasked | + | + | - | - | ~ | ~ | ~ | ~ |
-| **C9** opens beside the one in use | + | - | ~ | ~ | ~ | + | + | + |
-| **C11** room for one more | - | ~ | ~ | + | + | + | + | + |
-| **C12** neighbours together | - | - | - | - | - | + | + | ~ |
-| **C16** a contained change | + | ~ | ~ | ~ | ~ | + | ~ | ~ |
+| | O1 | O2 | O3 | O4 | O5 | O6 | O7 | O8 | O9 | O10 |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **C7** round trip (rule) | + | + | ~ | + | + | ~ | ~ | ~ | + | + |
+| **C8** nothing leaves unasked | + | + | - | - | ~ | ~ | ~ | ~ | - | + |
+| **C9** opens beside the one in use | + | - | ~ | ~ | ~ | + | + | + | ~ | ~ |
+| **C11** room for one more | - | ~ | ~ | + | + | + | + | + | + | + |
+| **C12** neighbours together | - | - | - | - | - | + | + | ~ | - | - |
+| **C16** a contained change | + | ~ | ~ | ~ | ~ | + | ~ | ~ | ~ | ~ |
 
 - **C7.** O2 moves no window that was there, so only the focus and the view have to go back. O3 has
   to remember where the pushed window came from, and it is unclear what that is worth once
   something else happened in between. In O6 to O8 the windows return by themselves and the view has
   to be put back; whether the strip does that today hasn't been checked.
 - **C8.** O5 covers a window. O6 to O8 scroll one out of view, but it stays next to where it was.
-- **C9.** In O3 and O4 it fails when the window in use is the last one: then the new one moves on.
+- **C9.** In O3, O4 and O9 it fails when the window in use is the last one on a full screen: then the
+  new one moves on. In O10 it fails when the screen has no room, but the new window is then on the
+  very next screen.
 - **C11.** O2 and O3 are `+` where screens appear as needed (M2, M3), `~` in M1, where the group can
   fill up. Then the window is squeezed in, as in O1.
 - **C12.** In O8 only the windows of the stack.
 - O4 doesn't suit M1 to M3: it keeps every part but the last full, so it would pull windows out of
   workspaces and pages arranged by hand.
-- O7 and O8 are layouts, not structures. Like the strip, they could be added to any of M0 to M3.
+- O7 to O10 are layouts, not structures. Like the strip, they could be added to any of M0 to M3.
 
 **Left out:** making room by recency and a hidden pool windows are called back from. In both, a
 window's place no longer follows from the list. Overflow onto another display, because displays
 are kept apart.
 
+## The discrete strip (O9, O10)
+
+A strip divided into screens, each exactly one display wide. The view only ever rests on a whole
+screen, so no window is cut at an edge or left half in view, unlike in today's strip. The columns
+of a screen always fill it: a column between two halves that takes the full width has a screen to
+itself, and leaves no gap.
+
+### In each structure
+
+| | With a discrete strip |
+|---|---|
+| **M0 Today** | No cut windows, and each sideways swipe is one screen. Still no groups of several workspaces. |
+| **M1 Lanes, fixed** | C1, C2 and C11 become `+`: each swipe moves one screen, whether the next one is in the strip or the next workspace, and the strip grows while the numbers stay. |
+| **M2 Lanes, growing** | Mostly redundant: two things in the lane grow. |
+| **M3 Pages** | Redundant: its screens are pages inside a layout. |
+| **M4 Paged layouts** | The same idea for one layout. O9 is O4 with columns. |
+| **M5 Strip only** | The simplest strip, but without C12, the main reason to have only strips. |
+
+The cost is C12 everywhere: B and C on two screens are never seen together. Keeping today's strip
+as a second layout gives that back, along with its exceptions (C1, C2) wherever it is used.
+
+### How the strip is divided
+
+With two halves on a screen, A in use, and W opening:
+
+| | O9, filled | O10, fixed screens |
+|---|---|---|
+| `A B / C D` becomes | `A W / B C / D` | `A B / W / C D` |
+| State | none: the screens follow from the list and the widths | which screen each column is on |
+| W closes | the later columns move back | its screen goes away again |
+| Weakness | windows change screens unasked (C8) | screens with few windows can build up |
+
+### Where a new window opens
+
+With fixed screens (O10) there are two valid answers:
+
+| | Opens full | The screen makes room |
+|---|---|---|
+| `A` becomes | `A / W` | `A W`, half each |
+| `A B` becomes | `A B / W` | `A B W`, B and W sharing what B had |
+| Windows already there | keep their size | the last column gets narrower |
+| Beside the one in use (C9) | never, but on the next screen | yes, if the last column is the one in use |
+| Two windows side by side | takes a command (`window shrink`) | happens by itself |
+| When it stops | never has to | needs a limit, then opens full |
+
+**They are one rule with a limit.** Making room can't go on for ever, and past its limit the new
+window opens full on a screen of its own. So "opens full" is the same rule with a limit of one
+column per screen, and a setting for the number of columns covers both.
+
+**The round trip (C7) decides who gives the space.** If W opens right after the column that made
+room for it, closing W gives the space back to the column before it, and nothing has to be
+remembered. That holds when the last column gives way and W opens at the end, and also when the
+column in use gives way and W opens beside it (which meets C9 as well). It doesn't hold when the
+last column gives way but W opens beside another one: then the widths from before have to be
+remembered.
+
 ## What the matrices show
 
 - **M1 is the only structure besides M0 without a `-`, apart from what the overflow decides, and
-  M0 has one**, on layouts per screen. M1's weak points are the strip among neighbours (C1, C2), a
+  M0 has one**, on layouts per screen. M1's weak points are today's strip among neighbours (C1, C2), a
   lane that can fill up (C11) and neighbours on two workspaces (C12).
 - **M4 is the strongest rival.** It is cleaner in use (C1, C2) and never runs out of room, but
   windows change screens by themselves (C8) and a group has one layout (C13).
 - **M1 and M3 have the same shape.** They differ in which level keeps today's meaning of
   "workspace", which is what C4, C6, C15 and C16 pick up.
-- **No overflow rule meets everything.** O2 is the only one with room that moves nothing (C8), and
-  the only one that never opens a window beside the one in use (C9). That is one trade, not two
-  faults.
+- **No overflow rule meets everything.** Of those with room for one more, only O2 and O10 send no
+  window away (C8). O2 pays by never opening a window beside the one in use (C9), O10 by never
+  showing two screens' neighbours together (C12), which O2 doesn't either.
+- **M1 with O10 removes two of M1's weak points**, the strip among neighbours (C1, C2) and the lane
+  that fills up (C11). C12 stays.
 - **C12 needs a view that scrolls**, whatever the structure. If it matters often, the strip or O7
   stays in the picture.
 
@@ -248,3 +310,9 @@ The marks aren't weighted, so counting them decides nothing.
    Does a swipe into it open the near end, so that swiping back returns, or the place it was left?
 7. **The name:** docs and code say "row" for what M1 calls a lane, and a strip's columns have rows
    too. One of them has to give.
+8. **The discrete strip:** beside today's strip, or instead of it?
+9. **Where a new window opens in it:** what is the limit by default (one column, so it opens full,
+   or two or three), and which column makes room, the last one or the one in use?
+10. **What a screen of it looks like:** columns shaped by hand (`window shrink` and `grow`), or each
+    screen arranged by a layout such as `tall`? The second is M4 inside a lane, for any layout, with
+    fixed screens in place of O4.

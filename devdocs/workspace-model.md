@@ -246,7 +246,7 @@ as a second layout gives that back, along with its exceptions (C1, C2) wherever 
 
 ### How the strip is divided
 
-With two halves on a screen, A in use, and W opening:
+To keep the example short, two windows fill a screen here. A is in use, and W opens:
 
 | | O9, filled | O10, fixed screens |
 |---|---|---|

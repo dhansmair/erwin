@@ -6,15 +6,11 @@ page="$(cd "$(dirname "$0")" && pwd)/model-prototype.html"
 model="$(sed -n '/<script id="model">/,/<\/script>/p' "$page" | sed '1d;$d')"
 export model
 check='
-const [column, end, limit, seed] = process.argv.slice(2).map(x => +x || x), { states, failures, met } = Model.check({ column, end, limit }, 3000, 14, seed);
-const percent = w => { const [a, b] = met[w] ?? [0, 1]; return Math.round(100 * a / b) + "%"; };
-const undo = Model.wishes.map(percent).join(" / ");
-console.log([`column=${column} end=${end} limit=${limit} seed=${seed}: ${states} states, move undone: ${undo}`,
+const [limit, seed] = process.argv.slice(2).map(Number), { states, failures, met } = Model.check({ limit }, 3000, 14, seed);
+console.log([`limit=${limit} seed=${seed}: ${states} states`,
   ...Object.entries(failures).map(([rule, f]) =>
-    `  FAILED ${rule} (${f.count}): ${f.steps.join(", ")}  =>  ${Model.picture(Model.play(f.steps, { column, end, limit }))}`)].join("\n"));
+    `  FAILED ${rule} (${f.count}): ${f.steps.join(", ")}  =>  ${Model.picture(Model.play(f.steps, { limit }))}`)].join("\n"));
 process.exit(Object.keys(failures).length ? 1 : 0);'
 export check
-for column in join trade; do for end in column push page; do for limit in 1 2 3 4; do
-  echo "$column $end $limit 1"
-done; done; done |
+for limit in 1 2 3 4; do for seed in 1 22 333; do echo "$limit $seed"; done; done |
   xargs -P "$(($(sysctl -n hw.ncpu) / 2 + 1))" -L 1 bash -c 'node - "$@" <<<"$model$check"' _

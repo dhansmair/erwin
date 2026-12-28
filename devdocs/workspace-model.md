@@ -339,12 +339,17 @@ Everything else is what a command does to the breaks (`*` marks the window in us
 - **Shrink** weakens the break after the column in use: the next window comes in, and the old break
   goes after it, so what follows stays apart. At the end of the list it weakens the break before the
   window in use, which moves back.
-- **Move** takes the window in use past what is next to it. In its column that is a window: the two trade
-  places and the breaks stay. What it does at the column's edge is being tried (Q25). At the page's edge it is the page break: the window joins the next page
-  at the side it came over, `A B/*C │ D E` becoming `A B │ *C/D E`, and no other window changes page.
-  Trading places there sent a window back the other way, which was confusing to watch. The limit
-  doesn't apply, as with shrink. What it does past the first or last window is
-  being tried (Q26).
+- **Move** takes the window in use past what is next to it:
+  - a window in its column: the two trade places, and the breaks stay.
+  - the column's edge: it joins the column beside, `A *B/C` becoming `A/*B C`. Alone in its column it
+    trades places instead, as it would leave one stack behind.
+  - the page's edge: it joins the next page at the side it came over, `A B/*C │ D E` becoming
+    `A B │ *C/D E`. Trading places there sent a window back the other way, which was confusing to
+    watch. The limit doesn't apply, as with shrink.
+  - the first or last place, where there is nothing to join: it makes what it goes to, first a column
+    of its own (`*B/A C` becomes `*B A/C`), then a page (`*B │ A C`). Alone on that page, it stays.
+
+  So no other window ever changes page.
 - **Swap** trades two windows, wherever they are, such as the one in use with the first on its page.
   The breaks stay.
 
@@ -352,11 +357,12 @@ A break is strengthened or weakened to the next value that keeps a page to two c
 shrink would leave the page in use as one stack, it goes on for one more step; a page left behind as
 one stack opens into two columns.
 
-**Grow and shrink take each other's steps back.** Both `A/*B C` and `A *B/C` grow to `A *B │ C`, so no
+**Grow and shrink take each other's steps back, and so do moves both ways.** Both `A/*B C` and `A *B/C` grow to `A *B │ C`, so no
 rule that looks at the arrangement alone can lead back to each. The workspace therefore remembers the
 last run of steps one window took in one direction, and the other command takes them back one at a
 time. That holds while the same window is in use and the workspace is as the run left it: moving the
-focus away and back, or opening a window and closing it, keeps it. Otherwise the rules above apply.
+focus away and back, or opening a window and closing it, keeps it. Sizes come back too, unless a
+divider was dragged since. Otherwise the rules above apply.
 It can be forgotten at any time, as on a restart, and nothing else depends on it.
 
 | | `grow` | `shrink` |
@@ -512,14 +518,6 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
   has to go once a page is something else.
 - **Q23. How many windows can a column hold?** Today's strip stops at 4. The prototype has no limit.
-- **Q25. What does a move do at the column's edge?** It trades places with the window beside
-  (`A *B/C` becomes `*B A/C`), or joins that column (`A/*B C`), as it joins the next page at a page's
-  edge. Joining needs an exception: a window alone in its column still trades places, as it would
-  leave one stack behind. A column of its own in between (`A *B C`) would need three columns on a page.
-- **Q26. What does a move do past the first or last window**, where there is no page to join? A page of
-  its own (`*B/A C` becomes `*B │ A C`) isn't what one expects, and `grow` can make one. **Leaning: a
-  column of its own**, `*B A/C`, and nothing once it has that. `*B A │ C` sends C away, and is
-  what `grow` makes of it already.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

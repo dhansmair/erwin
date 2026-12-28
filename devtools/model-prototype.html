@@ -360,7 +360,7 @@ let state = Model.initial(), past = [], swiping = false, replay = null;
 const colour = id => `hsl(${(id.charCodeAt(0) - 65) * 137.5 + (id.slice(1) || 0) * 40 + 215} 55% 46%)`;
 
 function act(command) {
-  swiping = false;
+  swiping = false; before = null;
   if (command === 'undo') { if (past.length) state = past.pop(); return render('undone'); }
   if (command === 'reset') { past.push(state); state = Model.initial(state.opts); return render(); }
   const r = Model.run(state, command);
@@ -385,7 +385,7 @@ function render(note = '') {
   state.spaces.forEach((w, n) => {
     let row = display.children[n];
     if (!row) { row = display.appendChild(document.createElement('div')); row.className = 'row'; row.dataset.n = n + 1;
-      row.addEventListener('scroll', () => settle(row)); }
+      row.addEventListener('scroll', follow); }
     const { list, width } = boxes(w), unit = w.layout === 'strip' ? .5 : 1;
     const snaps = Math.round(width / unit), have = row.querySelectorAll('.snap');
     for (let k = have.length; k < snaps; k++) row.append(Object.assign(document.createElement('div'), { className: 'snap' }));
@@ -424,26 +424,26 @@ function render(note = '') {
   }));
 }
 
-// A swipe has come to rest: what is in view becomes the model's page or workspace.
-let timer;
-function settle(row) {
+// While a swipe moves, the page or workspace nearest to the view is the model's, so the title and
+// the overview change halfway. A whole swipe is one step for undo.
+let timer, before = null;
+function follow() {
   if (!swiping) return;
+  const display = $('#display'), n = Math.round(display.scrollTop / display.clientHeight);
+  let next = state;
+  if (n !== state.current) next = Model.run(next, `workspace ${n + 1}`).state;
+  const now = next.spaces[n], el = display.children[n], unit = now.layout === 'strip' ? .5 : 1;
+  const x = Math.round(el.scrollLeft / el.clientWidth / unit) * unit;
+  const f = boxes(now).list.find(b => b.id === Model.focused(now));
+  if (f && (f.x + f.w < x + .05 || f.x > x + .95)) next = Model.run(next, `turn ${x / unit + (unit < 1 && f.x > x ? 1 : 0)}`).state;
+  if (next !== state) {
+    if (!before) past.push(before = state);
+    state = next; render('swipe');
+  }
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    const display = $('#display'), n = Math.round(display.scrollTop / display.clientHeight);
-    let next = state;
-    if (n !== state.current) next = Model.run(next, `workspace ${n + 1}`).state;
-    const now = next.spaces[n], el = display.children[n], x = el.scrollLeft / el.clientWidth;
-    const f = boxes(now).list.find(b => b.id === Model.focused(now));
-    if (f && (f.x + f.w < x + .05 || f.x > x + .95)) {
-      const first = now.layout === 'strip' ? Math.round(x * 2) + (f.x < x ? 0 : 1) : Math.round(x);
-      next = Model.run(next, `turn ${first}`).state;
-    }
-    if (next !== state) { past.push(state); state = next; render('swipe'); }
-    swiping = false;
-  }, 120);
+  timer = setTimeout(() => { swiping = false; before = null; }, 120);
 }
-$('#display').addEventListener('scroll', () => settle());
+$('#display').addEventListener('scroll', follow);
 for (const e of ['wheel', 'touchstart']) $('#display').addEventListener(e, () => { swiping = true; }, { passive: true });
 
 addEventListener('keydown', e => {

@@ -27,16 +27,16 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   .snap { position: absolute; top: 0; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
   .win { position: absolute; padding: 4px; transition: left .2s, top .2s, width .2s, height .2s; z-index: 1; cursor: pointer; }
   .win.float { z-index: 2; }
-  /* As the windows on the homepage (site/static/style.css), with an outline for the focus. */
+  /* As the windows on the homepage (site/static/style.css), with an outline for the focus and no shadows. */
   .win > div { width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; font: 700 44px system-ui; color: #fff;
-    border: .15cqw solid #ffffff14; border-radius: 1.2cqw; box-shadow: inset 0 0 1.6cqw #0000008c; }
+    border: .15cqw solid #ffffff14; border-radius: 1.2cqw; }
   .win header { flex: none; display: flex; gap: .6cqw; padding: .9cqw 1cqw; background: #181a21f0; }
   .win header i { width: 1cqw; height: 1cqw; border-radius: 50%; background: #ffffff2e; }
   .win.focus header i { background: #ff5f57; }
   .win.focus header i:nth-child(2) { background: #febc2e; }
   .win.focus header i:nth-child(3) { background: #28c840; }
   .win span { margin: auto; }
-  .win.focus > div { box-shadow: 0 .8cqw 2.4cqw #0009; outline: 3px solid light-dark(#18181b, #fff); outline-offset: -1px; }
+  .win.focus > div { outline: 3px solid light-dark(#18181b, #fff); outline-offset: -1px; }
   .bar { position: absolute; z-index: 1; touch-action: none; }
   .bar.down { width: 12px; margin-left: -6px; cursor: col-resize; }
   .bar.across { height: 12px; margin-top: -6px; cursor: row-resize; }

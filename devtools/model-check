@@ -1,0 +1,19 @@
+#!/bin/bash
+# Runs the checker of devtools/model-prototype.html in node, once for each combination of its
+# rules: random sequences against what must hold, with the shortest failing sequence for each.
+set -euo pipefail
+page="$(cd "$(dirname "$0")" && pwd)/model-prototype.html"
+model="$(sed -n '/<script id="model">/,/<\/script>/p' "$page" | sed '1d;$d')"
+export model
+check='
+const [shrink, end, keep, limit] = process.argv.slice(2).map(x => +x || x);
+const opts = { shrink, end, keep, limit }, { states, failures, met } = Model.check(opts, 1500);
+const undo = Object.values(met).map(([a, b]) => Math.round(100 * a / b) + "%").join(" / ");
+console.log([`shrink=${shrink} end=${end} keep=${keep} limit=${limit}: ${states} states, undo grow/shrink ${undo}`,
+  ...Object.entries(failures).map(([rule, f]) =>
+    `  FAILED ${rule} (${f.count}): ${f.steps.join(", ")}  =>  ${Model.picture(Model.play(f.steps, opts))}`)].join("\n"));
+process.exit(Object.keys(failures).length ? 1 : 0);'
+export check
+for shrink in column window; do for end in nothing back; do for keep in no yes; do for limit in 1 2 3 4; do
+  echo "$shrink $end $keep $limit"
+done; done; done; done | xargs -P 4 -L 1 bash -c 'node - "$@" <<<"$model$check"' _

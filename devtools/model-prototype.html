@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>erwin: workspace model prototype</title>
+<!--
+A throwaway prototype of the model in devdocs/workspace-model.md, to try its rules by hand and to
+check them with random sequences. Open it in a browser; no build, no server. It settles the design:
+once a rule is in ErwinCore, the Swift tests are what counts, not this file.
+
+The first script is the model, without any DOM: `devtools/model-check` runs its checker in node.
+-->
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d4d4d8, #3f3f46); --dim: light-dark(#71717a, #a1a1aa);
+    --bg: light-dark(#fafafa, #18181b); --panel: light-dark(#fff, #232327); --desk: light-dark(#e4e4e7, #0f0f11); --accent: #2563eb; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overscroll-behavior: none; }
+  body { background: var(--bg); font: 13px/1.45 system-ui; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; padding: 16px; }
+  main { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  #text { font: 600 18px ui-monospace, monospace; min-height: 1.5em; white-space: pre-wrap; }
+  #text .f { color: var(--accent); }
+  #note { color: var(--dim); min-height: 1.5em; }
+  #display { aspect-ratio: 16/10; max-height: calc(100vh - 210px); width: 100%; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--desk); overflow-y: scroll; overflow-x: hidden; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+  .row { height: 100%; position: relative; overflow-x: scroll; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    scroll-snap-align: start; scroll-snap-stop: always; scrollbar-width: none; }
+  .row::after { content: attr(data-n); position: sticky; left: 50%; top: 45%; display: block; width: 0; font-size: 40px; color: var(--line); z-index: 0; }
+  .snap { position: absolute; top: 0; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
+  .win { position: absolute; padding: 4px; transition: left .2s, top .2s, width .2s, height .2s; z-index: 1; cursor: pointer; }
+  .win.float { z-index: 2; }
+  .win > div { width: 100%; height: 100%; border-radius: 8px; display: grid; place-items: center; font: 700 44px system-ui; color: #fff; border: 4px solid transparent; }
+  .win.float > div { box-shadow: 0 8px 24px #0006; }
+  .win.focus > div { border-color: light-dark(#18181b, #fff); }
+  .keys { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; cursor: pointer; }
+  button b { font-family: ui-monospace, monospace; color: var(--accent); margin-right: 4px; }
+  aside { overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  h2 { font-size: 13px; margin: 0 0 6px; }
+  label { display: flex; justify-content: space-between; gap: 8px; margin: 5px 0; }
+  select, input { font: inherit; }
+  .mini { display: flex; gap: 5px; align-items: center; margin: 5px 0; overflow-x: auto; }
+  .mini > span { width: 14px; color: var(--dim); flex: none; }
+  .page { position: relative; width: 56px; height: 35px; flex: none; background: var(--desk); border-radius: 3px; outline: 1px solid var(--line); margin: 2px; cursor: pointer; }
+  .page.now { outline: 2px solid var(--accent); }
+  .page i { position: absolute; border: 1px solid var(--panel); border-radius: 2px; font: 700 9px system-ui; color: #fff; display: grid; place-items: center; }
+  pre { margin: 6px 0 0; white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; }
+  @media (max-width: 800px) { body { grid-template-columns: 1fr; } }
+</style>
+
+<main>
+  <div id="text"></div>
+  <div id="display"></div>
+  <div id="note"></div>
+  <div class="keys" id="keys"></div>
+</main>
+<aside>
+  <section><h2>Overview</h2><div id="overview"></div></section>
+  <section><h2>Rules to try</h2>
+    <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
+    <label>Shrink brings over <select data-opt="shrink"><option value="column">the next column<option value="window">one window</select></label>
+    <label>Shrink on the last window <select data-opt="end"><option value="nothing">does nothing<option value="back">moves it back</select></label>
+    <label>A page grown to full <select data-opt="keep"><option value="no">takes new windows<option value="yes">takes none</select></label>
+    <label>Turning a page focuses <select data-opt="turn"><option value="last">the last used<option value="first">the first</select></label>
+  </section>
+  <section><h2>Checker</h2>
+    <button id="check">Run 3000 random sequences</button> <button id="replay" hidden>Next step</button>
+    <pre id="report">Uses the rules chosen above.</pre></section>
+</aside>
+
+<script id="model">
+// A workspace is a list of windows and, between neighbours, a break: 0 "/" below in the same
+// column, 1 " " a new column, 2 "|" a new page. Windows that float, are hidden or were sent away
+// stay in the list; what is shown is derived from it (`pages`).
+const Model = (() => {
+  const SIGN = ['/', ' ', ' │ '];
+  const defaults = { limit: 3, shrink: 'column', keep: 'no', turn: 'last', end: 'nothing' };
+  const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
+    spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], used: [], kept: null })) });
+  const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
+
+  const isTiled = w => !w.flag && !w.gone; // flag: 'float'; gone: 'hidden' or 'away'
+
+  // The members of the unit at index i: a page, or in the strip a column.
+  function unit(ws, i) {
+    const wall = ws.layout === 'strip' ? 1 : 2;
+    let lo = i, hi = i;
+    while (lo > 0 && ws.breaks[lo - 1] < wall) lo--;
+    while (hi < ws.breaks.length && ws.breaks[hi] < wall) hi++;
+    return [lo, hi];
+  }
+  // Of the breaks `left` (indices), the weakest, nearest to window i.
+  const weakest = (ws, left, i) => left.reduce((best, k) => {
+    const rank = k => [ws.breaks[k], Math.abs(2 * k + 1 - 2 * i), k];
+    const a = rank(k), b = best === null ? null : rank(best);
+    return b === null || a[0] < b[0] || a[0] === b[0] && (a[1] < b[1] || a[1] === b[1] && a[2] < b[2]) ? k : best;
+  }, null);
+
+  // What is shown: units with tiled windows or floating ones. Each window not tiled takes the
+  // weakest break of its unit with it, as if it had closed, but the list keeps both.
+  function units(ws) {
+    const out = [];
+    for (let i = 0; i < ws.wins.length;) {
+      const [lo, hi] = unit(ws, i);
+      const all = ws.wins.slice(lo, hi + 1).map((w, k) => ({ ...w, at: lo + k }));
+      let left = []; for (let k = lo; k < hi; k++) left.push(k);
+      for (const w of all) if (w.flag || w.gone) { const k = weakest(ws, left, w.at); left = left.filter(x => x !== k); }
+      const tiled = all.filter(isTiled), floating = all.filter(w => w.flag && !w.gone);
+      if (tiled.length || floating.length) {
+        const columns = [];
+        tiled.forEach((w, k) => { if (k === 0 || ws.breaks[left[k - 1]] === 1) columns.push([]); columns.at(-1).push(w); });
+        out.push({ lo, hi, tiled, floating, columns, inner: left });
+      }
+      i = hi + 1;
+    }
+    return out;
+  }
+  const shown = ws => ws.wins.filter(w => !w.gone).map(w => w.id);
+  const focused = ws => ws.used[0] ?? null;
+  const at = (ws, id) => ws.wins.findIndex(w => w.id === id);
+  const pageOf = (ws, id) => units(ws).findIndex(u => [...u.tiled, ...u.floating].some(w => w.id === id));
+  const focus = (ws, id) => { ws.used = [id, ...ws.used.filter(x => x !== id)]; };
+
+  function text(ws) {
+    if (!shown(ws).length) return '(empty)';
+    return units(ws).map(u => [...(u.tiled.length ? [u.columns.map(c => c.map(w => w.id).join('/')).join(' ')] : []),
+      ...u.floating.map(w => `(${w.id})`)].join(' ')).join(ws.layout === 'strip' ? ' ' : SIGN[2]);
+  }
+
+  // Takes the window out of the list for good, with the weakest break of its unit.
+  function drop(ws, id) {
+    const i = at(ws, id); if (i < 0) return;
+    const [lo, hi] = unit(ws, i);
+    let k;
+    if (lo === hi) k = i < ws.breaks.length ? i : i - 1;
+    else { const inner = []; for (let x = lo; x < hi; x++) inner.push(x); k = weakest(ws, inner, i); }
+    if (k >= 0) ws.breaks.splice(k, 1);
+    ws.wins.splice(i, 1);
+    ws.used = ws.used.filter(x => x !== id);
+    if (ws.kept === id) ws.kept = null;
+  }
+
+  // Where the focus goes when `id` is about to leave the picture: it never leaves the workspace.
+  function successor(ws, id) {
+    const pages = units(ws), p = pageOf(ws, id), ids = u => u ? ws.wins.slice(u.lo, u.hi + 1).map(w => w.id).filter(x => shown(ws).includes(x)) : [];
+    const before = ws.used[1], here = ids(pages[p]), i = here.indexOf(id);
+    if (here.length > 1) return here.includes(before) ? before : here[i - 1] ?? here[i + 1];
+    const prev = ids(pages[p - 1]);
+    if (prev.length) return prev.includes(before) ? before : prev.at(-1);
+    return ids(pages[p + 1])[0] ?? null;
+  }
+  function leave(ws, id, change) {
+    const next = focused(ws) === id ? successor(ws, id) : focused(ws);
+    change();
+    ws.used = ws.used.filter(x => x !== id);
+    if (next) focus(ws, next);
+  }
+
+  function arrive(ws, id) {
+    if (!ws.wins.length) { ws.wins.push({ id }); return focus(ws, id); }
+    let i = at(ws, focused(ws)); if (i < 0) i = ws.wins.length - 1;
+    const [lo, hi] = unit(ws, i);
+    if (ws.layout === 'strip') { ws.wins.splice(hi + 1, 0, { id }); ws.breaks.splice(hi, 0, 1); return focus(ws, id); }
+    const tiled = ws.wins.slice(lo, hi + 1).filter(isTiled);
+    const kept = tiled.length === 1 && ws.kept === tiled[0].id;
+    if (tiled.length >= ws.opts.limit || kept) { ws.wins.splice(hi + 1, 0, { id }); ws.breaks.splice(hi, 0, 2); }
+    else if (lo === hi) { ws.wins.splice(i + 1, 0, { id }); ws.breaks.splice(i, 0, 1); }
+    else { // after the one in use, but never into the first column, as in tall
+      const second = ws.breaks.findIndex((b, k) => k >= lo && k < hi && b === 1) + 1, j = Math.max(i + 1, second);
+      ws.wins.splice(j, 0, { id }); ws.breaks.splice(j === second ? j : j - 1, 0, 0);
+    }
+    focus(ws, id);
+  }
+
+  const columnsOk = ws => {
+    if (ws.layout === 'strip') return true;
+    let n = 1;
+    return ws.breaks.every(b => (n = b === 2 ? 1 : n + (b === 1)) <= 2);
+  };
+  // Tries break k at the values given, first that keeps two columns a page; `then` adjusts more.
+  function set(ws, k, values, then = () => {}) {
+    const old = [...ws.breaks];
+    for (const v of values) { ws.breaks = [...old]; ws.breaks[k] = v; then(old[k]); if (columnsOk(ws)) return true; }
+    ws.breaks = old; return false;
+  }
+  // The breaks as shown, in order: { k: index in the list, before, after: positions of tiled }.
+  function shownBreaks(ws) {
+    const us = units(ws).filter(u => u.tiled.length), out = [];
+    us.forEach((u, n) => {
+      if (n) out.push({ k: us[n - 1].hi });
+      u.inner.forEach(k => out.push({ k }));
+    });
+    return out;
+  }
+  const tiledIds = ws => ws.wins.filter(isTiled).map(w => w.id);
+
+  function grow(ws, id) {
+    const n = tiledIds(ws).indexOf(id), all = shownBreaks(ws), top = ws.layout === 'strip' ? 1 : 2;
+    for (const b of [all[n], all[n - 1]]) {
+      if (!b || ws.breaks[b.k] >= top) continue;
+      const up = []; for (let v = ws.breaks[b.k] + 1; v <= top; v++) up.push(v);
+      if (set(ws, b.k, up)) {
+        const u = units(ws)[pageOf(ws, id)];
+        if (ws.opts.keep === 'yes' && u.tiled.length === 1) ws.kept = id;
+        return null;
+      }
+    }
+    return 'already full';
+  }
+  function shrink(ws, id) {
+    const all = shownBreaks(ws); let n = tiledIds(ws).indexOf(id);
+    while (all[n] && ws.breaks[all[n].k] === 0) n++;
+    if (!all[n]) { // the end of the list: the break before it, if that rule is chosen
+      const b = all[tiledIds(ws).indexOf(id) - 1];
+      if (ws.opts.end === 'nothing' || !b || ws.breaks[b.k] === 0) return 'nothing after it to bring over';
+      return set(ws, b.k, ws.breaks[b.k] === 2 ? [1, 0] : [0]) ? null : 'no room';
+    }
+    // What comes over ends at the next break, or at the end of the next column; the old break
+    // goes there, so what follows stays apart as it was.
+    let end = n + 1;
+    if (ws.opts.shrink === 'column') while (all[end] && ws.breaks[all[end].k] === 0) end++;
+    const k = all[n].k, down = []; for (let v = ws.breaks[k] - 1; v >= 0; v--) down.push(v);
+    const ok = set(ws, k, down, old => { if (all[end]) ws.breaks[all[end].k] = Math.max(ws.breaks[all[end].k], old); });
+    if (!ok) return 'no room';
+    if (ws.kept === id) ws.kept = null;
+    return null;
+  }
+
+  // Runs one command on a copy. Returns { state, note }: the note says why nothing happened.
+  function run(state, command) {
+    const s = structuredClone(state), ws = s.spaces[s.current], id = focused(ws);
+    s.spaces.forEach(w => { w.opts = s.opts; });
+    const [name, arg] = command.split(' ');
+    const needs = tiled => !id ? 'no window' : tiled && ws.wins[at(ws, id)].flag ? 'the window floats' : null;
+    const step = (list, by) => list[(list.indexOf(id) + by + list.length) % list.length];
+    const by = arg === 'prev' ? -1 : 1;
+    let note = null;
+    switch (name) {
+      case 'open': arrive(ws, letter(s.count++)); break;
+      case 'close': if (!(note = needs())) { leave(ws, id, () => drop(ws, id)); s.spaces.forEach(w => drop(w, id)); } break;
+      case 'focus': if (arg !== 'next' && arg !== 'prev') { if (shown(ws).includes(arg)) focus(ws, arg); } else if (!(note = needs())) focus(ws, step(shown(ws), by)); break;
+      case 'swap': if (!(note = needs(true))) {
+        const list = tiledIds(ws), a = at(ws, id), b = at(ws, step(list, by));
+        [ws.wins[a], ws.wins[b]] = [ws.wins[b], ws.wins[a]]; } break;
+      case 'grow': note = needs(true) ?? grow(ws, id); break;
+      case 'shrink': note = needs(true) ?? shrink(ws, id); break;
+      case 'float': if (!(note = needs())) { const w = ws.wins[at(ws, id)]; if (w.flag) delete w.flag; else w.flag = 'float'; } break;
+      case 'hide': if (!(note = needs())) leave(ws, id, () => { ws.wins[at(ws, id)].gone = 'hidden'; }); break;
+      case 'show': ws.wins.forEach(w => { if (w.gone === 'hidden') delete w.gone; }); if (!focused(ws) && shown(ws).length) focus(ws, shown(ws)[0]); break;
+      case 'layout': ws.layout = ws.layout === 'pages' ? 'strip' : 'pages'; {
+        let n = 1;
+        ws.breaks = ws.breaks.map(b => ws.layout === 'strip' ? Math.min(b, 1) : b === 0 ? 0 : (n = n === 2 ? 1 : 2) === 1 ? 2 : 1);
+      } break;
+      case 'workspace': s.current = arg === 'next' || arg === 'prev' ? (s.current + by + 4) % 4 : arg - 1; break;
+      case 'send': { const to = s.spaces[arg - 1];
+        if ((note = needs())) break;
+        if (to === ws) { note = 'already there'; break; }
+        const flag = ws.wins[at(ws, id)].flag;
+        leave(ws, id, () => { ws.wins[at(ws, id)].gone = 'away'; });
+        const place = at(to, id);
+        if (place >= 0) { delete to.wins[place].gone; delete to.wins[place].flag; focus(to, id); } else arrive(to, id);
+        if (flag === 'float') to.wins[at(to, id)].flag = 'float';
+        s.current = arg - 1; break; }
+      case 'turn': { // to the page (or strip column) number arg, as a swipe does
+        const u = units(ws)[arg]; if (!u) break;
+        const ids = ws.wins.slice(u.lo, u.hi + 1).filter(w => !w.gone).map(w => w.id);
+        if (!ids.includes(id)) focus(ws, s.opts.turn === 'last' ? ws.used.find(x => ids.includes(x)) ?? ids[0] : ids[0]);
+        break; }
+    }
+    s.spaces.forEach(w => { delete w.opts; });
+    return { state: s, note };
+  }
+
+  // MARK: checker
+  const picture = s => s.spaces.map(w => `${text(w)} @${focused(w)}`).join(' ; ');
+  const places = s => s.spaces.map(text).join(' ; ');
+  const mates = ws => { const m = {}; units(ws).forEach((u, n) => [...u.tiled, ...u.floating].forEach(w => { m[w.id] = n; })); return m; };
+  const rules = {
+    'at most two columns on a page': s => s.spaces.every(columnsOk),
+    'a window is on one workspace': s => { const all = s.spaces.flatMap(w => w.wins.filter(x => x.gone !== 'away').map(x => x.id)); return new Set(all).size === all.length; },
+    'one break between each two windows': s => s.spaces.every(w => w.breaks.length === Math.max(0, w.wins.length - 1)),
+    'the focus is on a window shown, if there is one': s => s.spaces.every(w => shown(w).length ? shown(w).includes(focused(w)) : focused(w) === null),
+    'open, close: all as before': s => { const o = run(s, 'open').state; return picture(run(o, 'close').state) === picture(s); },
+    'hide, show: places as before': s => { const w = s.spaces[s.current]; if (w.wins.some(x => x.gone === 'hidden') || !focused(w)) return true; return places(run(run(s, 'hide').state, 'show').state) === places(s); },
+    'float, tile: all as before': s => picture(run(run(s, 'float').state, 'float').state) === picture(s),
+    'send away and back: places as before': s => { if (!focused(s.spaces[s.current])) return true; const to = (s.current + 1) % 4 + 1; return places(run(run(s, `send ${to}`).state, `send ${s.current + 1}`).state) === places(s); },
+    'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
+      const a = mates(s.spaces[s.current]), b = mates(run(s, c).state.spaces[s.current]), both = Object.keys(a).filter(x => x in b);
+      return s.spaces[s.current].layout === 'strip' || both.every(x => both.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
+    'closing a window sent away changes nothing where it was': s => { const w = s.spaces[s.current]; if (!focused(w)) return true;
+      const sent = run(s, `send ${(s.current + 1) % 4 + 1}`).state, closed = run(sent, 'close').state; return text(sent.spaces[s.current]) === text(closed.spaces[s.current]); },
+  };
+  const wishes = {
+    'grow, shrink: as before': s => { const g = run(s, 'grow'); return g.note ? null : places(run(g.state, 'shrink').state) === places(s); },
+    'shrink, grow: as before': s => { const g = run(s, 'shrink'); return g.note ? null : places(run(g.state, 'grow').state) === places(s); },
+  };
+  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'swap next', 'swap prev', 'grow', 'shrink', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
+  function broken(s) { return Object.keys(rules).find(r => !rules[r](s)); }
+  const play = (steps, opts) => steps.reduce((s, c) => run(s, c).state, initial(opts));
+  function check(opts, sequences = 3000, length = 14, seed = 1) {
+    const random = () => ((seed = seed * 16807 % 2147483647) - 1) / 2147483646;
+    const failures = {}, met = {}; let states = 0;
+    for (let n = 0; n < sequences; n++) {
+      let s = initial(opts); const steps = random() < .2 ? ['layout'] : []; s = steps.reduce((s, c) => run(s, c).state, s);
+      for (let k = 0; k < length; k++) {
+        const c = commands[Math.floor(random() * commands.length)];
+        s = run(s, c).state; steps.push(c); states++;
+        for (const w in wishes) { const r = wishes[w](s); if (r !== null) { met[w] ??= [0, 0]; met[w][1]++; met[w][0] += r; } }
+        const rule = Object.keys(rules).find(r => !rules[r](s));
+        if (!rule) continue;
+        let short = [...steps];
+        for (let i = 0; i < short.length;) { const t = short.filter((_, j) => j !== i); if (!rules[rule](play(t, opts))) { short = t; i = 0; } else i++; }
+        const f = failures[rule] ??= { count: 0, steps: short };
+        f.count++; if (short.length < f.steps.length) f.steps = short;
+        break;
+      }
+    }
+    return { states, failures, met };
+  }
+  return { initial, run, units, text, focused, shown, pageOf, check, play, picture, rules, defaults };
+})();
+</script>
+
+<script>
+const $ = q => document.querySelector(q);
+const KEYS = [['n', 'open', 'open'], ['q', 'close', 'close'], ['j', 'focus next', 'focus next'], ['k', 'focus prev', 'focus prev'],
+  ['J', 'swap next', 'swap next'], ['K', 'swap prev', 'swap prev'], ['.', 'grow', 'grow'], [',', 'shrink', 'shrink'],
+  ['t', 'float', 'float / tile'], ['h', 'hide', 'hide'], ['H', 'show', 'show hidden'], ['l', 'layout', 'pages / strip'],
+  ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
+let state = Model.initial(), past = [], swiping = false, replay = null;
+const colour = id => `hsl(${(id.charCodeAt(0) - 65) * 137.5 + (id.slice(1) || 0) * 40 + 215} 55% 46%)`;
+
+function act(command) {
+  swiping = false;
+  if (command === 'undo') { if (past.length) state = past.pop(); return render('undone'); }
+  if (command === 'reset') { past.push(state); state = Model.initial(state.opts); return render(); }
+  const r = Model.run(state, command);
+  past.push(state); state = r.state;
+  render(r.note ? `${command}: ${r.note}` : command);
+}
+
+// Each window as a share of the display, x counted along the workspace.
+function boxes(ws) {
+  const out = []; let x = 0;
+  for (const u of Model.units(ws)) {
+    const strip = ws.layout === 'strip', wide = strip ? .5 : 1 / (u.columns.length || 1);
+    u.columns.forEach((c, n) => c.forEach((w, r) => out.push({ id: w.id, x: x + n * wide, y: r / c.length, w: wide, h: 1 / c.length })));
+    u.floating.forEach((w, n) => out.push({ id: w.id, x: x + .2 + n * .06, y: .22 + n * .06, w: strip ? .3 : .45, h: .5, float: true }));
+    x += strip ? .5 : 1;
+  }
+  return { list: out, width: Math.max(1, x) };
+}
+
+function render(note = '') {
+  const display = $('#display'), ws = state.spaces[state.current];
+  state.spaces.forEach((w, n) => {
+    let row = display.children[n];
+    if (!row) { row = display.appendChild(document.createElement('div')); row.className = 'row'; row.dataset.n = n + 1;
+      row.addEventListener('scroll', () => settle(row)); }
+    const { list, width } = boxes(w), unit = w.layout === 'strip' ? .5 : 1;
+    const snaps = Math.round(width / unit), have = row.querySelectorAll('.snap');
+    for (let k = have.length; k < snaps; k++) row.append(Object.assign(document.createElement('div'), { className: 'snap' }));
+    row.querySelectorAll('.snap').forEach((e, k) => { if (k >= snaps) e.remove(); else { e.style.left = k * unit * 100 + '%'; e.style.width = unit * 100 + '%'; } });
+    const old = new Map([...row.querySelectorAll('.win')].map(e => [e.dataset.id, e]));
+    for (const b of list) {
+      let e = old.get(b.id); old.delete(b.id);
+      if (!e) { e = row.appendChild(document.createElement('div')); e.dataset.id = b.id; e.innerHTML = '<div></div>';
+        e.firstChild.textContent = b.id; e.firstChild.style.background = colour(b.id); e.onclick = () => act(`focus ${b.id}`); }
+      e.className = 'win' + (b.float ? ' float' : '') + (b.id === Model.focused(w) ? ' focus' : '');
+      Object.assign(e.style, { left: b.x * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%' });
+    }
+    old.forEach(e => e.remove());
+    const f = list.find(b => b.id === Model.focused(w)), size = row.clientWidth;
+    if (f && !swiping) {
+      let to = Math.floor(f.x) * size;
+      if (w.layout === 'strip') { const col = Math.floor(f.x * 2) / 2 * size, now = row.scrollLeft;
+        to = col < now - 1 ? col : col + size / 2 > now + size + 1 ? col - size / 2 : now; }
+      if (Math.abs(row.scrollLeft - to) > 1) row.scrollTo({ left: to, behavior: n === state.current ? 'smooth' : 'instant' });
+    }
+  });
+  if (!swiping) display.scrollTo({ top: state.current * display.clientHeight, behavior: 'smooth' });
+  $('#text').innerHTML = `${state.current + 1}: ` + Model.text(ws).split(/([A-Z]\d*)/).map(t => t === Model.focused(ws) ? `<span class="f">${t}</span>` : t).join('') + (ws.layout === 'strip' ? '   (strip)' : '');
+  $('#note').textContent = note;
+  $('#overview').replaceChildren(...state.spaces.map((w, n) => {
+    const line = Object.assign(document.createElement('div'), { className: 'mini', innerHTML: `<span>${n + 1}</span>` });
+    const { list, width } = boxes(w), pages = Math.ceil(width), now = Math.max(0, Math.floor(list.find(b => b.id === Model.focused(w))?.x ?? 0));
+    for (let p = 0; p < pages; p++) {
+      const page = line.appendChild(Object.assign(document.createElement('div'), { className: 'page' + (n === state.current && p === now ? ' now' : '') }));
+      const mine = list.filter(b => Math.floor(b.x) === p);
+      for (const b of mine) { const i = page.appendChild(document.createElement('i')); i.textContent = b.id; i.style.background = colour(b.id);
+        Object.assign(i.style, { left: (b.x - p) * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%', zIndex: b.float ? 1 : 0 }); }
+      page.onclick = () => { act(`workspace ${n + 1}`); if (mine[0]) act(`focus ${mine[0].id}`); };
+    }
+    return line;
+  }));
+}
+
+// A swipe has come to rest: what is in view becomes the model's page or workspace.
+let timer;
+function settle(row) {
+  if (!swiping) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const display = $('#display'), n = Math.round(display.scrollTop / display.clientHeight);
+    let next = state;
+    if (n !== state.current) next = Model.run(next, `workspace ${n + 1}`).state;
+    const now = next.spaces[n], el = display.children[n], x = el.scrollLeft / el.clientWidth;
+    const f = boxes(now).list.find(b => b.id === Model.focused(now));
+    if (f && (f.x + f.w < x + .05 || f.x > x + .95)) {
+      const first = now.layout === 'strip' ? Math.round(x * 2) + (f.x < x ? 0 : 1) : Math.round(x);
+      next = Model.run(next, `turn ${first}`).state;
+    }
+    if (next !== state) { past.push(state); state = next; render('swipe'); }
+    swiping = false;
+  }, 120);
+}
+$('#display').addEventListener('scroll', () => settle());
+for (const e of ['wheel', 'touchstart']) $('#display').addEventListener(e, () => { swiping = true; }, { passive: true });
+
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('select, input')) return;
+  const digit = e.code.match(/^Digit([1-4])$/)?.[1];
+  const command = digit ? `${e.shiftKey ? 'send' : 'workspace'} ${digit}` : KEYS.find(k => k[0] === e.key)?.[1];
+  if (command) { e.preventDefault(); act(command); }
+});
+$('#keys').append(...KEYS.map(([key, command, label]) => {
+  const b = Object.assign(document.createElement('button'), { innerHTML: `<b>${key}</b>${label}` });
+  b.onclick = () => { act(command); b.blur(); }; return b;
+}), Object.assign(document.createElement('span'), { innerHTML: '<b>1–4</b> workspace, with <b>shift</b> send there. Two fingers: sideways turns pages, up and down switches.' }));
+document.querySelectorAll('[data-opt]').forEach(e => { e.onchange = () => { state = structuredClone(state); state.opts[e.dataset.opt] = e.dataset.opt === 'limit' ? +e.value : e.value; e.blur(); }; });
+
+$('#check').onclick = () => {
+  const { states, failures, met } = Model.check(state.opts), names = Object.keys(failures);
+  $('#report').textContent = `${states} states, ${names.length ? 'rules broken:' : `all ${Object.keys(Model.rules).length} rules hold`}\n` +
+    names.map(r => `\n✗ ${r} (${failures[r].count}×)\n  ${failures[r].steps.join(', ')}\n`).join('') +
+    '\nNot rules, but good to know:\n' + Object.entries(met).map(([w, [a, b]]) => `  ${w}: ${Math.round(100 * a / b)}%`).join('\n');
+  replay = names.length ? [...failures[names[0]].steps] : null;
+  $('#replay').hidden = !replay;
+  if (replay) { past.push(state); state = Model.initial(state.opts); render('replay the first one with Next step'); }
+};
+$('#replay').onclick = () => { if (replay?.length) act(replay.shift()); $('#replay').hidden = !replay?.length; };
+addEventListener('resize', () => render());
+for (const c of ['open', 'open', 'open', 'open']) state = Model.run(state, c).state;
+render();
+</script>
+</html>

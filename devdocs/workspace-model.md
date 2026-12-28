@@ -76,6 +76,15 @@ each other.
 - **A group belongs to one display (Q1).** Switching the group on one display leaves the others as
   they are, as switching workspaces does today.
 
+- **A number leads to a group, at the screen last used there (Q3).** Screens within a group need no
+  numbers: a window is reached by moving the focus, by turning pages, or with macOS's app switcher,
+  which brings the window's workspace and page into view.
+
+  Numbers belong to workspaces, so this makes **a workspace the group**, as in M3 to M5, and in M0
+  with the pages layout. It takes away most of what M1 is for: numbered workspaces within a group.
+  A lane would have to carry the number instead, and `workspace focus 3` would change its meaning
+  (C6). What could still ask for more than one workspace with pages is Q4.
+
 ## Two separate choices
 
 The ideas so far answer two different questions, so they are compared separately:
@@ -384,8 +393,6 @@ the part of this document it settles, marked **Decided**.
   Still open: how a temporary group starts (a command, or going past the last group), and whether it
   has a number, which numbers being unique across displays makes harder. It can come after the
   pages layout.
-- **Q3. What does a number lead to?** A group, a workspace within one, or an app or window. The first
-  two are the question whether a workspace is a group (M3, M4, M5) or a screen (M1, M2).
 - **Q4. If one group needs two layouts, is the answer lanes (M1) or a layout per page (M3)?**
 - **Q5. Is C7 a rule**, and are there others?
 - **Q6. How often is C12 needed** in daily use?

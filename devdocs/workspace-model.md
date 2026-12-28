@@ -368,20 +368,45 @@ today's strip stays useful, not whether lanes are needed.
 
 ## Open questions
 
-Questions 1 and 5 to 7 wait for that daily use; 8 and 9 belong to building the layout.
+Asked one at a time, the first ones first: most of the others follow from them. An answer moves to
+the part of this document it settles, marked **Decided**.
 
+### The structure
 
-1. **Is a workspace a screen (M1, M2) or a group (M3, M4, M5)?**
-2. **Is C7 a rule**, and are there others?
-3. **C8 or C9:** when a workspace is full, may the new window open elsewhere, or may another one
-   leave to make room?
-4. **How often is C12 needed** in daily use?
-5. **Fixed or growing** (M1 or M2)? Could a lane grow only at its end, its configured workspaces
-   keeping their numbers?
-6. **A strip with neighbours (M1):** does a swipe leave it only when it starts at the strip's end?
-   Does a swipe into it open the near end, so that swiping back returns, or the place it was left?
-7. **The name:** docs and code say "row" for what M1 calls a lane, and a strip's columns have rows
-   too. One of them has to give.
-8. **More than two columns on a page:** possible by hand, or never?
-9. **The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
-   has to go once a page is something else.
+- **Q1. Does a group belong to one display, or span all of them?** Every model here has each display
+  switch on its own. If a group spans displays, the order turns round: a group holds displays, and
+  none of M0 to M5 covers that yet.
+- **Q2. Is a group a fixed place or a temporary collection?** Always there, perhaps named and in the
+  config, or coming and going with what you're doing. Decides between M1 and M2, or something
+  between: a lane that grows only at its end, its configured workspaces keeping their numbers.
+- **Q3. What does a number lead to?** A group, a workspace within one, or an app or window. The first
+  two are the question whether a workspace is a group (M3, M4, M5) or a screen (M1, M2).
+- **Q4. If one group needs two layouts, is the answer lanes (M1) or a layout per page (M3)?**
+- **Q5. Is C7 a rule**, and are there others?
+- **Q6. How often is C12 needed** in daily use?
+- **Q7. The name:** docs and code say "row" for what M1 calls a lane, and a strip's columns have rows
+  too. One of them has to give.
+
+### Moving around
+
+- **Q8. Coming back to a group, where do you land?** Where you left it, or on its first screen?
+- **Q9. What happens at the ends?** Past the last workspace comes the first today. Do groups and
+  pages go round too, or stop?
+- **Q10. May a sideways swipe leave a group?**
+- **Q11. A strip with neighbours (M1):** does a swipe leave it only when it starts at the strip's
+  end? Does a swipe into it open the near end, so that swiping back returns, or the place it was
+  left?
+- **Q12. A window sent to another group: where does it go?** To the page last used there, or to a new
+  one at the end?
+
+### The pages layout
+
+- **Q13. Do floating windows belong to a page or to the workspace?** They leave when the page turns,
+  or stay in view on every page.
+- **Q14. Does a page's limit hold for windows sent or dragged there**, or only for new ones?
+- **Q15. What shows when a page's last window closes**, the page before or the one after? For a
+  window just opened, C7 answers it: the page in view before.
+- **Q16. Do half-empty pages need a command that tidies up**, or is `shrink` enough?
+- **Q17. More than two columns on a page:** possible by hand, or never?
+- **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
+  has to go once a page is something else.

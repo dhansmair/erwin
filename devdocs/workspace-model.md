@@ -568,6 +568,13 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   window last used in the column on that side, or in the nearest column of the page there.
   With stacks allowed and the memory off, left and right take a window round the rest of its page:
   `*A B/C`, `*A/B/C`, `B/C *A`, and back by `B/C/*A`. With the memory on, the way back is the way there.
+- **Q32. Does a full window move past whole pages?** Alone on its page, a move left or right would take
+  the window past the page there, and neither page changes: `*A │ B/C D` becomes `B/C D │ *A`. For it:
+  one press for each page, where a move that joins takes up to four, and no other window is resized on
+  the way. Against it: left and right then join no page any more once a window has one of its own, so a
+  step too many isn't taken back by the opposite key (`A *B` right is `A │ *B`, and left from there is
+  `*B │ A`) unless it is remembered, and it treats a page as a place of its own. Joining is left to
+  swap at the page's edge and to shrink. Being tried, as a switch in the prototype.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

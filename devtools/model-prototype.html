@@ -77,6 +77,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
     <label>A move off a page goes to one of its own first <input type="checkbox" data-opt="alone"></label>
     <label>The opposite key takes back what you just did <input type="checkbox" data-opt="memory"></label>
     <label>Moves go left and right, not along the list <input type="checkbox" data-opt="sideways"></label>
+    <label>Left and right take a full window past whole pages <input type="checkbox" data-opt="whole"></label>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
@@ -92,7 +93,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, stacks: false, alone: false, memory: true, sideways: true };
+  const defaults = { limit: 3, stacks: false, alone: false, memory: true, sideways: true, whole: true };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -439,6 +440,7 @@ const Model = (() => {
   function moveSideways(ws, id, by) {
     if (ws.layout === 'strip') return tradeBeside(ws, id, by);
     const { columns, inner, tiled } = units(ws)[pageOf(ws, id)], c = columns.findIndex(col => col.some(t => t.id === id)), own = columns[c].map(t => t.id);
+    if (tiled.length === 1 && ws.opts.whole) return movePage(ws, id, by);
     if (own.length === 1 && columns[c + by] && !ws.opts.stacks) { // past the whole column, as it can't join it
       const places = tiled.map(t => t.at), turn = list => by > 0 ? [...list.slice(1), list[0]] : [list.at(-1), ...list.slice(0, -1)];
       const wins = turn(places.map(k => ws.wins[k])), breaks = turn(inner.map(k => ws.breaks[k])), sizes = turn(inner.map(k => ws.sizes[k]));
@@ -448,6 +450,18 @@ const Model = (() => {
     }
     for (let n = own.indexOf(id) + by; own[n]; n += by) trade(ws, id, own[n]);
     return move(ws, id, by);
+  }
+
+  // The page of the window in use trades places with the page on one side: none of them changes.
+  function movePage(ws, id, by) {
+    const pages = units(ws), p = pageOf(ws, id), beside = pages[p + by];
+    if (!beside) return by > 0 ? 'already on the last page' : 'already on the first page';
+    const [first, second] = by > 0 ? [pages[p], beside] : [beside, pages[p]], { lo } = first, end = second.hi;
+    // What is not shown between the two stays with the second.
+    const cut = by > 0 ? first.hi : second.lo - 1;
+    ws.wins.splice(lo, end - lo + 1, ...ws.wins.slice(cut + 1, end + 1), ...ws.wins.slice(lo, cut + 1));
+    for (const of of [ws.breaks, ws.sizes]) of.splice(lo, end - lo, ...of.slice(cut + 1, end), of[cut], ...of.slice(lo, cut));
+    return null;
   }
 
   // To the column on one side, or the nearest one of the page there: the window last used in it.
@@ -590,6 +604,15 @@ const Model = (() => {
       if (!others.length || pageOf(now, id) === pageOf(now, others[0])) return true;
       const columns = u => JSON.stringify(u.columns.map(col => col.map(t => t.id).filter(x => x !== id)).filter(col => col.length));
       return columns(old) === columns(units(now)[pageOf(now, others[0])]); }),
+    'a full window moves past a whole page, no page changes, and the opposite one undoes it': s => !s.opts.whole || [['move left', 'move right', -1], ['move right', 'move left', 1]].every(([a, b, by]) => {
+      const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
+      const ws = f.spaces[f.current], id = focused(ws), p = pageOf(ws, id); if (ws.layout === 'strip' || !id || ws.wins[at(ws, id)].flag || units(ws)[p].tiled.length > 1) return true;
+      // Each page as text with its sizes, in order.
+      const pages = q => { const w = q.spaces[q.current]; return units(w).map(u => JSON.stringify([u.columns.map(c => c.map(t => t.id)), u.floating.map(t => t.id), u.inner.map(k => w.sizes[k])])); };
+      const before = pages(f), q = run(f, a); if (!before[p + by]) return !!q.note;
+      const after = [...before]; [after[p], after[p + by]] = [after[p + by], after[p]];
+      const back = clone(q.state); back.spaces.forEach(w => { delete w.steps; });
+      return `${pages(q.state)}` === `${after}` && `${pages(run(back, b).state)}` === `${before}`; }),
     'round the page: four sides, or two without stacks, then as before, and nothing else moves': s => {
       const ws = s.spaces[s.current], id = focused(ws), first = run(s, 'around'); if (first.note) return true;
       const others = w => { const p = pageOf(w, id); return JSON.stringify([tiledIds(w).filter(x => x !== id), units(w).filter((_, n) => n !== p).map(u => u.columns.map(c => c.map(t => t.id)))]); };

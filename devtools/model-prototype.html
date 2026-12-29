@@ -274,7 +274,7 @@ const Model = (() => {
         note = needs(true) ?? remember(ws, id, 'side', way, () => moveSideways(ws, id, way)); break;
       }
       note = needs(true) ?? remember(ws, id, 'move', by, () => move(ws, id, by)); break;
-      case 'swap': note = needs(true) ?? tradeBeside(ws, id, by); break; // with a neighbour in the list
+      case 'swap': note = needs(true) ?? remember(ws, id, 'swap', by, () => swap(ws, id, by)); break;
       case 'grow': note = needs(true) ?? remember(ws, id, 'size', 1, () => resize(ws, id, grow)); break;
       case 'shrink': note = needs(true) ?? remember(ws, id, 'size', -1, () => resize(ws, id, shrink)); break;
       case 'around': note = around(ws, id); break;
@@ -309,7 +309,7 @@ const Model = (() => {
     }
     s.spaces.forEach(w => { delete w.opts; });
     // A swipe that ends where the focus is already, as after a key turned the page, is no command.
-    if (!['grow', 'shrink', 'move'].includes(name) && !(name === 'turn' && focused(ws) === id)) s.spaces.forEach(w => { delete w.steps; });
+    if (!['grow', 'shrink', 'move', 'swap'].includes(name) && !(name === 'turn' && focused(ws) === id)) s.spaces.forEach(w => { delete w.steps; });
     return { state: s, note };
   }
 
@@ -423,6 +423,14 @@ const Model = (() => {
     return null;
   }
 
+  // Trades places with the neighbour in the list on the same page. Past the page's edge that would
+  // send the other window back, so there it is a move.
+  function swap(ws, id, by) {
+    const list = tiledIds(ws), beside = list[list.indexOf(id) + by];
+    const onPage = beside && pageOf(ws, beside) === pageOf(ws, id);
+    return ws.layout === 'strip' || onPage ? tradeBeside(ws, id, by) : move(ws, id, by);
+  }
+
   // To the column or page on one side, whatever is above or below in its own column: the window goes
   // to the end of its column that is next to that side in the list, and moves on from there.
   function moveSideways(ws, id, by) {
@@ -528,7 +536,7 @@ const Model = (() => {
   // With the sizes breaks remember but don't show now.
   const whole = s => picture(s) + places(s) + JSON.stringify(s.spaces.map(w => w.sizes.map(z => [rounded(z.left), rounded(z.below)])));
   const mates = ws => { const m = {}; units(ws).forEach((u, n) => [...u.tiled, ...u.floating].forEach(w => { m[w.id] = n; })); return m; };
-  const MOVES = ['move next', 'move prev', 'move left', 'move right'];
+  const MOVES = ['move next', 'move prev', 'move left', 'move right', 'swap next', 'swap prev'];
   const rules = {
     'at most two columns on a page': s => s.spaces.every(columnsOk),
     'a page with two or more windows has two columns': s => s.opts.stacks || s.spaces.every(w => units(w).every(u => !isStack(w, u))),
@@ -545,7 +553,7 @@ const Model = (() => {
     'moving sends no other window to another page': s => MOVES.every(c => {
       const ws = s.spaces[s.current], a = mates(ws), b = mates(run(s, c).state.spaces[s.current]), others = Object.keys(a).filter(x => x !== focused(ws));
       return ws.layout === 'strip' || others.every(x => others.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
-    'grow and shrink, and moves, take each other back, step by step': s => !s.opts.memory || [['grow', 'shrink'], ['shrink', 'grow'], ['move next', 'move prev'], ['move prev', 'move next'], ['move left', 'move right'], ['move right', 'move left']].every(([a, b]) => {
+    'grow and shrink, and moves, take each other back, step by step': s => !s.opts.memory || [['grow', 'shrink'], ['shrink', 'grow'], ['move next', 'move prev'], ['move prev', 'move next'], ['move left', 'move right'], ['move right', 'move left'], ['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {
       const fresh = clone(s); fresh.spaces.forEach(w => { delete w.steps; });
       // There and back in every order: ab, aabb, abab, aababb, aaabbb.
       return ['ab', 'aabb', 'abab', 'aababb', 'aaabbb'].every(order => {
@@ -592,10 +600,13 @@ const Model = (() => {
       while (!(q = run(now, 'focus left')).note) { now = q.state; if (++n > columns) return false; }
       n = 1; while (!(q = run(now, 'focus right')).note) { now = q.state; if (++n > columns) return false; }
       return places(now) === places(s) && (n === columns || ws.wins.some(w => w.flag)); },
-    'any other command ends what they take back': s => ['focus next', 'open', 'swap next', 'split 0.6', 'workspace next'].every(c =>
+    'any other command ends what they take back': s => ['focus next', 'open', 'around', 'split 0.6', 'workspace next'].every(c =>
       ['grow', 'move next'].every(a => run(run(s, a).state, c).state.spaces.every(w => !w.steps))),
-    'swaps change no break, and the opposite one undoes them': s => [['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {
-      const { state: once, note } = run(s, a); return note ? whole(once) === whole(s) : s.spaces.every((w, n) => String(w.breaks) === String(once.spaces[n].breaks)) && whole(run(once, b).state) === whole(s); }),
+    'a swap on a page changes no break, and the opposite one undoes it': s => [['swap next', 'swap prev', 1], ['swap prev', 'swap next', -1]].every(([a, b, by]) => {
+      const ws = s.spaces[s.current], list = tiledIds(ws), id = focused(ws), beside = list[list.indexOf(id) + by];
+      if (!list.includes(id) || !beside || ws.layout === 'pages' && pageOf(ws, beside) !== pageOf(ws, id)) return true;
+      const shape = q => JSON.stringify(units(q.spaces[q.current]).map(u => u.columns.map(c => c.length))), f = clone(s); f.spaces.forEach(w => { delete w.steps; });
+      const once = run(f, a).state; return shape(once) === shape(f) && places(run(once, b).state) === places(f); }),
     'a page keeps its width when windows only change columns': s => ['grow', 'shrink', ...MOVES, 'around'].every(c => {
       const ws = s.spaces[s.current], f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const next = run(f, c).state.spaces[s.current], page = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.tiled.map(t => t.id).sort().join(); };
@@ -613,7 +624,7 @@ const Model = (() => {
       return g.dividers.filter(d => d.row).every(d => { const b = geometry(run(s, `divide ${d.k} 0.8`).state.spaces[s.current]).wins;
         return g.wins.filter((w, n) => JSON.stringify([w.y, w.h].map(v => rounded(v))) !== JSON.stringify([b[n].y, b[n].h].map(v => rounded(v)))).length <= 2; }); },
   };
-  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'focus left', 'focus right', ...MOVES, 'swap next', 'swap prev', 'around', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
+  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'focus left', 'focus right', ...MOVES, 'around', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
   function broken(s) { return Object.keys(rules).find(r => !rules[r](s)); }
   const play = (steps, opts) => steps.reduce((s, c) => run(s, c).state, initial(opts));
   function check(opts, sequences = 3000, length = 14, seed = 1) {

@@ -69,6 +69,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   <section><h2>Overview</h2><div id="overview"></div></section>
   <section><h2>Rules to try</h2>
     <label>A page may be one stack <input type="checkbox" data-opt="stacks"></label>
+    <label>A move off a page goes to one of its own first <input type="checkbox" data-opt="alone"></label>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
@@ -84,7 +85,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, stacks: false };
+  const defaults = { limit: 3, stacks: false, alone: false };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -245,9 +246,12 @@ const Model = (() => {
     return null;
   }
 
+  // As structuredClone, which took most of the checker's time.
+  const clone = s => ({ ...s, opts: { ...s.opts }, spaces: s.spaces.map(w => ({ ...w, wins: w.wins.map(x => ({ ...x })), breaks: [...w.breaks],
+    sizes: w.sizes.map(z => ({ ...z })), used: [...w.used], ...w.steps && { steps: { ...w.steps, before: [...w.steps.before] } } })) });
   // Runs one command on a copy. Returns { state, note }: the note says why nothing happened.
   function run(state, command) {
-    const s = structuredClone(state), ws = s.spaces[s.current], id = focused(ws);
+    const s = clone(state), ws = s.spaces[s.current], id = focused(ws);
     s.spaces.forEach(w => { w.opts = s.opts; });
     const [name, arg, share] = command.split(' ');
     const needs = tiled => !id ? 'no window' : tiled && ws.wins[at(ws, id)].flag ? 'the window floats' : null;
@@ -391,21 +395,20 @@ const Model = (() => {
       for (const of of [ws.breaks, ws.sizes]) [of[ahead.k], of[behind.k]] = [of[behind.k], of[ahead.k]];
       return null;
     }
-    if (!beside) {
-      const page = units(ws)[pageOf(ws, id)], all = shownBreaks(ws), own = by > 0 ? all[n - 1] : all[n];
-      if (page.tiled.length === 1) return by > 0 ? 'already on the last page' : 'already on the first page';
-      const across = all.find(b => page.inner.includes(b.k) && ws.breaks[b.k] === 1);
-      if (!across) { ws.breaks[own.k] = 1; return null; } // one stack: the other column is free
-      if (by < 0 && ws.breaks[own.k] === 0) {
-        for (const of of [ws.breaks, ws.sizes]) [of[own.k], of[across.k]] = [of[across.k], of[own.k]];
-        return null;
-      }
+    const page = units(ws)[pageOf(ws, id)], all = shownBreaks(ws), own = by > 0 ? all[n - 1] : all[n], leaves = page.tiled.length > 1;
+    if (!beside && !leaves) return by > 0 ? 'already on the last page' : 'already on the first page';
+    const across = all.find(b => page.inner.includes(b.k) && ws.breaks[b.k] === 1), apart = leaves && (!beside || ws.opts.alone);
+    if (leaves && !across) { ws.breaks[own.k] = 1; return null; } // one stack: the other column is free
+    if (apart && by < 0 && ws.breaks[own.k] === 0) {
+      for (const of of [ws.breaks, ws.sizes]) [of[own.k], of[across.k]] = [of[across.k], of[own.k]];
+      return null;
     }
-    const used = [...ws.used], [entry] = ws.wins.slice(at(ws, id));
+    // Onto a page of its own next to the one it leaves, or onto the page beside.
+    const used = [...ws.used], [entry] = ws.wins.slice(at(ws, id)), to = apart ? list[n - by] : beside;
     drop(ws, id);
-    const [lo, hi] = unit(ws, beside ? at(ws, beside) : by > 0 ? ws.wins.length - 1 : 0);
-    const kind = !beside ? 2 : ws.breaks.slice(lo, hi).includes(1) ? 0 : 1;
-    if (by > 0 === !!beside) { ws.wins.splice(lo, 0, entry); addBreak(ws, lo, kind); }
+    const [lo, hi] = unit(ws, at(ws, to));
+    const kind = apart ? 2 : ws.breaks.slice(lo, hi).includes(1) ? 0 : 1;
+    if (by > 0 === !apart) { ws.wins.splice(lo, 0, entry); addBreak(ws, lo, kind); }
     else { ws.wins.splice(hi + 1, 0, entry); addBreak(ws, hi, kind); }
     ws.used = used;
     return null;
@@ -477,7 +480,7 @@ const Model = (() => {
       const ws = s.spaces[s.current], a = mates(ws), b = mates(run(s, c).state.spaces[s.current]), others = Object.keys(a).filter(x => x !== focused(ws));
       return ws.layout === 'strip' || others.every(x => others.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
     'grow and shrink, and moves, take each other back, step by step': s => [['grow', 'shrink'], ['shrink', 'grow'], ['move next', 'move prev'], ['move prev', 'move next']].every(([a, b]) => {
-      const fresh = structuredClone(s); fresh.spaces.forEach(w => { delete w.steps; });
+      const fresh = clone(s); fresh.spaces.forEach(w => { delete w.steps; });
       // There and back in every order: ab, aabb, abab, aababb, aaabbb.
       return ['ab', 'aabb', 'abab', 'aababb', 'aaabbb'].every(order => {
         const seen = [fresh];
@@ -488,24 +491,32 @@ const Model = (() => {
         }
         return true; }); }),
     'shrink brings windows over from one side only': s => {
-      const f = structuredClone(s); f.spaces.forEach(w => { delete w.steps; });
+      const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const ws = f.spaces[f.current], q = run(f, 'shrink'), now = q.state.spaces[f.current], list = tiledIds(ws), id = focused(ws);
       if (q.note || ws.layout === 'strip') return true;
       // From before: the page starts earlier. From after: the column in use ends later.
       const ends = w => { const u = units(w)[pageOf(w, id)], column = u.columns.find(c => c.some(t => t.id === id)); return [u.tiled[0], column.at(-1)].map(t => list.indexOf(t.id)); };
       const [a, b] = [ends(ws), ends(now)];
       return !(b[0] < a[0] && b[1] > a[1]); },
+    'a move that leaves windows alone first does the same whatever pages are around': s => !s.opts.alone || ['move next', 'move prev'].every(c => {
+      const ws = s.spaces[s.current], id = focused(ws); if (ws.layout === 'strip' || !id || ws.wins[at(ws, id)].flag) return true;
+      const [lo, hi] = unit(ws, at(ws, id)), ids = ws.wins.slice(lo, hi + 1).map(w => w.id);
+      if (units(ws)[pageOf(ws, id)].tiled.length < 2) return true;
+      const cut = (w, a, b) => ({ ...w, steps: undefined, wins: w.wins.slice(a, b + 1), breaks: w.breaks.slice(a, b), sizes: w.sizes.slice(a, b), used: w.used.filter(x => ids.includes(x)) });
+      const go = w => { const t = clone(s); t.spaces[t.current] = w; return run(t, c).state.spaces[t.current]; };
+      const full = go(cut(ws, 0, ws.wins.length - 1)), places = ids.map(x => at(full, x));
+      return text(go(cut(ws, lo, hi))) === text(cut(full, Math.min(...places), Math.max(...places))); }),
     'any other command ends what they take back': s => ['focus next', 'open', 'swap next', 'split 0.6', 'workspace next'].every(c =>
       ['grow', 'move next'].every(a => run(run(s, a).state, c).state.spaces.every(w => !w.steps))),
     'swaps change no break, and the opposite one undoes them': s => [['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {
       const { state: once, note } = run(s, a); return note ? whole(once) === whole(s) : s.spaces.every((w, n) => String(w.breaks) === String(once.spaces[n].breaks)) && whole(run(once, b).state) === whole(s); }),
     'a page keeps its width when windows only change columns': s => ['grow', 'shrink', 'move next', 'move prev'].every(c => {
-      const ws = s.spaces[s.current], f = structuredClone(s); f.spaces.forEach(w => { delete w.steps; });
+      const ws = s.spaces[s.current], f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const next = run(f, c).state.spaces[s.current], page = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.tiled.map(t => t.id).sort().join(); };
       const left = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.columns.length > 1 ? w.sizes[u.inner.find(k => w.breaks[k] === 1)].left.toFixed(5) : null; };
       return ws.layout === 'strip' || page(ws) !== page(next) || left(ws) === null || left(next) === null || left(ws) === left(next); }),
     'grow and shrink change what is shown, or say why not': s => ['grow', 'shrink'].every(c => {
-      const f = structuredClone(s); f.spaces.forEach(w => { delete w.steps; });
+      const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const q = run(f, c), n = s.current; return q.note || text(q.state.spaces[n]).replace(/[()]/g, '') !== text(s.spaces[n]).replace(/[()]/g, ''); }),
     'closing a window sent away changes nothing where it was': s => { const w = s.spaces[s.current]; if (!focused(w)) return true;
       const sent = run(s, `send ${(s.current + 1) % 4 + 1}`).state, closed = run(sent, 'close').state; return places({ spaces: [sent.spaces[s.current]] }) === places({ spaces: [closed.spaces[s.current]] }); },

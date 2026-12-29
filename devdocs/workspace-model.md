@@ -521,6 +521,10 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
   has to go once a page is something else.
 - **Q23. How many windows can a column hold?** Today's strip stops at 4. The prototype has no limit.
+- **Q27. What does grow do with windows below the one in use and a column beside?** It sends the column
+  beside to another page (`A/*B/C D/E` becomes `A/*B C │ D/E`), or the bottom window into that column
+  (`A/*B C/D/E`). The second is shrink the other way round, and no window leaves the page while the
+  one in use can still get room on it. **Leaning: the second.**
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

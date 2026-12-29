@@ -679,7 +679,17 @@ $('#keys').append(...KEYS.map(([key, command, label]) => {
   const b = Object.assign(document.createElement('button'), { innerHTML: `<b>${key}</b>${label}` });
   b.onclick = () => { act(command); b.blur(); }; return b;
 }), Object.assign(document.createElement('span'), { innerHTML: '<b>1–4</b> workspace, with <b>shift</b> send there. Two fingers: sideways turns pages, up and down switches. Drag the gap between windows to resize, double-click it for equal halves.' }));
-document.querySelectorAll('[data-opt]').forEach(e => { e.onchange = () => { state = structuredClone(state); state.opts[e.dataset.opt] = e.type === 'checkbox' ? e.checked : +e.value; fit(); render(); e.blur(); }; });
+// The rules chosen are kept in the browser. Storage can be turned off there; then they last until a reload.
+const STORED = 'erwin-model-rules', inputs = [...document.querySelectorAll('[data-opt]')];
+const load = () => { try { return JSON.parse(localStorage.getItem(STORED)) ?? {}; } catch { return {}; } };
+const store = () => { try { localStorage.setItem(STORED, JSON.stringify(state.opts)); } catch { /* not kept */ } };
+const stored = load();
+for (const e of inputs) {
+  const name = e.dataset.opt, value = stored[name], box = e.type === 'checkbox';
+  if (box ? typeof value === 'boolean' : [...e.options].some(o => +o.value === value)) state.opts[name] = value;
+  if (box) e.checked = state.opts[name]; else e.value = state.opts[name];
+  e.onchange = () => { state = structuredClone(state); state.opts[name] = box ? e.checked : +e.value; fit(); store(); render(); e.blur(); };
+}
 
 $('#check').onclick = () => {
   const { states, failures } = Model.check(state.opts), names = Object.keys(failures);

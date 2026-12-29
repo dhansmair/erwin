@@ -357,8 +357,8 @@ Everything else is what a command does to the breaks (`*` marks the window in us
     the end, a column of its own would stack the windows before it. Alone on its page, it stays.
 
   So no other window ever changes page.
-- **Swap** trades the window in use with its neighbour in the list, on whatever page that is, or with
-  the first on its page. The breaks stay. It stops at both ends of the list, and so
+- **Swap** trades the window in use with its neighbour in the list, on whatever page that is.
+  The breaks stay. It stops at both ends of the list, and so
   should today's strip, where `window swap` still goes round. In the layouts that show all windows at
   once it keeps going round, as the other end is in view there (decided). Being tried beside move: it crosses pages of one window in
   a press each, where move takes two, and sends the other window back.
@@ -564,6 +564,8 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   the prototype. Against it: the focus goes along the list, so the keys would mix two ways of thinking,
   and with three windows on a page a stack is short. For it: along the list, one key means down and
   then right. Going by direction would have to cover the focus as well.
+  With stacks allowed and the memory off, left and right take a window round the rest of its page:
+  `*A B/C`, `*A/B/C`, `B/C *A`, and back by `B/C/*A`. With the memory on, the way back is the way there.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

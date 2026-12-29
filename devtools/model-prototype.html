@@ -273,10 +273,7 @@ const Model = (() => {
         note = needs(true) ?? remember(ws, id, 'side', way, () => moveSideways(ws, id, way)); break;
       }
       note = needs(true) ?? remember(ws, id, 'move', by, () => move(ws, id, by)); break;
-      case 'swap': if (!(note = needs(true))) { // with a neighbour in the list, or the first window of its page or the strip
-        if (arg !== 'first') { note = tradeBeside(ws, id, by); break; }
-        const first = ws.layout === 'strip' ? tiledIds(ws)[0] : units(ws)[pageOf(ws, id)].tiled[0].id;
-        if (first === id) note = 'already the first'; else trade(ws, id, first); } break;
+      case 'swap': note = needs(true) ?? tradeBeside(ws, id, by); break; // with a neighbour in the list
       case 'grow': note = needs(true) ?? remember(ws, id, 'size', 1, () => resize(ws, id, grow)); break;
       case 'shrink': note = needs(true) ?? remember(ws, id, 'size', -1, () => resize(ws, id, shrink)); break;
       case 'arrange': note = arrange(ws, id); break;
@@ -526,7 +523,7 @@ const Model = (() => {
     'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
       const a = mates(s.spaces[s.current]), b = mates(run(s, c).state.spaces[s.current]), both = Object.keys(a).filter(x => x in b);
       return s.spaces[s.current].layout === 'strip' || both.every(x => both.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
-    'moving, and swapping on a page, send no other window to another page': s => [...MOVES, 'swap first'].every(c => {
+    'moving sends no other window to another page': s => MOVES.every(c => {
       const ws = s.spaces[s.current], a = mates(ws), b = mates(run(s, c).state.spaces[s.current]), others = Object.keys(a).filter(x => x !== focused(ws));
       return ws.layout === 'strip' || others.every(x => others.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
     'grow and shrink, and moves, take each other back, step by step': s => !s.opts.memory || [['grow', 'shrink'], ['shrink', 'grow'], ['move next', 'move prev'], ['move prev', 'move next'], ['move left', 'move right'], ['move right', 'move left']].every(([a, b]) => {
@@ -591,7 +588,7 @@ const Model = (() => {
       return g.dividers.filter(d => d.row).every(d => { const b = geometry(run(s, `divide ${d.k} 0.8`).state.spaces[s.current]).wins;
         return g.wins.filter((w, n) => JSON.stringify([w.y, w.h].map(v => rounded(v))) !== JSON.stringify([b[n].y, b[n].h].map(v => rounded(v)))).length <= 2; }); },
   };
-  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', ...MOVES, 'swap next', 'swap prev', 'swap first', 'arrange', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
+  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', ...MOVES, 'swap next', 'swap prev', 'arrange', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
   function broken(s) { return Object.keys(rules).find(r => !rules[r](s)); }
   const play = (steps, opts) => steps.reduce((s, c) => run(s, c).state, initial(opts));
   function check(opts, sequences = 3000, length = 14, seed = 1) {
@@ -619,9 +616,9 @@ const Model = (() => {
 
 <script>
 const $ = q => document.querySelector(q);
-const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['j', 'focus next', 'focus next'], ['k', 'focus prev', 'focus prev'],
-  ['ctrl+l', 'move right', 'move right'], ['ctrl+h', 'move left', 'move left'], ['ctrl+j', 'swap next', 'swap next'], ['ctrl+k', 'swap prev', 'swap prev'],
-  ['space', 'arrange', 'next page layout'], ['m', 'swap first', 'swap with first'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
+const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['ctrl+j', 'focus next', 'focus next'], ['ctrl+k', 'focus prev', 'focus prev'],
+  ['ctrl+shift+h', 'move left', 'move left'], ['ctrl+shift+l', 'move right', 'move right'], ['ctrl+shift+j', 'swap next', 'swap next'], ['ctrl+shift+k', 'swap prev', 'swap prev'],
+  ['space', 'arrange', 'next page layout'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
   ['t', 'float', 'float / tile'], ['x', 'hide', 'hide'], ['X', 'show', 'show hidden'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
 let state = Model.initial(), past = [], swiping = false, replay = null;

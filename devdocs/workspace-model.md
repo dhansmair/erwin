@@ -530,7 +530,8 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 - **Q28. May a page be one stack?** Ruled out so far, which costs three special cases: grow and shrink
   going a step further, pages opening into two columns by themselves, and a move trading places for a
   window alone in its column. With stacks allowed all three go, and a move uses the free column at both
-  ends. In return a page of wide, low windows is one press away. Being tried, as a switch in the
+  ends. A move off a page then leaves the others in their columns, where it otherwise closes up like
+  a window that closes: `*A B/C` leaves `B/C`, not `B C`. In return a page of wide, low windows is one press away. Being tried, as a switch in the
   prototype.
 - **Q29. Does a move off a page always go to a page of its own first?** So far only where no page
   follows. If always, `A B/*C │ D E` becomes `A B │ *C │ D E` before `A B │ *C/D E`, a move does the

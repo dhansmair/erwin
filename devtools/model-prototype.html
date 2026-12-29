@@ -143,11 +143,15 @@ const Model = (() => {
   const dropBreak = (ws, k) => { ws.breaks.splice(k, 1); ws.sizes.splice(k, 1); };
 
   // Takes the window out of the list for good, with the weakest break of its unit.
-  function drop(ws, id) {
+  function drop(ws, id, keepOthers = false) {
     const i = at(ws, id); if (i < 0) return;
     const [lo, hi] = unit(ws, i);
     let k;
     if (lo === hi) k = i > 0 ? i - 1 : i;
+    else if (keepOthers) { // the break shown beside it goes, the weaker one of two, and the others keep their columns
+      const u = units(ws)[pageOf(ws, id)], n = u.tiled.findIndex(t => t.id === id), [before, after] = [u.inner[n - 1], u.inner[n]];
+      k = before === undefined ? after : after === undefined || ws.breaks[before] <= ws.breaks[after] ? before : after;
+    }
     else { const inner = []; for (let x = lo; x < hi; x++) inner.push(x); k = weakest(ws, inner, i); }
     // Out of the middle of a column, the windows above and below keep their heights to each other.
     if (i > 0 && ws.breaks[i - 1] === 0 && ws.breaks[i] === 0) ws.sizes[i].below *= ws.sizes[i - 1].below;
@@ -406,7 +410,7 @@ const Model = (() => {
     }
     // Onto a page of its own next to the one it leaves, or onto the page beside.
     const used = [...ws.used], [entry] = ws.wins.slice(at(ws, id)), to = apart ? list[n - by] : beside;
-    drop(ws, id);
+    drop(ws, id, ws.opts.stacks && leaves);
     const [lo, hi] = unit(ws, at(ws, to));
     const kind = apart ? 2 : ws.breaks.slice(lo, hi).includes(1) ? 0 : 1;
     if (by > 0 === !apart) { ws.wins.splice(lo, 0, entry); addBreak(ws, lo, kind); }
@@ -508,6 +512,13 @@ const Model = (() => {
       const full = go(cut(ws, 0, ws.wins.length - 1)), places = ids.map(x => at(full, x));
       const [first, last] = [Math.min(...places), Math.max(...places)];
       return [full.breaks[first - 1], full.breaks[last]].every(b => b === undefined || b === 2) && text(go(cut(ws, lo, hi))) === text(cut(full, first, last)); }),
+    'with stacks, a move off a page leaves the others in their columns': s => !s.opts.stacks || ['move next', 'move prev'].every(c => {
+      const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
+      const ws = f.spaces[f.current], id = focused(ws); if (ws.layout === 'strip' || !id || ws.wins[at(ws, id)].flag) return true;
+      const old = units(ws)[pageOf(ws, id)], others = old.tiled.map(t => t.id).filter(x => x !== id), now = run(f, c).state.spaces[f.current];
+      if (!others.length || pageOf(now, id) === pageOf(now, others[0])) return true;
+      const columns = u => JSON.stringify(u.columns.map(col => col.map(t => t.id).filter(x => x !== id)).filter(col => col.length));
+      return columns(old) === columns(units(now)[pageOf(now, others[0])]); }),
     'any other command ends what they take back': s => ['focus next', 'open', 'swap next', 'split 0.6', 'workspace next'].every(c =>
       ['grow', 'move next'].every(a => run(run(s, a).state, c).state.spaces.every(w => !w.steps))),
     'swaps change no break, and the opposite one undoes them': s => [['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {

@@ -599,7 +599,7 @@ const Model = (() => {
 const $ = q => document.querySelector(q);
 const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['j', 'focus next', 'focus next'], ['k', 'focus prev', 'focus prev'],
   ['ctrl+l', 'move next', 'move next'], ['ctrl+h', 'move prev', 'move prev'], ['ctrl+j', 'swap next', 'swap next'], ['ctrl+k', 'swap prev', 'swap prev'],
-  ['ctrl+shift+space', 'arrange', 'next page layout'], ['m', 'swap first', 'swap with first'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
+  ['space', 'arrange', 'next page layout'], ['m', 'swap first', 'swap with first'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
   ['t', 'float', 'float / tile'], ['x', 'hide', 'hide'], ['X', 'show', 'show hidden'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
 let state = Model.initial(), past = [], swiping = false, replay = null;
@@ -712,10 +712,12 @@ function drag(bar, d, down) {
 }
 
 addEventListener('keydown', e => {
-  if (e.metaKey || e.altKey && !e.ctrlKey || e.target.matches('select')) return;
+  if (e.metaKey || e.altKey && !e.ctrlKey || e.target.matches('select') || e.code === 'Space' && e.target.matches('input, button')) return;
   const digit = !e.ctrlKey && e.code.match(/^Digit([1-4])$/)?.[1], letter = e.code.match(/^Key(.)$/)?.[1].toLowerCase();
+  // With ctrl and shift too, where macOS doesn't take that to change the input source.
+  if (e.code === 'Space') { e.preventDefault(); return act('arrange'); }
   // With ctrl the letter comes from the key itself: alt would make it another character.
-  const key = e.ctrlKey ? `ctrl+${e.altKey ? 'alt+' : ''}${e.shiftKey ? 'shift+' : ''}${letter ?? (e.code === 'Space' ? 'space' : e.key)}` : e.key;
+  const key = e.ctrlKey ? `ctrl+${e.altKey ? 'alt+' : ''}${e.shiftKey ? 'shift+' : ''}${letter ?? e.key}` : e.key;
   const command = digit ? `${e.shiftKey ? 'send' : 'workspace'} ${digit}` : KEYS.find(k => k[0] === key)?.[1];
   if (command) { e.preventDefault(); act(command); }
 });

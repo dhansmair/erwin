@@ -552,18 +552,19 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   follows. If always, `A B/*C │ D E` becomes `A B │ *C │ D E` before `A B │ *C/D E`, a move does the
   same whatever pages are around, and a full page is only touched by a press more. It takes that press
   at each page. Being tried, as a switch in the prototype.
-- **Q30. A command that goes through the layouts of a page?** The windows keep their order, and what
-  changes is how many are in the left column: `A B/C`, `A/B C`, then `A/B/C` where a page may be one
-  stack, and round again. It needs nothing the model doesn't have. With the first window
-  in use it is shrink that stays on the page; unlike shrink it doesn't depend on the focus. Being
-  tried, on space.
+- **Q30. A command that takes a window round its page?** The others make up one stack, in their order,
+  and the one in use goes left of it, on top, right of it and below: `*A B/C`, `*A/B/C`, `B/C *A`,
+  `B/C/*A`, and round again. Without stacks it is left and right only. It never leaves the page, where a
+  move does with one press too many. An arrangement of two columns such as `A/B C/D` isn't on the way,
+  and going round undoes it. Being tried, on space.
 - **Q31. Does a move go along the list, or left and right?** Along the list it passes every window of a
   stack, down and then suddenly to the right. Left and right it goes to the next column or page from
   anywhere in the stack, `A/B/C *D` becoming `*D A/B/C` in two steps where a page may be one stack, in
   one where not. Up and down in a stack is then a swap. **Undecided**, a switch in
   the prototype. Against it: the focus goes along the list, so the keys would mix two ways of thinking,
   and with three windows on a page a stack is short. For it: along the list, one key means down and
-  then right. Going by direction would have to cover the focus as well.
+  then right. Going by direction has to cover the focus as well: it goes to the
+  window last used in the column on that side, or in the nearest column of the page there.
   With stacks allowed and the memory off, left and right take a window round the rest of its page:
   `*A B/C`, `*A/B/C`, `B/C *A`, and back by `B/C/*A`. With the memory on, the way back is the way there.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from

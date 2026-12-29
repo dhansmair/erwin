@@ -267,7 +267,8 @@ const Model = (() => {
     switch (name) {
       case 'open': arrive(ws, letter(s.count++)); break;
       case 'close': if (!(note = needs())) { leave(ws, id, () => drop(ws, id)); s.spaces.forEach(w => drop(w, id)); } break;
-      case 'focus': if (arg !== 'next' && arg !== 'prev') { if (shown(ws).includes(arg)) focus(ws, arg); } else if (!(note = needs())) focus(ws, step(shown(ws), by)); break;
+      case 'focus': if (arg === 'left' || arg === 'right') { note = needs() ?? focusSideways(ws, id, arg === 'left' ? -1 : 1); break; }
+        if (arg !== 'next' && arg !== 'prev') { if (shown(ws).includes(arg)) focus(ws, arg); } else if (!(note = needs())) focus(ws, step(shown(ws), by)); break;
       case 'move': if (arg === 'left' || arg === 'right') {
         const way = arg === 'left' ? -1 : 1;
         note = needs(true) ?? remember(ws, id, 'side', way, () => moveSideways(ws, id, way)); break;
@@ -276,7 +277,7 @@ const Model = (() => {
       case 'swap': note = needs(true) ?? tradeBeside(ws, id, by); break; // with a neighbour in the list
       case 'grow': note = needs(true) ?? remember(ws, id, 'size', 1, () => resize(ws, id, grow)); break;
       case 'shrink': note = needs(true) ?? remember(ws, id, 'size', -1, () => resize(ws, id, shrink)); break;
-      case 'arrange': note = arrange(ws, id); break;
+      case 'around': note = around(ws, id); break;
       case 'divide': divide(ws, +arg, +share); break;
       case 'split': { const u = units(ws)[pageOf(ws, id)]; // the divider after the window in use, or before it
         const k = u?.inner.find(k => k >= at(ws, id)) ?? u?.inner.at(-1);
@@ -438,23 +439,41 @@ const Model = (() => {
     return move(ws, id, by);
   }
 
-  // The next layout of the page in use: one window more in the left column, up to all of them in one
-  // stack, then one again. The sizes go along, so a round ends with those it began with.
-  function arrange(ws, id) {
+  // To the column on one side, or the nearest one of the page there: the window last used in it.
+  function focusSideways(ws, id, by) {
+    const pages = units(ws), p = pageOf(ws, id), here = pages[p].columns, c = here.findIndex(col => col.some(t => t.id === id));
+    // A floating window is in no column: from there it is the outer one on that side.
+    let to = c < 0 ? here.at(by > 0 ? -1 : 0) : here[c + by];
+    if (!to) { const next = pages[p + by]; if (!next) return 'nothing on that side'; to = next.columns.at(by > 0 ? 0 : -1) ?? next.floating; }
+    const ids = to.map(t => t.id);
+    focus(ws, ws.used.find(x => ids.includes(x)) ?? ids[0]);
+    return null;
+  }
+
+  // Takes the window in use round the others on its page, which make up one stack: left of it, on
+  // top, right, below. Without stacks only left and right. From elsewhere it first goes to the
+  // side it is on. The break beside it takes the width of the page along, the others their heights.
+  function around(ws, id) {
     if (!id) return 'no window';
     if (ws.layout === 'strip') return 'only on pages';
+    if (ws.wins[at(ws, id)].flag) return 'the window floats';
     settle(ws);
-    const { inner } = units(ws)[pageOf(ws, id)], kinds = ws.opts.stacks ? inner.length + 1 : inner.length;
-    if (!inner.length || kinds < 2) return 'the page has one layout only';
-    const now = inner.findIndex(k => ws.breaks[k] === 1), column = now < 0 ? inner.length : now, next = (column + 1) % kinds;
-    const sizes = inner.map(k => ws.sizes[k]), from = Math.min(column, inner.length - 1);
-    sizes.splice(Math.min(next, inner.length - 1), 0, ...sizes.splice(from, 1));
-    inner.forEach((k, n) => { ws.breaks[k] = n === next ? 1 : 0; });
+    const { inner, tiled, columns } = units(ws)[pageOf(ws, id)], n = tiled.length, i = tiled.findIndex(t => t.id === id);
+    if (n < 2) return 'alone on its page';
+    const across = inner.findIndex(k => ws.breaks[k] === 1), sides = ['left', 'top', 'right', 'bottom'];
+    const side = across < 0 ? (i === 0 ? 'top' : i === n - 1 ? 'bottom' : null) : across === 0 && i === 0 ? 'left' : across === n - 2 && i === n - 1 ? 'right' : null;
+    const step = ws.opts.stacks ? 1 : 2;
+    const next = side ? sides[(sides.indexOf(side) + step) % 4] : across >= 0 && columns[1].some(t => t.id === id) ? 'right' : 'left';
+    const first = next === 'left' || next === 'top', sizes = inner.map(k => ws.sizes[k]), places = tiled.map(t => t.at);
+    const [own] = sizes.splice(across >= 0 ? across : Math.max(i - 1, 0), 1), others = places.filter((_, k) => k !== i).map(k => ws.wins[k]), entry = ws.wins[places[i]];
+    if (first) { others.unshift(entry); sizes.unshift(own); } else { others.push(entry); sizes.push(own); }
+    places.forEach((k, m) => { ws.wins[k] = others[m]; });
+    inner.forEach((k, m) => { ws.breaks[k] = next === 'left' && m === 0 || next === 'right' && m === n - 2 ? 1 : 0; });
     // Beside a window not shown, other breaks can be the ones shown now: the sizes go to those.
     const { lo, hi, inner: shown } = units(ws)[pageOf(ws, id)], old = [...ws.sizes], page = old.map((_, k) => k).slice(lo, hi);
     const rest = page.filter(k => !inner.includes(k)).map(k => old[k]);
-    page.filter(k => !shown.includes(k)).forEach((k, n) => { ws.sizes[k] = rest[n]; });
-    shown.forEach((k, n) => { ws.sizes[k] = sizes[n]; });
+    page.filter(k => !shown.includes(k)).forEach((k, m) => { ws.sizes[k] = rest[m]; });
+    shown.forEach((k, m) => { ws.sizes[k] = sizes[m]; });
     return null;
   }
 
@@ -561,17 +580,23 @@ const Model = (() => {
       if (!others.length || pageOf(now, id) === pageOf(now, others[0])) return true;
       const columns = u => JSON.stringify(u.columns.map(col => col.map(t => t.id).filter(x => x !== id)).filter(col => col.length));
       return columns(old) === columns(units(now)[pageOf(now, others[0])]); }),
-    'the layouts of a page go round, all different, and touch no other page': s => {
-      const ws = s.spaces[s.current], id = focused(ws), first = run(s, 'arrange'); if (first.note) return true;
-      const others = w => { const p = pageOf(w, id); return JSON.stringify([w.wins.map(x => x.id), units(w).filter((_, n) => n !== p).map(u => u.columns.map(c => c.map(t => t.id)))]); };
-      const n = units(ws)[pageOf(ws, id)].tiled.length, seen = [places(s)]; let now = first.state;
-      while (places(now) !== seen[0]) { if (seen.length > n || seen.includes(places(now)) || others(now.spaces[s.current]) !== others(ws)) return false; seen.push(places(now)); now = run(now, 'arrange').state; }
-      return seen.length === (s.opts.stacks ? n : n - 1); },
+    'round the page: four sides, or two without stacks, then as before, and nothing else moves': s => {
+      const ws = s.spaces[s.current], id = focused(ws), first = run(s, 'around'); if (first.note) return true;
+      const others = w => { const p = pageOf(w, id); return JSON.stringify([tiledIds(w).filter(x => x !== id), units(w).filter((_, n) => n !== p).map(u => u.columns.map(c => c.map(t => t.id)))]); };
+      const seen = []; let now = first.state;
+      while (!seen.includes(places(now))) { if (seen.length > 4 || others(now.spaces[s.current]) !== others(ws)) return false; seen.push(places(now)); now = run(now, 'around').state; }
+      return places(now) === seen[0] && seen.length === (s.opts.stacks ? 4 : 2); },
+    'focus left and right: only the focus changes, and all columns can be reached': s => {
+      const ws = s.spaces[s.current]; if (!focused(ws)) return true;
+      const columns = units(ws).reduce((n, u) => n + Math.max(1, u.columns.length), 0); let now = s, n = 0, q;
+      while (!(q = run(now, 'focus left')).note) { now = q.state; if (++n > columns) return false; }
+      n = 1; while (!(q = run(now, 'focus right')).note) { now = q.state; if (++n > columns) return false; }
+      return places(now) === places(s) && (n === columns || ws.wins.some(w => w.flag)); },
     'any other command ends what they take back': s => ['focus next', 'open', 'swap next', 'split 0.6', 'workspace next'].every(c =>
       ['grow', 'move next'].every(a => run(run(s, a).state, c).state.spaces.every(w => !w.steps))),
     'swaps change no break, and the opposite one undoes them': s => [['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {
       const { state: once, note } = run(s, a); return note ? whole(once) === whole(s) : s.spaces.every((w, n) => String(w.breaks) === String(once.spaces[n].breaks)) && whole(run(once, b).state) === whole(s); }),
-    'a page keeps its width when windows only change columns': s => ['grow', 'shrink', ...MOVES, 'arrange'].every(c => {
+    'a page keeps its width when windows only change columns': s => ['grow', 'shrink', ...MOVES, 'around'].every(c => {
       const ws = s.spaces[s.current], f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const next = run(f, c).state.spaces[s.current], page = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.tiled.map(t => t.id).sort().join(); };
       const left = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.columns.length > 1 ? w.sizes[u.inner.find(k => w.breaks[k] === 1)].left : null; };
@@ -588,7 +613,7 @@ const Model = (() => {
       return g.dividers.filter(d => d.row).every(d => { const b = geometry(run(s, `divide ${d.k} 0.8`).state.spaces[s.current]).wins;
         return g.wins.filter((w, n) => JSON.stringify([w.y, w.h].map(v => rounded(v))) !== JSON.stringify([b[n].y, b[n].h].map(v => rounded(v)))).length <= 2; }); },
   };
-  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', ...MOVES, 'swap next', 'swap prev', 'arrange', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
+  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'focus left', 'focus right', ...MOVES, 'swap next', 'swap prev', 'around', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
   function broken(s) { return Object.keys(rules).find(r => !rules[r](s)); }
   const play = (steps, opts) => steps.reduce((s, c) => run(s, c).state, initial(opts));
   function check(opts, sequences = 3000, length = 14, seed = 1) {
@@ -617,8 +642,9 @@ const Model = (() => {
 <script>
 const $ = q => document.querySelector(q);
 const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['ctrl+j', 'focus next', 'focus next'], ['ctrl+k', 'focus prev', 'focus prev'],
+  ['ctrl+h', 'focus left', 'focus left'], ['ctrl+l', 'focus right', 'focus right'],
   ['ctrl+shift+h', 'move left', 'move left'], ['ctrl+shift+l', 'move right', 'move right'], ['ctrl+shift+j', 'swap next', 'swap next'], ['ctrl+shift+k', 'swap prev', 'swap prev'],
-  ['space', 'arrange', 'next page layout'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
+  ['space', 'around', 'move round the page'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
   ['t', 'float', 'float / tile'], ['x', 'hide', 'hide'], ['X', 'show', 'show hidden'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
 let state = Model.initial(), past = [], swiping = false, replay = null;
@@ -735,7 +761,7 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.altKey && !e.ctrlKey || e.target.matches('select') || e.code === 'Space' && e.target.matches('input, button')) return;
   const digit = !e.ctrlKey && e.code.match(/^Digit([1-4])$/)?.[1], letter = e.code.match(/^Key(.)$/)?.[1].toLowerCase();
   // With ctrl and shift too, where macOS doesn't take that to change the input source.
-  if (e.code === 'Space') { e.preventDefault(); return act('arrange'); }
+  if (e.code === 'Space') { e.preventDefault(); return act('around'); }
   // With ctrl the letter comes from the key itself: alt would make it another character.
   const key = e.ctrlKey ? `ctrl+${e.altKey ? 'alt+' : ''}${e.shiftKey ? 'shift+' : ''}${letter ?? e.key}` : e.key;
   const command = digit ? `${e.shiftKey ? 'send' : 'workspace'} ${digit}` : KEYS.find(k => k[0] === key)?.[1];

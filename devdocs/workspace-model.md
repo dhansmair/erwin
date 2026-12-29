@@ -557,6 +557,11 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   stack, and round again. It needs nothing the model doesn't have. With the first window
   in use it is shrink that stays on the page; unlike shrink it doesn't depend on the focus. Being
   tried, on space.
+- **Q31. Does a move go along the list, or left and right?** Along the list it passes every window of a
+  stack, down and then suddenly to the right. Left and right it goes to the next column or page from
+  anywhere in the stack, `A/B/C *D` becoming `*D A/B/C` in two steps where a page may be one stack, in
+  one where not. Up and down in a stack is then a swap. **Leaning: left and right.** A switch in the
+  prototype.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

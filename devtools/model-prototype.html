@@ -71,6 +71,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
     <label>A page may be one stack <input type="checkbox" data-opt="stacks"></label>
     <label>A move off a page goes to one of its own first <input type="checkbox" data-opt="alone"></label>
     <label>The opposite key takes back what you just did <input type="checkbox" data-opt="memory"></label>
+    <label>Moves go left and right, not along the list <input type="checkbox" data-opt="sideways"></label>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
@@ -86,7 +87,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, stacks: false, alone: false, memory: true };
+  const defaults = { limit: 3, stacks: false, alone: false, memory: true, sideways: true };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -267,7 +268,11 @@ const Model = (() => {
       case 'open': arrive(ws, letter(s.count++)); break;
       case 'close': if (!(note = needs())) { leave(ws, id, () => drop(ws, id)); s.spaces.forEach(w => drop(w, id)); } break;
       case 'focus': if (arg !== 'next' && arg !== 'prev') { if (shown(ws).includes(arg)) focus(ws, arg); } else if (!(note = needs())) focus(ws, step(shown(ws), by)); break;
-      case 'move': note = needs(true) ?? remember(ws, id, 'move', by, () => move(ws, id, by)); break;
+      case 'move': if (arg === 'left' || arg === 'right') {
+        const way = arg === 'left' ? -1 : 1;
+        note = needs(true) ?? remember(ws, id, 'side', way, () => moveSideways(ws, id, way)); break;
+      }
+      note = needs(true) ?? remember(ws, id, 'move', by, () => move(ws, id, by)); break;
       case 'swap': if (!(note = needs(true))) { // with a neighbour in the list, or the first window of its page or the strip
         if (arg !== 'first') { note = tradeBeside(ws, id, by); break; }
         const first = ws.layout === 'strip' ? tiledIds(ws)[0] : units(ws)[pageOf(ws, id)].tiled[0].id;
@@ -420,6 +425,22 @@ const Model = (() => {
     return null;
   }
 
+  // To the column or page on one side, whatever is above or below in its own column: the window goes
+  // to the end of its column that is next to that side in the list, and moves on from there.
+  function moveSideways(ws, id, by) {
+    if (ws.layout === 'strip') return tradeBeside(ws, id, by);
+    const { columns, inner, tiled } = units(ws)[pageOf(ws, id)], c = columns.findIndex(col => col.some(t => t.id === id)), own = columns[c].map(t => t.id);
+    if (own.length === 1 && columns[c + by] && !ws.opts.stacks) { // past the whole column, as it can't join it
+      const places = tiled.map(t => t.at), turn = list => by > 0 ? [...list.slice(1), list[0]] : [list.at(-1), ...list.slice(0, -1)];
+      const wins = turn(places.map(k => ws.wins[k])), breaks = turn(inner.map(k => ws.breaks[k])), sizes = turn(inner.map(k => ws.sizes[k]));
+      places.forEach((k, n) => { ws.wins[k] = wins[n]; });
+      inner.forEach((k, n) => { ws.breaks[k] = breaks[n]; ws.sizes[k] = sizes[n]; });
+      return null;
+    }
+    for (let n = own.indexOf(id) + by; own[n]; n += by) trade(ws, id, own[n]);
+    return move(ws, id, by);
+  }
+
   // The next layout of the page in use: one window more in the left column, up to all of them in one
   // stack, then one again. The sizes go along, so a round ends with those it began with.
   function arrange(ws, id) {
@@ -491,6 +512,7 @@ const Model = (() => {
   // With the sizes breaks remember but don't show now.
   const whole = s => picture(s) + places(s) + JSON.stringify(s.spaces.map(w => w.sizes.map(z => [rounded(z.left), rounded(z.below)])));
   const mates = ws => { const m = {}; units(ws).forEach((u, n) => [...u.tiled, ...u.floating].forEach(w => { m[w.id] = n; })); return m; };
+  const MOVES = ['move next', 'move prev', 'move left', 'move right'];
   const rules = {
     'at most two columns on a page': s => s.spaces.every(columnsOk),
     'a page with two or more windows has two columns': s => s.opts.stacks || s.spaces.every(w => units(w).every(u => !isStack(w, u))),
@@ -504,10 +526,10 @@ const Model = (() => {
     'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
       const a = mates(s.spaces[s.current]), b = mates(run(s, c).state.spaces[s.current]), both = Object.keys(a).filter(x => x in b);
       return s.spaces[s.current].layout === 'strip' || both.every(x => both.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
-    'moving, and swapping on a page, send no other window to another page': s => ['move next', 'move prev', 'swap first'].every(c => {
+    'moving, and swapping on a page, send no other window to another page': s => [...MOVES, 'swap first'].every(c => {
       const ws = s.spaces[s.current], a = mates(ws), b = mates(run(s, c).state.spaces[s.current]), others = Object.keys(a).filter(x => x !== focused(ws));
       return ws.layout === 'strip' || others.every(x => others.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
-    'grow and shrink, and moves, take each other back, step by step': s => !s.opts.memory || [['grow', 'shrink'], ['shrink', 'grow'], ['move next', 'move prev'], ['move prev', 'move next']].every(([a, b]) => {
+    'grow and shrink, and moves, take each other back, step by step': s => !s.opts.memory || [['grow', 'shrink'], ['shrink', 'grow'], ['move next', 'move prev'], ['move prev', 'move next'], ['move left', 'move right'], ['move right', 'move left']].every(([a, b]) => {
       const fresh = clone(s); fresh.spaces.forEach(w => { delete w.steps; });
       // There and back in every order: ab, aabb, abab, aababb, aaabbb.
       return ['ab', 'aabb', 'abab', 'aababb', 'aaabbb'].every(order => {
@@ -526,7 +548,7 @@ const Model = (() => {
       const ends = w => { const u = units(w)[pageOf(w, id)], column = u.columns.find(c => c.some(t => t.id === id)); return [u.tiled[0], column.at(-1)].map(t => list.indexOf(t.id)); };
       const [a, b] = [ends(ws), ends(now)];
       return !(b[0] < a[0] && b[1] > a[1]); },
-    'a move that leaves windows alone first does the same whatever pages are around': s => !s.opts.alone || ['move next', 'move prev'].every(c => {
+    'a move that leaves windows alone first does the same whatever pages are around': s => !s.opts.alone || MOVES.every(c => {
       const ws = s.spaces[s.current], id = focused(ws); if (ws.layout === 'strip' || !id || ws.wins[at(ws, id)].flag) return true;
       const [lo, hi] = unit(ws, at(ws, id)), ids = ws.wins.slice(lo, hi + 1).map(w => w.id);
       if (units(ws)[pageOf(ws, id)].tiled.length < 2) return true;
@@ -535,7 +557,7 @@ const Model = (() => {
       const full = go(cut(ws, 0, ws.wins.length - 1)), places = ids.map(x => at(full, x));
       const [first, last] = [Math.min(...places), Math.max(...places)];
       return [full.breaks[first - 1], full.breaks[last]].every(b => b === undefined || b === 2) && text(go(cut(ws, lo, hi))) === text(cut(full, first, last)); }),
-    'with stacks, a move off a page leaves the others in their columns': s => !s.opts.stacks || ['move next', 'move prev'].every(c => {
+    'with stacks, a move off a page leaves the others in their columns': s => !s.opts.stacks || MOVES.every(c => {
       const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const ws = f.spaces[f.current], id = focused(ws); if (ws.layout === 'strip' || !id || ws.wins[at(ws, id)].flag) return true;
       const old = units(ws)[pageOf(ws, id)], others = old.tiled.map(t => t.id).filter(x => x !== id), now = run(f, c).state.spaces[f.current];
@@ -552,7 +574,7 @@ const Model = (() => {
       ['grow', 'move next'].every(a => run(run(s, a).state, c).state.spaces.every(w => !w.steps))),
     'swaps change no break, and the opposite one undoes them': s => [['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {
       const { state: once, note } = run(s, a); return note ? whole(once) === whole(s) : s.spaces.every((w, n) => String(w.breaks) === String(once.spaces[n].breaks)) && whole(run(once, b).state) === whole(s); }),
-    'a page keeps its width when windows only change columns': s => ['grow', 'shrink', 'move next', 'move prev', 'arrange'].every(c => {
+    'a page keeps its width when windows only change columns': s => ['grow', 'shrink', ...MOVES, 'arrange'].every(c => {
       const ws = s.spaces[s.current], f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const next = run(f, c).state.spaces[s.current], page = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.tiled.map(t => t.id).sort().join(); };
       const left = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.columns.length > 1 ? w.sizes[u.inner.find(k => w.breaks[k] === 1)].left : null; };
@@ -569,7 +591,7 @@ const Model = (() => {
       return g.dividers.filter(d => d.row).every(d => { const b = geometry(run(s, `divide ${d.k} 0.8`).state.spaces[s.current]).wins;
         return g.wins.filter((w, n) => JSON.stringify([w.y, w.h].map(v => rounded(v))) !== JSON.stringify([b[n].y, b[n].h].map(v => rounded(v)))).length <= 2; }); },
   };
-  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'move next', 'move prev', 'swap next', 'swap prev', 'swap first', 'arrange', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
+  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', ...MOVES, 'swap next', 'swap prev', 'swap first', 'arrange', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
   function broken(s) { return Object.keys(rules).find(r => !rules[r](s)); }
   const play = (steps, opts) => steps.reduce((s, c) => run(s, c).state, initial(opts));
   function check(opts, sequences = 3000, length = 14, seed = 1) {
@@ -598,7 +620,7 @@ const Model = (() => {
 <script>
 const $ = q => document.querySelector(q);
 const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['j', 'focus next', 'focus next'], ['k', 'focus prev', 'focus prev'],
-  ['ctrl+l', 'move next', 'move next'], ['ctrl+h', 'move prev', 'move prev'], ['ctrl+j', 'swap next', 'swap next'], ['ctrl+k', 'swap prev', 'swap prev'],
+  ['ctrl+l', 'move right', 'move right'], ['ctrl+h', 'move left', 'move left'], ['ctrl+j', 'swap next', 'swap next'], ['ctrl+k', 'swap prev', 'swap prev'],
   ['space', 'arrange', 'next page layout'], ['m', 'swap first', 'swap with first'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
   ['t', 'float', 'float / tile'], ['x', 'hide', 'hide'], ['X', 'show', 'show hidden'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
@@ -711,6 +733,7 @@ function drag(bar, d, down) {
   bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; display.classList.remove('dragging'); };
 }
 
+const moved = command => state.opts.sideways ? command : command.replace('move right', 'move next').replace('move left', 'move prev');
 addEventListener('keydown', e => {
   if (e.metaKey || e.altKey && !e.ctrlKey || e.target.matches('select') || e.code === 'Space' && e.target.matches('input, button')) return;
   const digit = !e.ctrlKey && e.code.match(/^Digit([1-4])$/)?.[1], letter = e.code.match(/^Key(.)$/)?.[1].toLowerCase();
@@ -719,11 +742,11 @@ addEventListener('keydown', e => {
   // With ctrl the letter comes from the key itself: alt would make it another character.
   const key = e.ctrlKey ? `ctrl+${e.altKey ? 'alt+' : ''}${e.shiftKey ? 'shift+' : ''}${letter ?? e.key}` : e.key;
   const command = digit ? `${e.shiftKey ? 'send' : 'workspace'} ${digit}` : KEYS.find(k => k[0] === key)?.[1];
-  if (command) { e.preventDefault(); act(command); }
+  if (command) { e.preventDefault(); act(moved(command)); }
 });
 $('#keys').append(...KEYS.map(([key, command, label]) => {
   const b = Object.assign(document.createElement('button'), { innerHTML: `<b>${key}</b>${label}` });
-  b.onclick = () => { act(command); b.blur(); }; return b;
+  b.onclick = () => { act(moved(command)); b.blur(); }; return b;
 }), Object.assign(document.createElement('span'), { innerHTML: '<b>1–4</b> workspace, with <b>shift</b> send there. Two fingers: sideways turns pages, up and down switches. Drag the gap between windows to resize, double-click it for equal halves.' }));
 // The rules chosen are kept in the browser. Storage can be turned off there; then they last until a reload.
 const STORED = 'erwin-model-rules', inputs = [...document.querySelectorAll('[data-opt]')];

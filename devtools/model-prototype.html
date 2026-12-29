@@ -245,8 +245,8 @@ const Model = (() => {
       case 'close': if (!(note = needs())) { leave(ws, id, () => drop(ws, id)); s.spaces.forEach(w => drop(w, id)); } break;
       case 'focus': if (arg !== 'next' && arg !== 'prev') { if (shown(ws).includes(arg)) focus(ws, arg); } else if (!(note = needs())) focus(ws, step(shown(ws), by)); break;
       case 'move': note = needs(true) ?? remember(ws, id, 'move', by, () => move(ws, id, by)); break;
-      case 'swap': if (!(note = needs(true))) { // with a neighbour in the list, going round, or the first window of its page or the strip
-        if (arg !== 'first') { trade(ws, id, step(tiledIds(ws), by)); break; }
+      case 'swap': if (!(note = needs(true))) { // with a neighbour in the list, or the first window of its page or the strip
+        if (arg !== 'first') { note = tradeBeside(ws, id, by); break; }
         const first = ws.layout === 'strip' ? tiledIds(ws)[0] : units(ws)[pageOf(ws, id)].tiled[0].id;
         if (first === id) note = 'already the first'; else trade(ws, id, first); } break;
       case 'grow': note = needs(true) ?? remember(ws, id, 'size', 1, () => resize(ws, id, grow)); break;
@@ -325,6 +325,13 @@ const Model = (() => {
 
   const trade = (ws, one, other) => { const a = at(ws, one), b = at(ws, other); [ws.wins[a], ws.wins[b]] = [ws.wins[b], ws.wins[a]]; };
 
+  function tradeBeside(ws, id, by) {
+    const list = tiledIds(ws), beside = list[list.indexOf(id) + by];
+    if (!beside) return by > 0 ? 'already the last' : 'already the first';
+    trade(ws, id, beside);
+    return null;
+  }
+
   // The window in use passes what is next to it: a window in its column, by trading places; the
   // column break, which joins it to the column beside; or the page break. Then it leaves its page
   // as if it closed there and joins the next one at the edge it came over, where only the column
@@ -332,7 +339,7 @@ const Model = (() => {
   // from there a page.
   function move(ws, id, by) {
     const list = tiledIds(ws), n = list.indexOf(id), beside = list[n + by];
-    if (ws.layout === 'strip') return trade(ws, id, list[(n + by + list.length) % list.length]), null;
+    if (ws.layout === 'strip') return tradeBeside(ws, id, by);
     if (beside && pageOf(ws, beside) === pageOf(ws, id)) {
       const all = shownBreaks(ws), ahead = by > 0 ? all[n] : all[n - 1], behind = by > 0 ? all[n - 1] : all[n];
       // Alone in its column it would leave one stack behind, so it trades places.
@@ -431,7 +438,7 @@ const Model = (() => {
       let now = seen.pop(); while (seen.length) { now = run(now, b).state; if (whole(now) !== whole(seen.pop())) return false; }
       return true; }),
     'swaps change no break, and the opposite one undoes them': s => [['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {
-      const once = run(s, a).state; return s.spaces.every((w, n) => String(w.breaks) === String(once.spaces[n].breaks)) && whole(run(once, b).state) === whole(s); }),
+      const { state: once, note } = run(s, a); return note ? whole(once) === whole(s) : s.spaces.every((w, n) => String(w.breaks) === String(once.spaces[n].breaks)) && whole(run(once, b).state) === whole(s); }),
     'closing a window sent away changes nothing where it was': s => { const w = s.spaces[s.current]; if (!focused(w)) return true;
       const sent = run(s, `send ${(s.current + 1) % 4 + 1}`).state, closed = run(sent, 'close').state; return places({ spaces: [sent.spaces[s.current]] }) === places({ spaces: [closed.spaces[s.current]] }); },
     'tiled windows fill their page and none is cut': s => s.spaces.every(w => w.layout === 'strip' || units(w).every((u, n) => {

@@ -375,8 +375,8 @@ const Model = (() => {
   // The window in use passes what is next to it: a window in its column, by trading places; the
   // column break, which joins it to the column beside; or the page break. Then it leaves its page
   // as if it closed there and joins the next one at the edge it came over, where only the column
-  // there changes. Past the first or last window it makes what it goes to: a column of its own, and
-  // from there a page.
+  // there changes. Past the last window it makes a page. Past the first it makes a column, the big
+  // place on the left, and from there a page.
   function move(ws, id, by) {
     const list = tiledIds(ws), n = list.indexOf(id), beside = list[n + by];
     if (ws.layout === 'strip') return tradeBeside(ws, id, by);
@@ -389,9 +389,9 @@ const Model = (() => {
       return null;
     }
     if (!beside) {
-      const page = units(ws)[pageOf(ws, id)], all = shownBreaks(ws), own = by > 0 ? all[n - 1] : all[n];
+      const page = units(ws)[pageOf(ws, id)], all = shownBreaks(ws), own = all[n];
       if (page.tiled.length === 1) return by > 0 ? 'already on the last page' : 'already on the first page';
-      if (ws.breaks[own.k] === 0) {
+      if (by < 0 && ws.breaks[own.k] === 0) {
         const across = all.find(b => page.inner.includes(b.k) && ws.breaks[b.k] === 1);
         for (const of of [ws.breaks, ws.sizes]) [of[own.k], of[across.k]] = [of[across.k], of[own.k]];
         return null;

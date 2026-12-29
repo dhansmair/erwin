@@ -351,8 +351,10 @@ Everything else is what a command does to the breaks (`*` marks the window in us
   - the page's edge: it joins the next page at the side it came over, `A B/*C │ D E` becoming
     `A B │ *C/D E`. Trading places there sent a window back the other way, which was confusing to
     watch. The limit doesn't apply, as with shrink.
-  - the first or last place, where there is nothing to join: it makes what it goes to, first a column
-    of its own (`*B/A C` becomes `*B A/C`), then a page (`*B │ A C`). Alone on that page, it stays.
+  - the last place, where there is nothing to join: it makes a page, `A B/*C` becoming `A B │ *C`.
+  - the first place: it makes a column, the big place on the left (`*B/A C` becomes `*B A/C`), and from
+    there a page (`*B │ A C`). The two ends differ because only the first has a place to aim for; at
+    the end, a column of its own would stack the windows before it. Alone on its page, it stays.
 
   So no other window ever changes page.
 - **Swap** trades the window in use with its neighbour in the list, on whatever page that is, or with

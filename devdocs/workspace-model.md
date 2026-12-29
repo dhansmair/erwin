@@ -351,8 +351,8 @@ Everything else is what a command does to the breaks (`*` marks the window in us
 
   So no other window ever changes page.
 - **Swap** trades the window in use with its neighbour in the list, on whatever page that is, or with
-  the first on its page. The breaks stay. It stops at both ends of the list, where today's `window
-  swap` goes round. Being tried beside move: it crosses pages of one window in
+  the first on its page. The breaks stay. It stops at both ends of the list. In the layouts that show
+  all windows at once `window swap` keeps going round (decided). Being tried beside move: it crosses pages of one window in
   a press each, where move takes two, and sends the other window back.
 
 A break is strengthened or weakened to the next value that keeps a page to two columns. Where grow or

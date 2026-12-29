@@ -27,6 +27,10 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   .snap { position: absolute; top: 0; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
   .win { position: absolute; padding: 4px; transition: left .2s, top .2s, width .2s, height .2s; z-index: 1; cursor: pointer; }
   .win.float { z-index: 2; }
+  .win.focus { z-index: 3; }
+  /* The gap round a window belongs to the divider under it, also where the window is in front. */
+  .win { pointer-events: none; }
+  .win > div { pointer-events: auto; }
   /* As the windows on the homepage (site/static/style.css), with an outline for the focus and no shadows. */
   .win > div { width: 100%; height: 100%; overflow: hidden; display: flex; flex-direction: column; font: 700 44px system-ui; color: #fff;
     border: .15cqw solid #ffffff14; border-radius: 1.2cqw; }
@@ -721,7 +725,7 @@ function render(note = '') {
       const page = line.appendChild(Object.assign(document.createElement('div'), { className: 'page' + (n === state.current && p === now ? ' now' : '') }));
       const mine = list.filter(b => Math.floor(b.x) === p);
       for (const b of mine) { const i = page.appendChild(document.createElement('i')); i.textContent = b.id; i.style.background = colour(b.id);
-        Object.assign(i.style, { left: (b.x - p) * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%', zIndex: b.float ? 1 : 0 }); }
+        Object.assign(i.style, { left: (b.x - p) * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%', zIndex: b.id === Model.focused(w) ? 2 : b.float ? 1 : 0 }); }
       page.onclick = () => { act(`workspace ${n + 1}`); if (mine[0]) act(`focus ${mine[0].id}`); };
     }
     return line;

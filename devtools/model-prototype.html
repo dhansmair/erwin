@@ -283,8 +283,6 @@ const Model = (() => {
         const k = u?.inner.find(k => k >= at(ws, id)) ?? u?.inner.at(-1);
         if (k === undefined) note = 'no divider'; else divide(ws, k, +arg); break; }
       case 'float': if (!(note = needs())) { const w = ws.wins[at(ws, id)]; if (w.flag) delete w.flag; else w.flag = 'float'; } break;
-      case 'hide': if (!(note = needs())) leave(ws, id, () => { ws.wins[at(ws, id)].gone = 'hidden'; }); break;
-      case 'show': ws.wins.forEach(w => { if (w.gone === 'hidden') delete w.gone; }); if (!focused(ws) && shown(ws).length) focus(ws, shown(ws)[0]); break;
       case 'layout': ws.layout = ws.layout === 'pages' ? 'strip' : 'pages'; {
         let n = 1;
         ws.breaks = ws.breaks.map(b => ws.layout === 'strip' ? Math.min(b, 1) : b === 0 ? 0 : (n = n === 2 ? 1 : 2) === 1 ? 2 : 1);
@@ -544,7 +542,6 @@ const Model = (() => {
     'one break between each two windows': s => s.spaces.every(w => w.breaks.length === Math.max(0, w.wins.length - 1) && w.sizes.length === w.breaks.length),
     'the focus is on a window shown, if there is one': s => s.spaces.every(w => shown(w).length ? shown(w).includes(focused(w)) : focused(w) === null),
     'open, close: all as before': s => { const o = run(s, 'open').state; return whole(run(o, 'close').state) === whole(s); },
-    'hide, show: places as before': s => { const w = s.spaces[s.current]; if (w.wins.some(x => x.gone === 'hidden') || !focused(w)) return true; return places(run(run(s, 'hide').state, 'show').state) === places(s); },
     'float, tile: all as before': s => whole(run(run(s, 'float').state, 'float').state) === whole(s),
     'send away and back: places as before': s => { if (!focused(s.spaces[s.current])) return true; const to = (s.current + 1) % 4 + 1; return places(run(run(s, `send ${to}`).state, `send ${s.current + 1}`).state) === places(s); },
     'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
@@ -624,7 +621,7 @@ const Model = (() => {
       return g.dividers.filter(d => d.row).every(d => { const b = geometry(run(s, `divide ${d.k} 0.8`).state.spaces[s.current]).wins;
         return g.wins.filter((w, n) => JSON.stringify([w.y, w.h].map(v => rounded(v))) !== JSON.stringify([b[n].y, b[n].h].map(v => rounded(v)))).length <= 2; }); },
   };
-  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'focus left', 'focus right', ...MOVES, 'around', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
+  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'focus left', 'focus right', ...MOVES, 'around', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
   function broken(s) { return Object.keys(rules).find(r => !rules[r](s)); }
   const play = (steps, opts) => steps.reduce((s, c) => run(s, c).state, initial(opts));
   function check(opts, sequences = 3000, length = 14, seed = 1) {
@@ -656,7 +653,7 @@ const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['ctrl+j', 'fo
   ['ctrl+h', 'focus left', 'focus left'], ['ctrl+l', 'focus right', 'focus right'],
   ['ctrl+shift+h', 'move left', 'move left'], ['ctrl+shift+l', 'move right', 'move right'], ['ctrl+shift+j', 'swap next', 'swap next'], ['ctrl+shift+k', 'swap prev', 'swap prev'],
   ['space', 'around', 'move round the page'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
-  ['t', 'float', 'float / tile'], ['x', 'hide', 'hide'], ['X', 'show', 'show hidden'], ['p', 'layout', 'pages / strip'],
+  ['t', 'float', 'float / tile'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
 let state = Model.initial(), past = [], swiping = false, replay = null;
 const colour = id => `hsl(${(id.charCodeAt(0) - 65) * 137.5 + (id.slice(1) || 0) * 40 + 215} 55% 46%)`;
@@ -773,8 +770,10 @@ addEventListener('keydown', e => {
   const digit = !e.ctrlKey && e.code.match(/^Digit([1-4])$/)?.[1], letter = e.code.match(/^Key(.)$/)?.[1].toLowerCase();
   // With ctrl and shift too, where macOS doesn't take that to change the input source.
   if (e.code === 'Space') { e.preventDefault(); return act('around'); }
+  // Shrink and grow work with shift too, where the key would give another character.
+  const size = { Comma: ',', Period: '.' }[e.code];
   // With ctrl the letter comes from the key itself: alt would make it another character.
-  const key = e.ctrlKey ? `ctrl+${e.altKey ? 'alt+' : ''}${e.shiftKey ? 'shift+' : ''}${letter ?? e.key}` : e.key;
+  const key = e.ctrlKey ? `ctrl+${e.altKey ? 'alt+' : ''}${e.shiftKey && !size ? 'shift+' : ''}${size ?? letter ?? e.key}` : e.key;
   const command = digit ? `${e.shiftKey ? 'send' : 'workspace'} ${digit}` : KEYS.find(k => k[0] === key)?.[1];
   if (command) { e.preventDefault(); act(moved(command)); }
 });

@@ -6,11 +6,13 @@ page="$(cd "$(dirname "$0")" && pwd)/model-prototype.html"
 model="$(sed -n '/<script id="model">/,/<\/script>/p' "$page" | sed '1d;$d')"
 export model
 check='
-const [limit, seed] = process.argv.slice(2).map(Number), { states, failures } = Model.check({ limit }, 3000, 14, seed);
-console.log([`limit=${limit} seed=${seed}: ${states} states`,
+const [stacks, limit, seed] = process.argv.slice(2).map(Number), opts = { stacks: !!stacks, limit }, { states, failures } = Model.check(opts, 3000, 14, seed);
+console.log([`stacks=${stacks} limit=${limit} seed=${seed}: ${states} states`,
   ...Object.entries(failures).map(([rule, f]) =>
-    `  FAILED ${rule} (${f.count}): ${f.steps.join(", ")}  =>  ${Model.picture(Model.play(f.steps, { limit }))}`)].join("\n"));
+    `  FAILED ${rule} (${f.count}): ${f.steps.join(", ")}  =>  ${Model.picture(Model.play(f.steps, opts))}`)].join("\n"));
 process.exit(Object.keys(failures).length ? 1 : 0);'
 export check
-for limit in 1 2 3 4; do for seed in 1 22 333; do echo "$limit $seed"; done; done |
+for stacks in 0 1; do for limit in 1 2 3 4; do for seed in 1 22; do
+  echo "$stacks $limit $seed"
+done; done; done |
   xargs -P "$(($(sysctl -n hw.ncpu) / 2 + 1))" -L 1 bash -c 'node - "$@" <<<"$model$check"' _

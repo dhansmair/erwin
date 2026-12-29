@@ -67,12 +67,13 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 </main>
 <aside>
   <section><h2>Overview</h2><div id="overview"></div></section>
-  <section><h2>Rule to try</h2>
+  <section><h2>Rules to try</h2>
+    <label>A page may be one stack <input type="checkbox" data-opt="stacks"></label>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
     <button id="check">Run 3000 random sequences</button> <button id="replay" hidden>Next step</button>
-    <pre id="report">Uses the rule chosen above.</pre></section>
+    <pre id="report">Uses the rules chosen above.</pre></section>
 </aside>
 
 <script id="model">
@@ -83,7 +84,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3 };
+  const defaults = { limit: 3, stacks: false };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -276,6 +277,7 @@ const Model = (() => {
         ws.breaks = ws.breaks.map(b => ws.layout === 'strip' ? Math.min(b, 1) : b === 0 ? 0 : (n = n === 2 ? 1 : 2) === 1 ? 2 : 1);
         openStacks(ws, id);
       } break;
+      case 'columns': s.spaces.forEach(w => openStacks(w, focused(w))); break; // after `stacks` is turned off
       case 'workspace': s.current = arg === 'next' || arg === 'prev' ? (s.current + by + 4) % 4 : arg - 1; break;
       case 'send': { const to = s.spaces[arg - 1];
         if ((note = needs())) break;
@@ -316,7 +318,7 @@ const Model = (() => {
   function resize(ws, id, step) {
     const old = [...ws.breaks], sizes = [...ws.sizes], stack = () => isStack(ws, units(ws)[pageOf(ws, id)]);
     let note = step(ws, id);
-    if (!note && stack()) {
+    if (!note && !ws.opts.stacks && stack()) {
       if (step === shrink && pageOf(ws, id) === pageOf(ws, tiledIds(ws).at(-1))) { ws.breaks = [...old]; ws.sizes = sizes; note = back(ws, id); }
       else note = step(ws, id);
     }
@@ -354,7 +356,7 @@ const Model = (() => {
   // For every page in the list, windows not shown included: with one of them back, or the ones
   // shown gone, it still has two columns. `from`: a window on the page that was changed.
   function openStacks(ws, id) {
-    if (ws.layout !== 'pages') return;
+    if (ws.layout !== 'pages' || ws.opts.stacks) return;
     const from = at(ws, id);
     for (let i = 0; i < ws.wins.length;) {
       const [lo, hi] = unit(ws, i);
@@ -384,15 +386,17 @@ const Model = (() => {
       const all = shownBreaks(ws), ahead = by > 0 ? all[n] : all[n - 1], behind = by > 0 ? all[n - 1] : all[n];
       // Alone in its column it would leave one stack behind, so it trades places.
       const joins = ws.breaks[ahead.k] === 1 && behind && ws.breaks[behind.k] === 0;
+      if (ws.breaks[ahead.k] === 1 && !joins && ws.opts.stacks) { ws.breaks[ahead.k] = 0; return null; }
       if (!joins) return trade(ws, id, beside), null;
       for (const of of [ws.breaks, ws.sizes]) [of[ahead.k], of[behind.k]] = [of[behind.k], of[ahead.k]];
       return null;
     }
     if (!beside) {
-      const page = units(ws)[pageOf(ws, id)], all = shownBreaks(ws), own = all[n];
+      const page = units(ws)[pageOf(ws, id)], all = shownBreaks(ws), own = by > 0 ? all[n - 1] : all[n];
       if (page.tiled.length === 1) return by > 0 ? 'already on the last page' : 'already on the first page';
+      const across = all.find(b => page.inner.includes(b.k) && ws.breaks[b.k] === 1);
+      if (!across) { ws.breaks[own.k] = 1; return null; } // one stack: the other column is free
       if (by < 0 && ws.breaks[own.k] === 0) {
-        const across = all.find(b => page.inner.includes(b.k) && ws.breaks[b.k] === 1);
         for (const of of [ws.breaks, ws.sizes]) [of[own.k], of[across.k]] = [of[across.k], of[own.k]];
         return null;
       }
@@ -400,7 +404,7 @@ const Model = (() => {
     const used = [...ws.used], [entry] = ws.wins.slice(at(ws, id));
     drop(ws, id);
     const [lo, hi] = unit(ws, beside ? at(ws, beside) : by > 0 ? ws.wins.length - 1 : 0);
-    const kind = !beside ? 2 : hi === lo ? 1 : 0;
+    const kind = !beside ? 2 : ws.breaks.slice(lo, hi).includes(1) ? 0 : 1;
     if (by > 0 === !!beside) { ws.wins.splice(lo, 0, entry); addBreak(ws, lo, kind); }
     else { ws.wins.splice(hi + 1, 0, entry); addBreak(ws, hi, kind); }
     ws.used = used;
@@ -458,7 +462,7 @@ const Model = (() => {
   const mates = ws => { const m = {}; units(ws).forEach((u, n) => [...u.tiled, ...u.floating].forEach(w => { m[w.id] = n; })); return m; };
   const rules = {
     'at most two columns on a page': s => s.spaces.every(columnsOk),
-    'a page with two or more windows has two columns': s => s.spaces.every(w => units(w).every(u => !isStack(w, u))),
+    'a page with two or more windows has two columns': s => s.opts.stacks || s.spaces.every(w => units(w).every(u => !isStack(w, u))),
     'a window is on one workspace': s => { const all = s.spaces.flatMap(w => w.wins.filter(x => x.gone !== 'away').map(x => x.id)); return new Set(all).size === all.length; },
     'one break between each two windows': s => s.spaces.every(w => w.breaks.length === Math.max(0, w.wins.length - 1) && w.sizes.length === w.breaks.length),
     'the focus is on a window shown, if there is one': s => s.spaces.every(w => shown(w).length ? shown(w).includes(focused(w)) : focused(w) === null),
@@ -499,7 +503,7 @@ const Model = (() => {
       const ws = s.spaces[s.current], f = structuredClone(s); f.spaces.forEach(w => { delete w.steps; });
       const next = run(f, c).state.spaces[s.current], page = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.tiled.map(t => t.id).sort().join(); };
       const left = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.columns.length > 1 ? w.sizes[u.inner.find(k => w.breaks[k] === 1)].left.toFixed(5) : null; };
-      return ws.layout === 'strip' || page(ws) !== page(next) || left(ws) === left(next); }),
+      return ws.layout === 'strip' || page(ws) !== page(next) || left(ws) === null || left(next) === null || left(ws) === left(next); }),
     'grow and shrink change what is shown, or say why not': s => ['grow', 'shrink'].every(c => {
       const f = structuredClone(s); f.spaces.forEach(w => { delete w.steps; });
       const q = run(f, c), n = s.current; return q.note || text(q.state.spaces[n]).replace(/[()]/g, '') !== text(s.spaces[n]).replace(/[()]/g, ''); }),
@@ -549,7 +553,7 @@ const colour = id => `hsl(${(id.charCodeAt(0) - 65) * 137.5 + (id.slice(1) || 0)
 
 function act(command) {
   swiping = false; before = null;
-  if (command === 'undo') { if (past.length) state = past.pop(); return render('undone'); }
+  if (command === 'undo') { if (past.length) { state = { ...past.pop(), opts: state.opts }; fit(); } return render('undone'); }
   if (command === 'reset') { past.push(state); state = Model.initial(state.opts); return render(); }
   const r = Model.run(state, command);
   past.push(state); state = r.state;
@@ -557,6 +561,12 @@ function act(command) {
 }
 
 const boxes = ws => { const g = Model.geometry(ws); return { ...g, list: g.wins }; };
+
+// Opens the stacks there are once a page may not be one.
+function fit() {
+  const open = Model.run(state, 'columns').state;
+  if (JSON.stringify(open.spaces.map(w => w.breaks)) !== JSON.stringify(state.spaces.map(w => w.breaks))) state = open;
+}
 
 function render(note = '') {
   const display = $('#display'), ws = state.spaces[state.current];
@@ -648,7 +658,7 @@ function drag(bar, d, down) {
 }
 
 addEventListener('keydown', e => {
-  if (e.metaKey || e.altKey || e.target.matches('select, input')) return;
+  if (e.metaKey || e.altKey || e.target.matches('select')) return;
   const digit = !e.ctrlKey && e.code.match(/^Digit([1-4])$/)?.[1], key = (e.ctrlKey ? 'ctrl+' : '') + e.key;
   const command = digit ? `${e.shiftKey ? 'send' : 'workspace'} ${digit}` : KEYS.find(k => k[0] === key)?.[1];
   if (command) { e.preventDefault(); act(command); }
@@ -657,7 +667,7 @@ $('#keys').append(...KEYS.map(([key, command, label]) => {
   const b = Object.assign(document.createElement('button'), { innerHTML: `<b>${key}</b>${label}` });
   b.onclick = () => { act(command); b.blur(); }; return b;
 }), Object.assign(document.createElement('span'), { innerHTML: '<b>1–4</b> workspace, with <b>shift</b> send there. Two fingers: sideways turns pages, up and down switches. Drag the gap between windows to resize, double-click it for equal halves.' }));
-document.querySelectorAll('[data-opt]').forEach(e => { e.onchange = () => { state = structuredClone(state); state.opts[e.dataset.opt] = +e.value; e.blur(); }; });
+document.querySelectorAll('[data-opt]').forEach(e => { e.onchange = () => { state = structuredClone(state); state.opts[e.dataset.opt] = e.type === 'checkbox' ? e.checked : +e.value; fit(); render(); e.blur(); }; });
 
 $('#check').onclick = () => {
   const { states, failures } = Model.check(state.opts), names = Object.keys(failures);

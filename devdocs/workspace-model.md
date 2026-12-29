@@ -527,6 +527,11 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
   has to go once a page is something else.
 - **Q23. How many windows can a column hold?** Today's strip stops at 4. The prototype has no limit.
+- **Q28. May a page be one stack?** Ruled out so far, which costs three special cases: grow and shrink
+  going a step further, pages opening into two columns by themselves, and a move trading places for a
+  window alone in its column. With stacks allowed all three go, and a move uses the free column at both
+  ends. In return a page of wide, low windows is one press away. Being tried, as a switch in the
+  prototype.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

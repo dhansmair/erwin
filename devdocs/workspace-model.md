@@ -350,8 +350,9 @@ Everything else is what a command does to the breaks (`*` marks the window in us
     of its own (`*B/A C` becomes `*B A/C`), then a page (`*B │ A C`). Alone on that page, it stays.
 
   So no other window ever changes page.
-- **Swap** trades two windows, wherever they are, such as the one in use with the first on its page.
-  The breaks stay.
+- **Swap** trades the window in use with its neighbour in the list, on whatever page that is, or with
+  the first on its page. The breaks stay. Being tried beside move: it crosses pages of one window in
+  a press each, where move takes two, and sends the other window back.
 
 A break is strengthened or weakened to the next value that keeps a page to two columns. Where grow or
 shrink would leave the page in use as one stack, it goes on for one more step; a page left behind as

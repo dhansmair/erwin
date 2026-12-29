@@ -245,7 +245,8 @@ const Model = (() => {
       case 'close': if (!(note = needs())) { leave(ws, id, () => drop(ws, id)); s.spaces.forEach(w => drop(w, id)); } break;
       case 'focus': if (arg !== 'next' && arg !== 'prev') { if (shown(ws).includes(arg)) focus(ws, arg); } else if (!(note = needs())) focus(ws, step(shown(ws), by)); break;
       case 'move': note = needs(true) ?? remember(ws, id, 'move', by, () => move(ws, id, by)); break;
-      case 'swap': if (!(note = needs(true))) { // with the first window of its page, or of the strip
+      case 'swap': if (!(note = needs(true))) { // with a neighbour in the list, going round, or the first window of its page or the strip
+        if (arg !== 'first') { trade(ws, id, step(tiledIds(ws), by)); break; }
         const first = ws.layout === 'strip' ? tiledIds(ws)[0] : units(ws)[pageOf(ws, id)].tiled[0].id;
         if (first === id) note = 'already the first'; else trade(ws, id, first); } break;
       case 'grow': note = needs(true) ?? remember(ws, id, 'size', 1, () => resize(ws, id, grow)); break;
@@ -421,7 +422,7 @@ const Model = (() => {
     'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
       const a = mates(s.spaces[s.current]), b = mates(run(s, c).state.spaces[s.current]), both = Object.keys(a).filter(x => x in b);
       return s.spaces[s.current].layout === 'strip' || both.every(x => both.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
-    'move and swap send no other window to another page': s => ['move next', 'move prev', 'swap'].every(c => {
+    'moving, and swapping on a page, send no other window to another page': s => ['move next', 'move prev', 'swap first'].every(c => {
       const ws = s.spaces[s.current], a = mates(ws), b = mates(run(s, c).state.spaces[s.current]), others = Object.keys(a).filter(x => x !== focused(ws));
       return ws.layout === 'strip' || others.every(x => others.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
     'grow and shrink, and moves, take each other back, step by step': s => [['grow', 'shrink'], ['shrink', 'grow'], ['move next', 'move prev'], ['move prev', 'move next']].every(([a, b]) => {
@@ -429,6 +430,8 @@ const Model = (() => {
       const seen = [fresh]; for (let n = 0; n < 4; n++) { const next = run(seen.at(-1), a); if (next.note) break; seen.push(next.state); }
       let now = seen.pop(); while (seen.length) { now = run(now, b).state; if (whole(now) !== whole(seen.pop())) return false; }
       return true; }),
+    'swaps change no break, and the opposite one undoes them': s => [['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {
+      const once = run(s, a).state; return s.spaces.every((w, n) => String(w.breaks) === String(once.spaces[n].breaks)) && whole(run(once, b).state) === whole(s); }),
     'closing a window sent away changes nothing where it was': s => { const w = s.spaces[s.current]; if (!focused(w)) return true;
       const sent = run(s, `send ${(s.current + 1) % 4 + 1}`).state, closed = run(sent, 'close').state; return places({ spaces: [sent.spaces[s.current]] }) === places({ spaces: [closed.spaces[s.current]] }); },
     'tiled windows fill their page and none is cut': s => s.spaces.every(w => w.layout === 'strip' || units(w).every((u, n) => {
@@ -438,7 +441,7 @@ const Model = (() => {
       return g.dividers.filter(d => d.row).every(d => { const b = geometry(run(s, `divide ${d.k} 0.8`).state.spaces[s.current]).wins;
         return g.wins.filter((w, n) => JSON.stringify([w.y, w.h].map(v => v.toFixed(5))) !== JSON.stringify([b[n].y, b[n].h].map(v => v.toFixed(5)))).length <= 2; }); },
   };
-  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'move next', 'move prev', 'swap', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
+  const commands = ['open', 'open', 'open', 'close', 'focus next', 'focus prev', 'move next', 'move prev', 'swap next', 'swap prev', 'swap first', 'grow', 'shrink', 'split 0.7', 'split 0.3', 'float', 'hide', 'show', 'send 1', 'send 2', 'workspace next', 'workspace 1'];
   function broken(s) { return Object.keys(rules).find(r => !rules[r](s)); }
   const play = (steps, opts) => steps.reduce((s, c) => run(s, c).state, initial(opts));
   function check(opts, sequences = 3000, length = 14, seed = 1) {
@@ -467,7 +470,7 @@ const Model = (() => {
 <script>
 const $ = q => document.querySelector(q);
 const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['j', 'focus next', 'focus next'], ['k', 'focus prev', 'focus prev'],
-  ['J', 'move next', 'move next'], ['K', 'move prev', 'move prev'], ['m', 'swap', 'swap with first'], ['h', 'shrink', 'shrink'], ['l', 'grow', 'grow'],
+  ['J', 'move next', 'move next'], ['K', 'move prev', 'move prev'], ['ctrl+J', 'swap next', 'swap next'], ['ctrl+K', 'swap prev', 'swap prev'], ['m', 'swap first', 'swap with first'], ['h', 'shrink', 'shrink'], ['l', 'grow', 'grow'],
   ['t', 'float', 'float / tile'], ['x', 'hide', 'hide'], ['X', 'show', 'show hidden'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
 let state = Model.initial(), past = [], swiping = false, replay = null;
@@ -574,9 +577,9 @@ function drag(bar, d, down) {
 }
 
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('select, input')) return;
-  const digit = e.code.match(/^Digit([1-4])$/)?.[1];
-  const command = digit ? `${e.shiftKey ? 'send' : 'workspace'} ${digit}` : KEYS.find(k => k[0] === e.key)?.[1];
+  if (e.metaKey || e.altKey || e.target.matches('select, input')) return;
+  const digit = !e.ctrlKey && e.code.match(/^Digit([1-4])$/)?.[1], key = (e.ctrlKey ? 'ctrl+' : '') + e.key;
+  const command = digit ? `${e.shiftKey ? 'send' : 'workspace'} ${digit}` : KEYS.find(k => k[0] === key)?.[1];
   if (command) { e.preventDefault(); act(command); }
 });
 $('#keys').append(...KEYS.map(([key, command, label]) => {

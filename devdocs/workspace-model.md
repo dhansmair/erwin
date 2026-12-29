@@ -537,6 +537,9 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   follows. If always, `A B/*C │ D E` becomes `A B │ *C │ D E` before `A B │ *C/D E`, a move does the
   same whatever pages are around, and a full page is only touched by a press more. It takes that press
   at each page. Being tried, as a switch in the prototype.
+- **Q30. A command that goes through the layouts of a page?** The windows keep their order, and what
+  changes is how many are in the left column: `A B/C`, `A/B C`, then `A/B/C` where a page may be one
+  stack, and round again. It needs nothing the model doesn't have. Being tried, on ctrl+shift+space.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

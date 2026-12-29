@@ -505,7 +505,8 @@ const Model = (() => {
       const cut = (w, a, b) => ({ ...w, steps: undefined, wins: w.wins.slice(a, b + 1), breaks: w.breaks.slice(a, b), sizes: w.sizes.slice(a, b), used: w.used.filter(x => ids.includes(x)) });
       const go = w => { const t = clone(s); t.spaces[t.current] = w; return run(t, c).state.spaces[t.current]; };
       const full = go(cut(ws, 0, ws.wins.length - 1)), places = ids.map(x => at(full, x));
-      return text(go(cut(ws, lo, hi))) === text(cut(full, Math.min(...places), Math.max(...places))); }),
+      const [first, last] = [Math.min(...places), Math.max(...places)];
+      return [full.breaks[first - 1], full.breaks[last]].every(b => b === undefined || b === 2) && text(go(cut(ws, lo, hi))) === text(cut(full, first, last)); }),
     'any other command ends what they take back': s => ['focus next', 'open', 'swap next', 'split 0.6', 'workspace next'].every(c =>
       ['grow', 'move next'].every(a => run(run(s, a).state, c).state.spaces.every(w => !w.steps))),
     'swaps change no break, and the opposite one undoes them': s => [['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {

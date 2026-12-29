@@ -487,8 +487,10 @@ const Model = (() => {
       const f = structuredClone(s); f.spaces.forEach(w => { delete w.steps; });
       const ws = f.spaces[f.current], q = run(f, 'shrink'), now = q.state.spaces[f.current], list = tiledIds(ws), id = focused(ws);
       if (q.note || ws.layout === 'strip') return true;
-      const page = w => units(w)[pageOf(w, id)].tiled.map(t => list.indexOf(t.id)), [a, b] = [page(ws), page(now)];
-      return !(b[0] < a[0] && b.at(-1) > a.at(-1)); },
+      // From before: the page starts earlier. From after: the column in use ends later.
+      const ends = w => { const u = units(w)[pageOf(w, id)], column = u.columns.find(c => c.some(t => t.id === id)); return [u.tiled[0], column.at(-1)].map(t => list.indexOf(t.id)); };
+      const [a, b] = [ends(ws), ends(now)];
+      return !(b[0] < a[0] && b[1] > a[1]); },
     'any other command ends what they take back': s => ['focus next', 'open', 'swap next', 'split 0.6', 'workspace next'].every(c =>
       ['grow', 'move next'].every(a => run(run(s, a).state, c).state.spaces.every(w => !w.steps))),
     'swaps change no break, and the opposite one undoes them': s => [['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {

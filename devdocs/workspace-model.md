@@ -362,8 +362,8 @@ Everything else is what a command does to the breaks (`*` marks the window in us
   a press each, where move takes two, and sends the other window back.
 
 A break is strengthened or weakened to the next value that keeps a page to two columns. Where grow or
-shrink would leave the page in use as one stack, it goes on for one more step; a page left behind as
-one stack opens into two columns.
+shrink would leave the page in use as one stack, it goes on for one more step in the same direction;
+a page left behind as one stack opens into two columns.
 
 **Grow and shrink take each other's steps back, and so do moves both ways.** Both `A/*B C` and `A *B/C` grow to `A *B │ C`, so no
 rule that looks at the arrangement alone can lead back to each. The workspace therefore remembers the

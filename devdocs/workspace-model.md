@@ -399,6 +399,21 @@ keep what they had together, as in every layout.
 - When a window leaves the middle of a column, those above and below it keep their heights to each
   other.
 
+### Why the page edge is soft
+
+**A workspace is one list, and pages are only where it breaks.** Reduced to its plainest form (a layout
+per page, a move that only takes a window to the next one) a page would be a small workspace, and a
+group a row of them, as in the lanes that grow. That was considered and dropped, because it brings
+back what makes workspaces a chore once they are crowded:
+
+- One has to notice, decide and tidy up. Here a window too many opens on the next page by itself.
+- One can only send a window away. `shrink` brings windows from the next page to where one is.
+- Sending a window elsewhere feels like leaving. Here the edge is one more break to pass.
+
+So a command shouldn't treat a page as a place of its own, and the special cases of grow, shrink and
+move at the edge are what they are for. **Leaning:** those three are the core; swap and going through
+the page's layouts are conveniences, kept while they are used.
+
 ### What follows from it
 
 - **The round trip (C7) holds by construction**: opening adds the break that closing takes away. Focus
@@ -539,7 +554,9 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   at each page. Being tried, as a switch in the prototype.
 - **Q30. A command that goes through the layouts of a page?** The windows keep their order, and what
   changes is how many are in the left column: `A B/C`, `A/B C`, then `A/B/C` where a page may be one
-  stack, and round again. It needs nothing the model doesn't have. Being tried, on space.
+  stack, and round again. It needs nothing the model doesn't have. With the first window
+  in use it is shrink that stays on the page; unlike shrink it doesn't depend on the focus. Being
+  tried, on space.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

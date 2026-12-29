@@ -333,9 +333,11 @@ Everything else is what a command does to the breaks (`*` marks the window in us
   up to three windows; on a full one the new window gets a page of its own, right after.
 - **Close.** The page loses its weakest break, the one nearest to the window if there are several. So
   `A B/C` leaves two windows side by side, whichever closes. A window alone takes its page with it.
-- **Grow** strengthens the break after the last window of the column in use: what is beside it goes to
+- **Grow** makes room on the page first. With windows below the one in use and a column beside, the
+  bottom one goes into that column: the column break slides over it, `A/*B/C D/E` becoming
+  `A/*B C/D/E`. Otherwise it strengthens the break after the column in use, and what is beside goes to
   another page. Where that is a page break or the end of the list, it strengthens the break before
-  that window: the bottom one is let out, or a lone one leaves the column beside it.
+  the column's last window: the bottom one is let out, or a lone one leaves the column beside it.
 - **Shrink** weakens the break after the column in use: the next window comes in, and the old break
   goes after it, so what follows stays apart. At the end of the list it weakens the break before the
   window in use, which moves back.
@@ -520,10 +522,9 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
   has to go once a page is something else.
 - **Q23. How many windows can a column hold?** Today's strip stops at 4. The prototype has no limit.
-- **Q27. What does grow do with windows below the one in use and a column beside?** It sends the column
-  beside to another page (`A/*B/C D/E` becomes `A/*B C │ D/E`), or the bottom window into that column
-  (`A/*B C/D/E`). The second is shrink the other way round, and no window leaves the page while the
-  one in use can still get room on it. **Leaning: the second.**
+- **Q27. Does shrink bring a whole column beside, or one window?** `*A │ B/C D` becomes `*A B/C │ D` or
+  `*A B │ C D`. **Leaning: the column**, as grow sends a whole column away. A window that comes in
+  under the one in use always comes alone. Both lead to `*A/B C │ D` with the next shrink.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

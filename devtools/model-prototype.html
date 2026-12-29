@@ -68,7 +68,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 <aside>
   <section><h2>Overview</h2><div id="overview"></div></section>
   <section><h2>Rules to try</h2>
-    <label>Grow with windows below and a column beside <select data-opt="below"><option value="beside">sends the bottom one beside<option value="page">sends the column beside away</select></label>
+    <label>Shrink that brings a window beside <select data-opt="bring"><option value="column">brings its whole column<option value="window">brings it alone</select></label>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
@@ -84,7 +84,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, below: 'beside' };
+  const defaults = { limit: 3, bring: 'column' };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -193,7 +193,7 @@ const Model = (() => {
   // Tries break k at the values given, first that keeps two columns a page; `then` adjusts more.
   function set(ws, k, values, then = () => {}) {
     const old = [...ws.breaks];
-    for (const v of values) { ws.breaks = [...old]; ws.breaks[k] = v; then(old[k]); if (columnsOk(ws)) return true; }
+    for (const v of values) { ws.breaks = [...old]; ws.breaks[k] = v; then(old[k], v); if (columnsOk(ws)) return true; }
     ws.breaks = old; return false;
   }
   // The breaks as shown, in order: { k: index in the list, gap: those before it that have only
@@ -215,7 +215,7 @@ const Model = (() => {
     const n = tiledIds(ws).indexOf(id), all = shownBreaks(ws), top = ws.layout === 'strip' ? 1 : 2;
     let end = n; while (all[end] && ws.breaks[all[end].k] === 0) end++;
     // The bottom window below it goes to the column beside: the column break slides over it.
-    if (ws.opts.below === 'beside' && ws.layout === 'pages' && end > n && all[end] && ws.breaks[all[end].k] === 1) {
+    if (ws.layout === 'pages' && end > n && all[end] && ws.breaks[all[end].k] === 1) {
       for (const of of [ws.breaks, ws.sizes]) [of[all[end - 1].k], of[all[end].k]] = [of[all[end].k], of[all[end - 1].k]];
       return null;
     }
@@ -233,11 +233,13 @@ const Model = (() => {
     const all = shownBreaks(ws), own = tiledIds(ws).indexOf(id); let n = own;
     while (all[n] && ws.breaks[all[n].k] === 0) n++;
     const last = !all[n], b = last ? all[own - 1] : all[n], next = last ? null : all[n + 1];
+    let m = n + 1; while (all[m] && ws.breaks[all[m].k] === 0) m++; // past the next window's column
+    const after = v => last ? null : v === 1 && ws.opts.bring === 'column' ? all[m] : next;
     if (!b || ws.breaks[b.k] === 0) return 'nothing to bring over';
     const down = []; for (let v = ws.breaks[b.k] - 1; v >= 0; v--) down.push(v);
     for (const k of b.gap ?? []) ws.breaks[k] = 0; // what isn't tiled in between comes along
     const inside = next && ws.breaks[next.k] === 0;
-    if (!set(ws, b.k, down, old => { if (next) ws.breaks[next.k] = Math.max(ws.breaks[next.k], old); })) return 'no room';
+    if (!set(ws, b.k, down, (old, v) => { const k = after(v)?.k; if (k !== undefined) ws.breaks[k] = Math.max(ws.breaks[k], old); })) return 'no room';
     // The column break slid over the window that came in, and keeps its width.
     if (inside && ws.breaks[next.k] === 1 && ws.breaks[b.k] === 0) [ws.sizes[b.k], ws.sizes[next.k]] = [ws.sizes[next.k], ws.sizes[b.k]];
     return null;

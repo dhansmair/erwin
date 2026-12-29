@@ -196,11 +196,12 @@ const Model = (() => {
     for (const v of values) { ws.breaks = [...old]; ws.breaks[k] = v; then(old[k]); if (columnsOk(ws)) return true; }
     ws.breaks = old; return false;
   }
-  // The breaks as shown, in order: { k: index in the list, before, after: positions of tiled }.
+  // The breaks as shown, in order: { k: index in the list, gap: those before it that have only
+  // pages (or strip columns) without a tiled window between }.
   function shownBreaks(ws) {
     const us = units(ws).filter(u => u.tiled.length), out = [];
     us.forEach((u, n) => {
-      if (n) out.push({ k: us[n - 1].hi });
+      if (n) out.push({ k: u.lo - 1, gap: ws.breaks.map((_, k) => k).slice(us[n - 1].hi, u.lo - 1) });
       u.inner.forEach(k => out.push({ k }));
     });
     return out;
@@ -234,6 +235,7 @@ const Model = (() => {
     const last = !all[n], b = last ? all[own - 1] : all[n], next = last ? null : all[n + 1];
     if (!b || ws.breaks[b.k] === 0) return 'nothing to bring over';
     const down = []; for (let v = ws.breaks[b.k] - 1; v >= 0; v--) down.push(v);
+    for (const k of b.gap ?? []) ws.breaks[k] = 0; // what isn't tiled in between comes along
     const inside = next && ws.breaks[next.k] === 0;
     if (!set(ws, b.k, down, old => { if (next) ws.breaks[next.k] = Math.max(ws.breaks[next.k], old); })) return 'no room';
     // The column break slid over the window that came in, and keeps its width.
@@ -308,6 +310,17 @@ const Model = (() => {
   // The steps of one window in one direction are remembered (`steps`), and the opposite command
   // takes them back one at a time, as long as the windows are arranged as the last one left them.
   // The sizes come back with them, unless a divider was dragged since.
+  // With a window not shown beside it, a break shown between two windows can be one stored elsewhere
+  // on the page. This puts each between the two, so that a command changes what is seen.
+  function settle(ws) {
+    for (const u of units(ws)) {
+      const place = u.inner.map((_, n) => { const [a, b] = [u.tiled[n].at, u.tiled[n + 1].at]; return u.inner.find(k => k >= a && k < b) ?? a; });
+      if (place.every((k, n) => k === u.inner[n])) continue;
+      const all = []; for (let k = u.lo; k < u.hi; k++) all.push(k);
+      const from = [...u.inner, ...all.filter(k => !u.inner.includes(k))], to = [...place, ...all.filter(k => !place.includes(k))];
+      for (const of of [ws.breaks, ws.sizes]) { const old = [...of]; from.forEach((k, n) => { of[to[n]] = old[k]; }); }
+    }
+  }
   const arrangement = ws => JSON.stringify([ws.layout, ws.wins, ws.breaks]);
   function remember(ws, id, kind, by, step) {
     const run = ws.steps, valid = run?.id === id && run.kind === kind && run.left === arrangement(ws);
@@ -317,8 +330,11 @@ const Model = (() => {
       if (run.before.length) Object.assign(run, { left: arrangement(ws), sizes: resized ? null : JSON.stringify(sizes) }); else delete ws.steps;
       return null;
     }
-    const before = structuredClone({ wins: ws.wins, breaks: ws.breaks, sizes: ws.sizes }), note = step();
-    if (!note) ws.steps = { id, kind, by, before: [...(valid ? run.before : []), before], left: arrangement(ws), sizes: JSON.stringify(ws.sizes) };
+    const before = structuredClone({ wins: ws.wins, breaks: ws.breaks, sizes: ws.sizes });
+    settle(ws);
+    const note = step();
+    if (note) Object.assign(ws, before);
+    else ws.steps = { id, kind, by, before: [...(valid ? run.before : []), before], left: arrangement(ws), sizes: JSON.stringify(ws.sizes) };
     return note;
   }
   // For every page in the list, windows not shown included: with one of them back, or the ones
@@ -454,6 +470,9 @@ const Model = (() => {
       const next = run(f, c).state.spaces[s.current], page = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.tiled.map(t => t.id).sort().join(); };
       const left = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.columns.length > 1 ? w.sizes[u.inner.find(k => w.breaks[k] === 1)].left.toFixed(5) : null; };
       return ws.layout === 'strip' || page(ws) !== page(next) || left(ws) === left(next); }),
+    'grow and shrink change what is shown, or say why not': s => ['grow', 'shrink'].every(c => {
+      const f = structuredClone(s); f.spaces.forEach(w => { delete w.steps; });
+      const q = run(f, c), n = s.current; return q.note || text(q.state.spaces[n]).replace(/[()]/g, '') !== text(s.spaces[n]).replace(/[()]/g, ''); }),
     'closing a window sent away changes nothing where it was': s => { const w = s.spaces[s.current]; if (!focused(w)) return true;
       const sent = run(s, `send ${(s.current + 1) % 4 + 1}`).state, closed = run(sent, 'close').state; return places({ spaces: [sent.spaces[s.current]] }) === places({ spaces: [closed.spaces[s.current]] }); },
     'tiled windows fill their page and none is cut': s => s.spaces.every(w => w.layout === 'strip' || units(w).every((u, n) => {

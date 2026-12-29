@@ -401,7 +401,8 @@ keep what they had together, as in every layout.
 - **Windows not shown need no rule of their own.** A window that floats, is hidden, or was sent to
   another workspace keeps its place and its break in the list. What is shown is worked out as if it
   had closed, so when it comes back everything is as it was, also if its page or column was gone
-  meanwhile. The page can then hold more than three. Minimized windows leave the list, as today.
+  meanwhile. The page can then hold more than three. A command that changes breaks first puts
+  each where it is shown, or it could act on one beside a window nobody sees. Minimized windows leave the list, as today.
 - **A window sent from elsewhere arrives like a new one** (Q12, Q14).
 - **A floating window belongs to its page** (Q13), as it is still in the list there: it leaves and
   comes back with the page, takes no room on it, and can be the only window on it. Dialogs and other

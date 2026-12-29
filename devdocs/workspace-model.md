@@ -362,11 +362,9 @@ one stack opens into two columns.
 
 **Grow and shrink take each other's steps back, and so do moves both ways.** Both `A/*B C` and `A *B/C` grow to `A *B │ C`, so no
 rule that looks at the arrangement alone can lead back to each. The workspace therefore remembers the
-last run of steps one window took in one direction, and the other command takes them back one at a
-time. That holds while the same window is in use and the workspace is as the run left it: moving the
-focus away and back, or opening a window and closing it, keeps it. Sizes come back too, unless a
-divider was dragged since. Otherwise the rules above apply.
-It can be forgotten at any time, as on a restart, and nothing else depends on it.
+steps just taken in one direction, and the other command takes them back one at a time, in any mix:
+grow, grow, shrink, grow, shrink, shrink ends where it began. Any other command ends that, moving the
+focus included; from then on what is seen decides, by the rules above. Nothing else depends on it.
 
 | | `grow` | `shrink` |
 |---|---|---|

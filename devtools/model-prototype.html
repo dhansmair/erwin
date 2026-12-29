@@ -67,13 +67,12 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 </main>
 <aside>
   <section><h2>Overview</h2><div id="overview"></div></section>
-  <section><h2>Rules to try</h2>
-    <label>Shrink that brings a window beside <select data-opt="bring"><option value="column">brings its whole column<option value="window">brings it alone</select></label>
+  <section><h2>Rule to try</h2>
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
     <button id="check">Run 3000 random sequences</button> <button id="replay" hidden>Next step</button>
-    <pre id="report">Uses the rules chosen above.</pre></section>
+    <pre id="report">Uses the rule chosen above.</pre></section>
 </aside>
 
 <script id="model">
@@ -84,7 +83,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // stay in the list; what is shown is derived from it (`pages`).
 const Model = (() => {
   const SIGN = ['/', ' ', ' │ '];
-  const defaults = { limit: 3, bring: 'column' };
+  const defaults = { limit: 3 };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -234,7 +233,7 @@ const Model = (() => {
     while (all[n] && ws.breaks[all[n].k] === 0) n++;
     const last = !all[n], b = last ? all[own - 1] : all[n], next = last ? null : all[n + 1];
     let m = n + 1; while (all[m] && ws.breaks[all[m].k] === 0) m++; // past the next window's column
-    const after = v => last ? null : v === 1 && ws.opts.bring === 'column' ? all[m] : next;
+    const after = v => last ? null : v === 1 ? all[m] : next;
     if (!b || ws.breaks[b.k] === 0) return 'nothing to bring over';
     const down = []; for (let v = ws.breaks[b.k] - 1; v >= 0; v--) down.push(v);
     for (const k of b.gap ?? []) ws.breaks[k] = 0; // what isn't tiled in between comes along
@@ -303,10 +302,24 @@ const Model = (() => {
   const isStack = (ws, u) => ws.layout === 'pages' && u.tiled.length > 1 && u.columns.length === 1;
   // grow and shrink go on past a page that is one stack; the pages they leave behind open up,
   // at the end nearer to where the window left.
+  // Shrink with only one window left to bring, which would leave one stack: the column in use goes to
+  // the page before instead, beside what is there, or its first window under that page's last column.
+  function back(ws, id) {
+    const all = shownBreaks(ws), own = tiledIds(ws).indexOf(id); let lo = own, hi = own;
+    while (lo > 0 && ws.breaks[all[lo - 1].k] === 0) lo--;
+    while (all[hi] && ws.breaks[all[hi].k] === 0) hi++;
+    const b = all[lo - 1];
+    if (!b || ws.breaks[b.k] !== 2) return 'nothing to bring over';
+    for (const k of b.gap ?? []) ws.breaks[k] = 0;
+    return set(ws, b.k, lo === own ? [1, 0] : [1], (old, v) => { ws.breaks[all[v === 1 ? hi : own].k] = 2; }) ? null : 'no room';
+  }
   function resize(ws, id, step) {
-    const old = [...ws.breaks];
+    const old = [...ws.breaks], sizes = [...ws.sizes], stack = () => isStack(ws, units(ws)[pageOf(ws, id)]);
     let note = step(ws, id);
-    if (!note && isStack(ws, units(ws)[pageOf(ws, id)])) note = step(ws, id);
+    if (!note && stack()) {
+      if (step === shrink && pageOf(ws, id) === pageOf(ws, tiledIds(ws).at(-1))) { ws.breaks = [...old]; ws.sizes = sizes; note = back(ws, id); }
+      else note = step(ws, id);
+    }
     if (note) { ws.breaks = old; return note; }
     openStacks(ws, id);
     return null;
@@ -470,6 +483,12 @@ const Model = (() => {
           seen[seen.length - 1] = back;
         }
         return true; }); }),
+    'shrink brings windows over from one side only': s => {
+      const f = structuredClone(s); f.spaces.forEach(w => { delete w.steps; });
+      const ws = f.spaces[f.current], q = run(f, 'shrink'), now = q.state.spaces[f.current], list = tiledIds(ws), id = focused(ws);
+      if (q.note || ws.layout === 'strip') return true;
+      const page = w => units(w)[pageOf(w, id)].tiled.map(t => list.indexOf(t.id)), [a, b] = [page(ws), page(now)];
+      return !(b[0] < a[0] && b.at(-1) > a.at(-1)); },
     'any other command ends what they take back': s => ['focus next', 'open', 'swap next', 'split 0.6', 'workspace next'].every(c =>
       ['grow', 'move next'].every(a => run(run(s, a).state, c).state.spaces.every(w => !w.steps))),
     'swaps change no break, and the opposite one undoes them': s => [['swap next', 'swap prev'], ['swap prev', 'swap next']].every(([a, b]) => {
@@ -636,7 +655,7 @@ $('#keys').append(...KEYS.map(([key, command, label]) => {
   const b = Object.assign(document.createElement('button'), { innerHTML: `<b>${key}</b>${label}` });
   b.onclick = () => { act(command); b.blur(); }; return b;
 }), Object.assign(document.createElement('span'), { innerHTML: '<b>1–4</b> workspace, with <b>shift</b> send there. Two fingers: sideways turns pages, up and down switches. Drag the gap between windows to resize, double-click it for equal halves.' }));
-document.querySelectorAll('[data-opt]').forEach(e => { e.onchange = () => { state = structuredClone(state); state.opts[e.dataset.opt] = +e.value || e.value; e.blur(); }; });
+document.querySelectorAll('[data-opt]').forEach(e => { e.onchange = () => { state = structuredClone(state); state.opts[e.dataset.opt] = +e.value; e.blur(); }; });
 
 $('#check').onclick = () => {
   const { states, failures } = Model.check(state.opts), names = Object.keys(failures);

@@ -556,8 +556,9 @@ const Model = (() => {
 
 <script>
 const $ = q => document.querySelector(q);
-const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['j', 'focus next', 'focus next'], ['k', 'focus prev', 'focus prev'],
-  ['J', 'move next', 'move next'], ['K', 'move prev', 'move prev'], ['ctrl+J', 'swap next', 'swap next'], ['ctrl+K', 'swap prev', 'swap prev'], ['m', 'swap first', 'swap with first'], ['h', 'shrink', 'shrink'], ['l', 'grow', 'grow'],
+const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['ctrl+j', 'focus next', 'focus next'], ['ctrl+k', 'focus prev', 'focus prev'],
+  ['ctrl+shift+j', 'move next', 'move next'], ['ctrl+shift+k', 'move prev', 'move prev'], ['ctrl+alt+j', 'swap next', 'swap next'], ['ctrl+alt+k', 'swap prev', 'swap prev'],
+  ['m', 'swap first', 'swap with first'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
   ['t', 'float', 'float / tile'], ['x', 'hide', 'hide'], ['X', 'show', 'show hidden'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
 let state = Model.initial(), past = [], swiping = false, replay = null;
@@ -670,8 +671,10 @@ function drag(bar, d, down) {
 }
 
 addEventListener('keydown', e => {
-  if (e.metaKey || e.altKey || e.target.matches('select')) return;
-  const digit = !e.ctrlKey && e.code.match(/^Digit([1-4])$/)?.[1], key = (e.ctrlKey ? 'ctrl+' : '') + e.key;
+  if (e.metaKey || e.altKey && !e.ctrlKey || e.target.matches('select')) return;
+  const digit = !e.ctrlKey && e.code.match(/^Digit([1-4])$/)?.[1], letter = e.code.match(/^Key(.)$/)?.[1].toLowerCase();
+  // With ctrl the letter comes from the key itself: alt would make it another character.
+  const key = e.ctrlKey ? `ctrl+${e.altKey ? 'alt+' : ''}${e.shiftKey ? 'shift+' : ''}${letter ?? e.key}` : e.key;
   const command = digit ? `${e.shiftKey ? 'send' : 'workspace'} ${digit}` : KEYS.find(k => k[0] === key)?.[1];
   if (command) { e.preventDefault(); act(command); }
 });

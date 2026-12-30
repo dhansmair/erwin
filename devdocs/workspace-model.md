@@ -553,11 +553,11 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   follows. If always, `A B/*C │ D E` becomes `A B │ *C │ D E` before `A B │ *C/D E`, a move does the
   same whatever pages are around, and a full page is only touched by a press more. It takes that press
   at each page. Being tried, as a switch in the prototype.
-- **Q30. A command that takes a window round its page?** The others make up one stack, in their order,
-  and the one in use goes left of it, on top, right of it and below: `*A B/C`, `*A/B/C`, `B/C *A`,
-  `B/C/*A`, and round again. Without stacks it is left and right only. It never leaves the page, where a
-  move does with one press too many. An arrangement of two columns such as `A/B C/D` isn't on the way,
-  and going round undoes it. Being tried, on space.
+- **Q30. A command that turns a page like a wheel?** Every window goes to the next place clockwise, up
+  the left column and down the right one, whichever is in use: `*A B/C`, `C *A/B`, `B C/*A`, and round
+  again. The places and their sizes stay, so it never changes the arrangement or another page. Two
+  windows have four places where a page may be one stack: `*A B`, `*A/B`, `B *A`, `B/*A`. Without
+  stacks they trade places. One stack goes round from top to bottom. Being tried, on space.
 - **Q31. Does a move go along the list, or left and right?** Along the list it passes every window of a
   stack, down and then suddenly to the right. Left and right it goes to the next column or page from
   anywhere in the stack, `A/B/C *D` becoming `*D A/B/C` in two steps where a page may be one stack, in

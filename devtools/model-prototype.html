@@ -488,27 +488,25 @@ const Model = (() => {
   // Takes the window in use round the others on its page, which make up one stack: left of it, on
   // top, right, below. Without stacks only left and right. From elsewhere it first goes to the
   // side it is on. The break beside it takes the width of the page along, the others their heights.
+  // The page turns clockwise: up the left column, over, and down the right one. The places stay, the windows
+  // go round. Two windows have four places where a page may be one stack: left, top, right and below.
   function around(ws, id) {
     if (!id) return 'no window';
     if (ws.layout === 'strip') return 'only on pages';
     if (ws.wins[at(ws, id)].flag) return 'the window floats';
     settle(ws);
-    const { inner, tiled, columns } = units(ws)[pageOf(ws, id)], n = tiled.length, i = tiled.findIndex(t => t.id === id);
-    if (n < 2) return 'alone on its page';
-    const across = inner.findIndex(k => ws.breaks[k] === 1), sides = ['left', 'top', 'right', 'bottom'];
-    const side = across < 0 ? (i === 0 ? 'top' : i === n - 1 ? 'bottom' : null) : across === 0 && i === 0 ? 'left' : across === n - 2 && i === n - 1 ? 'right' : null;
-    const step = ws.opts.stacks ? 1 : 2;
-    const next = side ? sides[(sides.indexOf(side) + step) % 4] : across >= 0 && columns[1].some(t => t.id === id) ? 'right' : 'left';
-    const first = next === 'left' || next === 'top', sizes = inner.map(k => ws.sizes[k]), places = tiled.map(t => t.at);
-    const [own] = sizes.splice(across >= 0 ? across : Math.max(i - 1, 0), 1), others = places.filter((_, k) => k !== i).map(k => ws.wins[k]), entry = ws.wins[places[i]];
-    if (first) { others.unshift(entry); sizes.unshift(own); } else { others.push(entry); sizes.push(own); }
-    places.forEach((k, m) => { ws.wins[k] = others[m]; });
-    inner.forEach((k, m) => { ws.breaks[k] = next === 'left' && m === 0 || next === 'right' && m === n - 2 ? 1 : 0; });
-    // Beside a window not shown, other breaks can be the ones shown now: the sizes go to those.
-    const { lo, hi, inner: shown } = units(ws)[pageOf(ws, id)], old = [...ws.sizes], page = old.map((_, k) => k).slice(lo, hi);
-    const rest = page.filter(k => !inner.includes(k)).map(k => old[k]);
-    page.filter(k => !shown.includes(k)).forEach((k, m) => { ws.sizes[k] = rest[m]; });
-    shown.forEach((k, m) => { ws.sizes[k] = sizes[m]; });
+    const { lo, hi, inner, tiled, columns } = units(ws)[pageOf(ws, id)], quarter = tiled.length === 2 && ws.opts.stacks;
+    if (tiled.length < 2) return 'alone on its page';
+    if (!quarter || columns.length === 1) {
+      const round = columns.length > 1 ? [...columns[0].toReversed(), ...columns[1]] : tiled, entries = round.map(t => ws.wins[t.at]);
+      round.forEach((t, n) => { ws.wins[t.at] = entries.at(n - 1); });
+    }
+    if (quarter) {
+      const [k] = inner, size = ws.sizes[k];
+      if (columns.length > 1) ws.breaks.fill(0, lo, hi); else ws.breaks[k] = 1;
+      const [now] = units(ws)[pageOf(ws, id)].inner;
+      ws.sizes[k] = ws.sizes[now]; ws.sizes[now] = size;
+    }
     return null;
   }
 
@@ -630,12 +628,20 @@ const Model = (() => {
       if (units(ws)[p].tiled.length > 1 || was[p] === 1) return true;
       const q = run(f, 'grow'), now = widths(q.state), back = clone(q.state); back.spaces.forEach(w => { delete w.steps; });
       return now[p] === 1 && now.every((w, k) => k === p || w === was[k]) && order(q.state) === order(f) && whole(run(back, 'shrink').state) === whole(f); },
-    'round the page: four sides, or two without stacks, then as before, and nothing else moves': s => {
+    'turning a page: every window goes to the next place clockwise, and a full turn changes nothing': s => {
       const ws = s.spaces[s.current], id = focused(ws), first = run(s, 'around'); if (first.note) return true;
-      const others = w => { const p = pageOf(w, id); return JSON.stringify([tiledIds(w).filter(x => x !== id), units(w).filter((_, n) => n !== p).map(u => u.columns.map(c => c.map(t => t.id)))]); };
-      const seen = []; let now = first.state;
-      while (!seen.includes(places(now))) { if (seen.length > 4 || others(now.spaces[s.current]) !== others(ws)) return false; seen.push(places(now)); now = run(now, 'around').state; }
-      return places(now) === seen[0] && seen.length === (s.opts.stacks ? 4 : 2); },
+      const p = pageOf(ws, id), n = units(ws)[p].tiled.length, quarter = n === 2 && s.opts.stacks;
+      const boxes = q => { const w = q.spaces[q.current], ids = units(w)[p].tiled.map(t => t.id); return geometry(w).wins.filter(b => ids.includes(b.id)); };
+      const others = q => { const w = q.spaces[q.current]; return JSON.stringify([focused(w), geometry(w).wins.filter(b => !boxes(q).some(x => x.id === b.id))]); };
+      const spot = b => [b.x, b.y, b.w, b.h].map(rounded).join(), all = q => boxes(q).map(b => b.id + spot(b)).sort().join(' ');
+      const angle = b => Math.atan2(b.y + b.h / 2 - .5, b.x - Math.floor(b.x) ? 1 : -1), before = boxes(s), after = boxes(first.state);
+      if (!quarter && units(ws)[p].columns.length > 1) {
+        const round = before.toSorted((a, b) => angle(a) - angle(b)), start = round.findIndex(b => b.x === Math.floor(b.x)), wheel = [...round.slice(start), ...round.slice(0, start)];
+        if (!wheel.every((b, k) => spot(after.find(x => x.id === b.id)) === spot(wheel[(k + 1) % n]))) return false;
+      }
+      let now = s; const seen = new Set();
+      for (let k = 0; k < (quarter ? 4 : n); k++) { seen.add(all(now)); now = run(now, 'around').state; if (others(now) !== others(s)) return false; }
+      return all(now) === all(s) && seen.size === (quarter ? 4 : n); },
     'focus left and right: only the focus changes, and all columns can be reached': s => {
       const ws = s.spaces[s.current]; if (!focused(ws)) return true;
       const columns = units(ws).reduce((n, u) => n + Math.max(1, u.columns.length), 0); let now = s, n = 0, q;
@@ -697,7 +703,7 @@ const $ = q => document.querySelector(q);
 const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['ctrl+j', 'focus next', 'focus next'], ['ctrl+k', 'focus prev', 'focus prev'],
   ['ctrl+h', 'focus left', 'focus left'], ['ctrl+l', 'focus right', 'focus right'],
   ['ctrl+shift+h', 'move left', 'move left'], ['ctrl+shift+l', 'move right', 'move right'], ['ctrl+shift+j', 'swap next', 'swap next'], ['ctrl+shift+k', 'swap prev', 'swap prev'],
-  ['ctrl+alt+h', 'page left', 'page left'], ['ctrl+alt+l', 'page right', 'page right'], ['space', 'around', 'move round the page'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
+  ['ctrl+alt+h', 'page left', 'page left'], ['ctrl+alt+l', 'page right', 'page right'], ['space', 'around', 'turn the page'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
   ['t', 'float', 'float / tile'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
 let state = Model.initial(), past = [], swiping = false, replay = null;

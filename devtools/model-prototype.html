@@ -523,20 +523,30 @@ const Model = (() => {
       between.forEach((k, n) => { ws.breaks[k] = breaks[n]; ws.sizes[k] = sizes[n]; });
       return null;
     }
-    const middles = Object.fromEntries(geometry(ws).wins.map(w => [w.id, w.y + w.h / 2]));
+    const drawn = Object.fromEntries(geometry(ws).wins.map(w => [w.id, w]));
     for (let n = own.indexOf(id) + by; own[n]; n += by) trade(ws, id, own[n]);
     const note = move(ws, id, by);
-    if (!note && (own.length > 1 || columns[c + by])) level(ws, id, by, own.length > 1 ? middles : null);
+    if (!note && (own.length > 1 || columns[c + by])) level(ws, id, own.length > 1 ? drawn : null);
     return note;
   }
-  // From a stack, a window lands at about the height it had: below the windows whose middle was higher.
-  // One of full height has no height to keep (no `middles`): it lands on top in the column beside, whichever
-  // way it goes, so that the way back is the way there.
-  function level(ws, id, by, middles) {
+  // From a stack, a window lands where its middle is nearest to where it was, the same from both sides.
+  // Between two places as near, it is the outer one, so the lowest window stays the lowest. One of full
+  // height has no height to keep (no `drawn`) and lands on top.
+  function level(ws, id, drawn) {
     const { columns } = units(ws)[pageOf(ws, id)], ids = columns.find(c => c.some(t => t.id === id)).map(t => t.id);
-    const higher = x => { const d = middles ? middles[x] - middles[id] : 1; return Math.abs(d) < 1e-6 ? by < 0 : d < 0; };
-    const to = ids.filter(x => x !== id && higher(x)).length;
+    const to = drawn ? nearestPlace(ids.filter(x => x !== id).map(x => drawn[x].h), drawn[id].y + drawn[id].h / 2) : 0;
     for (let n = ids.indexOf(id); n !== to; n += Math.sign(to - n)) trade(ws, id, ids.filter(x => x !== id)[n < to ? n : n - 1]);
+  }
+
+  // Where in a column of these heights a window goes to have its middle nearest to `middle`, given an equal share.
+  function nearestPlace(heights, middle) {
+    const all = heights.reduce((a, b) => a + b, 0), n = heights.length; let above = 0, best = 0, least = Infinity;
+    for (let k = 0; k <= n; k++) {
+      const off = Math.abs((above * n / all + .5) / (n + 1) - middle);
+      if (off < least - 1e-6 || off < least + 1e-6 && middle > .5 + 1e-6) { best = k; least = off; }
+      above += heights[k];
+    }
+    return best;
   }
 
   // The page of the window in use trades places with the page on one side, and neither changes. In the
@@ -729,10 +739,13 @@ const Model = (() => {
       const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const ws = f.spaces[f.current], id = focused(ws), q = run(f, c); if (q.note) return true;
       const column = w => units(w)[pageOf(w, id)].columns.find(l => l.some(t => t.id === id)).map(t => t.id);
-      const middle = x => { const b = geometry(ws).wins.find(w => w.id === x); return b.y + b.h / 2; };
-      const now = column(q.state.spaces[f.current]), own = now.indexOf(id);
+      const now = column(q.state.spaces[f.current]), own = now.indexOf(id), others = now.filter(x => x !== id);
       const { columns } = units(ws)[pageOf(ws, id)], full = column(ws).length === 1, beside = columns[columns.findIndex(l => l[0].id === id) + (c === 'move left' ? -1 : 1)];
-      return full ? !beside || own === 0 : now.every((x, n) => x === id || Math.abs(middle(x) - middle(id)) < 1e-6 || middle(x) < middle(id) === n < own); }),
+      if (full) return !beside || own === 0;
+      // Every place it could have taken, as drawn with an equal share: none is nearer.
+      const box = x => geometry(ws).wins.find(w => w.id === x), middle = box(id).y + box(id).h / 2, all = others.reduce((sum, x) => sum + box(x).h, 0), n = others.length;
+      const off = k => Math.abs(others.slice(0, k).reduce((sum, x) => sum + box(x).h, 0) / all * n / (n + 1) + .5 / (n + 1) - middle);
+      return !n || others.every((_, k) => off(own) <= Math.min(off(k), off(k + 1)) + 1e-6); }),
     'focus left and right: only the focus changes, and all columns can be reached': s => {
       const ws = s.spaces[s.current]; if (!focused(ws)) return true;
       const columns = units(ws).reduce((n, u) => n + Math.max(1, u.columns.length), 0); let now = s, n = 0, q;

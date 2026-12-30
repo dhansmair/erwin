@@ -568,7 +568,8 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   window last used in the column on that side, or in the nearest column of the page there.
   Left and right are no cycle, that is what Q30 is for: the way back is the way there, `*A B/C`,
   `*A/B/C`, `B/C *A` and back. So a window of full height lands on top in the column beside, whichever
-  way it goes. One from a stack lands at about the height it had: `A B/*C` becomes `A/*C B`, and
+  way it goes. One from a stack lands in the place nearest to the height it had, the same from both
+  sides and the outer one of two as near: `A B/*C D/E` becomes `A B D/E/*C`, `A B/*C` becomes `A/*C B`, and
   `A *B/C` becomes `*B/A C`. Without the memory this undoes 61 to 70% of the moves in arrangements of
   up to five windows, depending on the other switches (53 to 62% before). What is left is mostly a
   window that gets a full column of its own, `*A/B C` to `*A B/C`, and a page that closes up behind it.

@@ -6,13 +6,14 @@ page="$(cd "$(dirname "$0")" && pwd)/model-prototype.html"
 model="$(sed -n '/<script id="model">/,/<\/script>/p' "$page" | sed '1d;$d')"
 export model
 check='
-const [stacks, alone, memory, limit, seed] = process.argv.slice(2).map(Number), opts = { stacks: !!stacks, alone: !!alone, memory: !!memory, limit }, { states, failures } = Model.check(opts, 3000, 14, seed);
-console.log([`stacks=${stacks} alone=${alone} memory=${memory} limit=${limit} seed=${seed}: ${states} states`,
+const [min, max, alone, memory, limit, seed, sequences = 3000] = process.argv.slice(2).map(Number), opts = { min, max, alone: !!alone, memory: !!memory, limit }, { states, failures } = Model.check(opts, sequences, 14, seed);
+console.log([`columns=${min}-${max} alone=${alone} memory=${memory} limit=${limit} seed=${seed}: ${states} states`,
   ...Object.entries(failures).map(([rule, f]) =>
     `  FAILED ${rule} (${f.count}): ${f.steps.join(", ")}  =>  ${Model.picture(Model.play(f.steps, opts))}`)].join("\n"));
 process.exit(Object.keys(failures).length ? 1 : 0);'
 export check
-for stacks in 0 1; do for alone in 0 1; do for limit in 1 2 3 4; do
-  echo "$stacks $alone 1 $limit $limit"
-done; echo "$stacks $alone 0 3 5"; done; done |
+{ for columns in "2 2" "1 2"; do for alone in 0 1; do for limit in 1 2 3 4; do
+  echo "$columns $alone 1 $limit $limit"
+done; echo "$columns $alone 0 3 5"; done; done
+  for columns in "1 3" "2 3" "3 3"; do for alone in 0 1; do echo "$columns $alone 1 3 3 1500"; echo "$columns $alone 0 4 4 1500"; done; done; } |
   xargs -P "$(($(sysctl -n hw.ncpu) / 2 + 1))" -L 1 bash -c 'node - "$@" <<<"$model$check"' _

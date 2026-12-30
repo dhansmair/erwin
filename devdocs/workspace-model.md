@@ -578,6 +578,13 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   swap no longer do. Tried first as what left and right do to a window alone on its page, and dropped:
   a step too many off a page then can't be taken back, and no full window joins a page any more. Being
   tried, on ctrl+alt+h and l.
+- **Q33. How many columns does a page have?** The two rules, at most two columns and never one stack,
+  are one: between MIN and MAX columns, as far as the page has windows. 2 and 2 are the rules above,
+  MIN 1 allows one stack. With MAX 3 one principle covers the rest: a free column is used first. Moving
+  gives `A *B/C`, `A *B C`, `*B/A C`; shrink fills the free column from the next page before a window
+  goes under; grow sends the outer column away first, the last one before the first. A new window still
+  makes `A B/C`, unless MIN asks for a column. Widths are ratios between neighbours, as heights are.
+  Against more than two: another stop for each move and shrink, and narrow windows. Being tried.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

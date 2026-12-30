@@ -566,12 +566,12 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   and with three windows on a page a stack is short. For it: along the list, one key means down and
   then right. Going by direction has to cover the focus as well: it goes to the
   window last used in the column on that side, or in the nearest column of the page there.
-  With stacks allowed and the memory off, left and right take a window round the rest of its page:
-  `*A B/C`, `*A/B/C`, `B/C *A`, and back by `B/C/*A`. With the memory on, the way back is the way there.
-  A window from a stack lands at about the height it had: `A B/*C` becomes `A/*C B`, and `A *B/C`
-  becomes `*B/A C`. One of full height has none to keep, so it goes round as above. Without the memory,
-  this undoes more moves (68% of the arrangements of up to five windows with stacks and a page of its
-  own first, from 62%), but not all: `*A/B C` left is `*A B/C`, where right goes on round.
+  Left and right are no cycle, that is what Q30 is for: the way back is the way there, `*A B/C`,
+  `*A/B/C`, `B/C *A` and back. So a window of full height lands on top in the column beside, whichever
+  way it goes. One from a stack lands at about the height it had: `A B/*C` becomes `A/*C B`, and
+  `A *B/C` becomes `*B/A C`. Without the memory this undoes 61 to 70% of the moves in arrangements of
+  up to five windows, depending on the other switches (53 to 62% before). What is left is mostly a
+  window that gets a full column of its own, `*A/B C` to `*A B/C`, and a page that closes up behind it.
 - **Q32. A command that moves a whole page?** The page in use trades places with the one on its left or
   right, with everything on it, and neither changes: `X │ A *B/C │ D E` becomes `X │ D E │ A *B/C`. The
   opposite one always undoes it. In the strip it would be the column. It covers distance, which move and

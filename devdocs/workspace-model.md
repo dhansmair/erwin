@@ -568,6 +568,10 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   window last used in the column on that side, or in the nearest column of the page there.
   With stacks allowed and the memory off, left and right take a window round the rest of its page:
   `*A B/C`, `*A/B/C`, `B/C *A`, and back by `B/C/*A`. With the memory on, the way back is the way there.
+  A window from a stack lands at about the height it had: `A B/*C` becomes `A/*C B`, and `A *B/C`
+  becomes `*B/A C`. One of full height has none to keep, so it goes round as above. Without the memory,
+  this undoes more moves (68% of the arrangements of up to five windows with stacks and a page of its
+  own first, from 62%), but not all: `*A/B C` left is `*A B/C`, where right goes on round.
 - **Q32. A command that moves a whole page?** The page in use trades places with the one on its left or
   right, with everything on it, and neither changes: `X │ A *B/C │ D E` becomes `X │ D E │ A *B/C`. The
   opposite one always undoes it. In the strip it would be the column. It covers distance, which move and

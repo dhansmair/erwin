@@ -81,7 +81,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
     <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
-    <button id="check">Run 3000 random sequences</button> <button id="replay" hidden>Next step</button>
+    <button id="check">Run 300 random sequences</button> <button id="replay" hidden>Next step</button>
     <pre id="report">Uses the rules chosen above.</pre></section>
 </aside>
 
@@ -110,16 +110,20 @@ const Model = (() => {
     while (hi < ws.breaks.length && ws.breaks[hi] < wall) hi++;
     return [lo, hi];
   }
-  // Of the breaks `left` (indices), the weakest, nearest to window i.
-  const weakest = (ws, left, i) => left.reduce((best, k) => {
-    const rank = k => [ws.breaks[k], Math.abs(2 * k + 1 - 2 * i), k];
-    const a = rank(k), b = best === null ? null : rank(best);
-    return b === null || a[0] < b[0] || a[0] === b[0] && (a[1] < b[1] || a[1] === b[1] && a[2] < b[2]) ? k : best;
+  // Of the breaks `left` of a unit, the weakest, nearest to its window number n.
+  const weakest = (ws, left, n) => left.reduce((best, k, m) => {
+    const rank = m => [ws.breaks[left[m]], Math.abs(2 * m + 1 - 2 * n)];
+    if (best === null) return m;
+    const a = rank(m), b = rank(best);
+    return a[0] < b[0] || a[0] === b[0] && a[1] < b[1] ? m : best;
   }, null);
 
-  // With a column of one window gone, and break k with it, the columns on both sides keep their widths
-  // to each other: the break on its other side takes both ratios.
-  const merged = (ws, k, before, after) => ws.breaks[before] === 1 && ws.breaks[after] === 1 && (k === before || k === after) ? before + after - k : null;
+  // A window gone between two breaks of a kind, and break k with it, leaves the windows or columns on both
+  // sides their sizes to each other: the other break takes both ratios.
+  const merged = (ws, k, before, after) => ws.breaks[before] === ws.breaks[after] && ws.breaks[k] < 2 && (k === before || k === after) ? before + after - k : null;
+  const SIDE = ['below', 'beside'];
+  // The shares of the whole that a list of ratios, each to the one before, gives.
+  const shares = ratios => { const all = [1]; for (const x of ratios) all.push(all.at(-1) * x); const sum = all.reduce((a, b) => a + b, 0); return all.map(x => x / sum); };
   // The fewest columns a page of n windows has, and how many the page from lo to hi in the list has.
   const fewest = (ws, n) => Math.min(ws.opts.min, ws.opts.max, n);
   const columnsIn = (ws, lo, hi) => 1 + ws.breaks.slice(lo, hi).filter(b => b === 1).length;
@@ -132,21 +136,21 @@ const Model = (() => {
       const [lo, hi] = unit(ws, i);
       const all = ws.wins.slice(lo, hi + 1).map((w, k) => ({ ...w, at: lo + k }));
       let left = [], rest = all; for (let k = lo; k < hi; k++) left.push(k);
-      const taken = {}, ratio = k => taken[k] ?? ws.sizes[k].beside; // with those of columns gone
-      const unseen = all.filter(w => !isTiled(w)); if (unseen.length > 1) unseen.sort((a, b) => !!b.gone - !!a.gone); // gone is as good as closed, so first
+      const taken = {}, ratio = k => taken[k] ?? ws.sizes[k][SIDE[ws.breaks[k]]]; // with those of windows gone
+      const unseen = all.filter(w => !isTiled(w)); if (unseen.length > 1) unseen.sort((a, b) => (b.since ?? 0) - (a.since ?? 0)); // the last one sent away first, as if it had closed
       for (const w of unseen) {
-        const k = weakest(ws, left, w.at), n = rest.indexOf(w), other = merged(ws, k, left[n - 1], left[n]);
+        const n = rest.indexOf(w), k = left[weakest(ws, left, n)], other = merged(ws, k, left[n - 1], left[n]);
         if (other !== null) taken[other] = ratio(other) * ratio(k);
         left = left.filter(x => x !== k); rest = rest.filter(x => x !== w);
       }
       const tiled = all.filter(isTiled), floating = all.filter(w => w.flag && !w.gone);
       if (tiled.length || floating.length) {
-        const columns = [], widths = [];
-        tiled.forEach((w, k) => {
-          if (k === 0 || ws.breaks[left[k - 1]] === 1) { columns.push([]); widths.push(k ? widths.at(-1) * ratio(left[k - 1]) : 1); }
+        const columns = [], edges = [], rows = [];
+        tiled.forEach((w, n) => {
+          const k = left[n - 1];
+          if (n === 0 || ws.breaks[k] === 1) { columns.push([]); rows.push([]); if (n) edges.push(ratio(k)); } else rows.at(-1).push(ratio(k));
           columns.at(-1).push(w); });
-        const all = widths.reduce((a, b) => a + b, 0);
-        out.push({ lo, hi, tiled, floating, columns, inner: left, widths: widths.map(w => w / all) });
+        out.push({ lo, hi, tiled, floating, columns, inner: left, widths: shares(edges), heights: rows.map(shares) });
       }
       i = hi + 1;
     }
@@ -177,11 +181,9 @@ const Model = (() => {
       const u = units(ws)[pageOf(ws, id)], n = u.tiled.findIndex(t => t.id === id), [before, after] = [u.inner[n - 1], u.inner[n]];
       k = before === undefined ? after : after === undefined || ws.breaks[before] <= ws.breaks[after] ? before : after;
     }
-    else { const inner = []; for (let x = lo; x < hi; x++) inner.push(x); k = weakest(ws, inner, i); }
-    // Out of the middle of a column, the windows above and below keep their heights to each other.
-    if (i > 0 && ws.breaks[i - 1] === 0 && ws.breaks[i] === 0) ws.sizes[i].below *= ws.sizes[i - 1].below;
+    else { const inner = []; for (let x = lo; x < hi; x++) inner.push(x); k = inner[weakest(ws, inner, i - lo)]; }
     const other = lo === hi ? null : merged(ws, k, i - 1, i);
-    if (other !== null) ws.sizes[other].beside *= ws.sizes[k].beside;
+    if (other !== null) ws.sizes[other][SIDE[ws.breaks[k]]] *= ws.sizes[k][SIDE[ws.breaks[k]]];
     if (ws.breaks.length) dropBreak(ws, k);
     ws.wins.splice(i, 1);
     ws.used = ws.used.filter(x => x !== id);
@@ -340,9 +342,9 @@ const Model = (() => {
         if ((note = needs())) break;
         if (to === ws) { note = 'already there'; break; }
         const flag = ws.wins[at(ws, id)].flag;
-        leave(ws, id, () => { ws.wins[at(ws, id)].gone = 'away'; });
+        leave(ws, id, () => { const w = ws.wins[at(ws, id)]; w.gone = 'away'; w.since = 1 + Math.max(0, ...ws.wins.map(x => x.since ?? 0)); });
         const place = at(to, id);
-        if (place >= 0) { delete to.wins[place].gone; delete to.wins[place].flag; focus(to, id); } else arrive(to, id);
+        if (place >= 0) { delete to.wins[place].gone; delete to.wins[place].since; delete to.wins[place].flag; focus(to, id); } else arrive(to, id);
         if (flag === 'float') to.wins[at(to, id)].flag = 'float';
         s.current = arg - 1; break; }
       case 'turn': { // to the page (or strip column) number arg, as a swipe does
@@ -397,8 +399,9 @@ const Model = (() => {
   // shown also gives up a column of its own, which would step in for one that a command takes away.
   function settle(ws) {
     for (const u of units(ws)) {
+      if (u.inner.length === u.hi - u.lo) continue; // all of them are shown
       u.columns.slice(1).forEach((col, n) => { ws.sizes[u.inner[u.tiled.indexOf(col[0]) - 1]].beside = u.widths[n + 1] / u.widths[n]; });
-      for (let k = u.lo; k < u.hi; k++) if (ws.breaks[k] === 1 && !u.inner.includes(k)) { ws.breaks[k] = 0; ws.sizes[k].beside = 1; }
+      for (let k = u.lo; k < u.hi; k++) if (ws.breaks[k] === 1 && !u.inner.includes(k)) { ws.breaks[k] = 0; ws.sizes[k] = { beside: 1, below: 1 }; }
       const place = u.inner.map((_, n) => { const [a, b] = [u.tiled[n].at, u.tiled[n + 1].at]; return u.inner.find(k => k >= a && k < b) ?? a; });
       if (place.every((k, n) => k === u.inner[n])) continue;
       const all = []; for (let k = u.lo; k < u.hi; k++) all.push(k);
@@ -526,15 +529,15 @@ const Model = (() => {
     const drawn = Object.fromEntries(geometry(ws).wins.map(w => [w.id, w]));
     for (let n = own.indexOf(id) + by; own[n]; n += by) trade(ws, id, own[n]);
     const note = move(ws, id, by);
-    if (!note && (own.length > 1 || columns[c + by])) level(ws, id, own.length > 1 ? drawn : null);
+    if (!note) level(ws, id, drawn);
     return note;
   }
-  // From a stack, a window lands where its middle is nearest to where it was, the same from both sides.
-  // Between two places as near, it is the outer one, so the lowest window stays the lowest. One of full
-  // height has no height to keep (no `drawn`) and lands on top.
+  // The window lands where its middle is nearest to where it was, the same from both sides. Between two
+  // places as near, it is the outer one, so the lowest window stays the lowest, or the upper one from the
+  // middle.
   function level(ws, id, drawn) {
     const { columns } = units(ws)[pageOf(ws, id)], ids = columns.find(c => c.some(t => t.id === id)).map(t => t.id);
-    const to = drawn ? nearestPlace(ids.filter(x => x !== id).map(x => drawn[x].h), drawn[id].y + drawn[id].h / 2) : 0;
+    const to = nearestPlace(ids.filter(x => x !== id).map(x => drawn[x].h), drawn[id].y + drawn[id].h / 2);
     for (let n = ids.indexOf(id); n !== to; n += Math.sign(to - n)) trade(ws, id, ids.filter(x => x !== id)[n < to ? n : n - 1]);
   }
 
@@ -596,14 +599,6 @@ const Model = (() => {
     return null;
   }
 
-  // The column in the list window i is in, and its windows' heights to each other.
-  function heights(ws, i) {
-    let lo = i, hi = i;
-    while (lo > 0 && ws.breaks[lo - 1] === 0) lo--;
-    while (ws.breaks[hi] === 0) hi++;
-    const h = [1]; for (let k = lo; k < hi; k++) h.push(h.at(-1) * ws.sizes[k].below);
-    return { lo, h, of: at => h[at - lo] };
-  }
   // Each window as a share of the display, x counted along the workspace, and the dividers
   // between them: k is the break, `from` and `size` the stretch it moves in.
   function geometry(ws) {
@@ -615,10 +610,10 @@ const Model = (() => {
       u.columns.forEach((c, n) => {
         const w = strip ? wide : u.widths[n];
         if (n) dividers.push({ k: u.inner[u.tiled.indexOf(c[0]) - 1], row: false, x: cx, y: 0, from: cx - u.widths[n - 1], size: u.widths[n - 1] + w });
-        const { of } = heights(ws, c[0].at), all = c.reduce((sum, m) => sum + of(m.at), 0); let y = 0;
+        let y = 0;
         c.forEach((m, k) => {
-          const h = of(m.at) / all;
-          if (k) dividers.push({ k: u.inner.findLast(b => b < m.at), row: true, x: cx, w, y, from: wins.at(-1).y, size: wins.at(-1).h + h });
+          const h = u.heights[n][k];
+          if (k) dividers.push({ k: u.inner[u.tiled.indexOf(m) - 1], row: true, x: cx, w, y, from: wins.at(-1).y, size: wins.at(-1).h + h });
           wins.push({ id: m.id, x: cx, y, w, h }); y += h;
         });
         cx += w;
@@ -633,17 +628,13 @@ const Model = (() => {
   function divide(ws, k, share) {
     share = Math.min(.9, Math.max(.1, share));
     const u = units(ws).find(u => u.inner.includes(k)); if (!u) return;
-    if (ws.breaks[k] === 1) {
-      const edges = u.inner.filter(k => ws.breaks[k] === 1), n = edges.indexOf(k), widths = [...u.widths], sum = widths[n] + widths[n + 1];
-      widths[n] = sum * share; widths[n + 1] = sum * (1 - share);
-      const ratio = (w, m) => w[m + 1] / w[m];
-      edges.forEach((e, m) => { if (Math.abs(m - n) < 2) ws.sizes[e].beside *= ratio(widths, m) / ratio(u.widths, m); });
-      return;
-    }
-    const above = u.tiled.findLast(m => m.at <= k).at, below = u.tiled.find(m => m.at > k).at;
-    const { lo, h, of } = heights(ws, above), both = of(above) + of(below);
-    h[above - lo] = both * share; h[below - lo] = both * (1 - share);
-    h.slice(1).forEach((x, n) => { ws.sizes[lo + n].below = x / h[n]; });
+    // The breaks of its kind beside each other: between the columns, or down the column it is in.
+    const side = SIDE[ws.breaks[k]], c = u.columns.findIndex(col => col.includes(u.tiled[u.inner.indexOf(k)]));
+    const start = u.tiled.indexOf(u.columns[c][0]), row = side === 'below';
+    const edges = row ? u.inner.slice(start, start + u.columns[c].length - 1) : u.inner.filter(k => ws.breaks[k] === 1);
+    const old = row ? u.heights[c] : u.widths, now = [...old], n = edges.indexOf(k), both = old[n] + old[n + 1], ratio = (list, m) => list[m + 1] / list[m];
+    now[n] = both * share; now[n + 1] = both * (1 - share);
+    edges.forEach((e, m) => { if (Math.abs(m - n) < 2) ws.sizes[e][side] *= ratio(now, m) / ratio(old, m); });
   }
 
   // MARK: checker
@@ -725,7 +716,7 @@ const Model = (() => {
       const ws = s.spaces[s.current], id = focused(ws), first = run(s, 'around'); if (first.note) return true;
       const p = pageOf(ws, id), n = units(ws)[p].tiled.length, quarter = n === 2 && s.opts.min === 1;
       const boxes = q => { const w = q.spaces[q.current], ids = units(w)[p].tiled.map(t => t.id); return geometry(w).wins.filter(b => ids.includes(b.id)); };
-      const others = q => { const w = q.spaces[q.current]; return JSON.stringify([focused(w), geometry(w).wins.filter(b => !boxes(q).some(x => x.id === b.id))]); };
+      const others = q => { const w = q.spaces[q.current]; return JSON.stringify([focused(w), geometry(w).wins.filter(b => !boxes(q).some(x => x.id === b.id)).map(b => [b.id, b.x, b.y, b.w, b.h].map(v => typeof v === 'number' ? rounded(v) : v))]); };
       const spot = b => [b.x, b.y, b.w, b.h].map(rounded).join(), all = q => boxes(q).map(b => b.id + spot(b)).sort().join(' ');
       const angle = b => Math.atan2(b.y + b.h / 2 - .5, b.x - Math.floor(b.x) ? 1 : -1), before = boxes(s), after = boxes(first.state);
       if (!quarter && units(ws)[p].columns.length === 2) {
@@ -735,13 +726,11 @@ const Model = (() => {
       let now = s; const seen = new Set();
       for (let k = 0; k < (quarter ? 4 : n); k++) { seen.add(all(now)); now = run(now, 'around').state; if (others(now) !== others(s)) return false; }
       return all(now) === all(s) && seen.size === (quarter ? 4 : n); },
-    'left and right land at about the same height, or on top from a full column beside': s => s.spaces[s.current].layout === 'strip' || ['move left', 'move right'].every(c => {
+    'left and right land in the place nearest to the height before': s => s.spaces[s.current].layout === 'strip' || ['move left', 'move right'].every(c => {
       const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const ws = f.spaces[f.current], id = focused(ws), q = run(f, c); if (q.note) return true;
       const column = w => units(w)[pageOf(w, id)].columns.find(l => l.some(t => t.id === id)).map(t => t.id);
       const now = column(q.state.spaces[f.current]), own = now.indexOf(id), others = now.filter(x => x !== id);
-      const { columns } = units(ws)[pageOf(ws, id)], full = column(ws).length === 1, beside = columns[columns.findIndex(l => l[0].id === id) + (c === 'move left' ? -1 : 1)];
-      if (full) return !beside || own === 0;
       // Every place it could have taken, as drawn with an equal share: none is nearer.
       const box = x => geometry(ws).wins.find(w => w.id === x), middle = box(id).y + box(id).h / 2, all = others.reduce((sum, x) => sum + box(x).h, 0), n = others.length;
       const off = k => Math.abs(others.slice(0, k).reduce((sum, x) => sum + box(x).h, 0) / all * n / (n + 1) + .5 / (n + 1) - middle);
@@ -781,14 +770,15 @@ const Model = (() => {
   const play = (steps, opts) => steps.reduce((s, c) => run(s, c).state, initial(opts));
   function check(opts, sequences = 3000, length = 14, seed = 1) {
     const random = () => ((seed = seed * 16807 % 2147483647) - 1) / 2147483646;
-    const failures = {}; let states = 0;
+    const failures = {}, passed = new Set(); let states = 0;
     for (let n = 0; n < sequences; n++) {
-      let s = initial(opts); const steps = random() < .2 ? ['layout'] : []; s = steps.reduce((s, c) => run(s, c).state, s);
+      let s = initial(opts); const steps = [...random() < .2 ? ['layout'] : [], ...Array(Math.floor(random() * 7)).fill('open')]; s = steps.reduce((s, c) => run(s, c).state, s);
       for (let k = 0; k < length; k++) {
         const c = commands[Math.floor(random() * commands.length)];
         s = run(s, c).state; steps.push(c); states++;
+        const key = JSON.stringify(s); if (passed.has(key)) continue; // small states come up again and again
         const rule = Object.keys(rules).find(r => !rules[r](s));
-        if (!rule) continue;
+        if (!rule) { passed.add(key); continue; }
         let short = [...steps];
         for (let i = 0; i < short.length;) { const t = short.filter((_, j) => j !== i); if (!rules[rule](play(t, opts))) { short = t; i = 0; } else i++; }
         const f = failures[rule] ??= { count: 0, steps: short };
@@ -796,7 +786,7 @@ const Model = (() => {
         break;
       }
     }
-    return { states, failures };
+    return { states, distinct: passed.size, failures };
   }
   return { initial, run, units, geometry, text, focused, shown, pageOf, check, play, picture, rules, defaults };
 })();
@@ -962,8 +952,8 @@ function together(changed) {
 together('min');
 
 $('#check').onclick = () => {
-  const { states, failures } = Model.check(state.opts), names = Object.keys(failures);
-  $('#report').textContent = `${states} states, ${names.length ? 'rules broken:' : `all ${Object.keys(Model.rules).length} rules hold`}\n` +
+  const { distinct, failures } = Model.check(state.opts, 300), names = Object.keys(failures);
+  $('#report').textContent = `${distinct} different states, ${names.length ? 'rules broken:' : `all ${Object.keys(Model.rules).length} rules hold`}\n` +
     names.map(r => `\n✗ ${r} (${failures[r].count}×)\n  ${failures[r].steps.join(', ')}\n`).join('');
   replay = names.length ? [...failures[names[0]].steps] : null;
   $('#replay').hidden = !replay;

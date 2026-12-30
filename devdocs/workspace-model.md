@@ -317,10 +317,9 @@ there is a **break**, one of three, from weak to strong:
 | column | a space | beside, in a new column |
 | page | `│` | on a new page |
 
-So `A B/C │ D` is not only how a workspace is written down here: with the focus and the sizes, which
-are on the breaks too, it is the whole state, but for the steps grow and shrink can take back (below).
-A page is what lies between two page breaks and needs no identity of its own. Two rules
-hold at all times:
+So `A B/C │ D` says all there is to say about the arrangement on screen. It is stored as pages with
+columns ("How it is stored"), which is the same thing with the breaks as edges. Two rules hold at all
+times:
 
 - **A page has at most two columns.**
 - **A page with two or more windows has two columns**, never one stack. So a page is two numbers: how
@@ -384,21 +383,16 @@ focus included; from then on what is seen decides, by the rules above. Nothing e
 
 ### Sizes
 
-**Decided: a break holds the sizes on its two sides.** A column break has the share of the page left of
-it, half to begin with. A row break has how high the window below is next to the one above, equal to
-begin with. Dragging a divider changes its break and moves only what it lies between: the two sides
-keep what they had together, as in every layout.
+**Decided: a column has a share of its page's width, and a window a share of its column's height.** All
+are equal to begin with. Dragging a divider moves only what it lies between: the two sides keep what
+they had together, as in every layout.
 
-- **The round trip holds for sizes too**: opening adds a break and closing takes that one away, and
-  the others were never touched. A window that opens takes as much height as the one above it, or
-  below it at the top of a column, and all in the column shrink alike.
-- **A break remembers both sizes whatever it is now**, so `A B` at 70 to 30 comes back as that after
-  `grow` and `shrink`.
+- **The round trip holds for sizes too**: a window that opens takes as much height as the one above it,
+  or below it at the top of a column, and closing it gives that back.
 - **Sizes belong to the places, not to the windows**: trading places leaves them, and closing A in `A B/C`
-  leaves B at the width A had. They go with their break: with B closed in `A B`, the next window
-  beside A starts at half again.
-- When a window leaves the middle of a column, those above and below it keep their heights to each
-  other.
+  leaves B at the width A had. With B closed in `A B`, the next window beside A starts at half again.
+- **A size goes with its place.** After `grow` and `shrink`, `A B` at 70 to 30 comes back as that by
+  taking the steps back; with other commands in between it is half and half.
 
 ### Why the page edge is soft
 
@@ -419,19 +413,37 @@ the page's layouts are conveniences, kept while they are used.
 
 - **The round trip (C7) holds by construction**: opening adds the break that closing takes away. Focus
   follows its own rule ("Decided for every model").
-- **Windows not shown need no rule of their own.** A window that floats, is hidden, or was sent to
-  another workspace keeps its place and its break in the list. What is shown is worked out as if it
-  had closed, so when it comes back everything is as it was, also if its page or column was gone
-  meanwhile. The page can then hold more than three. A command that changes breaks first puts
-  each where it is shown, or it could act on one beside a window nobody sees. Minimized windows leave the list, as today.
+- **What is stored is what is shown** (next section). Minimized windows leave the workspace, as today.
 - **A window sent from elsewhere arrives like a new one** (Q12, Q14).
-- **A floating window belongs to its page** (Q13), as it is still in the list there: it leaves and
+- **A floating window belongs to its page** (Q13), which has a list of them: it leaves and
   comes back with the page, takes no room on it, and can be the only window on it. Dialogs and other
   windows erwin never tiles belong to no page.
 - **A page grown to one window takes new ones** beside it. Reserving it would need a mark the breaks
   can't hold, and closing the new window makes it full again.
 - **Windows change pages only by a command** (C8). Pages with few windows can build up, such as
   `A │ D`; `shrink` on A brings D over, and there is no command that packs them all (Q16).
+
+### How it is stored
+
+**Decided: pages with columns, and the way back beside them.** The breaks are how an arrangement is
+written and thought about. Stored as such, with windows that float, are hidden or were sent away kept
+in the list, they made the prototype brittle: one list said both what is on screen and where a window
+goes when it is back. Every command acts on what is seen, but had to change breaks beside windows nobody
+sees, and most bugs the checker found came from that.
+
+- **A page** has columns of windows with their sizes, and the windows that float on it. A strip is pages
+  of one column. No command meets a window that isn't there.
+- **The way back** is kept apart, and only leaving and coming back look at it: the page before and after
+  the window left, and the order of all windows then, with a placeholder for each that is away. erwin
+  has the second as `Departures`. The order has to cover floating windows too, or a page with only
+  those has no place in it.
+- **A window comes back exactly where it was if its page didn't change since.** Otherwise it goes after the
+  window it came after, by the usual rules, and windows that left the same page find each other again.
+  It comes back as it is now, floating or tiled.
+
+In the prototype this took a quarter of the code out of the model, and the check takes a quarter
+of the time. For windows on screen it did the same as the list with breaks, except where a stack at the end
+of the workspace shrinks: one window goes back at a time now, not the whole stack.
 
 ### The prototype
 
@@ -455,20 +467,19 @@ become scenario tests, and the prototype can go.
   the vertical axis.
 - **To or from another display** a window jumps, as with the strip: the carry is off for every layout
   that scrolls (`WorkspaceController+CarryAcross`).
-- **Saved state:** the list, its breaks and the page in view are saved with the workspace, so they
+- **Saved state:** the pages, the way back of windows away and the page in view are saved with the workspace, so they
   survive a restart and an unplugged display.
 
 ### Beside today's strip
 
 **Decided:** `pages` is a layout of its own next to today's strip, and the two share what they can.
-Today's strip is the same list without page breaks: closing takes the weakest break of the column
-instead of the page, a column break is as strong as it gets, and a single stack is fine. So both can
-have one state, and most of the code.
+Today's strip is pages of at most one column, half the view wide or all of it. So both can have one
+state, and most of the code.
 
 | Shared | Differs |
 |---|---|
-| The list with its breaks, in place of `ColumnID`; closing, `grow`, `shrink`, windows not shown | The strongest break, and what closes up: a page or a column |
-| The heights of rows, and learning windows' minimum and maximum widths | Widths: a share of the page on its one column break; in the strip each column has its own |
+| Pages with columns, in place of `ColumnID`; closing, `grow`, `shrink`, the way back | How many columns a page can have |
+| The heights of rows, and learning windows' minimum and maximum widths | Widths: a share of the page; in the strip each column has its own |
 | Mouse resize: the divider between two columns in view, and between rows | The outer edges of a page aren't dividers |
 | The view that scrolls, parking, swipes, the overview's wide card (`ScrollingLayout`) | Where the view can rest |
 

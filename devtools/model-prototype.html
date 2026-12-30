@@ -86,576 +86,452 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 </aside>
 
 <script id="model">
-// A workspace is a list of windows and, between neighbours, a break: 0 "/" below in the same
-// column, 1 " " a new column, 2 "|" a new page. A break also holds the sizes on its two sides
-// (`sizes`), as a ratio to the one before: how wide the column `beside` it is, and how high the
-// window `below`. A page has between `min` and `max` columns, as far as it has windows. It keeps both whatever it is now, so a break that comes back has the size it had. Windows that float, are hidden or were sent away
-// stay in the list; what is shown is derived from it (`pages`).
+// A workspace is a list of pages. A page has columns of windows, side by side, and windows that
+// float on it. What is stored is what is shown: a window that is somewhere else isn't in it, and
+// `away` keeps the way back. Sizes are shares: `w` of a column on its page, `h` of a window in its
+// column, next to the others there. They belong to the place, so windows that trade places don't
+// take them along. A strip is pages of one column, half the view wide or all of it (`wide`).
+// Written down: "A B/C │ D" is A beside B above C, and D on a page of its own.
 const Model = (() => {
-  const SIGN = ['/', ' ', ' │ '];
   const defaults = { limit: 3, min: 2, max: 2, alone: false, memory: true, sideways: true };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
-    spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
+    spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', pages: [], used: [], away: { order: [], back: {} } })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
 
-  // A strip column is half the view wide, or all of it: `wide` on its only window.
-  const isWide = u => u.tiled.length === 1 && !!u.tiled[0].wide;
-  const isTiled = w => !w.flag && !w.gone; // flag: 'float'; gone: 'hidden' or 'away'
-
-  // The members of the unit at index i: a page, or in the strip a column.
-  function unit(ws, i) {
-    const wall = ws.layout === 'strip' ? 1 : 2;
-    let lo = i, hi = i;
-    while (lo > 0 && ws.breaks[lo - 1] < wall) lo--;
-    while (hi < ws.breaks.length && ws.breaks[hi] < wall) hi++;
-    return [lo, hi];
-  }
-  // Of the breaks `left` of a unit, the weakest, nearest to its window number n.
-  const weakest = (ws, left, n) => left.reduce((best, k, m) => {
-    const rank = m => [ws.breaks[left[m]], Math.abs(2 * m + 1 - 2 * n)];
-    if (best === null) return m;
-    const a = rank(m), b = rank(best);
-    return a[0] < b[0] || a[0] === b[0] && a[1] < b[1] ? m : best;
-  }, null);
-
-  // A window gone between two breaks of a kind, and break k with it, leaves the windows or columns on both
-  // sides their sizes to each other: the other break takes both ratios.
-  const merged = (ws, k, before, after) => ws.breaks[before] === ws.breaks[after] && ws.breaks[k] < 2 && (k === before || k === after) ? before + after - k : null;
-  const SIDE = ['below', 'beside'];
-  // The shares of the whole that a list of ratios, each to the one before, gives.
-  const shares = ratios => { const all = [1]; for (const x of ratios) all.push(all.at(-1) * x); const sum = all.reduce((a, b) => a + b, 0); return all.map(x => x / sum); };
-  // The fewest columns a page of n windows has, and how many the page from lo to hi in the list has.
-  const fewest = (ws, n) => Math.min(ws.opts.min, ws.opts.max, n);
-  const columnsIn = (ws, lo, hi) => 1 + ws.breaks.slice(lo, hi).filter(b => b === 1).length;
-
-  // What is shown: units with tiled windows or floating ones. Each window not tiled takes the
-  // weakest break of its unit with it, as if it had closed, but the list keeps both.
-  function units(ws) {
-    const out = [];
-    for (let i = 0; i < ws.wins.length;) {
-      const [lo, hi] = unit(ws, i);
-      const all = ws.wins.slice(lo, hi + 1).map((w, k) => ({ ...w, at: lo + k }));
-      let left = [], rest = all; for (let k = lo; k < hi; k++) left.push(k);
-      const taken = {}, ratio = k => taken[k] ?? ws.sizes[k][SIDE[ws.breaks[k]]]; // with those of windows gone
-      const unseen = all.filter(w => !isTiled(w)); if (unseen.length > 1) unseen.sort((a, b) => (b.since ?? 0) - (a.since ?? 0)); // the last one sent away first, as if it had closed
-      for (const w of unseen) {
-        const n = rest.indexOf(w), k = left[weakest(ws, left, n)], other = merged(ws, k, left[n - 1], left[n]);
-        if (other !== null) taken[other] = ratio(other) * ratio(k);
-        left = left.filter(x => x !== k); rest = rest.filter(x => x !== w);
-      }
-      const tiled = all.filter(isTiled), floating = all.filter(w => w.flag && !w.gone);
-      if (tiled.length || floating.length) {
-        const columns = [], edges = [], rows = [];
-        tiled.forEach((w, n) => {
-          const k = left[n - 1];
-          if (n === 0 || ws.breaks[k] === 1) { columns.push([]); rows.push([]); if (n) edges.push(ratio(k)); } else rows.at(-1).push(ratio(k));
-          columns.at(-1).push(w); });
-        out.push({ lo, hi, tiled, floating, columns, inner: left, widths: shares(edges), heights: rows.map(shares) });
-      }
-      i = hi + 1;
-    }
-    return out;
-  }
-  const shown = ws => ws.wins.filter(w => !w.gone).map(w => w.id);
+  // MARK: reading
+  const cells = page => page.columns.flatMap(c => c.rows);
+  const idsOn = page => [...cells(page).map(x => x.id), ...page.floating];
+  const shown = ws => ws.pages.flatMap(idsOn);
+  const tiledIds = ws => ws.pages.flatMap(p => cells(p).map(x => x.id));
   const focused = ws => ws.used[0] ?? null;
-  const at = (ws, id) => ws.wins.findIndex(w => w.id === id);
-  const pageOf = (ws, id) => units(ws).findIndex(u => [...u.tiled, ...u.floating].some(w => w.id === id));
   const focus = (ws, id) => { ws.used = [id, ...ws.used.filter(x => x !== id)]; };
+  const pageOf = (ws, id) => ws.pages.findIndex(p => idsOn(p).includes(id));
+  // Where a tiled window is; c is -1 for one that floats.
+  function find(ws, id) {
+    const p = pageOf(ws, id), page = ws.pages[p], c = page ? page.columns.findIndex(col => col.rows.some(x => x.id === id)) : -1;
+    return { p, page, c, column: page?.columns[c], r: c < 0 ? -1 : page.columns[c].rows.findIndex(x => x.id === id) };
+  }
+  // The next page on that side with tiled windows.
+  const beside = (ws, p, by) => { for (let k = p + by; ws.pages[k]; k += by) if (ws.pages[k].columns.length) return ws.pages[k]; return null; };
+  const most = ws => ws.layout === 'strip' ? 1 : ws.opts.max;
+  const fewest = (ws, n) => Math.min(ws.layout === 'strip' ? 1 : ws.opts.min, most(ws), n);
+  const isFree = (ws, page) => page.columns.length < most(ws);
+  // Whether the page can do with one column less.
+  const joinable = (ws, page) => page.columns.length > fewest(ws, cells(page).length);
 
   function text(ws) {
     if (!shown(ws).length) return '(empty)';
-    return units(ws).map(u => [...(u.tiled.length ? [u.columns.map(c => c.map(w => w.id).join('/')).join(' ')] : []),
-      ...u.floating.map(w => `(${w.id})`)].join(' ')).join(ws.layout === 'strip' ? ' ' : SIGN[2]);
+    return ws.pages.map(p => [...p.columns.map(c => c.rows.map(x => x.id).join('/')), ...p.floating.map(x => `(${x})`)].join(' '))
+      .join(ws.layout === 'strip' ? ' ' : ' │ ');
   }
 
-  const addBreak = (ws, k, kind) => { ws.breaks.splice(k, 0, kind); ws.sizes.splice(k, 0, { beside: 1, below: 1 }); };
-  const dropBreak = (ws, k) => { ws.breaks.splice(k, 1); ws.sizes.splice(k, 1); };
+  // MARK: changing a page
+  const newPage = (columns = [], floating = []) => ({ columns, floating });
+  const newColumn = (id, w = 1) => ({ w, rows: [{ id, h: 1 }] });
+  const fill = (page, ids) => cells(page).forEach((x, n) => { x.id = ids[n]; });
+  // The windows from row r on get a column of their own.
+  const split = (page, c, r) => { const col = page.columns[c]; page.columns.splice(c + 1, 0, { w: col.w, rows: col.rows.splice(r) }); };
+  // Into a column at its top (by 1) or bottom (by -1), or a column at the page's left or right edge.
+  const intoColumn = (col, id, by) => by > 0 ? col.rows.unshift({ id, h: col.rows[0].h }) : col.rows.push({ id, h: col.rows.at(-1).h });
+  const addColumn = (page, col, by) => { col.w = page.columns.at(by > 0 ? 0 : -1)?.w ?? 1; if (by > 0) page.columns.unshift(col); else page.columns.push(col); };
 
-  // Takes the window out of the list for good, with the weakest break of its unit.
-  function drop(ws, id, keepOthers = false) {
-    const i = at(ws, id); if (i < 0) return;
-    const [lo, hi] = unit(ws, i);
-    let k;
-    if (lo === hi) k = i > 0 ? i - 1 : i;
-    else if (keepOthers) { // the break shown beside it goes, the weaker one of two, and the others keep their columns
-      const u = units(ws)[pageOf(ws, id)], n = u.tiled.findIndex(t => t.id === id), [before, after] = [u.inner[n - 1], u.inner[n]];
-      k = before === undefined ? after : after === undefined || ws.breaks[before] <= ws.breaks[after] ? before : after;
-    }
-    else { const inner = []; for (let x = lo; x < hi; x++) inner.push(x); k = inner[weakest(ws, inner, i - lo)]; }
-    const other = lo === hi ? null : merged(ws, k, i - 1, i);
-    if (other !== null) ws.sizes[other][SIDE[ws.breaks[k]]] *= ws.sizes[k][SIDE[ws.breaks[k]]];
-    if (ws.breaks.length) dropBreak(ws, k);
-    ws.wins.splice(i, 1);
-    ws.used = ws.used.filter(x => x !== id);
+  // Takes a tiled window off its page. Alone in its column, the nearest stack gives up a place and the
+  // windows between move up, so the page opens; or with `keep` its column goes, and the others stay.
+  function takeOut(page, id, keep = false) {
+    const c = page.columns.findIndex(col => col.rows.some(x => x.id === id)), column = page.columns[c];
+    if (column.rows.length > 1) { column.rows = column.rows.filter(x => x.id !== id); return; }
+    const ids = cells(page).map(x => x.id).filter(x => x !== id), stacked = col => col.rows.length > 1;
+    const left = page.columns.slice(0, c).findLastIndex(stacked), right = page.columns.findIndex((col, k) => k > c && stacked(col));
+    if (keep || left < 0 && right < 0) { page.columns.splice(c, 1); return; }
+    if (right < 0 || left >= 0 && c - left <= right - c) page.columns[left].rows.pop(); else page.columns[right].rows.shift();
+    fill(page, ids);
+  }
+  // Every page has enough columns again, opened at the end nearer to the window in use, and none is empty.
+  function tidy(ws, id) {
+    ws.pages = ws.pages.filter(p => p.columns.length || p.floating.length);
+    const from = pageOf(ws, id);
+    ws.pages.forEach((page, p) => {
+      const stacked = col => col.rows.length > 1;
+      while (page.columns.length < fewest(ws, cells(page).length)) {
+        if (p < from) { const c = page.columns.findLastIndex(stacked); split(page, c, page.columns[c].rows.length - 1); }
+        else split(page, page.columns.findIndex(stacked), 1);
+      }
+      if (cells(page).length !== 1) delete page.wide;
+    });
+  }
+  // Puts a window on a page after another one there, or first.
+  function place(ws, page, id, after, intoFirst = false) {
+    const n = cells(page).length; let c = page.columns.findIndex(col => col.rows.some(x => x.id === after));
+    if (n < 2 && n < most(ws) || page.columns.length < fewest(ws, n + 1)) { page.columns.splice(c + 1, 0, newColumn(id, page.columns[Math.max(c, 0)]?.w)); return; }
+    let r = c < 0 ? 0 : page.columns[c].rows.findIndex(x => x.id === after) + 1;
+    if (c === 0 && page.columns.length > 1 && !intoFirst) { c = 1; r = 0; } // a new one never goes into the first column, as in tall
+    const { rows } = page.columns[Math.max(c, 0)];
+    rows.splice(r, 0, { id, h: rows[Math.max(r - 1, 0)].h });
   }
 
-  // Where the focus goes when `id` is about to leave the picture: it never leaves the workspace.
-  function successor(ws, id) {
-    const pages = units(ws), p = pageOf(ws, id), ids = u => u ? ws.wins.slice(u.lo, u.hi + 1).map(w => w.id).filter(x => shown(ws).includes(x)) : [];
-    const before = ws.used[1], here = ids(pages[p]), i = here.indexOf(id);
-    if (here.length > 1) return here.includes(before) ? before : here[i - 1] ?? here[i + 1];
-    const prev = ids(pages[p - 1]);
-    if (prev.length) return prev.includes(before) ? before : prev.at(-1);
-    return ids(pages[p + 1])[0] ?? null;
-  }
-  function leave(ws, id, change) {
-    const next = focused(ws) === id ? successor(ws, id) : focused(ws);
-    change();
-    ws.used = ws.used.filter(x => x !== id);
-    if (next) focus(ws, next);
-  }
-
+  // MARK: coming and going
   function arrive(ws, id) {
-    if (!ws.wins.length) { ws.wins.push({ id }); return focus(ws, id); }
-    let i = at(ws, focused(ws)); if (i < 0) i = ws.wins.length - 1;
-    const [lo, hi] = unit(ws, i);
-    if (ws.layout === 'strip') { ws.wins.splice(hi + 1, 0, { id }); addBreak(ws, hi, 1); return focus(ws, id); }
-    const tiled = ws.wins.slice(lo, hi + 1).filter(isTiled);
-    if (tiled.length >= ws.opts.limit) { ws.wins.splice(hi + 1, 0, { id }); addBreak(ws, hi, 2); }
-    else if (lo === hi) { ws.wins.splice(i + 1, 0, { id }); addBreak(ws, i, 1); }
-    else if (columnsIn(ws, lo, hi) < fewest(ws, hi - lo + 2)) { ws.wins.splice(i + 1, 0, { id }); addBreak(ws, i, 1); }
-    else { // after the one in use, but never into the first column, as in tall
-      const second = ws.breaks.findIndex((b, k) => k >= lo && k < hi && b === 1) + 1, j = Math.max(i + 1, second);
-      ws.wins.splice(j, 0, { id }); addBreak(ws, j === second ? j : j - 1, 0);
-    }
+    const { page, p, c } = find(ws, focused(ws));
+    if (!page || cells(page).length >= (ws.layout === 'strip' ? 1 : ws.opts.limit)) ws.pages.splice(page ? p + 1 : ws.pages.length, 0, newPage([newColumn(id)]));
+    else place(ws, page, id, c < 0 ? cells(page).at(-1)?.id : focused(ws));
     focus(ws, id);
   }
-
-  const columnsOk = ws => {
-    if (ws.layout === 'strip') return true;
-    let n = 1;
-    return ws.breaks.every(b => (n = b === 2 ? 1 : n + (b === 1)) <= ws.opts.max);
-  };
-  // Tries break k at the values given, first that leaves no page too many columns; `then` adjusts more.
-  function set(ws, k, values, then = () => {}) {
-    const old = [...ws.breaks];
-    for (const v of values) { ws.breaks = [...old]; ws.breaks[k] = v; then(old[k], v); if (columnsOk(ws)) return true; }
-    ws.breaks = old; return false;
+  // Where the focus goes when `id` leaves: it never leaves the workspace.
+  function successor(ws, id) {
+    const p = pageOf(ws, id), ids = page => page ? idsOn(page) : [], before = ws.used[1], here = ids(ws.pages[p]), i = here.indexOf(id);
+    if (here.length > 1) return here.includes(before) ? before : here[i - 1] ?? here[i + 1];
+    const prev = ids(ws.pages[p - 1]);
+    if (prev.length) return prev.includes(before) ? before : prev.at(-1);
+    return ids(ws.pages[p + 1])[0] ?? null;
   }
-  // The breaks as shown, in order: { k: index in the list, gap: those before it that have only
-  // pages (or strip columns) without a tiled window between }.
-  function shownBreaks(ws) {
-    const us = units(ws).filter(u => u.tiled.length), out = [];
-    us.forEach((u, n) => {
-      if (n) out.push({ k: u.lo - 1, gap: ws.breaks.map((_, k) => k).slice(us[n - 1].hi, u.lo - 1) });
-      u.inner.forEach(k => out.push({ k }));
+  function leave(ws, id) {
+    const next = focused(ws) === id ? successor(ws, id) : focused(ws), { page, c } = find(ws, id);
+    if (c < 0) page.floating = page.floating.filter(x => x !== id); else takeOut(page, id);
+    ws.used = ws.used.filter(x => x !== id);
+    if (next) focus(ws, next);
+    tidy(ws, next);
+  }
+
+  // MARK: the way back
+  // For a window that floats or was sent away, `back` has its page before and after it left. `order` has
+  // all windows as they were when one was last sent away, itself among them. No command but these looks at it.
+  const same = (columns, other) => JSON.stringify(columns) === JSON.stringify(other);
+  const copy = columns => columns.map(c => ({ ...c, rows: c.rows.map(x => ({ ...x })) }));
+  // The windows shown in order, each one that is away after the one it came after.
+  function merged(ws) {
+    const all = shown(ws), { order, back } = ws.away;
+    order.forEach((id, n) => {
+      if (!back[id] || all.includes(id)) return;
+      const anchor = order.slice(0, n).findLast(x => all.includes(x));
+      all.splice(all.indexOf(anchor) + 1, 0, id);
     });
-    return out;
+    return all;
   }
-  const tiledIds = ws => ws.wins.filter(isTiled).map(w => w.id);
+  function depart(ws, id, go) {
+    const { page, c } = find(ws, id), here = idsOn(page), all = shown(ws), before = copy(page.columns);
+    // With those that left the page before it, so that they find each other again.
+    const mates = [...here, ...Object.keys(ws.away.back).filter(x => !all.includes(x) && ws.away.back[x].mates.some(y => here.includes(y)))];
+    ws.away.order = merged(ws);
+    ws.away.back[id] = { floated: c < 0 ? page.floating.indexOf(id) : null, before, wide: page.wide, mates };
+    go();
+    ws.away.back[id].after = copy(page.columns);
+  }
+  // Back to the page as it was, if nothing changed there. Otherwise after the window it came after.
+  function comeBack(ws, id) {
+    const { before, after, wide, mates, floated } = ws.away.back[id], order = merged(ws), i = order.indexOf(id), here = shown(ws);
+    const prev = order.slice(0, i).findLast(x => here.includes(x)), next = order.slice(i + 1).find(x => here.includes(x));
+    const has = (page, ids) => idsOn(page).some(x => ids.includes(x)), mine = ws.pages.find(p => has(p, mates));
+    const onItsOwn = page => ws.pages.splice(pageOf(ws, prev) + 1, 0, page);
+    delete ws.away.back[id]; ws.away.order = order;
+    if (floated !== null) { if (mine) mine.floating.splice(floated, 0, id); else onItsOwn(newPage([], [id])); return; }
+    const page = ws.pages.find(p => same(p.columns, after) && has(p, mates));
+    if (page) { restore(page, before, wide); return; }
+    const host = ws.pages.find(p => has(p, [prev, next].filter(x => mates.includes(x)))) ?? mine;
+    if (host) place(ws, host, id, cells(host).findLast(x => order.indexOf(x.id) < i)?.id, true); else onItsOwn({ ...newPage([newColumn(id)]), ...wide && { wide } });
+  }
+  const restore = (page, before, wide) => { page.columns = copy(before); if (wide) page.wide = true; };
+  // A window that floats is tiled again, on the page it is on now.
+  function land(ws, id, page) {
+    const way = ws.away.back[id], list = cells(page).map(x => x.id), old = way?.before.flatMap(c => c.rows.map(x => x.id));
+    delete ws.away.back[id];
+    if (way && same(page.columns, way.after)) restore(page, way.before, way.wide);
+    else place(ws, page, id, way ? old.slice(0, old.indexOf(id)).findLast(x => list.includes(x)) : list.at(-1), !!way);
+  }
+  const forget = (ws, id) => { delete ws.away.back[id]; ws.away.order = ws.away.order.filter(x => x !== id); };
 
+  // MARK: grow and shrink
   // Grow makes room for the column in use. Its bottom window gets the free column if the page has one,
   // or goes to the column beside. Otherwise the outer column goes to a page of its own, the last one
   // first, and with no other column the bottom window does.
   function grow(ws, id) {
-    const list = tiledIds(ws), n = list.indexOf(id), all = shownBreaks(ws), top = ws.layout === 'strip' ? 1 : 2, u = units(ws)[pageOf(ws, id)];
-    let end = n; while (all[end] && ws.breaks[all[end].k] === 0) end++;
-    if (ws.layout === 'pages') {
-      const { columns } = u, c = columns.findIndex(col => col.some(t => t.id === id)), before = col => all[list.indexOf(col[0].id) - 1];
-      if (columns[c].length > 1 && columns.length < ws.opts.max && set(ws, all[end - 1].k, [1])) return null;
-      // The bottom window below it goes to the column beside: the column break slides over it.
-      if (end > n && columns[c + 1]) {
-        for (const of of [ws.breaks, ws.sizes]) [of[all[end - 1].k], of[all[end].k]] = [of[all[end].k], of[all[end - 1].k]];
-        return null;
-      }
-      const outer = columns[c + 1] ? columns.at(-1) : columns[c].length === 1 ? columns[1] : null;
-      if (outer) { ws.breaks[before(outer).k] = 2; return null; }
-    }
-    for (const b of [all[end], all[end - 1]]) {
-      if (!b || ws.breaks[b.k] >= top) continue;
-      const up = []; for (let v = ws.breaks[b.k] + 1; v <= top; v++) up.push(v);
-      if (set(ws, b.k, up)) return null;
-    }
-    if (ws.layout === 'pages' || isWide(u)) return 'already full';
-    ws.wins[u.tiled[0].at].wide = true; return null;
+    const { p, page, c, column, r } = find(ws, id), { columns } = page, stacked = column.rows.length > 1;
+    const bottom = () => column.rows.pop().id;
+    if (stacked && isFree(ws, page)) split(page, c, column.rows.length - 1);
+    else if (r < column.rows.length - 1 && columns[c + 1]) intoColumn(columns[c + 1], bottom(), 1);
+    else if (columns[c + 1]) ws.pages.splice(p + 1, 0, newPage([columns.pop()]));
+    else if (!stacked && c > 0) ws.pages.splice(p, 0, newPage([columns.shift()]));
+    else if (stacked) ws.pages.splice(p + 1, 0, newPage([newColumn(bottom())]));
+    else if (ws.layout === 'strip' && !page.wide) page.wide = true;
+    else return 'already full';
+    while (column.rows.length > 1 && page.columns.includes(column) && page.columns.length < fewest(ws, cells(page).length)) split(page, columns.indexOf(column), column.rows.length - 1);
+    return null;
   }
-  // Shrink brings windows to the page while it has a free column: the first column of the page after,
-  // or at the end of the list the last one of the page before. With none free, it weakens the break
-  // after the column in use: the next window comes in under it, and the old break goes after that, so
-  // what follows stays apart. At the end of the list it is the break before the window in use.
+  // Shrink brings windows to the page. While it has a free column, that is a whole column from the page
+  // after, or at the end from the page before. Then it is one window under the column in use, from what
+  // follows. With nothing after, the column in use itself goes back.
   function shrink(ws, id) {
-    if (ws.layout === 'strip' && isWide(units(ws)[pageOf(ws, id)])) { delete ws.wins[at(ws, id)].wide; return null; }
-    const all = shownBreaks(ws), list = tiledIds(ws), own = list.indexOf(id), u = units(ws)[pageOf(ws, id)]; let n = own;
-    while (all[n] && ws.breaks[all[n].k] === 0) n++;
-    if (ws.layout === 'pages' && u.columns.length < ws.opts.max) {
-      const first = list.indexOf(u.tiled[0].id), end = list.indexOf(u.tiled.at(-1).id);
-      if (all[end]) n = end;
-      else if (all[first - 1] && !u.columns[0].some(t => t.id === id)) {
-        let p = first - 1; while (all[p - 1] && ws.breaks[all[p - 1].k] === 0) p--;
-        for (const k of all[first - 1].gap ?? []) ws.breaks[k] = 0;
-        return set(ws, all[first - 1].k, [1], () => { if (all[p - 1]) ws.breaks[all[p - 1].k] = 2; }) ? null : 'no room';
-      }
+    const { p, page, c, column, r } = find(ws, id), { columns } = page, next = beside(ws, p, 1), prev = beside(ws, p, -1);
+    if (page.wide) { delete page.wide; return null; }
+    if (isFree(ws, page) && next) return bring(next, page, -1);
+    if (isFree(ws, page) && prev && c > 0) return bring(prev, page, 1);
+    const from = columns[c + 1] ? page : next, source = columns[c + 1] ?? next?.columns[0];
+    if (from === page && source.rows.length === 1 && !joinable(ws, page) && !next) return goBack(ws, id);
+    if (source) {
+      intoColumn(column, source.rows.shift().id, -1);
+      if (!source.rows.length) from.columns.splice(from.columns.indexOf(source), 1);
+      emptied(from, page);
+      for (let more; page.columns.length < fewest(ws, cells(page).length) && (more = beside(ws, p, 1));) bring(more, page, -1);
+      return null;
     }
-    const last = !all[n], b = last ? all[own - 1] : all[n], next = last ? null : all[n + 1];
-    let m = n + 1; while (all[m] && ws.breaks[all[m].k] === 0) m++; // past the next window's column
-    const after = v => last ? null : v === 1 ? all[m] : next;
-    if (!b || ws.breaks[b.k] === 0) return 'nothing to bring over';
-    const down = []; for (let v = ws.breaks[b.k] - 1; v >= 0; v--) down.push(v);
-    for (const k of b.gap ?? []) ws.breaks[k] = 0; // what isn't tiled in between comes along
-    const inside = next && ws.breaks[next.k] === 0;
-    if (!set(ws, b.k, down, (old, v) => { const k = after(v)?.k; if (k !== undefined) ws.breaks[k] = Math.max(ws.breaks[k], old); })) return 'no room';
-    // The column break slid over the window that came in, and keeps its width.
-    if (inside && ws.breaks[next.k] === 1 && ws.breaks[b.k] === 0) [ws.sizes[b.k], ws.sizes[next.k]] = [ws.sizes[next.k], ws.sizes[b.k]];
+    if (c === 0) return goBack(ws, id);
+    if (r > 0 || !joinable(ws, page)) return 'nothing to bring over';
+    columns.splice(c, 1); column.rows.forEach(x => intoColumn(columns[c - 1], x.id, -1));
+    return null;
+  }
+  // The column of `from` next to `to` goes over, by -1 to its right edge. Floating windows left alone come along.
+  function bring(from, to, by) { addColumn(to, by < 0 ? from.columns.shift() : from.columns.pop(), by); emptied(from, to); return null; }
+  const emptied = (from, to) => { if (from !== to && !from.columns.length) { to.floating.push(...from.floating); from.floating = []; } };
+  function goBack(ws, id) {
+    const { p, page, c, column, r } = find(ws, id), prev = beside(ws, p, -1);
+    if (c > 0 || !prev) return 'nothing to bring over';
+    if (isFree(ws, prev)) return bring(page, prev, -1);
+    if (r > 0) return 'no room';
+    intoColumn(prev.columns.at(-1), column.rows.shift().id, -1);
+    if (!column.rows.length) page.columns.shift();
+    emptied(page, prev);
     return null;
   }
 
-  // As structuredClone, which took most of the checker's time.
-  const clone = s => ({ ...s, opts: { ...s.opts }, spaces: s.spaces.map(w => ({ ...w, wins: w.wins.map(x => ({ ...x })), breaks: [...w.breaks],
-    sizes: w.sizes.map(z => ({ ...z })), used: [...w.used], ...w.steps && { steps: { ...w.steps, before: [...w.steps.before] } } })) });
+  // MARK: moving
+  function trade(ws, one, other) {
+    for (const x of ws.pages.flatMap(cells)) if (x.id === one) x.id = other; else if (x.id === other) x.id = one;
+    return null;
+  }
+  function tradeBeside(ws, id, by) {
+    const list = tiledIds(ws), other = list[list.indexOf(id) + by];
+    return other ? trade(ws, id, other) : by > 0 ? 'already the last' : 'already the first';
+  }
+  // The window in use passes what is next to it: a window in its column, by trading places; the edge of
+  // its column, which gives it a free column, or joins it to the column beside; or the edge of the page.
+  // Then it joins the page beside, where only the column there changes, or makes a page. Before the
+  // first page it makes a column first, the big place on the left.
+  function move(ws, id, by) {
+    if (ws.layout === 'strip') return tradeBeside(ws, id, by);
+    const { p, page, c, column, r } = find(ws, id), { columns } = page, stacked = column.rows.length > 1, next = columns[c + by];
+    if (column.rows[r + by]) return trade(ws, id, column.rows[r + by].id);
+    if (stacked && isFree(ws, page)) { column.rows.splice(r, 1); columns.splice(by > 0 ? c + 1 : c, 0, newColumn(id, column.w)); return null; }
+    if (next) {
+      if (!stacked && !joinable(ws, page)) return tradeBeside(ws, id, by);
+      column.rows.splice(r, 1); if (!stacked) columns.splice(c, 1);
+      intoColumn(next, id, by); return null;
+    }
+    const n = cells(page).length, other = beside(ws, p, by), apart = n > 1 && (!other || ws.opts.alone);
+    if (!other && !apart) return by > 0 ? 'already on the last page' : 'already on the first page';
+    if (apart && by < 0 && stacked) { column.rows.splice(1).reverse().forEach(x => intoColumn(columns[1], x.id, 1)); return null; }
+    takeOut(page, id, columns.length - (stacked ? 0 : 1) >= fewest(ws, n - 1));
+    if (apart) ws.pages.splice(by > 0 ? p + 1 : p, 0, newPage([newColumn(id)]));
+    else if (isFree(ws, other)) addColumn(other, newColumn(id), by);
+    else intoColumn(other.columns.at(by > 0 ? 0 : -1), id, by);
+    return null;
+  }
+  // Trades places with the neighbour in the list on the same page. Past the page's edge that would
+  // send the other window back, so there it is a move.
+  function swap(ws, id, by) {
+    const list = tiledIds(ws), other = list[list.indexOf(id) + by];
+    return ws.layout === 'strip' || other && pageOf(ws, other) === pageOf(ws, id) ? tradeBeside(ws, id, by) : move(ws, id, by);
+  }
+  // To the column or page on one side, whatever is above or below in its own column. It lands where its
+  // middle is nearest to where it was, the same from both sides.
+  function moveSideways(ws, id, by) {
+    if (ws.layout === 'strip') return tradeBeside(ws, id, by);
+    const { page, c, column, r } = find(ws, id), next = page.columns[c + by];
+    if (column.rows.length === 1 && next && !joinable(ws, page)) { [column.rows, next.rows] = [next.rows, column.rows]; return null; } // can't join it
+    const drawn = Object.fromEntries(geometry(ws).wins.map(w => [w.id, w]));
+    for (let n = r; column.rows[n + by]; n += by) trade(ws, id, column.rows[n + by].id);
+    const note = move(ws, id, by); if (note) return note;
+    const { rows } = find(ws, id).column, others = rows.map(x => x.id).filter(x => x !== id);
+    others.splice(nearestPlace(others.map(x => drawn[x].h), drawn[id].y + drawn[id].h / 2), 0, id);
+    rows.forEach((x, n) => { x.id = others[n]; });
+    return null;
+  }
+  // Where in a column of these heights a window goes to have its middle nearest to `middle`, given an equal
+  // share. Between two places as near, it is the outer one, or the upper one from the middle.
+  function nearestPlace(heights, middle) {
+    const all = heights.reduce((a, b) => a + b, 0), n = heights.length; let above = 0, best = 0, least = Infinity;
+    for (let k = 0; k <= n; k++) {
+      const off = Math.abs((n ? above * n / all : 0) + .5 - middle * (n + 1)) / (n + 1);
+      if (off < least - 1e-6 || off < least + 1e-6 && middle > .5 + 1e-6) { best = k; least = off; }
+      above += heights[k];
+    }
+    return best;
+  }
+  // The page of the window in use trades places with the one beside it. In the strip it is the column.
+  function movePage(ws, id, by) {
+    const p = pageOf(ws, id); if (!ws.pages[p + by]) return 'nothing on that side';
+    [ws.pages[p], ws.pages[p + by]] = [ws.pages[p + by], ws.pages[p]]; return null;
+  }
+  // To the column on one side, or the nearest one of the page there: the window last used in it.
+  function focusSideways(ws, id, by) {
+    const { p, page, c } = find(ws, id), next = ws.pages[p + by], ids = col => col?.rows.map(x => x.id);
+    // A floating window is in no column: from there it is the outer one on that side.
+    const to = ids(c < 0 ? page.columns.at(by > 0 ? -1 : 0) : page.columns[c + by]) ?? (next && (ids(next.columns.at(by > 0 ? 0 : -1)) ?? next.floating));
+    if (!to) return 'nothing on that side';
+    focus(ws, ws.used.find(x => to.includes(x)) ?? to[0]); return null;
+  }
+  // The page turns clockwise: up the left column, over, and down the right one. The places stay, the windows
+  // go round. Two windows have four places where a page may be one stack: left, top, right and below.
+  function around(ws, id) {
+    if (ws.layout === 'strip') return 'only on pages';
+    const { page, c } = find(ws, id), { columns } = page, all = cells(page);
+    if (c < 0) return 'the window floats';
+    if (all.length < 2) return 'alone on its page';
+    if (all.length === 2 && ws.opts.min === 1) {
+      const [a, b] = all;
+      page.columns = columns.length > 1 ? [{ w: 1, rows: [{ id: a.id, h: columns[0].w }, { id: b.id, h: columns[1].w }] }] : [newColumn(b.id, a.h), newColumn(a.id, b.h)];
+      return null;
+    }
+    const round = columns.length > 1 ? [...columns[0].rows.toReversed(), ...columns.slice(1).flatMap(x => x.rows)] : all, ids = round.map(x => x.id);
+    round.forEach((x, n) => { x.id = ids.at(n - 1); });
+    return null;
+  }
+
+  // MARK: commands
+  const clone = s => ({ ...s, opts: { ...s.opts }, spaces: s.spaces.map(w => ({ ...w, pages: copyPages(w.pages), used: [...w.used],
+    away: { order: w.away.order, back: { ...w.away.back } }, ...w.steps && { steps: { ...w.steps, before: [...w.steps.before] } } })) });
+  const copyPages = pages => pages.map(p => ({ ...p, columns: copy(p.columns), floating: [...p.floating] }));
+  // The steps of grow or shrink, or of moves, in one direction are remembered (`steps`), and the
+  // opposite command takes them back one at a time. Any other command clears them (in `run`).
+  function remember(ws, id, kind, by, step) {
+    const run = ws.steps?.kind === kind ? ws.steps : null;
+    if (run && run.by !== by) {
+      ws.pages = run.before.pop();
+      if (!run.before.length) delete ws.steps;
+      return null;
+    }
+    const before = copyPages(ws.pages), note = step(ws, id, by);
+    if (note) { ws.pages = before; return note; }
+    tidy(ws, id);
+    if (ws.opts.memory) ws.steps = { kind, by, before: [...(run?.before ?? []), before] };
+    return null;
+  }
+  // The divider before column c of page p, or before its row r, goes to `share` of the stretch it moves in.
+  function divide(ws, key, share) {
+    const [p, c, r] = key.split('.').map(Number), page = ws.pages[p], [list, side, n] = r === undefined ? [page.columns, 'w', c] : [page.columns[c].rows, 'h', r];
+    const both = list[n - 1][side] + list[n][side], part = Math.min(.9, Math.max(.1, share));
+    list[n - 1][side] = both * part; list[n][side] = both * (1 - part);
+  }
+  function toggleLayout(ws, id) {
+    if (ws.layout === 'pages') {
+      ws.layout = 'strip';
+      ws.pages = ws.pages.flatMap(p => p.columns.length ? p.columns.map((c, n) => newPage([c], n ? [] : p.floating)) : [p]);
+    } else {
+      ws.layout = 'pages'; const old = ws.pages; ws.pages = [];
+      old.forEach((p, n) => { delete p.wide; if (n % 2) { ws.pages.at(-1).columns.push(...p.columns); ws.pages.at(-1).floating.push(...p.floating); } else ws.pages.push(p); });
+      ws.pages.forEach(p => p.columns.forEach(c => { c.w = 1; }));
+    }
+    tidy(ws, id);
+  }
   // Runs one command on a copy. Returns { state, note }: the note says why nothing happened.
   function run(state, command) {
-    const s = clone(state), ws = s.spaces[s.current], id = focused(ws);
+    const s = clone(state), ws = s.spaces[s.current], id = focused(ws), [name, arg, share] = command.split(' ');
     s.spaces.forEach(w => { w.opts = s.opts; });
-    const [name, arg, share] = command.split(' ');
-    const needs = tiled => !id ? 'no window' : tiled && ws.wins[at(ws, id)].flag ? 'the window floats' : null;
-    const step = (list, by) => list[(list.indexOf(id) + by + list.length) % list.length];
-    const by = arg === 'prev' ? -1 : 1;
-    let note = null;
-    switch (name) {
-      case 'open': arrive(ws, letter(s.count++)); break;
-      case 'close': if (!(note = needs())) { leave(ws, id, () => drop(ws, id)); s.spaces.forEach(w => drop(w, id)); } break;
-      case 'focus': if (arg === 'left' || arg === 'right') { note = needs() ?? focusSideways(ws, id, arg === 'left' ? -1 : 1); break; }
-        if (arg !== 'next' && arg !== 'prev') { if (shown(ws).includes(arg)) focus(ws, arg); } else if (!(note = needs())) focus(ws, step(shown(ws), by)); break;
-      case 'move': if (arg === 'left' || arg === 'right') {
-        const way = arg === 'left' ? -1 : 1;
-        note = needs(true) ?? remember(ws, id, 'side', way, () => moveSideways(ws, id, way)); break;
-      }
-      note = needs(true) ?? remember(ws, id, 'move', by, () => move(ws, id, by)); break;
-      case 'page': note = needs() ?? movePage(ws, id, arg === 'left' ? -1 : 1); break;
-      case 'swap': note = needs(true) ?? remember(ws, id, 'swap', by, () => swap(ws, id, by)); break;
-      case 'grow': note = needs(true) ?? remember(ws, id, 'size', 1, () => resize(ws, id, grow)); break;
-      case 'shrink': note = needs(true) ?? remember(ws, id, 'size', -1, () => resize(ws, id, shrink)); break;
-      case 'around': note = around(ws, id); break;
-      case 'divide': settle(ws); divide(ws, +arg, +share); break;
-      case 'split': { const u = units(ws)[pageOf(ws, id)]; // the divider after the window in use, or before it
-        const k = u?.inner.find(k => k >= at(ws, id)) ?? u?.inner.at(-1);
-        if (k === undefined) note = 'no divider'; else divide(ws, k, +arg); break; }
-      case 'float': if (!(note = needs())) { const w = ws.wins[at(ws, id)]; if (w.flag) delete w.flag; else w.flag = 'float'; } break;
-      case 'layout': ws.layout = ws.layout === 'pages' ? 'strip' : 'pages'; {
-        let n = 1;
-        ws.breaks = ws.breaks.map(b => ws.layout === 'strip' ? Math.min(b, 1) : b === 0 ? 0 : (n = n === 2 ? 1 : 2) === 1 ? 2 : 1);
-        openStacks(ws, id);
-      } break;
-      case 'columns': s.spaces.forEach(w => { closeColumns(w); openStacks(w, focused(w)); }); break; // after `min` or `max` changed
-      case 'workspace': s.current = arg === 'next' || arg === 'prev' ? (s.current + by + 4) % 4 : arg - 1; break;
-      case 'send': { const to = s.spaces[arg - 1];
-        if ((note = needs())) break;
-        if (to === ws) { note = 'already there'; break; }
-        const flag = ws.wins[at(ws, id)].flag;
-        leave(ws, id, () => { const w = ws.wins[at(ws, id)]; w.gone = 'away'; w.since = 1 + Math.max(0, ...ws.wins.map(x => x.since ?? 0)); });
-        const place = at(to, id);
-        if (place >= 0) { delete to.wins[place].gone; delete to.wins[place].since; delete to.wins[place].flag; focus(to, id); } else arrive(to, id);
-        if (flag === 'float') to.wins[at(to, id)].flag = 'float';
-        s.current = arg - 1; break; }
-      case 'turn': { // to the page (or strip column) number arg, as a swipe does
-        const u = units(ws)[arg]; if (!u) break;
-        const ids = ws.wins.slice(u.lo, u.hi + 1).filter(w => !w.gone).map(w => w.id);
-        if (!ids.includes(id)) focus(ws, ws.used.find(x => ids.includes(x)) ?? ids[0]);
-        break; }
-    }
+    const by = arg === 'prev' || arg === 'left' ? -1 : 1, aside = arg === 'left' || arg === 'right';
+    const step = (kind, way, what) => find(ws, id).c < 0 ? 'the window floats' : remember(ws, id, kind, way, what);
+    const needed = {
+      close: () => { leave(ws, id); s.spaces.forEach(w => forget(w, id)); },
+      move: () => aside ? step('side', by, moveSideways) : step('move', by, move),
+      swap: () => step('swap', by, swap),
+      grow: () => step('size', 1, grow),
+      shrink: () => step('size', -1, shrink),
+      page: () => movePage(ws, id, by),
+      around: () => around(ws, id),
+      split: () => { // the divider after the window in use, or before it
+        const { p, page, c, column, r } = find(ws, id);
+        const key = c < 0 ? null : column.rows[r + 1] ? [p, c, r + 1] : page.columns[c + 1] ? [p, c + 1] : r > 0 ? [p, c, r] : c > 0 ? [p, c] : null;
+        if (!key) return 'no divider';
+        divide(ws, key.join('.'), +arg);
+      },
+      float: () => {
+        const { page, c } = find(ws, id);
+        if (c >= 0) depart(ws, id, () => { takeOut(page, id); page.floating.push(id); });
+        else { page.floating = page.floating.filter(x => x !== id); land(ws, id, page); }
+        tidy(ws, id);
+      },
+      send: () => {
+        const to = s.spaces[arg - 1], floats = find(ws, id).c < 0; if (to === ws) return 'already there';
+        depart(ws, id, () => leave(ws, id));
+        // It arrives as it is now, floating or tiled, whatever it was when it left there.
+        const way = to.away.back[id];
+        if (way && floats) to.away.back[id] = { ...way, floated: way.floated ?? 0 }; else if (way && way.floated !== null) forget(to, id);
+        if (to.away.back[id]) { comeBack(to, id); focus(to, id); tidy(to, id); }
+        else if (floats && to.pages.length) { to.pages[Math.max(0, pageOf(to, focused(to)))].floating.push(id); focus(to, id); }
+        else if (floats) { to.pages.push(newPage([], [id])); focus(to, id); }
+        else arrive(to, id);
+        s.current = arg - 1;
+      },
+    };
+    const always = {
+      open: () => arrive(ws, letter(s.count++)),
+      focus: () => {
+        const list = shown(ws); if (list.includes(arg)) return focus(ws, arg);
+        if (!id) return 'no window';
+        return aside ? focusSideways(ws, id, by) : focus(ws, list[(list.indexOf(id) + by + list.length) % list.length]);
+      },
+      divide: () => divide(ws, arg, +share),
+      layout: () => toggleLayout(ws, id),
+      columns: () => s.spaces.forEach(w => { // after `min` or `max` changed: the last columns go under the ones before
+        for (const { columns } of w.pages) while (columns.length > most(w)) columns.pop().rows.forEach(x => intoColumn(columns.at(-1), x.id, -1));
+        tidy(w, focused(w)); }),
+      workspace: () => { s.current = arg === 'next' || arg === 'prev' ? (s.current + by + 4) % 4 : arg - 1; },
+      turn: () => { // to page (or strip column) number arg, as a swipe does
+        const ids = ws.pages[arg] ? idsOn(ws.pages[arg]) : []; if (ids.length && !ids.includes(id)) focus(ws, ws.used.find(x => ids.includes(x)) ?? ids[0]);
+      },
+    };
+    const note = (always[name] ?? (id ? needed[name] : () => 'no window'))() ?? null;
     s.spaces.forEach(w => { delete w.opts; });
     // A swipe that ends where the focus is already, as after a key turned the page, is no command.
     if (!['grow', 'shrink', 'move', 'swap'].includes(name) && !(name === 'turn' && focused(ws) === id)) s.spaces.forEach(w => { delete w.steps; });
     return { state: s, note };
   }
 
-  // A page with fewer columns than it must have isn't finished.
-  const isShort = (ws, u) => ws.layout === 'pages' && u.columns.length < fewest(ws, u.tiled.length);
-  // grow and shrink go on past a page with too few columns; the pages they leave behind open up,
-  // at the end nearer to where the window left.
-  // Shrink with only one window left to bring, which would leave one stack: the column in use goes to
-  // the page before instead, beside what is there, or its first window under that page's last column.
-  function back(ws, id) {
-    const all = shownBreaks(ws), own = tiledIds(ws).indexOf(id); let lo = own, hi = own;
-    while (lo > 0 && ws.breaks[all[lo - 1].k] === 0) lo--;
-    while (all[hi] && ws.breaks[all[hi].k] === 0) hi++;
-    const b = all[lo - 1];
-    if (!b || ws.breaks[b.k] !== 2) return 'nothing to bring over';
-    for (const k of b.gap ?? []) ws.breaks[k] = 0;
-    return set(ws, b.k, lo === own ? [1, 0] : [1], (old, v) => { ws.breaks[all[v === 1 ? hi : own].k] = 2; }) ? null : 'no room';
-  }
-  function resize(ws, id, step) {
-    const old = [...ws.breaks], sizes = [...ws.sizes], page = () => units(ws)[pageOf(ws, id)];
-    let note = step(ws, id);
-    if (!note && isShort(ws, page())) {
-      if (step === grow) { // the column in use lets its bottom windows out
-        while (isShort(ws, page())) {
-          const column = page().columns.find(col => col.some(t => t.id === id)); if (column.length < 2) break;
-          ws.breaks[shownBreaks(ws)[tiledIds(ws).indexOf(column.at(-1).id) - 1].k] = 1;
-        }
-      } else if (page().tiled.at(-1).id === tiledIds(ws).at(-1)) { ws.breaks = [...old]; ws.sizes = sizes; note = back(ws, id); }
-      else {
-        note = shrink(ws, page().tiled.at(-1).id);
-        while (!note && isShort(ws, page()) && !shrink(ws, page().tiled.at(-1).id));
-      }
-    }
-    if (note) { ws.breaks = old; return note; }
-    if (ws.layout === 'strip') for (const u of units(ws)) if (u.tiled.length > 1) for (const t of u.tiled) delete ws.wins[t.at].wide;
-    openStacks(ws, id);
-    return null;
-  }
-  // With a window not shown beside it, a break shown between two windows can be one stored elsewhere
-  // on the page. This puts each between the two, so that a command changes what is seen. A window not
-  // shown also gives up a column of its own, which would step in for one that a command takes away.
-  function settle(ws) {
-    for (const u of units(ws)) {
-      if (u.inner.length === u.hi - u.lo) continue; // all of them are shown
-      u.columns.slice(1).forEach((col, n) => { ws.sizes[u.inner[u.tiled.indexOf(col[0]) - 1]].beside = u.widths[n + 1] / u.widths[n]; });
-      for (let k = u.lo; k < u.hi; k++) if (ws.breaks[k] === 1 && !u.inner.includes(k)) { ws.breaks[k] = 0; ws.sizes[k] = { beside: 1, below: 1 }; }
-      const place = u.inner.map((_, n) => { const [a, b] = [u.tiled[n].at, u.tiled[n + 1].at]; return u.inner.find(k => k >= a && k < b) ?? a; });
-      if (place.every((k, n) => k === u.inner[n])) continue;
-      const all = []; for (let k = u.lo; k < u.hi; k++) all.push(k);
-      const from = [...u.inner, ...all.filter(k => !u.inner.includes(k))], to = [...place, ...all.filter(k => !place.includes(k))];
-      for (const of of [ws.breaks, ws.sizes]) { const old = [...of]; from.forEach((k, n) => { of[to[n]] = old[k]; }); }
-    }
-  }
-  // The steps of grow or shrink, or of moves, in one direction are remembered (`steps`), and the
-  // opposite command takes them back one at a time. Any other command clears them (in `run`).
-  function remember(ws, id, kind, by, step) {
-    const run = ws.steps?.kind === kind ? ws.steps : null;
-    if (run && run.by !== by) {
-      Object.assign(ws, run.before.pop());
-      if (!run.before.length) delete ws.steps;
-      return null;
-    }
-    const before = structuredClone({ wins: ws.wins, breaks: ws.breaks, sizes: ws.sizes });
-    settle(ws);
-    const note = step();
-    if (note) { Object.assign(ws, before); return note; }
-    openStacks(ws, id);
-    if (ws.opts.memory) ws.steps = { kind, by, before: [...(run?.before ?? []), before] };
-    return note;
-  }
-  // For every page in the list, windows not shown included: with one of them back, or the ones
-  // shown gone, it still has enough columns. `from`: a window on the page that was changed.
-  function openStacks(ws, id) {
-    if (ws.layout !== 'pages') return;
-    const from = at(ws, id);
-    for (let i = 0; i < ws.wins.length;) {
-      const [lo, hi] = unit(ws, i);
-      for (let c = columnsIn(ws, lo, hi); c < fewest(ws, hi - lo + 1); c++) {
-        const k = hi < from ? ws.breaks.lastIndexOf(0, hi - 1) : ws.breaks.indexOf(0, lo);
-        ws.breaks[k] = 1;
-        if (!units(ws).some(u => u.inner.includes(k))) ws.sizes[k].beside = 1; // not seen, so it has no width to keep
-      }
-      i = hi + 1;
-    }
-  }
-
-  // After `max` went down: the last columns go under the ones before.
-  function closeColumns(ws) {
-    if (ws.layout !== 'pages') return;
-    for (let i = 0; i < ws.wins.length;) {
-      const [lo, hi] = unit(ws, i);
-      for (let c = columnsIn(ws, lo, hi); c > ws.opts.max; c--) ws.breaks[ws.breaks.lastIndexOf(1, hi - 1)] = 0;
-      i = hi + 1;
-    }
-  }
-
-  const trade = (ws, one, other) => {
-    const a = at(ws, one), b = at(ws, other); [ws.wins[a], ws.wins[b]] = [ws.wins[b], ws.wins[a]];
-    // The width is the column's, not the window's.
-    if (ws.layout === 'strip') [ws.wins[a].wide, ws.wins[b].wide] = [ws.wins[b].wide, ws.wins[a].wide];
-  };
-
-  function tradeBeside(ws, id, by) {
-    const list = tiledIds(ws), beside = list[list.indexOf(id) + by];
-    if (!beside) return by > 0 ? 'already the last' : 'already the first';
-    trade(ws, id, beside);
-    return null;
-  }
-
-  // The window in use passes what is next to it: a window in its column, by trading places; the
-  // column break, which gives it a free column, or joins it to the column beside; or the page break. Then it leaves its page
-  // as if it closed there and joins the next one at the edge it came over, where only the column
-  // there changes. Past the last window it makes a page. Past the first it makes a column, the big
-  // place on the left, and from there a page.
-  const joinable = (ws, page) => page.columns.length > fewest(ws, page.tiled.length);
-  function move(ws, id, by) {
-    const list = tiledIds(ws), n = list.indexOf(id), beside = list[n + by];
-    if (ws.layout === 'strip') return tradeBeside(ws, id, by);
-    if (beside && pageOf(ws, beside) === pageOf(ws, id)) {
-      const all = shownBreaks(ws), ahead = by > 0 ? all[n] : all[n - 1], behind = by > 0 ? all[n - 1] : all[n];
-      if (ws.breaks[ahead.k] !== 1) return trade(ws, id, beside), null;
-      const page = units(ws)[pageOf(ws, id)];
-      if (!behind || ws.breaks[behind.k] !== 0) { // alone in its column
-        if (joinable(ws, page)) ws.breaks[ahead.k] = 0; else trade(ws, id, beside);
-        return null;
-      }
-      if (page.columns.length < ws.opts.max) { ws.breaks[behind.k] = 1; return null; }
-      for (const of of [ws.breaks, ws.sizes]) [of[ahead.k], of[behind.k]] = [of[behind.k], of[ahead.k]];
-      return null;
-    }
-    const page = units(ws)[pageOf(ws, id)], all = shownBreaks(ws), own = by > 0 ? all[n - 1] : all[n], leaves = page.tiled.length > 1;
-    if (!beside && !leaves) return by > 0 ? 'already on the last page' : 'already on the first page';
-    const across = all.find(b => page.inner.includes(b.k) && ws.breaks[b.k] === 1), apart = leaves && (!beside || ws.opts.alone);
-    if (leaves && ws.breaks[own.k] === 0 && page.columns.length < ws.opts.max) { ws.breaks[own.k] = 1; return null; } // a column is free
-    if (apart && by < 0 && ws.breaks[own.k] === 0) {
-      for (const of of [ws.breaks, ws.sizes]) [of[own.k], of[across.k]] = [of[across.k], of[own.k]];
-      return null;
-    }
-    // Onto a page of its own next to the one it leaves, or onto the page beside.
-    const used = [...ws.used], [entry] = ws.wins.slice(at(ws, id)), to = apart ? list[n - by] : beside;
-    drop(ws, id, leaves && page.columns.length - (ws.breaks[own.k] === 0 ? 0 : 1) >= fewest(ws, page.tiled.length - 1));
-    const [lo, hi] = unit(ws, at(ws, to));
-    const kind = apart ? 2 : columnsIn(ws, lo, hi) < ws.opts.max ? 1 : 0;
-    if (by > 0 === !apart) { ws.wins.splice(lo, 0, entry); addBreak(ws, lo, kind); }
-    else { ws.wins.splice(hi + 1, 0, entry); addBreak(ws, hi, kind); }
-    ws.used = used;
-    return null;
-  }
-
-  // Trades places with the neighbour in the list on the same page. Past the page's edge that would
-  // send the other window back, so there it is a move.
-  function swap(ws, id, by) {
-    const list = tiledIds(ws), beside = list[list.indexOf(id) + by];
-    const onPage = beside && pageOf(ws, beside) === pageOf(ws, id);
-    return ws.layout === 'strip' || onPage ? tradeBeside(ws, id, by) : move(ws, id, by);
-  }
-
-  // To the column or page on one side, whatever is above or below in its own column: the window goes
-  // to the end of its column that is next to that side in the list, and moves on from there.
-  function moveSideways(ws, id, by) {
-    if (ws.layout === 'strip') return tradeBeside(ws, id, by);
-    const page = units(ws)[pageOf(ws, id)], { columns, inner, tiled } = page, c = columns.findIndex(col => col.some(t => t.id === id)), own = columns[c].map(t => t.id);
-    if (own.length === 1 && columns[c + by] && !joinable(ws, page)) { // past the whole column, as it can't join it
-      const both = [...columns[Math.min(c, c + by)], ...columns[Math.max(c, c + by)]], start = tiled.indexOf(both[0]), between = inner.slice(start, start + both.length - 1);
-      const places = both.map(t => t.at), turn = list => by > 0 ? [...list.slice(1), list[0]] : [list.at(-1), ...list.slice(0, -1)];
-      const wins = turn(places.map(k => ws.wins[k])), breaks = turn(between.map(k => ws.breaks[k])), sizes = turn(between.map(k => ws.sizes[k]));
-      places.forEach((k, n) => { ws.wins[k] = wins[n]; });
-      between.forEach((k, n) => { ws.breaks[k] = breaks[n]; ws.sizes[k] = sizes[n]; });
-      return null;
-    }
-    const drawn = Object.fromEntries(geometry(ws).wins.map(w => [w.id, w]));
-    for (let n = own.indexOf(id) + by; own[n]; n += by) trade(ws, id, own[n]);
-    const note = move(ws, id, by);
-    if (!note) level(ws, id, drawn);
-    return note;
-  }
-  // The window lands where its middle is nearest to where it was, the same from both sides. Between two
-  // places as near, it is the outer one, so the lowest window stays the lowest, or the upper one from the
-  // middle.
-  function level(ws, id, drawn) {
-    const { columns } = units(ws)[pageOf(ws, id)], ids = columns.find(c => c.some(t => t.id === id)).map(t => t.id);
-    const to = nearestPlace(ids.filter(x => x !== id).map(x => drawn[x].h), drawn[id].y + drawn[id].h / 2);
-    for (let n = ids.indexOf(id); n !== to; n += Math.sign(to - n)) trade(ws, id, ids.filter(x => x !== id)[n < to ? n : n - 1]);
-  }
-
-  // Where in a column of these heights a window goes to have its middle nearest to `middle`, given an equal share.
-  function nearestPlace(heights, middle) {
-    const all = heights.reduce((a, b) => a + b, 0), n = heights.length; let above = 0, best = 0, least = Infinity;
-    for (let k = 0; k <= n; k++) {
-      const off = Math.abs((above * n / all + .5) / (n + 1) - middle);
-      if (off < least - 1e-6 || off < least + 1e-6 && middle > .5 + 1e-6) { best = k; least = off; }
-      above += heights[k];
-    }
-    return best;
-  }
-
-  // The page of the window in use trades places with the page on one side, and neither changes. In the
-  // strip it is the column.
-  function movePage(ws, id, by) {
-    const pages = units(ws), p = pageOf(ws, id), beside = pages[p + by];
-    if (!beside) return 'nothing on that side';
-    const [first, second] = by > 0 ? [pages[p], beside] : [beside, pages[p]], { lo } = first, end = second.hi;
-    // What is not shown between the two stays with the second.
-    const cut = by > 0 ? first.hi : second.lo - 1;
-    ws.wins.splice(lo, end - lo + 1, ...ws.wins.slice(cut + 1, end + 1), ...ws.wins.slice(lo, cut + 1));
-    for (const of of [ws.breaks, ws.sizes]) of.splice(lo, end - lo, ...of.slice(cut + 1, end), of[cut], ...of.slice(lo, cut));
-    return null;
-  }
-
-  // To the column on one side, or the nearest one of the page there: the window last used in it.
-  function focusSideways(ws, id, by) {
-    const pages = units(ws), p = pageOf(ws, id), here = pages[p].columns, c = here.findIndex(col => col.some(t => t.id === id));
-    // A floating window is in no column: from there it is the outer one on that side.
-    let to = c < 0 ? here.at(by > 0 ? -1 : 0) : here[c + by];
-    if (!to) { const next = pages[p + by]; if (!next) return 'nothing on that side'; to = next.columns.at(by > 0 ? 0 : -1) ?? next.floating; }
-    const ids = to.map(t => t.id);
-    focus(ws, ws.used.find(x => ids.includes(x)) ?? ids[0]);
-    return null;
-  }
-
-  // The page turns clockwise: up the left column, over, and down the right one. The places stay, the windows
-  // go round. Two windows have four places where a page may be one stack: left, top, right and below.
-  function around(ws, id) {
-    if (!id) return 'no window';
-    if (ws.layout === 'strip') return 'only on pages';
-    if (ws.wins[at(ws, id)].flag) return 'the window floats';
-    if (units(ws)[pageOf(ws, id)].tiled.length < 2) return 'alone on its page';
-    settle(ws);
-    const { lo, hi, inner, tiled, columns } = units(ws)[pageOf(ws, id)], quarter = tiled.length === 2 && ws.opts.min === 1;
-    if (!quarter || columns.length === 1) {
-      const round = columns.length > 1 ? [...columns[0].toReversed(), ...columns.slice(1).flat()] : tiled, entries = round.map(t => ws.wins[t.at]);
-      round.forEach((t, n) => { ws.wins[t.at] = entries.at(n - 1); });
-    }
-    if (quarter) {
-      const [k] = inner, size = ws.sizes[k];
-      if (columns.length > 1) ws.breaks.fill(0, lo, hi); else ws.breaks[k] = 1;
-      const [now] = units(ws)[pageOf(ws, id)].inner;
-      ws.sizes[k] = ws.sizes[now]; ws.sizes[now] = size;
-    }
-    openStacks(ws, id);
-    return null;
-  }
-
-  // Each window as a share of the display, x counted along the workspace, and the dividers
-  // between them: k is the break, `from` and `size` the stretch it moves in.
+  // Each window as a share of the display, x counted along the workspace, and the dividers between them:
+  // `k` names it for `divide`, `from` and `size` are the stretch it moves in, `stops` where the view can rest.
   function geometry(ws) {
-    const wins = [], dividers = [], stops = []; let x = 0; // stops: each page or strip column, where the view can rest
-    const strip = ws.layout === 'strip';
-    for (const u of units(ws)) {
-      const wide = strip && !isWide(u) ? .5 : 1; stops.push({ x, w: wide });
-      let cx = x;
-      u.columns.forEach((c, n) => {
-        const w = strip ? wide : u.widths[n];
-        if (n) dividers.push({ k: u.inner[u.tiled.indexOf(c[0]) - 1], row: false, x: cx, y: 0, from: cx - u.widths[n - 1], size: u.widths[n - 1] + w });
-        let y = 0;
-        c.forEach((m, k) => {
-          const h = u.heights[n][k];
-          if (k) dividers.push({ k: u.inner[u.tiled.indexOf(m) - 1], row: true, x: cx, w, y, from: wins.at(-1).y, size: wins.at(-1).h + h });
-          wins.push({ id: m.id, x: cx, y, w, h }); y += h;
+    const wins = [], dividers = [], stops = [], sum = (list, side) => list.reduce((a, b) => a + b[side], 0), strip = ws.layout === 'strip'; let x = 0;
+    ws.pages.forEach((page, p) => {
+      const wide = strip && !page.wide ? .5 : 1, all = sum(page.columns, 'w'); let cx = x; stops.push({ x, w: wide });
+      page.columns.forEach((col, c) => {
+        const w = col.w / all * wide, high = sum(col.rows, 'h'); let y = 0;
+        if (c) { const before = page.columns[c - 1].w / all; dividers.push({ k: `${p}.${c}`, row: false, x: cx, y: 0, from: cx - before, size: before + w }); }
+        col.rows.forEach((row, r) => {
+          const h = row.h / high;
+          if (r) dividers.push({ k: `${p}.${c}.${r}`, row: true, x: cx, w, y, from: wins.at(-1).y, size: wins.at(-1).h + h });
+          wins.push({ id: row.id, x: cx, y, w, h }); y += h;
         });
         cx += w;
       });
-      u.floating.forEach((m, n) => wins.push({ id: m.id, x: x + .2 + n * .06, y: .22 + n * .06, w: strip ? .3 : .45, h: .5, float: true }));
+      page.floating.forEach((id, n) => wins.push({ id, x: x + .2 + n * .06, y: .22 + n * .06, w: strip ? .3 : .45, h: .5, float: true }));
       x += wide;
-    }
+    });
     return { wins, dividers, stops, width: Math.max(1, x) };
-  }
-  // The divider at break k goes to `share` of the stretch it moves in; only the windows on its two
-  // sides change, so the two keep what they had between them.
-  function divide(ws, k, share) {
-    share = Math.min(.9, Math.max(.1, share));
-    const u = units(ws).find(u => u.inner.includes(k)); if (!u) return;
-    // The breaks of its kind beside each other: between the columns, or down the column it is in.
-    const side = SIDE[ws.breaks[k]], c = u.columns.findIndex(col => col.includes(u.tiled[u.inner.indexOf(k)]));
-    const start = u.tiled.indexOf(u.columns[c][0]), row = side === 'below';
-    const edges = row ? u.inner.slice(start, start + u.columns[c].length - 1) : u.inner.filter(k => ws.breaks[k] === 1);
-    const old = row ? u.heights[c] : u.widths, now = [...old], n = edges.indexOf(k), both = old[n] + old[n + 1], ratio = (list, m) => list[m + 1] / list[m];
-    now[n] = both * share; now[n + 1] = both * (1 - share);
-    edges.forEach((e, m) => { if (Math.abs(m - n) < 2) ws.sizes[e][side] *= ratio(now, m) / ratio(old, m); });
   }
 
   // MARK: checker
+  // The pages as the rules look at them.
+  const units = ws => ws.pages.map(p => ({ tiled: cells(p), floating: p.floating.map(id => ({ id })), columns: p.columns.map(c => c.rows), widths: p.columns.map(c => c.w / p.columns.reduce((a, b) => a + b.w, 0)) }));
+  const floats = (ws, id) => ws.pages.some(p => p.floating.includes(id));
   const picture = s => s.spaces.map(w => `${text(w)} @${focused(w)}`).join(' ; ');
   // To compare sizes. By a prime, so that a share such as 49/64 isn't on the edge between two values.
   const rounded = v => Math.round(v * 1e5 + .137); // off the boundary for halves, tenths and the like
   const drawn = ws => geometry(ws).wins.map(b => [b.id, ...[b.x, b.y, b.w, b.h].map(v => rounded(v))].join()).join(' ');
   const places = s => s.spaces.map(w => text(w) + drawn(w)).join(' ; ');
-  // With the sizes breaks remember but don't show now.
-  const whole = s => picture(s) + places(s) + JSON.stringify(s.spaces.map(w => w.sizes.map(z => [rounded(z.beside), rounded(z.below)])) + s.spaces.map(w => geometry(w).stops.map(t => t.w)));
+  const whole = s => picture(s) + places(s) + JSON.stringify(s.spaces.map(w => geometry(w).stops.map(t => t.w)));
   const mates = ws => { const m = {}; units(ws).forEach((u, n) => [...u.tiled, ...u.floating].forEach(w => { m[w.id] = n; })); return m; };
   const MOVES = ['move next', 'move prev', 'move left', 'move right', 'swap next', 'swap prev'];
   const rules = {
-    'no page has too many columns': s => s.spaces.every(w => columnsOk({ ...w, opts: s.opts })),
-    'a page has enough columns, as far as it has windows': s => s.spaces.every(w => units(w).every(u => !isShort({ ...w, opts: s.opts }, u))),
-    'a window is on one workspace': s => { const all = s.spaces.flatMap(w => w.wins.filter(x => x.gone !== 'away').map(x => x.id)); return new Set(all).size === all.length; },
-    'one break between each two windows': s => s.spaces.every(w => w.breaks.length === Math.max(0, w.wins.length - 1) && w.sizes.length === w.breaks.length),
+    'no page has too many columns': s => s.spaces.every(w => w.pages.every(p => p.columns.length <= (w.layout === 'strip' ? 1 : s.opts.max))),
+    'a page has enough columns, as far as it has windows': s => s.spaces.every(w => w.layout === 'strip' || w.pages.every(p => p.columns.length >= Math.min(s.opts.min, s.opts.max, cells(p).length))),
+    'a window is in one place': s => { const all = s.spaces.flatMap(shown); return new Set(all).size === all.length; },
+    'no page or column is empty, and every size is one': s => s.spaces.every(w => w.pages.every(p => idsOn(p).length && p.columns.every(c => c.rows.length && c.w > 0 && c.rows.every(x => x.id && x.h > 0)))),
     'the focus is on a window shown, if there is one': s => s.spaces.every(w => shown(w).length ? shown(w).includes(focused(w)) : focused(w) === null),
     'open, close: all as before': s => { const o = run(s, 'open').state; return whole(run(o, 'close').state) === whole(s); },
-    'float, tile: all as before': s => whole(run(run(s, 'float').state, 'float').state) === whole(s),
+    'float, tile: all as before': s => floats(s.spaces[s.current], focused(s.spaces[s.current])) || whole(run(run(s, 'float').state, 'float').state) === whole(s),
     'send away and back: places as before': s => { if (!focused(s.spaces[s.current])) return true; const to = (s.current + 1) % 4 + 1; return places(run(run(s, `send ${to}`).state, `send ${s.current + 1}`).state) === places(s); },
+    'two windows sent away come back in their order, whichever is first': s => {
+      const ws = s.spaces[s.current], one = focused(ws), list = tiledIds(ws), here = s.current + 1, to = here % 4 + 1;
+      const other = list[list.indexOf(one) + 1] ?? list[list.indexOf(one) - 1]; if (!list.includes(one) || !other) return true;
+      const gone = [`focus ${one}`, `send ${to}`, `workspace ${here}`, `focus ${other}`, `send ${to}`].reduce((q, c) => run(q, c).state, s);
+      return [[one, other], [other, one]].every(([a, b]) => `${tiledIds([`focus ${a}`, `send ${here}`, `workspace ${to}`, `focus ${b}`, `send ${here}`].reduce((q, c) => run(q, c).state, gone).spaces[s.current])}` === `${list}`); },
     'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
       const a = mates(s.spaces[s.current]), b = mates(run(s, c).state.spaces[s.current]), both = Object.keys(a).filter(x => x in b);
       return s.spaces[s.current].layout === 'strip' || both.every(x => both.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
@@ -682,17 +558,14 @@ const Model = (() => {
       const [a, b] = [ends(ws), ends(now)];
       return !(b[0] < a[0] && b[1] > a[1]); },
     'a move that leaves windows alone first does the same whatever pages are around': s => !s.opts.alone || MOVES.every(c => {
-      const ws = s.spaces[s.current], id = focused(ws); if (ws.layout === 'strip' || !id || ws.wins[at(ws, id)].flag) return true;
-      const [lo, hi] = unit(ws, at(ws, id)), ids = ws.wins.slice(lo, hi + 1).map(w => w.id);
-      if (units(ws)[pageOf(ws, id)].tiled.length < 2) return true;
-      const cut = (w, a, b) => ({ ...w, steps: undefined, wins: w.wins.slice(a, b + 1), breaks: w.breaks.slice(a, b), sizes: w.sizes.slice(a, b), used: w.used.filter(x => ids.includes(x)) });
-      const go = w => { const t = clone(s); t.spaces[t.current] = w; return run(t, c).state.spaces[t.current]; };
-      const full = go(cut(ws, 0, ws.wins.length - 1)), places = ids.map(x => at(full, x));
-      const [first, last] = [Math.min(...places), Math.max(...places)];
-      return [full.breaks[first - 1], full.breaks[last]].every(b => b === undefined || b === 2) && text(go(cut(ws, lo, hi))) === text(cut(full, first, last)); }),
+      const ws = s.spaces[s.current], id = focused(ws); if (ws.layout === 'strip' || !id || floats(ws, id)) return true;
+      const p = pageOf(ws, id), page = ws.pages[p]; if (cells(page).length < 2) return true;
+      const go = w => { const t = clone(s); t.spaces[t.current] = { ...w, steps: undefined }; return run(t, c).state.spaces[t.current]; };
+      const full = go(ws), alone = go({ ...ws, pages: [page], used: ws.used.filter(x => idsOn(page).includes(x)) });
+      return text({ ...full, pages: full.pages.slice(p, full.pages.length - (ws.pages.length - p - 1)) }) === text(alone); }),
     'a move off a page leaves the others in their columns, if those are enough': s => MOVES.every(c => {
       const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
-      const ws = f.spaces[f.current], id = focused(ws); if (ws.layout === 'strip' || !id || ws.wins[at(ws, id)].flag) return true;
+      const ws = f.spaces[f.current], id = focused(ws); if (ws.layout === 'strip' || !id || floats(ws, id)) return true;
       const old = units(ws)[pageOf(ws, id)], others = old.tiled.map(t => t.id).filter(x => x !== id), now = run(f, c).state.spaces[f.current];
       if (!others.length || pageOf(now, id) === pageOf(now, others[0])) return true;
       const columns = u => JSON.stringify(u.columns.map(col => col.map(t => t.id).filter(x => x !== id)).filter(col => col.length));
@@ -700,12 +573,12 @@ const Model = (() => {
     'a page moves past the one beside it, no page changes, and the opposite one undoes it': s => [['page left', 'page right', -1], ['page right', 'page left', 1]].every(([a, b, by]) => {
       const ws = s.spaces[s.current], id = focused(ws), p = pageOf(ws, id); if (!id) return true;
       // Each page with its sizes, in order.
-      const pages = q => { const w = q.spaces[q.current]; return units(w).map(u => JSON.stringify([u.columns.map(c => c.map(t => t.id)), u.floating.map(t => t.id), u.inner.map(k => w.sizes[k])])); };
+      const pages = q => { const w = q.spaces[q.current]; return units(w).map(u => JSON.stringify([u.columns.map(c => c.map(t => t.id)), u.floating.map(t => t.id), u.widths, u.tiled.map(t => t.h)])); };
       const before = pages(s), q = run(s, a); if (!before[p + by]) return !!q.note;
       const after = [...before]; [after[p], after[p + by]] = [after[p + by], after[p]];
       return focused(q.state.spaces[s.current]) === id && `${pages(q.state)}` === `${after}` && `${pages(run(q.state, b).state)}` === `${before}`; }),
     'strip: a column of one grows to full and back, a swap leaves the widths, and nothing else moves': s => {
-      const ws = s.spaces[s.current], id = focused(ws); if (ws.layout !== 'strip' || !id || ws.wins[at(ws, id)].flag) return true;
+      const ws = s.spaces[s.current], id = focused(ws); if (ws.layout !== 'strip' || !id || floats(ws, id)) return true;
       const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const widths = q => geometry(q.spaces[q.current]).stops.map(t => t.w), order = q => text(q.spaces[q.current]), p = pageOf(ws, id), was = widths(f);
       if (!['swap next', 'swap prev'].every(c => `${widths(run(f, c).state)}` === `${was}`)) return false;
@@ -740,7 +613,7 @@ const Model = (() => {
       const columns = units(ws).reduce((n, u) => n + Math.max(1, u.columns.length), 0); let now = s, n = 0, q;
       while (!(q = run(now, 'focus left')).note) { now = q.state; if (++n > columns) return false; }
       n = 1; while (!(q = run(now, 'focus right')).note) { now = q.state; if (++n > columns) return false; }
-      return places(now) === places(s) && (n === columns || ws.wins.some(w => w.flag)); },
+      return places(now) === places(s) && (n === columns || ws.pages.some(p => p.floating.length)); },
     'any other command ends what they take back': s => ['focus next', 'open', 'around', 'split 0.6', 'workspace next'].every(c =>
       ['grow', 'move next'].every(a => run(run(s, a).state, c).state.spaces.every(w => !w.steps))),
     'a swap on a page changes no break, and the opposite one undoes it': s => [['swap next', 'swap prev', 1], ['swap prev', 'swap next', -1]].every(([a, b, by]) => {
@@ -788,7 +661,7 @@ const Model = (() => {
     }
     return { states, distinct: passed.size, failures };
   }
-  return { initial, run, units, geometry, text, focused, shown, pageOf, check, play, picture, rules, defaults };
+  return { initial, run, geometry, text, focused, check, play, picture, rules, defaults };
 })();
 </script>
 
@@ -820,7 +693,7 @@ const nearest = (list, x) => list.reduce((best, r) => Math.abs(r - x) < Math.abs
 // Brings every page to the numbers of columns allowed now.
 function fit() {
   const open = Model.run(state, 'columns').state;
-  if (JSON.stringify(open.spaces.map(w => w.breaks)) !== JSON.stringify(state.spaces.map(w => w.breaks))) state = open;
+  if (JSON.stringify(open.spaces.map(w => w.pages)) !== JSON.stringify(state.spaces.map(w => w.pages))) state = open;
 }
 
 function render(note = '') {

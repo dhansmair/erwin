@@ -57,7 +57,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   select, input { font: inherit; }
   .mini { display: flex; gap: 5px; align-items: center; margin: 5px 0; overflow-x: auto; }
   .mini > span { width: 14px; color: var(--dim); flex: none; }
-  .page { position: relative; width: 56px; height: 35px; flex: none; background: var(--desk); border-radius: 3px; outline: 1px solid var(--line); margin: 2px; cursor: pointer; }
+  .page { position: relative; overflow: hidden; width: 56px; height: 35px; flex: none; background: var(--desk); border-radius: 3px; outline: 1px solid var(--line); margin: 2px; cursor: pointer; }
   .page.now { outline: 2px solid var(--accent); }
   .page i { position: absolute; border: 1px solid var(--panel); border-radius: 2px; font: 700 9px system-ui; color: #fff; display: grid; place-items: center; }
   pre { margin: 6px 0 0; white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; }
@@ -97,6 +97,8 @@ const Model = (() => {
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', wins: [], breaks: [], sizes: [], used: [] })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
 
+  // A strip column is half the view wide, or all of it: `wide` on its only window.
+  const isWide = u => u.tiled.length === 1 && !!u.tiled[0].wide;
   const isTiled = w => !w.flag && !w.gone; // flag: 'float'; gone: 'hidden' or 'away'
 
   // The members of the unit at index i: a page, or in the strip a column.
@@ -236,12 +238,15 @@ const Model = (() => {
       const up = []; for (let v = ws.breaks[b.k] + 1; v <= top; v++) up.push(v);
       if (set(ws, b.k, up)) return null;
     }
-    return 'already full';
+    const u = units(ws)[pageOf(ws, id)];
+    if (ws.layout === 'pages' || isWide(u)) return 'already full';
+    ws.wins[u.tiled[0].at].wide = true; return null;
   }
   // Shrink weakens the break after the column in use: the next window comes in, and the old break
   // goes after it, so what follows stays apart. At the end of the list it is the break before the
   // window in use, which moves back.
   function shrink(ws, id) {
+    if (ws.layout === 'strip' && isWide(units(ws)[pageOf(ws, id)])) { delete ws.wins[at(ws, id)].wide; return null; }
     const all = shownBreaks(ws), own = tiledIds(ws).indexOf(id); let n = own;
     while (all[n] && ws.breaks[all[n].k] === 0) n++;
     const last = !all[n], b = last ? all[own - 1] : all[n], next = last ? null : all[n + 1];
@@ -340,6 +345,7 @@ const Model = (() => {
       else note = step(ws, id);
     }
     if (note) { ws.breaks = old; return note; }
+    if (ws.layout === 'strip') for (const u of units(ws)) if (u.tiled.length > 1) for (const t of u.tiled) delete ws.wins[t.at].wide;
     openStacks(ws, id);
     return null;
   }
@@ -382,7 +388,11 @@ const Model = (() => {
     }
   }
 
-  const trade = (ws, one, other) => { const a = at(ws, one), b = at(ws, other); [ws.wins[a], ws.wins[b]] = [ws.wins[b], ws.wins[a]]; };
+  const trade = (ws, one, other) => {
+    const a = at(ws, one), b = at(ws, other); [ws.wins[a], ws.wins[b]] = [ws.wins[b], ws.wins[a]];
+    // The width is the column's, not the window's.
+    if (ws.layout === 'strip') [ws.wins[a].wide, ws.wins[b].wide] = [ws.wins[b].wide, ws.wins[a].wide];
+  };
 
   function tradeBeside(ws, id, by) {
     const list = tiledIds(ws), beside = list[list.indexOf(id) + by];
@@ -513,9 +523,10 @@ const Model = (() => {
   // Each window as a share of the display, x counted along the workspace, and the dividers
   // between them: k is the break, `from` and `size` the stretch it moves in.
   function geometry(ws) {
-    const wins = [], dividers = []; let x = 0;
-    const strip = ws.layout === 'strip', wide = strip ? .5 : 1;
+    const wins = [], dividers = [], stops = []; let x = 0; // stops: each page or strip column, where the view can rest
+    const strip = ws.layout === 'strip';
     for (const u of units(ws)) {
+      const wide = strip && !isWide(u) ? .5 : 1; stops.push({ x, w: wide });
       const across = u.inner.find(k => ws.breaks[k] === 1), left = u.columns.length > 1 ? ws.sizes[across].left : 1;
       u.columns.forEach((c, n) => {
         const cx = x + (n ? left : 0), w = strip ? wide : n ? 1 - left : left;
@@ -530,7 +541,7 @@ const Model = (() => {
       u.floating.forEach((m, n) => wins.push({ id: m.id, x: x + .2 + n * .06, y: .22 + n * .06, w: strip ? .3 : .45, h: .5, float: true }));
       x += wide;
     }
-    return { wins, dividers, width: Math.max(1, x) };
+    return { wins, dividers, stops, width: Math.max(1, x) };
   }
   // The divider at break k goes to `share` of the stretch it moves in; only the windows on its two
   // sides change, so the two keep what they had between them.
@@ -551,7 +562,7 @@ const Model = (() => {
   const drawn = ws => geometry(ws).wins.map(b => [b.id, ...[b.x, b.y, b.w, b.h].map(v => rounded(v))].join()).join(' ');
   const places = s => s.spaces.map(w => text(w) + drawn(w)).join(' ; ');
   // With the sizes breaks remember but don't show now.
-  const whole = s => picture(s) + places(s) + JSON.stringify(s.spaces.map(w => w.sizes.map(z => [rounded(z.left), rounded(z.below)])));
+  const whole = s => picture(s) + places(s) + JSON.stringify(s.spaces.map(w => w.sizes.map(z => [rounded(z.left), rounded(z.below)])) + s.spaces.map(w => geometry(w).stops.map(t => t.w)));
   const mates = ws => { const m = {}; units(ws).forEach((u, n) => [...u.tiled, ...u.floating].forEach(w => { m[w.id] = n; })); return m; };
   const MOVES = ['move next', 'move prev', 'move left', 'move right', 'swap next', 'swap prev'];
   const rules = {
@@ -611,6 +622,14 @@ const Model = (() => {
       const before = pages(s), q = run(s, a); if (!before[p + by]) return !!q.note;
       const after = [...before]; [after[p], after[p + by]] = [after[p + by], after[p]];
       return focused(q.state.spaces[s.current]) === id && `${pages(q.state)}` === `${after}` && `${pages(run(q.state, b).state)}` === `${before}`; }),
+    'strip: a column of one grows to full and back, a swap leaves the widths, and nothing else moves': s => {
+      const ws = s.spaces[s.current], id = focused(ws); if (ws.layout !== 'strip' || !id || ws.wins[at(ws, id)].flag) return true;
+      const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
+      const widths = q => geometry(q.spaces[q.current]).stops.map(t => t.w), order = q => text(q.spaces[q.current]), p = pageOf(ws, id), was = widths(f);
+      if (!['swap next', 'swap prev'].every(c => `${widths(run(f, c).state)}` === `${was}`)) return false;
+      if (units(ws)[p].tiled.length > 1 || was[p] === 1) return true;
+      const q = run(f, 'grow'), now = widths(q.state), back = clone(q.state); back.spaces.forEach(w => { delete w.steps; });
+      return now[p] === 1 && now.every((w, k) => k === p || w === was[k]) && order(q.state) === order(f) && whole(run(back, 'shrink').state) === whole(f); },
     'round the page: four sides, or two without stacks, then as before, and nothing else moves': s => {
       const ws = s.spaces[s.current], id = focused(ws), first = run(s, 'around'); if (first.note) return true;
       const others = w => { const p = pageOf(w, id); return JSON.stringify([tiledIds(w).filter(x => x !== id), units(w).filter((_, n) => n !== p).map(u => u.columns.map(c => c.map(t => t.id)))]); };
@@ -637,7 +656,7 @@ const Model = (() => {
       return ws.layout === 'strip' || page(ws) !== page(next) || left(ws) === null || left(next) === null || rounded(left(ws)) === rounded(left(next)); }),
     'grow and shrink change what is shown, or say why not': s => ['grow', 'shrink'].every(c => {
       const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
-      const q = run(f, c), n = s.current; return q.note || text(q.state.spaces[n]).replace(/[()]/g, '') !== text(s.spaces[n]).replace(/[()]/g, ''); }),
+      const q = run(f, c), n = s.current; const look = w => text(w).replace(/[()]/g, '') + geometry(w).stops.map(t => t.w); return q.note || look(q.state.spaces[n]) !== look(s.spaces[n]); }),
     'closing a window sent away changes nothing where it was': s => { const w = s.spaces[s.current]; if (!focused(w)) return true;
       const sent = run(s, `send ${(s.current + 1) % 4 + 1}`).state, closed = run(sent, 'close').state; return places({ spaces: [sent.spaces[s.current]] }) === places({ spaces: [closed.spaces[s.current]] }); },
     'tiled windows fill their page and none is cut': s => s.spaces.every(w => w.layout === 'strip' || units(w).every((u, n) => {
@@ -694,6 +713,9 @@ function act(command) {
 }
 
 const boxes = ws => { const g = Model.geometry(ws); return { ...g, list: g.wins }; };
+// Where the view can rest: at the start of a page or column, or at the end of the last one.
+const rests = ({ stops, width }) => stops.map(t => Math.min(t.x, width - 1));
+const nearest = (list, x) => list.reduce((best, r) => Math.abs(r - x) < Math.abs(best - x) ? r : best, list[0] ?? 0);
 
 // Opens the stacks there are once a page may not be one.
 function fit() {
@@ -707,10 +729,10 @@ function render(note = '') {
     let row = display.children[n];
     if (!row) { row = display.appendChild(document.createElement('div')); row.className = 'row'; row.dataset.n = n + 1;
       row.addEventListener('scroll', follow); }
-    const { list, width, dividers } = boxes(w), unit = w.layout === 'strip' ? .5 : 1;
-    const snaps = Math.round(width / unit), have = row.querySelectorAll('.snap');
+    const { list, dividers, stops } = boxes(w);
+    const snaps = stops.length, have = row.querySelectorAll('.snap');
     for (let k = have.length; k < snaps; k++) row.append(Object.assign(document.createElement('div'), { className: 'snap' }));
-    row.querySelectorAll('.snap').forEach((e, k) => { if (k >= snaps) e.remove(); else { e.style.left = k * unit * 100 + '%'; e.style.width = unit * 100 + '%'; } });
+    row.querySelectorAll('.snap').forEach((e, k) => { if (k >= snaps) e.remove(); else { e.style.left = stops[k].x * 100 + '%'; e.style.width = stops[k].w * 100 + '%'; } });
     const old = new Map([...row.querySelectorAll('.win')].map(e => [e.dataset.id, e]));
     for (const b of list) {
       let e = old.get(b.id); old.delete(b.id);
@@ -731,9 +753,9 @@ function render(note = '') {
     });
     const f = list.find(b => b.id === Model.focused(w)), size = row.clientWidth;
     if (f && !swiping) {
-      let to = Math.floor(f.x) * size;
-      if (w.layout === 'strip') { const col = Math.floor(f.x * 2) / 2 * size, now = row.scrollLeft;
-        to = col < now - 1 ? col : col + size / 2 > now + size + 1 ? col - size / 2 : now; }
+      // The nearest place that shows the whole of its page or column.
+      const stop = stops.findLast(t => t.x <= f.x + .001);
+      const to = size * nearest(rests(boxes(w)).filter(x => x <= stop.x + .001 && x + 1 >= stop.x + stop.w - .001), row.scrollLeft / size);
       if (Math.abs(row.scrollLeft - to) > 1) row.scrollTo({ left: to, behavior: n === state.current ? 'smooth' : 'instant' });
     }
   });
@@ -745,7 +767,7 @@ function render(note = '') {
     const { list, width } = boxes(w), pages = Math.ceil(width), now = Math.max(0, Math.floor(list.find(b => b.id === Model.focused(w))?.x ?? 0));
     for (let p = 0; p < pages; p++) {
       const page = line.appendChild(Object.assign(document.createElement('div'), { className: 'page' + (n === state.current && p === now ? ' now' : '') }));
-      const mine = list.filter(b => Math.floor(b.x) === p);
+      const mine = list.filter(b => b.x < p + .999 && b.x + b.w > p + .001);
       for (const b of mine) { const i = page.appendChild(document.createElement('i')); i.textContent = b.id; i.style.background = colour(b.id);
         Object.assign(i.style, { left: (b.x - p) * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%', zIndex: (b.float ? 2 : 0) + (b.id === Model.focused(w) ? 1 : 0) }); }
       page.onclick = () => { act(`workspace ${n + 1}`); if (mine[0]) act(`focus ${mine[0].id}`); };
@@ -762,10 +784,11 @@ function follow() {
   const display = $('#display'), n = Math.round(display.scrollTop / display.clientHeight);
   let next = state;
   if (n !== state.current) next = Model.run(next, `workspace ${n + 1}`).state;
-  const now = next.spaces[n], el = display.children[n], unit = now.layout === 'strip' ? .5 : 1;
-  const x = Math.round(el.scrollLeft / el.clientWidth / unit) * unit;
-  const f = boxes(now).list.find(b => b.id === Model.focused(now));
-  if (f && (f.x + f.w < x + .05 || f.x > x + .95)) next = Model.run(next, `turn ${x / unit + (unit < 1 && f.x > x ? 1 : 0)}`).state;
+  const now = next.spaces[n], el = display.children[n], shape = boxes(now), { list, stops } = shape, left = el.scrollLeft / el.clientWidth;
+  // The stop nearest to the view, and what is in view once it rests there.
+  const x = nearest(rests(shape), left), seen = t => t.x >= x - .001 && t.x + t.w <= x + 1.001;
+  const f = list.find(b => b.id === Model.focused(now));
+  if (f && (f.x + f.w < x + .05 || f.x > x + .95)) next = Model.run(next, `turn ${f.x > x ? stops.findLastIndex(seen) : stops.findIndex(seen)}`).state;
   if (next !== state) {
     if (!before) past.push(before = state);
     state = next; render('swipe');

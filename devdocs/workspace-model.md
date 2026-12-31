@@ -318,8 +318,9 @@ there is a **break**, one of three, from weak to strong:
 | page | `│` | on a new page |
 
 So `A B/C │ D` says all there is to say about the arrangement on screen. It is stored as pages with
-columns ("How it is stored"), which is the same thing with the breaks as edges. Two rules hold at all
-times:
+columns ("How it is stored"), which is the same thing with the breaks as edges; in erwin as the list and
+the shape of its pages ("For the first version"). Two rules hold at all
+times, here for two columns (Q33 has more):
 
 - **A page has at most two columns.**
 - **A page with two or more windows has two columns**, never one stack. So a page is two numbers: how
@@ -349,7 +350,19 @@ Everything else is what a command does to the breaks (`*` marks the window in us
   in, so what follows stays apart. It only ever brings windows to the one in use: with nothing after
   the column in use, it does nothing. Going back to the page before is a move to the left. (It did both
   until moves went left and right.)
-- **Move** takes the window in use past what is next to it:
+- **Move left and right** takes the window in use to the column on that side, from any row of its own.
+  This is the move erwin gets.
+  - It lands in the place nearest to the height it had: `A B/*C` to the left becomes `A/*C B`, `A *B/C`
+    becomes `*B/A C`. One of full height goes to the middle. Of two places as near, it is the outer
+    one, and the upper one for a window from the middle.
+  - Alone in its column, where joining the other would leave one stack, it trades sides with that column:
+    `*A B/C` to the right becomes `B/C *A`.
+  - Past the page's edge it joins the page there, landing by height too, and leaves its own page as
+    described under Close. With no page there it gets one: `A B/*C` to the right becomes `A B │ *C`. Out of a
+    stack at the very left it gets a column first, `*B/A C` becoming `*B A/C`.
+  - A page with a free column (with three allowed) gives the window that column first.
+- **Move along the list** (`move next|prev`) takes the window in use past what is next to it. It isn't in
+  the first version:
   - a window in its column: the two trade places, and the breaks stay.
   - the column's edge: it joins the column beside, `A *B/C` becoming `A/*B C`. Alone in its column it
     trades places instead, as it would leave one stack behind.
@@ -432,6 +445,9 @@ the page's layouts are conveniences, kept while they are used.
 
 ### How it is stored
 
+This is the prototype. erwin has the list already and adds only the shape ("For the first version"); what
+follows about the way back holds for both.
+
 **Decided: pages with columns, and the way back beside them.** The breaks are how an arrangement is
 written and thought about. Stored as such, with windows that float, are hidden or were sent away kept
 in the list, they made the prototype brittle: one list said both what is on screen and where a window
@@ -494,9 +510,8 @@ state, and most of the code.
 | The view that scrolls, parking, swipes, the overview's wide card (`ScrollingLayout`) | Where the view can rest |
 
 That would change today's strip in small ways, such as what `grow` does first, so it is to be checked
-against `strip-layout.md` before the two are merged. Switching from the strip puts its columns on
-pages, two to a page; from another layout, the windows fill pages in list order as if opened one
-after the other.
+against `strip-layout.md` before the two are merged. Switching from any
+other layout, the windows fill pages in list order as if opened one after the other.
 
 Two things in the code don't fit yet:
 
@@ -544,6 +559,25 @@ The marks aren't weighted, so counting them decides nothing.
 - **Floating windows stay in view when a page turns**, as in the strip. That they belong to a page (Q13)
   comes later, if it is missed.
 
+## Tried and dropped
+
+So that nobody has to find out twice:
+
+| Idea | Why not |
+|---|---|
+| The first column as a main column that new windows never enter | The other columns fill up beside it, and no window is more important than another |
+| Two windows trading places over a page's edge | One goes the other way, which is confusing to watch |
+| A move at the end of the page that stacks the windows before it | It changes windows that had no part in it |
+| Left and right as a cycle through all four places of two windows | The way back should be the way there; the cycle is a command of its own (Q30) |
+| A full window moving past whole pages with left and right | A step too many can't be taken back, and it never joins a page (Q32) |
+| `shrink` sending the column in use to the page before when nothing follows | A second meaning for one command; a move to the left does it |
+| `shrink` bringing windows from both sides at once | It did two things in one press |
+| `grow` making the window full at once | It has to be the inverse of `shrink`, one window at a time |
+| A command per page layout instead of `grow`, `shrink` and `move` | It makes each page a small workspace ("Why the page edge is soft") |
+| Unseen windows kept in the list with their breaks | Nearly every bug came from it ("How it is stored") |
+| Packing pages that have room, or windows changing pages by themselves | Nothing leaves unasked (C8) |
+| Showing pictures of the windows instead of the windows, with input passed through | macOS has no reliable way to pass clicks to a window that is elsewhere, menus open at the real window, and the recording would run all the time |
+
 ## Order
 
 **Decided: the pages layout first, the structure after.** The layout fits M0 as it is and would be
@@ -582,13 +616,13 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
   has to go once a page is something else.
 - **Q23. How many windows can a column hold?** Today's strip stops at 4. In the prototype new windows stack up to
-  the rows per column, and commands as many as one likes.
+  the rows per column, and commands as many as one likes. **Leaning: the same in erwin.**
 - **Q28. May a page be one stack?** Ruled out so far, which costs three special cases: grow and shrink
   going a step further, pages opening into two columns by themselves, and a move trading places for a
   window alone in its column. With stacks allowed all three go, and a move uses the free column at both
   ends. A move off a page then leaves the others in their columns, where it otherwise closes up like
-  a window that closes: `*A B/C` leaves `B/C`, not `B C`. In return a page of wide, low windows is one press away. Being tried, as a switch in the
-  prototype.
+  a window that closes: `*A B/C` leaves `B/C`, not `B C`. In return a page of wide, low windows is one press away. **Decided: no**, as it adds a stop to most
+  moves.
 - **Q29. Does a move off a page always go to a page of its own first?** **Decided: no**, only where no
   page follows. Tried as a switch: it made every move the same whatever pages are around, for a press
   more at each page, and was never missed.
@@ -596,7 +630,8 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   the left column and down the right one, whichever is in use: `*A B/C`, `C *A/B`, `B C/*A`, and round
   again. The places and their sizes stay, so it never changes the arrangement or another page. Two
   windows have four places where a page may be one stack: `*A B`, `*A/B`, `B *A`, `B/*A`. Without
-  stacks they trade places. One stack goes round from top to bottom. Being tried, on space.
+  stacks they trade places. One stack goes round from top to bottom. Liked in the prototype,
+  on space; not in the first version.
 - **Q31. Does a move go along the list, or left and right?** Along the list it passes every window of a
   stack, down and then suddenly to the right. Left and right it goes to the next column or page from
   anywhere in the stack, `A/B/C *D` becoming `*D A/B/C` in two steps where a page may be one stack, in
@@ -617,8 +652,8 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   right, with everything on it, and neither changes: `X │ A *B/C │ D E` becomes `X │ D E │ A *B/C`. The
   opposite one always undoes it. In the strip it would be the column. It covers distance, which move and
   swap no longer do. Tried first as what left and right do to a window alone on its page, and dropped:
-  a step too many off a page then can't be taken back, and no full window joins a page any more. Being
-  tried, on ctrl+alt+h and l.
+  a step too many off a page then can't be taken back, and no full window joins a page any more. In the
+  prototype on ctrl+alt+h and l; not in the first version.
 - **Q33. How many columns does a page have?** The two rules, at most two columns and never one stack,
   are one: between MIN and MAX columns, as far as the page has windows. 2 and 2 are the rules above,
   MIN 1 allows one stack. With MAX 3 one principle covers the commands: a free column is used first. Moving
@@ -626,7 +661,8 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   goes under; grow sends the outer column away first, the last one before the first. Opening is the
   other way round, rows first, as a new column makes every window narrower. Closing them goes back the same way. Widths are
   ratios between neighbours, as heights are. The model has no upper limit; up to 5 are checked.
-  Against more than two: another stop for each move and shrink, and narrow windows. Being tried.
+  Against more than two: another stop for each move and shrink, and narrow windows. **Decided:** two by
+  default, up to three as a setting.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

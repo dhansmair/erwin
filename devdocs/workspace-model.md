@@ -581,8 +581,8 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 - **Q31. Does a move go along the list, or left and right?** Along the list it passes every window of a
   stack, down and then suddenly to the right. Left and right it goes to the next column or page from
   anywhere in the stack, `A/B/C *D` becoming `*D A/B/C` in two steps where a page may be one stack, in
-  one where not. Up and down in a stack is then a swap. **Undecided**, a switch in
-  the prototype. Against it: the focus goes along the list, so the keys would mix two ways of thinking,
+  one where not. Up and down in a stack is then a swap. **Decided: both are commands of their own**, and
+  no setting: whoever binds left and right to a key wants just that. Against left and right: the focus goes along the list, so the keys would mix two ways of thinking,
   and with three windows on a page a stack is short. For it: along the list, one key means down and
   then right. Going by direction has to cover the focus as well: it goes to the
   window last used in the column on that side, or in the nearest column of the page there.

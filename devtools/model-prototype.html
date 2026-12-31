@@ -77,7 +77,6 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
     <label>Most columns on a page <select data-opt="max"><option selected>2<option>3<option>4<option>5</select></label>
     <label>A move off a page goes to one of its own first <input type="checkbox" data-opt="alone"></label>
     <label>The opposite key takes back what you just did <input type="checkbox" data-opt="memory"></label>
-    <label>Moves go left and right, not along the list <input type="checkbox" data-opt="sideways"></label>
     <label>Rows new windows stack in a column (0: each on its own page) <select data-opt="rows"><option>0<option>1<option selected>2<option>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
@@ -93,7 +92,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // take them along. A strip is pages of one column, half the view wide or all of it (`wide`).
 // Written down: "A B/C │ D" is A beside B above C, and D on a page of its own.
 const Model = (() => {
-  const defaults = { rows: 2, min: 2, max: 2, alone: false, memory: true, sideways: true };
+  const defaults = { rows: 2, min: 2, max: 2, alone: false, memory: true };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', pages: [], used: [], away: { order: [], back: {} }, came: {} })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -827,7 +826,6 @@ function drag(bar, d, down) {
   bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; display.classList.remove('dragging'); };
 }
 
-const moved = command => state.opts.sideways ? command : command.replace('move right', 'move next').replace('move left', 'move prev');
 addEventListener('keydown', e => {
   if (e.metaKey || e.altKey && !e.ctrlKey || e.target.matches('select') || e.code === 'Space' && e.target.matches('input, button')) return;
   const digit = !e.ctrlKey && e.code.match(/^Digit([1-4])$/)?.[1], letter = e.code.match(/^Key(.)$/)?.[1].toLowerCase();
@@ -838,11 +836,11 @@ addEventListener('keydown', e => {
   // With ctrl the letter comes from the key itself: alt would make it another character.
   const key = e.ctrlKey ? `ctrl+${e.altKey ? 'alt+' : ''}${e.shiftKey && !size ? 'shift+' : ''}${size ?? letter ?? e.key}` : e.key;
   const command = digit ? `${e.shiftKey ? 'send' : 'workspace'} ${digit}` : KEYS.find(k => k[0] === key)?.[1];
-  if (command) { e.preventDefault(); act(moved(command)); }
+  if (command) { e.preventDefault(); act(command); }
 });
 $('#keys').append(...KEYS.map(([key, command, label]) => {
   const b = Object.assign(document.createElement('button'), { innerHTML: `<b>${key}</b>${label}` });
-  b.onclick = () => { act(moved(command)); b.blur(); }; return b;
+  b.onclick = () => { act(command); b.blur(); }; return b;
 }), Object.assign(document.createElement('span'), { innerHTML: '<b>1–4</b> workspace, with <b>shift</b> send there. Two fingers: sideways turns pages, up and down switches. Drag the gap between windows to resize, double-click it for equal halves.' }));
 // The rules chosen are kept in the browser. Storage can be turned off there; then they last until a reload.
 const STORED = 'erwin-model-rules', inputs = [...document.querySelectorAll('[data-opt]')];

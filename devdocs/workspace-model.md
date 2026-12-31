@@ -526,6 +526,24 @@ Two things in the code don't fit yet:
 
 The marks aren't weighted, so counting them decides nothing.
 
+## For the first version
+
+**Decided:**
+
+- **erwin keeps its list, and the layout only the shape**: the number of windows in each column of each
+  page, and the sizes. Opening, closing, `grow`, `shrink` and floating never change the order of the
+  other windows, so the two together are the pages, and nothing is stored twice.
+- **`focus` and `move` left and right work in every layout.** Elsewhere the focus goes to the nearest
+  window on that side, and a move trades places with it.
+- **Settings:** the rows per column (2) and the most columns (2, up to 3). A page has at least two columns
+  if it has the windows (Q28), without a setting. The memory for the opposite command is always on.
+- **`pages` is recommended with vertical workspaces**, not tied to them, and is left out of `layout next`
+  while it is experimental.
+- **A window whose page changed while it was away** goes to its place in the list, as in the other
+  layouts, where the prototype puts it under the one in use.
+- **Floating windows stay in view when a page turns**, as in the strip. That they belong to a page (Q13)
+  comes later, if it is missed.
+
 ## Order
 
 **Decided: the pages layout first, the structure after.** The layout fits M0 as it is and would be

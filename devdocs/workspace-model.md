@@ -327,14 +327,18 @@ times:
 
 Everything else is what a command does to the breaks (`*` marks the window in use):
 
-- **Open** disturbs as little as it can. The second window on a page goes beside the first. After that
-  a new one goes under the one in use, which makes only that column's windows smaller, but never into
-  the left column, as in `tall`: `*A B` becomes `A *W/B`. A column takes up to two rows this way
-  (**rows per column**, a setting); a third makes windows too flat on a usual display. With all
-  columns full the new window gets a page of its own, right after. So a page takes three windows.
-- **Close** leaves the others in their columns, if those are enough. If not, the nearest stack gives up
-  a window and the page opens up: `A B/C` leaves two windows side by side, whichever closes. A window
-  alone takes its page with it. A window that moves off a page leaves it the same way.
+- **Open.** The second window on a page goes beside the first. After that a new one goes under the one
+  in use, whichever column that is in: the first column is a column like any other. A column takes a
+  set number of rows this way (**rows per column**, two to begin with). With one too many, a window
+  goes over to the next column and so on, up to the nearest one with room: on the left if there is
+  one, else on the right, else a new column in front. With three rows and three columns that gives
+  `A`, `A B`, `A B/C`, `A B/C/D`, `A/B C/D/E`, `A/B/C D/E/F`, `A B/C/D E/F/G`. A page takes columns
+  times rows, so four windows with two of each; then a new one gets a page of its own, right after.
+- **Close** puts the page back as it was before the window opened, if nothing changed there since; that
+  is what the round trip needs once opening moves other windows. Otherwise the others stay in their
+  columns, if those are enough. If not, the nearest stack gives up a window and the page opens up:
+  `A B/C` leaves two side by side, whichever closes. A window alone takes its page with it. A window
+  that moves off a page leaves it this second way.
 - **Grow** makes room on the page first. With windows below the one in use and a column beside, the
   bottom one goes into that column: the column break slides over it, `A/*B/C D/E` becoming
   `A/*B C/D/E`. Otherwise it strengthens the break after the column in use, and what is beside goes to
@@ -440,6 +444,7 @@ sees, and most bugs the checker found came from that.
   the window left, and the order of all windows then, with a placeholder for each that is away. erwin
   has the second as `Departures`. The order has to cover floating windows too, or a page with only
   those has no place in it.
+- **The page before and after a window opened** is kept with them in the same way, for closing it.
 - **A window comes back exactly where it was if its page didn't change since.** Otherwise it goes after the
   window it came after, by the usual rules, and windows that left the same page find each other again.
   It comes back as it is now, floating or tiled.
@@ -600,8 +605,7 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   MIN 1 allows one stack. With MAX 3 one principle covers the commands: a free column is used first. Moving
   gives `A *B/C`, `A *B C`, `*B/A C`; shrink fills the free column from the next page before a window
   goes under; grow sends the outer column away first, the last one before the first. Opening is the
-  other way round, rows first, as a new column makes every window narrower: with two rows per column
-  `A B/C`, `A B/C D`, `A B/C D/E`, then a new page. Closing them goes back the same way. Widths are
+  other way round, rows first, as a new column makes every window narrower. Closing them goes back the same way. Widths are
   ratios between neighbours, as heights are. The model has no upper limit; up to 5 are checked.
   Against more than two: another stop for each move and shrink, and narrow windows. Being tried.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from

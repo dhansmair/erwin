@@ -346,10 +346,9 @@ Everything else is what a command does to the breaks (`*` marks the window in us
   the column's last window: the bottom one is let out, or a lone one leaves the column beside it.
 - **Shrink** weakens the break after the column in use, and what is next comes in: beside it a whole
   column, `*A │ B/C D` becoming `*A B/C │ D`, under it one window. The old break goes after what came
-  in, so what follows stays apart. At the end of the list it weakens the break before the window in
-  use, which moves back. Where bringing the last window in would leave one stack, the column in use
-  goes back instead, `A │ *B/C/D E` becoming `A *B/C/D │ E`; if the page before has two columns, only
-  its first window does, if that is the one in use. One shrink never brings windows from both sides.
+  in, so what follows stays apart. It only ever brings windows to the one in use: with nothing after
+  the column in use, it does nothing. Going back to the page before is a move to the left. (It did both
+  until moves went left and right.)
 - **Move** takes the window in use past what is next to it:
   - a window in its column: the two trade places, and the breaks stay.
   - the column's edge: it joins the column beside, `A *B/C` becoming `A/*B C`. Alone in its column it
@@ -440,18 +439,20 @@ sees, and most bugs the checker found came from that.
 
 - **A page** has columns of windows with their sizes, and the windows that float on it. A strip is pages
   of one column. No command meets a window that isn't there.
-- **The way back** is kept apart, and only leaving and coming back look at it: the page before and after
-  the window left, and the order of all windows then, with a placeholder for each that is away. erwin
-  has the second as `Departures`. The order has to cover floating windows too, or a page with only
-  those has no place in it.
-- **The page before and after a window opened** is kept with them in the same way, for closing it.
-- **A window comes back exactly where it was if its page didn't change since.** Otherwise it goes after the
-  window it came after, by the usual rules, and windows that left the same page find each other again.
-  It comes back as it is now, floating or tiled.
+- **The way back** is kept apart, and only leaving and coming back look at it: for each window that
+  opened or left, its page with it and without it. Leaving and coming back undo each other as long as
+  the page didn't change meanwhile. If it did, a window leaves by the usual rule and comes like a new one,
+  under the one in use. This one rule covers opening and closing, floating and tiling, and
+  sending a window away and back; hiding and showing an app will need no other.
+- **For a page that is gone**, because the window was alone on it, the window before it is kept too, to
+  put the page back in its place.
+- **Several windows that leave come back exactly if the last to leave is the first back.** So an app
+  shown again brings its windows back in reverse. erwin's `Departures`, which keeps an order with
+  placeholders, can go if this holds up there.
+- A window comes back as it is now, floating or tiled. One that floats goes to the page in use.
 
 In the prototype this took a quarter of the code out of the model, and the check takes a quarter
-of the time. For windows on screen it did the same as the list with breaks, except where a stack at the end
-of the workspace shrinks: one window goes back at a time now, not the whole stack.
+of the time. For windows on screen it did the same as the list with breaks.
 
 ### The prototype
 

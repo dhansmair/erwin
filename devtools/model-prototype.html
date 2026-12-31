@@ -82,15 +82,14 @@ node: random commands, and after each the rules that must hold.
 
 <script id="model">
 // A workspace is a list of pages. A page has columns of windows, side by side, and windows that
-// float on it. What is stored is what is shown: a window that is somewhere else isn't in it, and
-// `away` keeps the way back, and `came` the page before and after a window opened there. Sizes are shares: `w` of a column on its page, `h` of a window in its
-// column, next to the others there. They belong to the place, so windows that trade places don't
+// float on it. What is stored is what is shown. `was` keeps, for each window that opened or left, its
+// page with and without it. Sizes are shares: `w` of a column on its page, `h` of a window in its column, next to the others there. They belong to the place, so windows that trade places don't
 // take them along. A strip is pages of one column, half the view wide or all of it (`wide`).
 // Written down: "A B/C │ D" is A beside B above C, and D on a page of its own.
 const Model = (() => {
   const defaults = { rows: 2, min: 2, max: 2, memory: true };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
-    spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', pages: [], used: [], away: { order: [], back: {} }, came: {} })) });
+    spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', pages: [], used: [], was: {} })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
 
   // MARK: reading
@@ -165,17 +164,38 @@ const Model = (() => {
   }
 
   // MARK: coming and going
+  // A window comes: a new one, or one that was here before.
   function arrive(ws, id) {
-    const { page, p } = find(ws, focused(ws));
-    if (!page || cells(page).length >= capacity(ws)) ws.pages.splice(page ? p + 1 : ws.pages.length, 0, newPage([newColumn(id)]));
-    else join(ws, page, id);
+    const { page, p } = find(ws, focused(ws)), was = ws.was[id], alone = was && !was.mate;
+    const old = was && ws.pages[pageOf(ws, was.mate)];
+    if (old && same(old.columns, was.without)) settle(ws, old, id);
+    else if (!page || cells(page).length >= capacity(ws) || alone) {
+      const back = alone && (!was.prev || shown(ws).includes(was.prev)); // to where its own page was
+      ws.pages.splice(back ? pageOf(ws, was.prev) + 1 : p + 1, 0, { ...newPage(alone ? copy(was.with) : [newColumn(id)]), ...alone && was.wide && { wide: true } });
+    } else settle(ws, page, id);
     focus(ws, id);
+  }
+  // Leaving and coming back undo each other as long as the page didn't change meanwhile. If it did, a
+  // window leaves as `takeOut` does, and comes like a new one. `mate` is one it left on the page, and
+  // `prev` the window before the page, for a page that is gone.
+  const same = (columns, other) => JSON.stringify(columns) === JSON.stringify(other);
+  const copy = columns => columns.map(c => ({ ...c, rows: c.rows.map(x => ({ ...x })) }));
+  function settle(ws, page, id) {
+    const was = ws.was[id], before = copy(page.columns);
+    if (was && same(before, was.without)) { page.columns = copy(was.with); if (was.wide) page.wide = true; return; }
+    join(ws, page, id);
+    ws.was[id] = { with: copy(page.columns), without: before };
+  }
+  function unsettle(ws, page, id) {
+    const was = ws.was[id], before = copy(page.columns), { wide } = page, prev = shown(ws)[shown(ws).indexOf(idsOn(page)[0]) - 1] ?? null;
+    if (was && same(before, was.with)) page.columns = copy(was.without); else takeOut(ws, page, id);
+    ws.was[id] = { with: before, without: copy(page.columns), wide, prev, mate: idsOn(page)[0] };
   }
   // A new window goes under the one in use. If that makes the column too high, one window goes over to the
   // next column, and so on up to the nearest one with room: on the left if there is one, else on the right,
   // else a new column in front.
   function join(ws, page, id) {
-    const { columns } = page, before = copy(columns), { c: own, r } = find(ws, focused(ws));
+    const { columns } = page, { c: own, r } = find(ws, focused(ws));
     let c = own < 0 ? columns.length - 1 : own;
     const under = columns[c]?.rows[own < 0 ? columns[c].rows.length - 1 : r].id, hasRoom = col => col.rows.length < ws.opts.rows;
     const crowded = cells(page).length > 1 && columns.length >= fewest(ws, cells(page).length + 1) && !hasRoom(columns[c]);
@@ -189,7 +209,6 @@ const Model = (() => {
         c += by; if (columns[c].rows.length) intoColumn(columns[c], over, by); else columns[c].rows.push({ id: over, h: 1 });
       }
     }
-    ws.came[id] = { before, after: copy(columns) };
   }
   // Where the focus goes when `id` leaves: it never leaves the workspace.
   function successor(ws, id) {
@@ -202,60 +221,11 @@ const Model = (() => {
   function leave(ws, id) {
     const next = focused(ws) === id ? successor(ws, id) : focused(ws), { page, c } = find(ws, id);
     if (c < 0) page.floating = page.floating.filter(x => x !== id);
-    else if (ws.came[id] && same(page.columns, ws.came[id].after)) page.columns = copy(ws.came[id].before); // nothing changed since it opened
-    else takeOut(ws, page, id);
+    else unsettle(ws, page, id);
     ws.used = ws.used.filter(x => x !== id);
     if (next) focus(ws, next);
     tidy(ws, next);
   }
-
-  // MARK: the way back
-  // For a window that floats or was sent away, `back` has its page before and after it left. `order` has
-  // all windows as they were when one was last sent away, itself among them. No command but these looks at it.
-  const same = (columns, other) => JSON.stringify(columns) === JSON.stringify(other);
-  const copy = columns => columns.map(c => ({ ...c, rows: c.rows.map(x => ({ ...x })) }));
-  // The windows shown in order, each one that is away after the one it came after.
-  function merged(ws) {
-    const all = shown(ws), { order, back } = ws.away;
-    order.forEach((id, n) => {
-      if (!back[id] || all.includes(id)) return;
-      const anchor = order.slice(0, n).findLast(x => all.includes(x));
-      all.splice(all.indexOf(anchor) + 1, 0, id);
-    });
-    return all;
-  }
-  function depart(ws, id, go) {
-    const { page, c } = find(ws, id), here = idsOn(page), all = shown(ws), before = copy(page.columns);
-    // With those that left the page before it, so that they find each other again.
-    const mates = [...here, ...Object.keys(ws.away.back).filter(x => !all.includes(x) && ws.away.back[x].mates.some(y => here.includes(y)))];
-    ws.away.order = merged(ws);
-    ws.away.back[id] = { floated: c < 0 ? page.floating.indexOf(id) : null, before, wide: page.wide, mates };
-    go();
-    ws.away.back[id].after = copy(page.columns);
-  }
-  // Back to the page as it was, if nothing changed there. Otherwise after the window it came after.
-  function comeBack(ws, id) {
-    const { before, after, wide, mates, floated } = ws.away.back[id], order = merged(ws), i = order.indexOf(id), here = shown(ws);
-    const prev = order.slice(0, i).findLast(x => here.includes(x)), next = order.slice(i + 1).find(x => here.includes(x));
-    const has = (page, ids) => idsOn(page).some(x => ids.includes(x)), mine = ws.pages.find(p => has(p, mates));
-    const onItsOwn = page => ws.pages.splice(pageOf(ws, prev) + 1, 0, page);
-    delete ws.away.back[id]; ws.away.order = order;
-    if (floated !== null) { if (mine) mine.floating.splice(floated, 0, id); else onItsOwn(newPage([], [id])); return; }
-    const page = ws.pages.find(p => same(p.columns, after) && has(p, mates));
-    if (page) { restore(page, before, wide); return; }
-    const host = ws.pages.find(p => has(p, [prev, next].filter(x => mates.includes(x)))) ?? mine;
-    if (host) place(ws, host, id, cells(host).findLast(x => order.indexOf(x.id) < i)?.id); else onItsOwn({ ...newPage([newColumn(id)]), ...wide && { wide } });
-  }
-  const restore = (page, before, wide) => { page.columns = copy(before); if (wide) page.wide = true; };
-  // A window that floats is tiled again, on the page it is on now.
-  function land(ws, id, page) {
-    const way = ws.away.back[id], list = cells(page).map(x => x.id), old = way?.before.flatMap(c => c.rows.map(x => x.id));
-    delete ws.away.back[id];
-    if (way && same(page.columns, way.after)) restore(page, way.before, way.wide);
-    else if (way) place(ws, page, id, old.slice(0, old.indexOf(id)).findLast(x => list.includes(x)));
-    else join(ws, page, id);
-  }
-  const forget = (ws, id) => { delete ws.came[id]; delete ws.away.back[id]; ws.away.order = ws.away.order.filter(x => x !== id); };
 
   // MARK: grow and shrink
   // Grow makes room for the column in use. Its bottom window gets the free column if the page has one,
@@ -275,40 +245,22 @@ const Model = (() => {
     return null;
   }
   // Shrink brings windows to the page. While it has a free column, that is a whole column from the page
-  // after, or at the end from the page before. Then it is one window under the column in use, from what
-  // follows. With nothing after, the column in use itself goes back.
+  // after. Then it is one window under the column in use, from what follows.
   function shrink(ws, id) {
-    const { p, page, c, column, r } = find(ws, id), { columns } = page, next = beside(ws, p, 1), prev = beside(ws, p, -1);
+    const { p, page, c, column } = find(ws, id), { columns } = page, next = beside(ws, p, 1);
     if (page.wide) { delete page.wide; return null; }
-    if (isFree(ws, page) && next) return bring(next, page, -1);
-    if (isFree(ws, page) && prev && c > 0) return bring(prev, page, 1);
+    if (isFree(ws, page) && next) return bring(next, page);
     const from = columns[c + 1] ? page : next, source = columns[c + 1] ?? next?.columns[0];
-    if (from === page && source.rows.length === 1 && !joinable(ws, page) && !next) return goBack(ws, id);
-    if (source) {
-      intoColumn(column, source.rows.shift().id, -1);
-      if (!source.rows.length) from.columns.splice(from.columns.indexOf(source), 1);
-      emptied(from, page);
-      for (let more; page.columns.length < fewest(ws, cells(page).length) && (more = beside(ws, p, 1));) bring(more, page, -1);
-      return null;
-    }
-    if (c === 0) return goBack(ws, id);
-    if (r > 0 || !joinable(ws, page)) return 'nothing to bring over';
-    columns.splice(c, 1); column.rows.forEach(x => intoColumn(columns[c - 1], x.id, -1));
+    if (!source || from === page && source.rows.length === 1 && !joinable(ws, page) && !next) return 'nothing to bring over';
+    intoColumn(column, source.rows.shift().id, -1);
+    if (!source.rows.length) from.columns.splice(from.columns.indexOf(source), 1);
+    emptied(from, page);
+    for (let more; page.columns.length < fewest(ws, cells(page).length) && (more = beside(ws, p, 1));) bring(more, page);
     return null;
   }
-  // The column of `from` next to `to` goes over, by -1 to its right edge. Floating windows left alone come along.
-  function bring(from, to, by) { addColumn(to, by < 0 ? from.columns.shift() : from.columns.pop(), by); emptied(from, to); return null; }
+  // The first column of `from` goes to the right of `to`. Floating windows left alone come along.
+  function bring(from, to) { addColumn(to, from.columns.shift(), -1); emptied(from, to); return null; }
   const emptied = (from, to) => { if (from !== to && !from.columns.length) { to.floating.push(...from.floating); from.floating = []; } };
-  function goBack(ws, id) {
-    const { p, page, c, column, r } = find(ws, id), prev = beside(ws, p, -1);
-    if (c > 0 || !prev) return 'nothing to bring over';
-    if (isFree(ws, prev)) return bring(page, prev, -1);
-    if (r > 0) return 'no room';
-    intoColumn(prev.columns.at(-1), column.rows.shift().id, -1);
-    if (!column.rows.length) page.columns.shift();
-    emptied(page, prev);
-    return null;
-  }
 
   // MARK: moving
   function trade(ws, one, other) {
@@ -405,7 +357,7 @@ const Model = (() => {
 
   // MARK: commands
   const clone = s => ({ ...s, opts: { ...s.opts }, spaces: s.spaces.map(w => ({ ...w, pages: copyPages(w.pages), used: [...w.used],
-    away: { order: w.away.order, back: { ...w.away.back } }, came: { ...w.came }, ...w.steps && { steps: { ...w.steps, before: [...w.steps.before] } } })) });
+    was: { ...w.was }, ...w.steps && { steps: { ...w.steps, before: [...w.steps.before] } } })) });
   const copyPages = pages => pages.map(p => ({ ...p, columns: copy(p.columns), floating: [...p.floating] }));
   // The steps of grow or shrink, or of moves, in one direction are remembered (`steps`), and the
   // opposite command takes them back one at a time. Any other command clears them (in `run`).
@@ -437,7 +389,7 @@ const Model = (() => {
       old.forEach((p, n) => { delete p.wide; if (n % 2) { ws.pages.at(-1).columns.push(...p.columns); ws.pages.at(-1).floating.push(...p.floating); } else ws.pages.push(p); });
       ws.pages.forEach(p => p.columns.forEach(c => { c.w = 1; }));
     }
-    tidy(ws, id);
+    ws.was = {}; tidy(ws, id);
   }
   // Runs one command on a copy. Returns { state, note }: the note says why nothing happened.
   function run(state, command) {
@@ -446,7 +398,7 @@ const Model = (() => {
     const by = arg === 'prev' || arg === 'left' ? -1 : 1, aside = arg === 'left' || arg === 'right';
     const step = (kind, way, what) => find(ws, id).c < 0 ? 'the window floats' : remember(ws, id, kind, way, what);
     const needed = {
-      close: () => { leave(ws, id); s.spaces.forEach(w => forget(w, id)); },
+      close: () => { leave(ws, id); s.spaces.forEach(w => { delete w.was[id]; }); },
       move: () => aside ? step('side', by, moveSideways) : step('move', by, move),
       swap: () => step('swap', by, swap),
       grow: () => step('size', 1, grow),
@@ -461,20 +413,15 @@ const Model = (() => {
       },
       float: () => {
         const { page, c } = find(ws, id);
-        if (c >= 0) depart(ws, id, () => { takeOut(ws, page, id); page.floating.push(id); });
-        else { page.floating = page.floating.filter(x => x !== id); land(ws, id, page); }
+        if (c >= 0) { unsettle(ws, page, id); page.floating.push(id); }
+        else { page.floating = page.floating.filter(x => x !== id); settle(ws, page, id); }
         tidy(ws, id);
       },
       send: () => {
         const to = s.spaces[arg - 1], floats = find(ws, id).c < 0; if (to === ws) return 'already there';
-        depart(ws, id, () => leave(ws, id));
-        // It arrives as it is now, floating or tiled, whatever it was when it left there.
-        const way = to.away.back[id];
-        if (way && floats) to.away.back[id] = { ...way, floated: way.floated ?? 0 }; else if (way && way.floated !== null) forget(to, id);
-        if (to.away.back[id]) { comeBack(to, id); focus(to, id); tidy(to, id); }
-        else if (floats && to.pages.length) { to.pages[Math.max(0, pageOf(to, focused(to)))].floating.push(id); focus(to, id); }
-        else if (floats) { to.pages.push(newPage([], [id])); focus(to, id); }
-        else arrive(to, id);
+        leave(ws, id);
+        if (!floats) arrive(to, id); // as it is now, floating or tiled, whatever it was when it left there
+        else { (to.pages[pageOf(to, focused(to))] ?? to.pages[to.pages.push(newPage()) - 1]).floating.push(id); focus(to, id); }
         s.current = arg - 1;
       },
     };
@@ -489,7 +436,7 @@ const Model = (() => {
       layout: () => toggleLayout(ws, id),
       columns: () => s.spaces.forEach(w => { // after `min` or `max` changed: the last columns go under the ones before
         for (const { columns } of w.pages) while (columns.length > most(w)) columns.pop().rows.forEach(x => intoColumn(columns.at(-1), x.id, -1));
-        tidy(w, focused(w)); }),
+        w.was = {}; tidy(w, focused(w)); }),
       workspace: () => { s.current = arg === 'next' || arg === 'prev' ? (s.current + by + 4) % 4 : arg - 1; },
       turn: () => { // to page (or strip column) number arg, as a swipe does
         const ids = ws.pages[arg] ? idsOn(ws.pages[arg]) : []; if (ids.length && !ids.includes(id)) focus(ws, ws.used.find(x => ids.includes(x)) ?? ids[0]);
@@ -544,12 +491,12 @@ const Model = (() => {
     'the focus is on a window shown, if there is one': s => s.spaces.every(w => shown(w).length ? shown(w).includes(focused(w)) : focused(w) === null),
     'open, close: all as before': s => { const o = run(s, 'open').state; return whole(run(o, 'close').state) === whole(s); },
     'float, tile: all as before': s => floats(s.spaces[s.current], focused(s.spaces[s.current])) || whole(run(run(s, 'float').state, 'float').state) === whole(s),
-    'send away and back: places as before': s => { if (!focused(s.spaces[s.current])) return true; const to = (s.current + 1) % 4 + 1; return places(run(run(s, `send ${to}`).state, `send ${s.current + 1}`).state) === places(s); },
-    'two windows sent away come back in their order, whichever is first': s => {
+    'send a tiled window away and back: places as before': s => { const w = s.spaces[s.current]; if (!focused(w) || floats(w, focused(w))) return true; const to = (s.current + 1) % 4 + 1; return places(run(run(s, `send ${to}`).state, `send ${s.current + 1}`).state) === places(s); },
+    'two windows sent away: places as before if the last to leave is the first back': s => {
       const ws = s.spaces[s.current], one = focused(ws), list = tiledIds(ws), here = s.current + 1, to = here % 4 + 1;
       const other = list[list.indexOf(one) + 1] ?? list[list.indexOf(one) - 1]; if (!list.includes(one) || !other) return true;
       const gone = [`focus ${one}`, `send ${to}`, `workspace ${here}`, `focus ${other}`, `send ${to}`].reduce((q, c) => run(q, c).state, s);
-      return [[one, other], [other, one]].every(([a, b]) => `${tiledIds([`focus ${a}`, `send ${here}`, `workspace ${to}`, `focus ${b}`, `send ${here}`].reduce((q, c) => run(q, c).state, gone).spaces[s.current])}` === `${list}`); },
+      return places([`focus ${other}`, `send ${here}`, `workspace ${to}`, `focus ${one}`, `send ${here}`].reduce((q, c) => run(q, c).state, gone)) === places(s); },
     'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
       const a = mates(s.spaces[s.current]), b = mates(run(s, c).state.spaces[s.current]), both = Object.keys(a).filter(x => x in b);
       return s.spaces[s.current].layout === 'strip' || both.every(x => both.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
@@ -567,7 +514,7 @@ const Model = (() => {
       const ws = s.spaces[s.current], id = focused(ws); if (!id || floats(ws, id)) return true;
       const columns = page => page.columns.map(c => c.rows.map(x => x.id).filter(x => x !== id)).filter(c => c.length), left = columns(find(ws, id).page), n = left.flat().length;
       if (!n || ws.layout === 'pages' && left.length < Math.min(s.opts.min, s.opts.max, n)) return true;
-      const now = run(s, 'close').state.spaces[s.current], came = ws.came[id]; if (came && JSON.stringify(came.after) === JSON.stringify(find(ws, id).page.columns)) return JSON.stringify(now.pages[pageOf(now, left[0][0])].columns) === JSON.stringify(came.before);
+      const now = run(s, 'close').state.spaces[s.current], was = ws.was[id]; if (was && JSON.stringify(was.with) === JSON.stringify(find(ws, id).page.columns)) return JSON.stringify(now.pages[pageOf(now, left[0][0])].columns) === JSON.stringify(was.without);
       return JSON.stringify(columns(now.pages[pageOf(now, left[0][0])])) === JSON.stringify(left); },
     'moving sends no other window to another page': s => MOVES.every(c => {
       const ws = s.spaces[s.current], a = mates(ws), b = mates(run(s, c).state.spaces[s.current]), others = Object.keys(a).filter(x => x !== focused(ws));
@@ -583,14 +530,14 @@ const Model = (() => {
           seen[seen.length - 1] = back;
         }
         return true; }); }),
-    'shrink brings windows over from one side only': s => {
+    'shrink brings windows only from what follows': s => {
       const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const ws = f.spaces[f.current], q = run(f, 'shrink'), now = q.state.spaces[f.current], list = tiledIds(ws), id = focused(ws);
       if (q.note || ws.layout === 'strip') return true;
       // From before: the page starts earlier. From after: the column in use ends later.
       const ends = w => { const u = units(w)[pageOf(w, id)], column = u.columns.find(c => c.some(t => t.id === id)); return [u.tiled[0], column.at(-1)].map(t => list.indexOf(t.id)); };
       const [a, b] = [ends(ws), ends(now)];
-      return !(b[0] < a[0] && b[1] > a[1]); },
+      return b[0] === a[0] && b[1] >= a[1]; },
     'a move off a page leaves the others in their columns, if those are enough': s => MOVES.every(c => {
       const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const ws = f.spaces[f.current], id = focused(ws); if (ws.layout === 'strip' || !id || floats(ws, id)) return true;

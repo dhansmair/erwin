@@ -569,10 +569,9 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   ends. A move off a page then leaves the others in their columns, where it otherwise closes up like
   a window that closes: `*A B/C` leaves `B/C`, not `B C`. In return a page of wide, low windows is one press away. Being tried, as a switch in the
   prototype.
-- **Q29. Does a move off a page always go to a page of its own first?** So far only where no page
-  follows. If always, `A B/*C │ D E` becomes `A B │ *C │ D E` before `A B │ *C/D E`, a move does the
-  same whatever pages are around, and a full page is only touched by a press more. It takes that press
-  at each page. Being tried, as a switch in the prototype.
+- **Q29. Does a move off a page always go to a page of its own first?** **Decided: no**, only where no
+  page follows. Tried as a switch: it made every move the same whatever pages are around, for a press
+  more at each page, and was never missed.
 - **Q30. A command that turns a page like a wheel?** Every window goes to the next place clockwise, up
   the left column and down the right one, whichever is in use: `*A B/C`, `C *A/B`, `B C/*A`, and round
   again. The places and their sizes stay, so it never changes the arrangement or another page. Two

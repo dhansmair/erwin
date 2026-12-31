@@ -3,11 +3,12 @@
 <meta charset="utf-8">
 <title>erwin: workspace model prototype</title>
 <!--
-A throwaway prototype of the model in devdocs/workspace-model.md, to try its rules by hand and to
-check them with random sequences. Open it in a browser; no build, no server. It settles the design:
+A throwaway prototype of the model in devdocs/workspace-model.md, to try its rules by hand. Open it
+in a browser; no build, no server. It settles the design:
 once a rule is in ErwinCore, the Swift tests are what counts, not this file.
 
-The first script is the model, without any DOM: `devtools/model-check` runs its checker in node.
+The first script is the model, without any DOM. `devtools/model-check` runs the checker at its end in
+node: random commands, and after each the rules that must hold.
 -->
 <style>
   :root { color-scheme: light dark; --line: light-dark(#d4d4d8, #3f3f46); --dim: light-dark(#71717a, #a1a1aa);
@@ -60,7 +61,6 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   .page { position: relative; overflow: hidden; width: 56px; height: 35px; flex: none; background: var(--desk); border-radius: 3px; outline: 1px solid var(--line); margin: 2px; cursor: pointer; }
   .page.now { outline: 2px solid var(--accent); }
   .page i { position: absolute; border: 1px solid var(--panel); border-radius: 2px; font: 700 9px system-ui; color: #fff; display: grid; place-items: center; }
-  pre { margin: 6px 0 0; white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; }
   @media (max-width: 800px) { body { grid-template-columns: 1fr; } }
 </style>
 
@@ -75,13 +75,9 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
   <section><h2>Rules to try</h2>
     <label>Fewest columns on a page (1: it may be one stack) <select data-opt="min"><option>1<option selected>2<option>3<option>4<option>5</select></label>
     <label>Most columns on a page <select data-opt="max"><option selected>2<option>3<option>4<option>5</select></label>
-    <label>A move off a page goes to one of its own first <input type="checkbox" data-opt="alone"></label>
     <label>The opposite key takes back what you just did <input type="checkbox" data-opt="memory"></label>
     <label>Rows new windows stack in a column (0: each on its own page) <select data-opt="rows"><option>0<option>1<option selected>2<option>3<option>4</select></label>
   </section>
-  <section><h2>Checker</h2>
-    <button id="check">Run 300 random sequences</button> <button id="replay" hidden>Next step</button>
-    <pre id="report">Uses the rules chosen above.</pre></section>
 </aside>
 
 <script id="model">
@@ -92,7 +88,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // take them along. A strip is pages of one column, half the view wide or all of it (`wide`).
 // Written down: "A B/C │ D" is A beside B above C, and D on a page of its own.
 const Model = (() => {
-  const defaults = { rows: 2, min: 2, max: 2, alone: false, memory: true };
+  const defaults = { rows: 2, min: 2, max: 2, memory: true };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', pages: [], used: [], away: { order: [], back: {} }, came: {} })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -337,11 +333,11 @@ const Model = (() => {
       column.rows.splice(r, 1); if (!stacked) columns.splice(c, 1);
       intoColumn(next, id, by); return null;
     }
-    const n = cells(page).length, other = beside(ws, p, by), apart = n > 1 && (!other || ws.opts.alone);
-    if (!other && !apart) return by > 0 ? 'already on the last page' : 'already on the first page';
-    if (apart && by < 0 && stacked) { column.rows.splice(1).reverse().forEach(x => intoColumn(columns[1], x.id, 1)); return null; }
+    const n = cells(page).length, other = beside(ws, p, by);
+    if (!other && n === 1) return by > 0 ? 'already on the last page' : 'already on the first page';
+    if (!other && by < 0 && stacked) { column.rows.splice(1).reverse().forEach(x => intoColumn(columns[1], x.id, 1)); return null; }
     takeOut(ws, page, id);
-    if (apart) ws.pages.splice(by > 0 ? p + 1 : p, 0, newPage([newColumn(id)]));
+    if (!other) ws.pages.splice(by > 0 ? p + 1 : p, 0, newPage([newColumn(id)]));
     else if (isFree(ws, other)) addColumn(other, newColumn(id), by);
     else intoColumn(other.columns.at(by > 0 ? 0 : -1), id, by);
     return null;
@@ -595,12 +591,6 @@ const Model = (() => {
       const ends = w => { const u = units(w)[pageOf(w, id)], column = u.columns.find(c => c.some(t => t.id === id)); return [u.tiled[0], column.at(-1)].map(t => list.indexOf(t.id)); };
       const [a, b] = [ends(ws), ends(now)];
       return !(b[0] < a[0] && b[1] > a[1]); },
-    'a move that leaves windows alone first does the same whatever pages are around': s => !s.opts.alone || MOVES.every(c => {
-      const ws = s.spaces[s.current], id = focused(ws); if (ws.layout === 'strip' || !id || floats(ws, id)) return true;
-      const p = pageOf(ws, id), page = ws.pages[p]; if (cells(page).length < 2) return true;
-      const go = w => { const t = clone(s); t.spaces[t.current] = { ...w, steps: undefined }; return run(t, c).state.spaces[t.current]; };
-      const full = go(ws), alone = go({ ...ws, pages: [page], used: ws.used.filter(x => idsOn(page).includes(x)) });
-      return text({ ...full, pages: full.pages.slice(p, full.pages.length - (ws.pages.length - p - 1)) }) === text(alone); }),
     'a move off a page leaves the others in their columns, if those are enough': s => MOVES.every(c => {
       const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const ws = f.spaces[f.current], id = focused(ws); if (ws.layout === 'strip' || !id || floats(ws, id)) return true;
@@ -713,7 +703,7 @@ const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['ctrl+j', 'fo
   ['ctrl+alt+h', 'page left', 'page left'], ['ctrl+alt+l', 'page right', 'page right'], ['space', 'around', 'turn the page'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
   ['t', 'float', 'float / tile'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
-let state = Model.initial(), past = [], swiping = false, replay = null;
+let state = Model.initial(), past = [], swiping = false;
 const colour = id => `hsl(${(id.charCodeAt(0) - 65) * 137.5 + (id.slice(1) || 0) * 40 + 215} 55% 46%)`;
 
 function act(command) {
@@ -864,15 +854,6 @@ function together(changed) {
 }
 together('min');
 
-$('#check').onclick = () => {
-  const { distinct, failures } = Model.check(state.opts, 300), names = Object.keys(failures);
-  $('#report').textContent = `${distinct} different states, ${names.length ? 'rules broken:' : `all ${Object.keys(Model.rules).length} rules hold`}\n` +
-    names.map(r => `\n✗ ${r} (${failures[r].count}×)\n  ${failures[r].steps.join(', ')}\n`).join('');
-  replay = names.length ? [...failures[names[0]].steps] : null;
-  $('#replay').hidden = !replay;
-  if (replay) { past.push(state); state = Model.initial(state.opts); render('replay the first one with Next step'); }
-};
-$('#replay').onclick = () => { if (replay?.length) act(replay.shift()); $('#replay').hidden = !replay?.length; };
 addEventListener('resize', () => render());
 for (const c of ['open', 'open', 'open', 'open']) state = Model.run(state, c).state;
 render();

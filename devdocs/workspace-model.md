@@ -327,11 +327,14 @@ times:
 
 Everything else is what a command does to the breaks (`*` marks the window in use):
 
-- **Open.** The second window on a page adds a column break, the third a row break. It goes in after
-  the one in use, but never into the left column, as in `tall`: `*A B` becomes `A *W/B`. A page takes
-  up to three windows; on a full one the new window gets a page of its own, right after.
-- **Close.** The page loses its weakest break, the one nearest to the window if there are several. So
-  `A B/C` leaves two windows side by side, whichever closes. A window alone takes its page with it.
+- **Open** disturbs as little as it can. The second window on a page goes beside the first. After that
+  a new one goes under the one in use, which makes only that column's windows smaller, but never into
+  the left column, as in `tall`: `*A B` becomes `A *W/B`. A column takes up to two rows this way
+  (**rows per column**, a setting); a third makes windows too flat on a usual display. With all
+  columns full the new window gets a page of its own, right after. So a page takes three windows.
+- **Close** leaves the others in their columns, if those are enough. If not, the nearest stack gives up
+  a window and the page opens up: `A B/C` leaves two windows side by side, whichever closes. A window
+  alone takes its page with it. A window that moves off a page leaves it the same way.
 - **Grow** makes room on the page first. With windows below the one in use and a column beside, the
   bottom one goes into that column: the column break slides over it, `A/*B/C D/E` becoming
   `A/*B C/D/E`. Otherwise it strengthens the break after the column in use, and what is beside goes to
@@ -349,7 +352,7 @@ Everything else is what a command does to the breaks (`*` marks the window in us
     trades places instead, as it would leave one stack behind.
   - the page's edge: it joins the next page at the side it came over, `A B/*C │ D E` becoming
     `A B │ *C/D E`. Trading places there sent a window back the other way, which was confusing to
-    watch. The limit doesn't apply, as with shrink.
+    watch. The rows per column don't limit it, as with shrink: they are for new windows.
   - the last place, where there is nothing to join: it makes a page, `A B/*C` becoming `A B │ *C`.
   - the first place: it makes a column, the big place on the left (`*B/A C` becomes `*B A/C`), and from
     there a page (`*B │ A C`). The two ends differ because only the first has a place to aim for; at
@@ -553,7 +556,8 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 
 - **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
   has to go once a page is something else.
-- **Q23. How many windows can a column hold?** Today's strip stops at 4. The prototype has no limit.
+- **Q23. How many windows can a column hold?** Today's strip stops at 4. In the prototype new windows stack up to
+  the rows per column, and commands as many as one likes.
 - **Q28. May a page be one stack?** Ruled out so far, which costs three special cases: grow and shrink
   going a step further, pages opening into two columns by themselves, and a move trading places for a
   window alone in its column. With stacks allowed all three go, and a move uses the free column at both
@@ -593,10 +597,12 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   tried, on ctrl+alt+h and l.
 - **Q33. How many columns does a page have?** The two rules, at most two columns and never one stack,
   are one: between MIN and MAX columns, as far as the page has windows. 2 and 2 are the rules above,
-  MIN 1 allows one stack. With MAX 3 one principle covers the rest: a free column is used first. Moving
+  MIN 1 allows one stack. With MAX 3 one principle covers the commands: a free column is used first. Moving
   gives `A *B/C`, `A *B C`, `*B/A C`; shrink fills the free column from the next page before a window
-  goes under; grow sends the outer column away first, the last one before the first. A new window still
-  makes `A B/C`, unless MIN asks for a column. Widths are ratios between neighbours, as heights are.
+  goes under; grow sends the outer column away first, the last one before the first. Opening is the
+  other way round, rows first, as a new column makes every window narrower: with two rows per column
+  `A B/C`, `A B/C D`, `A B/C D/E`, then a new page. Closing them goes back the same way. Widths are
+  ratios between neighbours, as heights are. The model has no upper limit; up to 5 are checked.
   Against more than two: another stop for each move and shrink, and narrow windows. Being tried.
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it

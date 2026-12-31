@@ -78,7 +78,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
     <label>A move off a page goes to one of its own first <input type="checkbox" data-opt="alone"></label>
     <label>The opposite key takes back what you just did <input type="checkbox" data-opt="memory"></label>
     <label>Moves go left and right, not along the list <input type="checkbox" data-opt="sideways"></label>
-    <label>Windows a page takes <select data-opt="limit"><option>1<option>2<option selected>3<option>4<option>5<option>6</select></label>
+    <label>Rows new windows stack in a column (0: each opens on a page of its own) <select data-opt="rows"><option>0<option>1<option selected>2<option>3<option>4</select></label>
   </section>
   <section><h2>Checker</h2>
     <button id="check">Run 300 random sequences</button> <button id="replay" hidden>Next step</button>
@@ -93,7 +93,7 @@ The first script is the model, without any DOM: `devtools/model-check` runs its 
 // take them along. A strip is pages of one column, half the view wide or all of it (`wide`).
 // Written down: "A B/C │ D" is A beside B above C, and D on a page of its own.
 const Model = (() => {
-  const defaults = { limit: 3, min: 2, max: 2, alone: false, memory: true, sideways: true };
+  const defaults = { rows: 2, min: 2, max: 2, alone: false, memory: true, sideways: true };
   const initial = (opts = {}) => ({ opts: { ...defaults, ...opts }, count: 0, current: 0,
     spaces: [0, 1, 2, 3].map(() => ({ layout: 'pages', pages: [], used: [], away: { order: [], back: {} } })) });
   const letter = n => String.fromCharCode(65 + n % 26) + (n >= 26 ? Math.floor(n / 26) : '');
@@ -115,6 +115,9 @@ const Model = (() => {
   const beside = (ws, p, by) => { for (let k = p + by; ws.pages[k]; k += by) if (ws.pages[k].columns.length) return ws.pages[k]; return null; };
   const most = ws => ws.layout === 'strip' ? 1 : ws.opts.max;
   const fewest = (ws, n) => Math.min(ws.layout === 'strip' ? 1 : ws.opts.min, most(ws), n);
+  // How many windows a page takes before a new one opens on the next: one in the first column, and as many
+  // as may be stacked in each of the others.
+  const capacity = ws => 1 + (most(ws) - 1) * ws.opts.rows;
   const isFree = (ws, page) => page.columns.length < most(ws);
   // Whether the page can do with one column less.
   const joinable = (ws, page) => page.columns.length > fewest(ws, cells(page).length);
@@ -135,14 +138,14 @@ const Model = (() => {
   const intoColumn = (col, id, by) => by > 0 ? col.rows.unshift({ id, h: col.rows[0].h }) : col.rows.push({ id, h: col.rows.at(-1).h });
   const addColumn = (page, col, by) => { col.w = page.columns.at(by > 0 ? 0 : -1)?.w ?? 1; if (by > 0) page.columns.unshift(col); else page.columns.push(col); };
 
-  // Takes a tiled window off its page. Alone in its column, the nearest stack gives up a place and the
-  // windows between move up, so the page opens; or with `keep` its column goes, and the others stay.
-  function takeOut(page, id, keep = false) {
+  // Takes a tiled window off its page. The others stay in their columns if those are enough. If not, the
+  // nearest stack gives up a place, and the windows between move up.
+  function takeOut(ws, page, id) {
     const c = page.columns.findIndex(col => col.rows.some(x => x.id === id)), column = page.columns[c];
     if (column.rows.length > 1) { column.rows = column.rows.filter(x => x.id !== id); return; }
     const ids = cells(page).map(x => x.id).filter(x => x !== id), stacked = col => col.rows.length > 1;
     const left = page.columns.slice(0, c).findLastIndex(stacked), right = page.columns.findIndex((col, k) => k > c && stacked(col));
-    if (keep || left < 0 && right < 0) { page.columns.splice(c, 1); return; }
+    if (joinable(ws, page) || left < 0 && right < 0) { page.columns.splice(c, 1); return; }
     if (right < 0 || left >= 0 && c - left <= right - c) page.columns[left].rows.pop(); else page.columns[right].rows.shift();
     fill(page, ids);
   }
@@ -160,21 +163,33 @@ const Model = (() => {
     });
   }
   // Puts a window on a page after another one there, or first.
-  function place(ws, page, id, after, intoFirst = false) {
-    const n = cells(page).length; let c = page.columns.findIndex(col => col.rows.some(x => x.id === after));
+  function place(ws, page, id, after) {
+    const n = cells(page).length, c = page.columns.findIndex(col => col.rows.some(x => x.id === after));
     if (n < 2 && n < most(ws) || page.columns.length < fewest(ws, n + 1)) { page.columns.splice(c + 1, 0, newColumn(id, page.columns[Math.max(c, 0)]?.w)); return; }
-    let r = c < 0 ? 0 : page.columns[c].rows.findIndex(x => x.id === after) + 1;
-    if (c === 0 && page.columns.length > 1 && !intoFirst) { c = 1; r = 0; } // a new one never goes into the first column, as in tall
-    const { rows } = page.columns[Math.max(c, 0)];
+    const { rows } = page.columns[Math.max(c, 0)], r = rows.findIndex(x => x.id === after) + 1;
     rows.splice(r, 0, { id, h: rows[Math.max(r - 1, 0)].h });
   }
 
   // MARK: coming and going
   function arrive(ws, id) {
-    const { page, p, c } = find(ws, focused(ws));
-    if (!page || cells(page).length >= (ws.layout === 'strip' ? 1 : ws.opts.limit)) ws.pages.splice(page ? p + 1 : ws.pages.length, 0, newPage([newColumn(id)]));
-    else place(ws, page, id, c < 0 ? cells(page).at(-1)?.id : focused(ws));
+    const { page, p } = find(ws, focused(ws));
+    if (!page || cells(page).length >= capacity(ws)) ws.pages.splice(page ? p + 1 : ws.pages.length, 0, newPage([newColumn(id)]));
+    else join(ws, page, id);
     focus(ws, id);
+  }
+  // A new window on a page with room disturbs as little as it can: it goes under the one in use, which
+  // makes only that column's windows smaller, until the stack is as high as it may be. Then it gets a free
+  // column, or goes to the nearest column with room. The first column takes none, as in tall.
+  function join(ws, page, id) {
+    const { columns } = page, last = columns.length - 1, { c: own, r } = find(ws, focused(ws)), c = own < 0 ? last : own;
+    if (cells(page).length < 2 || columns.length < fewest(ws, cells(page).length + 1)) return place(ws, page, id, columns[c]?.rows[0].id);
+    const hasRoom = k => (k > 0 || last === 0) && columns[k]?.rows.length < ws.opts.rows;
+    if (hasRoom(c)) return place(ws, page, id, columns[c].rows[own < 0 ? columns[c].rows.length - 1 : r].id);
+    if (c === 0 && hasRoom(1)) return intoColumn(columns[1], id, 1);
+    if (isFree(ws, page)) return columns.splice(c + 1, 0, newColumn(id, columns[c].w));
+    for (let d = 1; d <= last; d++) for (const by of [1, -1]) if (hasRoom(c + by * d)) return intoColumn(columns[c + by * d], id, by);
+    // Full, as when a floating window is tiled there: under the one in use, whatever the height.
+    if (c === 0 && last > 0) intoColumn(columns[1], id, 1); else place(ws, page, id, columns[c].rows[own < 0 ? columns[c].rows.length - 1 : r].id);
   }
   // Where the focus goes when `id` leaves: it never leaves the workspace.
   function successor(ws, id) {
@@ -186,7 +201,7 @@ const Model = (() => {
   }
   function leave(ws, id) {
     const next = focused(ws) === id ? successor(ws, id) : focused(ws), { page, c } = find(ws, id);
-    if (c < 0) page.floating = page.floating.filter(x => x !== id); else takeOut(page, id);
+    if (c < 0) page.floating = page.floating.filter(x => x !== id); else takeOut(ws, page, id);
     ws.used = ws.used.filter(x => x !== id);
     if (next) focus(ws, next);
     tidy(ws, next);
@@ -227,7 +242,7 @@ const Model = (() => {
     const page = ws.pages.find(p => same(p.columns, after) && has(p, mates));
     if (page) { restore(page, before, wide); return; }
     const host = ws.pages.find(p => has(p, [prev, next].filter(x => mates.includes(x)))) ?? mine;
-    if (host) place(ws, host, id, cells(host).findLast(x => order.indexOf(x.id) < i)?.id, true); else onItsOwn({ ...newPage([newColumn(id)]), ...wide && { wide } });
+    if (host) place(ws, host, id, cells(host).findLast(x => order.indexOf(x.id) < i)?.id); else onItsOwn({ ...newPage([newColumn(id)]), ...wide && { wide } });
   }
   const restore = (page, before, wide) => { page.columns = copy(before); if (wide) page.wide = true; };
   // A window that floats is tiled again, on the page it is on now.
@@ -235,7 +250,8 @@ const Model = (() => {
     const way = ws.away.back[id], list = cells(page).map(x => x.id), old = way?.before.flatMap(c => c.rows.map(x => x.id));
     delete ws.away.back[id];
     if (way && same(page.columns, way.after)) restore(page, way.before, way.wide);
-    else place(ws, page, id, way ? old.slice(0, old.indexOf(id)).findLast(x => list.includes(x)) : list.at(-1), !!way);
+    else if (way) place(ws, page, id, old.slice(0, old.indexOf(id)).findLast(x => list.includes(x)));
+    else join(ws, page, id);
   }
   const forget = (ws, id) => { delete ws.away.back[id]; ws.away.order = ws.away.order.filter(x => x !== id); };
 
@@ -318,7 +334,7 @@ const Model = (() => {
     const n = cells(page).length, other = beside(ws, p, by), apart = n > 1 && (!other || ws.opts.alone);
     if (!other && !apart) return by > 0 ? 'already on the last page' : 'already on the first page';
     if (apart && by < 0 && stacked) { column.rows.splice(1).reverse().forEach(x => intoColumn(columns[1], x.id, 1)); return null; }
-    takeOut(page, id, columns.length - (stacked ? 0 : 1) >= fewest(ws, n - 1));
+    takeOut(ws, page, id);
     if (apart) ws.pages.splice(by > 0 ? p + 1 : p, 0, newPage([newColumn(id)]));
     else if (isFree(ws, other)) addColumn(other, newColumn(id), by);
     else intoColumn(other.columns.at(by > 0 ? 0 : -1), id, by);
@@ -443,7 +459,7 @@ const Model = (() => {
       },
       float: () => {
         const { page, c } = find(ws, id);
-        if (c >= 0) depart(ws, id, () => { takeOut(page, id); page.floating.push(id); });
+        if (c >= 0) depart(ws, id, () => { takeOut(ws, page, id); page.floating.push(id); });
         else { page.floating = page.floating.filter(x => x !== id); land(ws, id, page); }
         tidy(ws, id);
       },
@@ -535,6 +551,20 @@ const Model = (() => {
     'opening or closing sends no window to another page': s => ['open', 'close'].every(c => {
       const a = mates(s.spaces[s.current]), b = mates(run(s, c).state.spaces[s.current]), both = Object.keys(a).filter(x => x in b);
       return s.spaces[s.current].layout === 'strip' || both.every(x => both.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
+    'no command loses a window or shows one twice': s => {
+      const all = q => q.spaces.flatMap(shown).sort().join(), before = all(s), here = s.current + 1;
+      return ['float', 'grow', 'shrink', 'move next', 'move prev', 'move left', 'move right', 'swap next', 'swap prev', 'page left', 'page right', 'around', 'layout', `send ${here % 4 + 1}`]
+        .every(c => { const q = run(s, c).state; return all(q) === before && q.spaces.every(w => !shown(w).length || shown(w).includes(focused(w))); }); },
+    'a new window makes no stack higher than it may be, and leaves only a full page': s => {
+      const ws = s.spaces[s.current], q = run(s, 'open').state.spaces[s.current], id = focused(q), { p, column } = find(q, id), old = ws.pages[pageOf(ws, focused(ws))];
+      if (ws.layout === 'strip' || !old) return true;
+      const full = cells(old).length >= 1 + (s.opts.max - 1) * s.opts.rows, alone = cells(q.pages[p]).length === 1 && cells(old).length > 0;
+      return full === alone && column.rows.length <= Math.max(1, s.opts.rows); },
+    'closing a window leaves the others in their columns, if those are enough': s => {
+      const ws = s.spaces[s.current], id = focused(ws); if (!id || floats(ws, id)) return true;
+      const columns = page => page.columns.map(c => c.rows.map(x => x.id).filter(x => x !== id)).filter(c => c.length), left = columns(find(ws, id).page), n = left.flat().length;
+      if (!n || ws.layout === 'pages' && left.length < Math.min(s.opts.min, s.opts.max, n)) return true;
+      const now = run(s, 'close').state.spaces[s.current]; return JSON.stringify(columns(now.pages[pageOf(now, left[0][0])])) === JSON.stringify(left); },
     'moving sends no other window to another page': s => MOVES.every(c => {
       const ws = s.spaces[s.current], a = mates(ws), b = mates(run(s, c).state.spaces[s.current]), others = Object.keys(a).filter(x => x !== focused(ws));
       return ws.layout === 'strip' || others.every(x => others.every(y => (a[x] === a[y]) === (b[x] === b[y]))); }),
@@ -645,7 +675,9 @@ const Model = (() => {
     const random = () => ((seed = seed * 16807 % 2147483647) - 1) / 2147483646;
     const failures = {}, passed = new Set(); let states = 0;
     for (let n = 0; n < sequences; n++) {
-      let s = initial(opts); const steps = [...random() < .2 ? ['layout'] : [], ...Array(Math.floor(random() * 7)).fill('open')]; s = steps.reduce((s, c) => run(s, c).state, s);
+      let s = initial(opts); const steps = [...random() < .2 ? ['layout'] : [], ...Array(Math.floor(random() * 7)).fill('open'),
+        ...random() < .2 ? ['workspace next', 'open', 'float', 'send 1'] : []]; // one that floats comes from elsewhere, which is rare by chance
+      s = steps.reduce((s, c) => run(s, c).state, s);
       for (let k = 0; k < length; k++) {
         const c = commands[Math.floor(random() * commands.length)];
         s = run(s, c).state; steps.push(c); states++;
@@ -808,6 +840,7 @@ const STORED = 'erwin-model-rules', inputs = [...document.querySelectorAll('[dat
 const load = () => { try { return JSON.parse(localStorage.getItem(STORED)) ?? {}; } catch { return {}; } };
 const store = () => { try { localStorage.setItem(STORED, JSON.stringify(state.opts)); } catch { /* not kept */ } };
 const stored = load();
+if (stored.limit && stored.rows === undefined) stored.rows = Math.min(4, stored.limit - 1); // what a page took before, with two columns
 if (stored.stacks && !stored.min) stored.min = 1; // what one stack a page was before
 for (const e of inputs) {
   const name = e.dataset.opt, value = stored[name], box = e.type === 'checkbox';

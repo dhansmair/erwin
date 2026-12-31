@@ -289,17 +289,22 @@ const Model = (() => {
     const n = cells(page).length, other = beside(ws, p, by);
     if (!other && n === 1) return by > 0 ? 'already on the last page' : 'already on the first page';
     if (!other && by < 0 && stacked) { column.rows.splice(1).reverse().forEach(x => intoColumn(columns[1], x.id, 1)); return null; }
+    if (other) return cross(ws, id, by);
+    takeOut(ws, page, id); ws.pages.splice(by > 0 ? p + 1 : p, 0, newPage([newColumn(id)]));
+    return null;
+  }
+  // Onto the page beside, at the edge it came over.
+  function cross(ws, id, by) {
+    const { p, page } = find(ws, id), other = beside(ws, p, by);
     takeOut(ws, page, id);
-    if (!other) ws.pages.splice(by > 0 ? p + 1 : p, 0, newPage([newColumn(id)]));
-    else if (isFree(ws, other)) addColumn(other, newColumn(id), by);
-    else intoColumn(other.columns.at(by > 0 ? 0 : -1), id, by);
+    if (isFree(ws, other)) addColumn(other, newColumn(id), by); else intoColumn(other.columns.at(by > 0 ? 0 : -1), id, by);
     return null;
   }
   // Trades places with the neighbour in the list on the same page. Past the page's edge that would
-  // send the other window back, so there it is a move. It stops at the ends of the list.
+  // send the other window back, so there it goes over alone. It stops at the ends of the list.
   function swap(ws, id, by) {
     const list = tiledIds(ws), other = list[list.indexOf(id) + by];
-    return ws.layout === 'strip' || !other || pageOf(ws, other) === pageOf(ws, id) ? tradeBeside(ws, id, by) : move(ws, id, by);
+    return ws.layout === 'strip' || !other || pageOf(ws, other) === pageOf(ws, id) ? tradeBeside(ws, id, by) : cross(ws, id, by);
   }
   // To the column or page on one side, whatever is above or below in its own column. It lands where its
   // middle is nearest to where it was, the same from both sides.
@@ -598,6 +603,11 @@ const Model = (() => {
       const shape = q => JSON.stringify(units(q.spaces[q.current]).map(u => u.columns.map(c => c.length))), f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       if (!beside) return !!run(f, a).note; // it stops at the ends
       const once = run(f, a).state; return shape(once) === shape(f) && places(run(once, b).state) === places(f); }),
+    'a swap past the edge of a page takes the window to the next one, at once': s => [['swap next', 1], ['swap prev', -1]].every(([c, by]) => {
+      const f = clone(s); f.spaces.forEach(w => { delete w.steps; });
+      const ws = f.spaces[f.current], list = tiledIds(ws), id = focused(ws), other = list[list.indexOf(id) + by];
+      if (ws.layout === 'strip' || !list.includes(id) || !other || pageOf(ws, other) === pageOf(ws, id)) return true;
+      const now = run(f, c).state.spaces[f.current]; return pageOf(now, id) === pageOf(now, other) && `${tiledIds(now)}` === `${list}`; }),
     'a page keeps its width when windows only change columns': s => ['grow', 'shrink', ...MOVES, 'around'].every(c => {
       const ws = s.spaces[s.current], f = clone(s); f.spaces.forEach(w => { delete w.steps; });
       const next = run(f, c).state.spaces[s.current], page = w => { const u = units(w)[pageOf(w, focused(w))]; return u?.tiled.map(t => t.id).sort().join(); };

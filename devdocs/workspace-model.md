@@ -365,8 +365,9 @@ Everything else is what a command does to the breaks (`*` marks the window in us
 - **Swap** trades the window in use with its neighbour in the list, on the same page; the breaks stay.
   At the page's edge it is a move: trading there sends the other window back to the page one leaves,
   which is confusing to watch. So no command moves another window to another page unasked but grow and
-  shrink. The price is distance: past pages of one window, trading took one press each. In today's
-  strip `window swap` should stop at the ends of the list; in the layouts that show all windows at
+  shrink. The price is distance: past pages of one window, trading took one press each. It stops at
+  the ends of the list, where there is nothing to trade with (decided): a new page or column is made by a move. In today's
+  strip `window swap` should stop there too; in the layouts that show all windows at
   once it keeps going round, as the other end is in view there (decided).
 
 A break is strengthened or weakened to the next value that keeps a page to two columns. Where grow or

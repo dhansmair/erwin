@@ -73,6 +73,7 @@ node: random commands, and after each the rules that must hold.
 <aside>
   <section><h2>Overview</h2><div id="overview"></div></section>
   <section><h2>Rules to try</h2>
+    <label>ctrl+shift+j and k move the window instead of swapping it (key: m) <input type="checkbox" data-opt="moves"></label>
     <label>Fewest columns on a page (1: it may be one stack) <select data-opt="min"><option>1<option selected>2<option>3<option>4<option>5</select></label>
     <label>Most columns on a page <select data-opt="max"><option selected>2<option>3<option>4<option>5</select></label>
     <label>The opposite key takes back what you just did <input type="checkbox" data-opt="memory"></label>
@@ -295,10 +296,10 @@ const Model = (() => {
     return null;
   }
   // Trades places with the neighbour in the list on the same page. Past the page's edge that would
-  // send the other window back, so there it is a move.
+  // send the other window back, so there it is a move. It stops at the ends of the list.
   function swap(ws, id, by) {
     const list = tiledIds(ws), other = list[list.indexOf(id) + by];
-    return ws.layout === 'strip' || other && pageOf(ws, other) === pageOf(ws, id) ? tradeBeside(ws, id, by) : move(ws, id, by);
+    return ws.layout === 'strip' || !other || pageOf(ws, other) === pageOf(ws, id) ? tradeBeside(ws, id, by) : move(ws, id, by);
   }
   // To the column or page on one side, whatever is above or below in its own column. It lands where its
   // middle is nearest to where it was, the same from both sides.
@@ -591,10 +592,11 @@ const Model = (() => {
       return places(now) === places(s) && (n === columns || ws.pages.some(p => p.floating.length)); },
     'any other command ends what they take back': s => ['focus next', 'open', 'around', 'split 0.6', 'workspace next'].every(c =>
       ['grow', 'move next'].every(a => run(run(s, a).state, c).state.spaces.every(w => !w.steps))),
-    'a swap on a page changes no break, and the opposite one undoes it': s => [['swap next', 'swap prev', 1], ['swap prev', 'swap next', -1]].every(([a, b, by]) => {
+    'a swap on a page changes no break, the opposite one undoes it, and it stops at the ends': s => [['swap next', 'swap prev', 1], ['swap prev', 'swap next', -1]].every(([a, b, by]) => {
       const ws = s.spaces[s.current], list = tiledIds(ws), id = focused(ws), beside = list[list.indexOf(id) + by];
-      if (!list.includes(id) || !beside || ws.layout === 'pages' && pageOf(ws, beside) !== pageOf(ws, id)) return true;
+      if (!list.includes(id) || beside && ws.layout === 'pages' && pageOf(ws, beside) !== pageOf(ws, id)) return true;
       const shape = q => JSON.stringify(units(q.spaces[q.current]).map(u => u.columns.map(c => c.length))), f = clone(s); f.spaces.forEach(w => { delete w.steps; });
+      if (!beside) return !!run(f, a).note; // it stops at the ends
       const once = run(f, a).state; return shape(once) === shape(f) && places(run(once, b).state) === places(f); }),
     'a page keeps its width when windows only change columns': s => ['grow', 'shrink', ...MOVES, 'around'].every(c => {
       const ws = s.spaces[s.current], f = clone(s); f.spaces.forEach(w => { delete w.steps; });
@@ -648,14 +650,18 @@ const KEYS = [['Enter', 'open', 'open'], ['q', 'close', 'close'], ['ctrl+j', 'fo
   ['ctrl+h', 'focus left', 'focus left'], ['ctrl+l', 'focus right', 'focus right'],
   ['ctrl+shift+h', 'move left', 'move left'], ['ctrl+shift+l', 'move right', 'move right'], ['ctrl+shift+j', 'swap next', 'swap next'], ['ctrl+shift+k', 'swap prev', 'swap prev'],
   ['ctrl+alt+h', 'page left', 'page left'], ['ctrl+alt+l', 'page right', 'page right'], ['space', 'around', 'turn the page'], ['ctrl+,', 'shrink', 'shrink'], ['ctrl+.', 'grow', 'grow'],
-  ['t', 'float', 'float / tile'], ['p', 'layout', 'pages / strip'],
+  ['m', 'other', 'swap or move'], ['t', 'float', 'float / tile'], ['p', 'layout', 'pages / strip'],
   ['o', 'workspace next', 'next workspace'], ['i', 'workspace prev', 'prev workspace'], ['z', 'undo', 'undo'], ['r', 'reset', 'start over']];
-let state = Model.initial(), past = [], swiping = false;
+let state = Model.initial({ moves: false }), past = [], swiping = false;
 const colour = id => `hsl(${(id.charCodeAt(0) - 65) * 137.5 + (id.slice(1) || 0) * 40 + 215} 55% 46%)`;
 
+// Swap and move are on the same keys, to compare them: `moves` says which.
+const onKeys = text => state.opts.moves ? text.replace(/^swap (?=next|prev)/, 'move ') : text;
 function act(command) {
+  command = onKeys(command);
   swiping = false; before = null;
   if (command === 'undo') { if (past.length) { state = { ...past.pop(), opts: state.opts }; fit(); } return render('undone'); }
+  if (command === 'other') { $('[data-opt=moves]').click(); return render(`ctrl+shift+j and k: ${state.opts.moves ? 'move' : 'swap'}`); }
   if (command === 'reset') { past.push(state); state = Model.initial(state.opts); return render(); }
   const r = Model.run(state, command);
   past.push(state); state = r.state;
@@ -674,6 +680,7 @@ function fit() {
 }
 
 function render(note = '') {
+  for (const b of document.querySelectorAll('#keys button')) b.lastChild.textContent = onKeys(b.dataset.label);
   const display = $('#display'), ws = state.spaces[state.current];
   state.spaces.forEach((w, n) => {
     let row = display.children[n];
@@ -777,7 +784,7 @@ addEventListener('keydown', e => {
 });
 $('#keys').append(...KEYS.map(([key, command, label]) => {
   const b = Object.assign(document.createElement('button'), { innerHTML: `<b>${key}</b>${label}` });
-  b.onclick = () => { act(command); b.blur(); }; return b;
+  b.dataset.label = label; b.onclick = () => { act(command); b.blur(); }; return b;
 }), Object.assign(document.createElement('span'), { innerHTML: '<b>1–4</b> workspace, with <b>shift</b> send there. Two fingers: sideways turns pages, up and down switches. Drag the gap between windows to resize, double-click it for equal halves.' }));
 // The rules chosen are kept in the browser. Storage can be turned off there; then they last until a reload.
 const STORED = 'erwin-model-rules', inputs = [...document.querySelectorAll('[data-opt]')];

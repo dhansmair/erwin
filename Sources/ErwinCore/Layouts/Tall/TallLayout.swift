@@ -32,6 +32,11 @@ package struct TallLayout: Layout {
     return updated == state ? nil : updated
   }
 
+  /// In the stack, never in the master section.
+  package func openingIndex(at index: Int, count: Int, state: TallLayoutState) -> Int {
+    max(index, state.mainCount(for: count))
+  }
+
   /// One column for the master section and one for the rest, split by the master ratio.
   static func columns(count: Int, state: TallLayoutState) -> ColumnLayout {
     let rows = state.rowWeights

@@ -201,7 +201,11 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   dispatches. Each layout lives in a folder of its own under `Sources/ErwinCore/Layouts/`.
 - **State kept per window** (the strip's columns) is keyed by `WindowID` and implements
   `LayoutState`'s hooks: `remove(_:from:)` when a window leaves the list, `adopt(_:from:)` when it
-  arrives from another workspace and `swap(_:_:)` when two windows trade slots. A scrolling layout
+  arrives from another workspace and `swap(_:_:)` when two windows trade slots. State kept per slot
+  follows `join(_:in:)` and `leave(_:from:)`, called wherever a window takes a slot or gives one up
+  (`Workspace.place`, `clear`, `takeSlot`, `remove`), so also when it is hidden or floats. Where a
+  window that opens goes is the layout's answer too (`Layout.openingIndex`: `tall` keeps it out of
+  the master section). A scrolling layout
   may also move the place a window joins the list (`ScrollingLayout.insertionIndex`), asked
   in the one place a window joins it (`Workspace.place`). So nothing outside the layout knows
   about it.

@@ -44,6 +44,26 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     float = try container.decodeIfPresent(FloatLayoutState.self, forKey: .float) ?? .init()
   }
 
+  /// `windows` is the list the window is in now.
+  mutating func join(_ windowID: WindowID, in windows: [WindowID]) {
+    tall.join(windowID, in: windows)
+    grid.join(windowID, in: windows)
+    full.join(windowID, in: windows)
+    hstack.join(windowID, in: windows)
+    vstack.join(windowID, in: windows)
+    strip.join(windowID, in: windows)
+  }
+
+  /// `windows` is the list the window gives up its slot in, still holding it.
+  mutating func leave(_ windowID: WindowID, from windows: [WindowID]) {
+    tall.leave(windowID, from: windows)
+    grid.leave(windowID, from: windows)
+    full.leave(windowID, from: windows)
+    hstack.leave(windowID, from: windows)
+    vstack.leave(windowID, from: windows)
+    strip.leave(windowID, from: windows)
+  }
+
   /// `windows` is the list the window leaves, still holding it.
   mutating func remove(_ windowID: WindowID, from windows: [WindowID]) {
     tall.remove(windowID, from: windows)

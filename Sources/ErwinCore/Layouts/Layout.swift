@@ -20,10 +20,16 @@ package protocol Layout: Sendable {
     after resize: ResizedWindow, of windows: [TiledWindow], state: State, in area: CGRect,
     gaps: LayoutGaps
   ) -> State?
+
+  /// Where a window that opens goes in the list of `count` windows, when `index` is right after
+  /// the focused one.
+  func openingIndex(at index: Int, count: Int, state: State) -> Int
 }
 
 extension Layout {
   package static var placesWindows: Bool { true }
+
+  package func openingIndex(at index: Int, count: Int, state: State) -> Int { index }
 
   package func state(
     after resize: ResizedWindow, of windows: [TiledWindow], state: State, in area: CGRect,

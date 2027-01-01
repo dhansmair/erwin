@@ -24,6 +24,10 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
       after: resize, of: windows, states: states, in: area, gaps: gaps)
   }
 
+  func openingIndex(at index: Int, count: Int, states: LayoutStates) -> Int {
+    layout.openingIndex(at: index, count: count, state: states[keyPath: state])
+  }
+
   func restingViews(
     of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps

@@ -89,6 +89,14 @@ extension Workspace {
     refitView()
   }
 
+  /// Where a window that opens goes: right after the focused one, or at the end, unless the
+  /// layout has it elsewhere.
+  var insertionIndex: Int {
+    let afterFocused = focusedIndex.map { $0 + 1 } ?? windows.count
+    return layout.bound.openingIndex(
+      at: afterFocused, count: windows.count, states: layoutStates)
+  }
+
   /// Where `windowID`, joining the list at `index`, goes: the strip moves it out of a column.
   func joiningIndex(of windowID: WindowID, at index: Int) -> Int {
     layout.bound.insertionIndex(for: windowID, at: index, of: windows, states: layoutStates)

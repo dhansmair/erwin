@@ -9,12 +9,14 @@ package struct Workspace: Equatable, Sendable {
   /// Where each floating member was when its workspace last left the screen: where it comes back.
   private var floatingFrames: [WindowID: CGRect] = [:]
   private var departures = Departures()
+  private(set) var hiddenSuccessors = HiddenSuccessors()
   /// The members without a flag, in order: what the layout places. Stored, so the layouts and
   /// each frame of a slide read it without work; `refreshWindows()` keeps it in step.
   package private(set) var windows: [WindowID] = []
   /// The windows that had the focus, the last one first. One that takes a slot or gives one up
   /// counts as not used until it has the focus again.
-  package private(set) var used: [WindowID] = []
+  package var used: [WindowID] { orderOfUse.windows }
+  private(set) var orderOfUse = OrderOfUse()
   package var layout: LayoutKind {
     didSet {
       guard layout != oldValue else { return }
@@ -149,12 +151,13 @@ package struct Workspace: Equatable, Sendable {
   /// at the next window if it started at this one.
   @discardableResult
   package mutating func remove(_ windowID: WindowID) -> Bool {
+    defer { hiddenSuccessors.forget(windowID) }
     if flags[windowID] != nil {
       // It leaves the layout states from the place it would take, as it kept its state there.
       layoutStates.remove(windowID, from: members.filter { flags[$0] == nil || $0 == windowID })
       flags[windowID] = nil
       floatingFrames[windowID] = nil
-      used.removeAll { $0 == windowID }
+      orderOfUse.remove(windowID)
       members.removeAll { $0 == windowID }
       refreshWindows()
       return true
@@ -180,7 +183,8 @@ package struct Workspace: Equatable, Sendable {
     flags[new] = flags.removeValue(forKey: old)
     floatingFrames[new] = floatingFrames.removeValue(forKey: old)
     layoutStates.replace(old, with: new)
-    used = used.map { $0 == old ? new : $0 }
+    hiddenSuccessors.replace(old, with: new)
+    orderOfUse.replace(old, with: new)
     if view?.window == old { view = view?.map { _ in new } }
     refreshWindows()
     return true
@@ -194,7 +198,7 @@ package struct Workspace: Equatable, Sendable {
     if windows.contains(windowID) { return takeSlot(of: windowID, flag: .hidden) }
     guard flags[windowID] == .floating else { return false }
     flags[windowID]?.insert(.hidden)
-    used.removeAll { $0 == windowID }
+    orderOfUse.remove(windowID)
     return true
   }
 
@@ -241,6 +245,7 @@ package struct Workspace: Equatable, Sendable {
     guard let index = windows.firstIndex(of: windowID) else { return false }
     let view = view(whenLeaving: index)
     let successor = successor(of: windowID)
+    if flag == .hidden { hiddenSuccessors.hid(windowID, to: successor) }
     layoutStates.leave(windowID, from: windows)
     flags[windowID, default: []].insert(flag)
     refreshWindows()
@@ -251,9 +256,10 @@ package struct Workspace: Equatable, Sendable {
   private mutating func clear(_ flag: MemberFlags, of windowID: WindowID) -> Bool {
     guard flags[windowID]?.contains(flag) == true else { return false }
     flags[windowID]?.remove(flag)
+    hiddenSuccessors.forget(windowID)
     if flags[windowID]?.isEmpty == true { flags[windowID] = nil }
     refreshWindows()
-    used.removeAll { $0 == windowID }
+    orderOfUse.remove(windowID)
     if tiles(windowID) { layoutStates.join(windowID, in: windows) }
     refitView()
     return true
@@ -282,8 +288,8 @@ package struct Workspace: Equatable, Sendable {
   ) {
     if let place = used.firstIndex(of: id) {
       let wasFocused = !used[..<place].contains(where: tiles)
-      used.remove(at: place)
-      if wasFocused, let successor { use(successor, at: place) }
+      orderOfUse.remove(id)
+      if wasFocused, let successor { orderOfUse.use(successor, at: place) }
     }
     self.view = view
     refitView()
@@ -291,15 +297,10 @@ package struct Workspace: Equatable, Sendable {
 
   // MARK: - Focus and order
 
-  private mutating func use(_ windowID: WindowID, at place: Int = 0) {
-    used.removeAll { $0 == windowID }
-    used.insert(windowID, at: min(place, used.count))
-  }
-
   /// The tiled window `windowID` takes the focus from the tiled one that has it. A floating
   /// window used since stays the last one used.
   mutating func passFocus(to windowID: WindowID) {
-    use(windowID, at: used.firstIndex(where: tiles) ?? used.count)
+    orderOfUse.use(windowID, at: used.firstIndex(where: tiles) ?? used.count)
     stepMemory = StepMemory()
   }
 
@@ -310,13 +311,13 @@ package struct Workspace: Equatable, Sendable {
   package mutating func setFocus(_ windowID: WindowID) -> Bool {
     if shows(windowID) && !tiles(windowID) {
       guard focusedFloating != windowID else { return false }
-      use(windowID)
+      orderOfUse.use(windowID)
       return true
     }
     guard tiles(windowID) else { return false }
     let leftFloating = focusedFloating != nil
     let wasFocused = focused == windowID
-    use(windowID)
+    orderOfUse.use(windowID)
     guard !wasFocused else { return leftFloating }
     stepMemory = StepMemory()
     refitView()

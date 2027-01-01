@@ -13,7 +13,7 @@ that can only be measured.
 | What | Value | Why | Based on |
 |---|---|---|---|
 | A focus on a parked window must last before erwind follows it (`parkedFocusSettling`) | 60 ms | Apps pass through the remembered window | Measured: passes within 21 ms |
-| The window a focus nobody asked for left still counts as the focused one, should it close (`focusHandoverMemory`) | 60 ms | On macOS 27 the app's pick arrives before the close it answers | Measured on 27.2.1: the pick 4 to 16 ms before the close, a quit 18 to 22 ms after the next app's focus |
+| The window a focus nobody asked for left still counts as the focused one, should it close (`focusHandoverMemory`) | 100 ms | On macOS 27 the app's pick arrives before the close it answers | Measured on 27.2.1: the pick 4 to 16 ms before the close, a quit 18 to 22 ms after the next app's focus; on 27.2 with TextEdit 14 to 55 ms, so 60 ms was near the edge |
 | A closed window still counts as where the focus came from (`closedFocusMemory`) | 60 ms | A pick after the close is taken back to the successor; a cmd-tab later is the user's | Measured: 1 to 22 ms on macOS 26.7.2, about 50 ms in #126's log on 26.7, near the edge. The value is a judgment |
 | erwind's request stays remembered (`focusRequestMemory`) | 200 ms | An app ending on its remembered window counts as an answer to that request | Measured: slowest 120 ms. Small sample |
 | Second request | Once, then a 60 ms wait, then follow | Keys never stay on a parked window | 8 of 8 held |

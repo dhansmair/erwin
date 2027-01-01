@@ -44,6 +44,20 @@ struct PageLimitsScenarios {
     #expect(scenario.list(1) == [1, 2, 3])
   }
 
+  @Test func aLowerMinimumLetsAPageBecomeOneStackAndAHigherOneOpensIt() async {
+    let scenario = await Scenario(workspaces: [1: [1, 2]], layout: .pages)
+    await scenario.command("config set layouts.pages.min-columns 1")
+    await scenario.focus(1)
+    await scenario.command("window shrink")
+    await scenario.runUntilQuiet()
+    #expect(scenario.frame(of: 1) == scenario.rect(.top))
+    #expect(scenario.frame(of: 2) == scenario.rect(.bottom))
+    await scenario.command("config set layouts.pages.min-columns 2")
+    await scenario.runUntilQuiet()
+    #expect(scenario.frame(of: 1) == scenario.rect(.leftHalf))
+    #expect(scenario.frame(of: 2) == scenario.rect(.rightHalf))
+  }
+
   @Test func moreRowsLetTheNextWindowOntoAFullPage() async {
     let scenario = await Scenario(workspaces: [1: [1, 2, 3, 4]], layout: .pages)
     await scenario.command("config set layouts.pages.rows 3")

@@ -29,6 +29,12 @@ struct ConfigLayoutsTests {
     #expect(try !Config.parse("[layouts]\nnotice = false").layouts.showsNotice)
   }
 
+  @Test func thePagesMinimumIsTwoUnlessSetOtherwise() throws {
+    #expect(try Config.parse("").layouts.pages.minColumns == 2)
+    let config = try Config.parse("[layouts.pages]\nmin-columns = 1")
+    #expect(PageLimits(config.layouts.pages) == PageLimits(minColumns: 1))
+  }
+
   @Test func pagesTakeTwoColumnsOfTwoUnlessSetOtherwise() throws {
     #expect(try Config.parse("").layouts.pages == Config.Layouts.Pages(rows: 2, maxColumns: 2))
     let config = try Config.parse("[layouts.pages]\nrows = 3\nmax-columns = 3")
@@ -61,8 +67,12 @@ struct ConfigLayoutsTests {
     ("[layouts.pages]\nrows = 0", "layouts.pages.rows must be a whole number, 1 to 4"),
     ("[layouts.pages]\nmax-columns = 1", "layouts.pages.max-columns must be 2 or 3"),
     (
+      "[layouts.pages]\nmin-columns = 0",
+      "layouts.pages.min-columns must be a whole number, 1 to 3"
+    ),
+    (
       "[layouts.pages]\ncolumns = 2",
-      "unknown setting 'layouts.pages.columns' (use rows or max-columns)"
+      "unknown setting 'layouts.pages.columns' (use rows, max-columns or min-columns)"
     ),
     (
       "[layouts]\ndefault = \"wide\"",

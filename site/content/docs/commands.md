@@ -239,7 +239,7 @@ Moves the focused window to that side, over `animations.swap` milliseconds. It t
 In the `pages` layout it moves to the column on that side instead, and the other windows of both columns make room:
 
 - It lands at the height it had: from the bottom of a column to the bottom of the next.
-- Alone in its column, it changes sides with a column it can't join without leaving the page as one stack.
+- Alone in its column, it changes sides with a column it can't join without leaving the page as one stack (with `layouts.pages.min-columns = 1`, it joins it).
 - Past the page's edge it joins the next page there. With no page on that side it gets one of its own; out of a stack at the very left it gets a column first.
 - With `layouts.pages.max-columns = 3`, it takes a free column first.
 
@@ -312,7 +312,7 @@ A window that closes, is minimized or moves to another workspace leaves its colu
 | alone in the last column | the first column moves to a page of its own | the next page's first window moves below |
 | alone on its page | already as wide as it gets: nothing changes | the next page's first column comes in beside it |
 
-With `layouts.pages.max-columns = 3`, a page with a free column uses that one first: `grow` gives it to the bottom window and `shrink` fills it from the next page. Neither leaves a page as one stack of windows, so a step that would goes one window further, and with nothing left to bring in `shrink` does nothing. `shrink` only ever brings windows that come later in the list, and the order of the list stays.
+With `layouts.pages.max-columns = 3`, a page with a free column uses that one first: `grow` gives it to the bottom window and `shrink` fills it from the next page. With the default `min-columns = 2`, neither leaves a page as one stack of windows, so a step that would goes one window further, and with nothing left to bring in `shrink` does nothing. `shrink` only ever brings windows that come later in the list, and the order of the list stays.
 
 `shrink` takes back the last presses of `grow`, one at a time, and `grow` those of `shrink`, until you use another command or focus another window.
 

@@ -174,7 +174,7 @@ workspaces.
   a full page nothing moves: the window opens on a page of its own, right after it.
 - **Closing.** Closing a window you just opened puts the page back as it was before. Otherwise the
   other windows stay in their columns, and a column left empty closes, or takes a window from the
-  other one so that the page keeps two columns. Windows never move from one page to another to fill a gap.
+  other one so that the page keeps two columns (`min-columns`). Windows never move from one page to another to fill a gap.
 - **Turning pages.** Focusing a window on another page (`erwin window focus`, a click, Cmd-Tab)
   turns to that page. A sideways swipe turns a page too and never switches workspaces. `erwin
   workspace focus` leaves the workspace, or give turning pages a swipe of its own
@@ -194,8 +194,8 @@ workspaces.
   the other. Going to another layout and back does the same, so the pages and their sizes start
   anew. `erwin restart` keeps them.
 
-`rows` and `max-columns` in the `[layouts.pages]` table of the [config file](configuration.md) set
-how many windows a page takes.
+`rows`, `max-columns` and `min-columns` in the `[layouts.pages]` table of the
+[config file](configuration.md) set how many windows a page takes, and whether it may be one stack.
 
 ## Gaps
 

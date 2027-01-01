@@ -26,15 +26,16 @@ struct Page: Codable, Equatable, Sendable {
     columns.flatMap { $0.rows.map(\.window) }
   }
 
-  /// Puts `window` at `position` of the page's windows: in a column of its own while the page
-  /// needs more columns, else below the window before it. A column that gets too high passes a
+  /// Puts `window` at `position` of the page's windows: in a column of its own beside a lone
+  /// window or while the page needs more columns, else below the window before it. A column that gets too high passes a
   /// window on to the next column, and so on up to the nearest one with room: on the left if there
   /// is one, else on the right, else a new column in front. With no room anywhere the column is
   /// just higher.
   mutating func insert(_ window: WindowID, at position: Int, limits: PageLimits) {
     let before = position > 0 ? place(at: position - 1) : nil
     let column = before?.column ?? 0
-    guard columns.count >= limits.fewestColumns(for: windows.count + 1) else {
+    let isBesideLoneWindow = windows.count == 1 && limits.columns > 1
+    guard !isBesideLoneWindow, columns.count >= limits.fewestColumns(for: windows.count + 1) else {
       columns.insert(
         Column(width: columns[column].width, rows: [Row(window: window, height: 1)]),
         at: before.map { $0.column + 1 } ?? 0)

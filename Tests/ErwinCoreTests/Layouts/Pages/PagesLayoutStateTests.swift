@@ -173,6 +173,19 @@ struct PagesLayoutStateTests {
     #expect(sketch.picture == "A/B C")
   }
 
+  @Test func withOneColumnAllowedTheSecondWindowStillOpensBeside() {
+    var sketch = PagesSketch(opening: 2, limits: PageLimits(minColumns: 1))
+    #expect(sketch.picture == "A B")
+    sketch.open()
+    sketch.close("A")
+    #expect(sketch.picture == "B/C", "the others stay in their column")
+  }
+
+  @Test func theMinimumIsNeverMoreThanTheMaximum() {
+    let sketch = PagesSketch(opening: 3, limits: PageLimits(columns: 2, minColumns: 3))
+    #expect(sketch.picture == "A B/C")
+  }
+
   @Test func theSameLimitsForgetNothing() {
     var sketch = PagesSketch(opening: 4)
     sketch.setLimits(PageLimits())
@@ -187,6 +200,12 @@ struct PagesLayoutStateTests {
     sketch.resize(page: 0, to: ColumnWeights(columns: [1.0 / 3, 0.7], rows: [[0.1, 0.2]]))
     let data = try JSONEncoder().encode(sketch.state)
     #expect(try JSONDecoder().decode(PagesLayoutState.self, from: data) == sketch.state)
+  }
+
+  @Test func limitsSavedWithoutAMinimumHaveTwo() throws {
+    let limits = try JSONDecoder().decode(
+      PageLimits.self, from: Data(#"{"rows": 3, "columns": 3}"#.utf8))
+    #expect(limits == PageLimits(rows: 3, columns: 3, minColumns: 2))
   }
 
   @Test func sizesThatCannotShareSpaceAndEmptyPlacesAreMadeGood() throws {

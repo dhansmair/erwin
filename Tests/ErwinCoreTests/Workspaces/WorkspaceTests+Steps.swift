@@ -59,6 +59,21 @@ struct WorkspaceStepsTests {
     expect(step, (from, into), limits: PageLimits(rows: 2, columns: 3))
   }
 
+  @Test(arguments: [
+    (LayoutStep.shrink, "*A B", "*A/B"), (.grow, "*A/B", "*A B"), (.shrink, "A/B/*C D", "A/B/*C/D"),
+    (.move(.left), "A *B", "*B/A"), (.move(.right), "*A B/C", "B/*A/C"),
+    (.move(.right), "*A B/C │ D", "B/*A/C │ D"),
+  ])
+  func aPageMayBeOneStackIfTheLimitsAllowIt(step: LayoutStep, from: String, into: String) {
+    expect(step, (from, into), limits: PageLimits(minColumns: 1))
+  }
+
+  @Test func aPageKeepsThreeColumnsIfTheLimitsAskForThem() {
+    let limits = PageLimits(columns: 3, minColumns: 3)
+    expect(.shrink, ("*A B C │ D", "*A/B C D"), limits: limits)
+    expect(.move(.right), ("*A B C", "B *A C"), limits: limits)
+  }
+
   // MARK: - Left and right
 
   @Test(arguments: [
@@ -146,6 +161,12 @@ struct WorkspaceStepsTests {
     #expect(workspace.stripColumns.map(\.count) == [2, 1])
     workspace.take(step.opposite)
     #expect(workspace.stripColumns == [ids(1, 2), ids(3)])
+  }
+
+  @Test func aHigherMinimumOpensPagesThatAreOneStack() {
+    var workspace = Workspace(drawn: "A/B/C │ *D/E", limits: PageLimits(minColumns: 1))
+    workspace.setPageLimits(PageLimits())
+    #expect(workspace.drawing == "A/B C │ *D E")
   }
 
   @Test func anotherLayoutTakesNoStepsBack() {

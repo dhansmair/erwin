@@ -23,8 +23,40 @@ package struct PagesLayout: ScrollingLayout {
     }
   }
 
+  /// Follows the dividers between the columns and the rows of the window's page. The page's outer
+  /// edges are none.
+  package func state(
+    after resize: ResizedWindow, of windows: [TiledWindow], state: PagesLayoutState,
+    in area: CGRect, gaps: LayoutGaps
+  ) -> PagesLayoutState? {
+    let ids = windows.map(\.id)
+    let shape = state.shape(for: ids)
+    guard let page = shape.page(of: resize.index) else { return nil }
+    let columns = Self.columns(of: shape.pages[page])
+    let index = resize.index - shape.ranges[page].lowerBound
+    let slot = columns.frames(in: area, gaps: gaps)[index]
+    let shown = frames(of: windows, state: state, view: resize.view, in: area, gaps: gaps)
+    let dragged = Self.moving(slot, as: shown[resize.index], to: resize.frame)
+    guard
+      let weights = columns.changedWeights(
+        afterResizing: index, to: dragged, in: area, gaps: gaps)
+    else { return nil }
+    var updated = state
+    updated.resize(page: page, to: weights, for: ids)
+    return updated
+  }
+
   package func openingIndex(at index: Int, count: Int, state: PagesLayoutState) -> Int {
     state.openingIndex(at: index)
+  }
+
+  /// `slot` with its edges moved as far as the user dragged those of its window, which can be
+  /// `shown` elsewhere: on another page, or wider than its slot.
+  private static func moving(_ slot: CGRect, as shown: CGRect, to frame: CGRect) -> CGRect {
+    CGRect(
+      x: slot.minX + frame.minX - shown.minX, y: slot.minY + frame.minY - shown.minY,
+      width: slot.width + frame.width - shown.width,
+      height: slot.height + frame.height - shown.height)
   }
 
   /// From one page to the next: far enough that the next one lies wholly off the area.

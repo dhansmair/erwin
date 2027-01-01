@@ -268,30 +268,6 @@ struct DragController {
     return (session, [.focus(windowID)])
   }
 
-  // MARK: - In a gap
-
-  /// The gap between two tiled windows at `location`, on the workspace in view there.
-  func gap(at location: CGPoint, model: Model) -> GapGrab? {
-    let tiling = context.tiling(of: model.rows)
-    guard context.isTiling(model), context.allowsDrag,
-      let position = tiling.position(under: location)
-    else { return nil }
-    return GapGrab(at: location, among: tiling.restingPlacements(at: position))
-  }
-
-  /// A drag in a gap resizes the window before it through the layout, as a resize with the
-  /// modifier does, but leaves the focus where it is: a divider isn't a window.
-  func beginGapGrab(_ gap: GapGrab, at start: CGPoint, model: Model) -> DragSession? {
-    guard let slot = context.tiling(of: model.rows).slot(of: gap.windowID) else { return nil }
-    var session = DragSession(windowID: gap.windowID)
-    session.isResize = true
-    session.grab = ModifierGrab(
-      kind: .gap, start: start, frame: slot.frame, edges: gap.edge, isFloated: false)
-    context.log.info(
-      "window resizing started - \(context.name(of: gap.windowID)) - by the gap beside it")
-    return session
-  }
-
   // MARK: - With the modifier, or in a gap
 
   /// A move takes the window along and shows where a drop would put it; a resize of a floated

@@ -52,6 +52,25 @@ package struct PagesLayout: ScrollingLayout {
     state.openingIndex(at: index, in: windows)
   }
 
+  package static var takesStepsBack: Bool { true }
+
+  package func take(
+    _ step: LayoutStep, with window: WindowID, in windows: inout [TiledWindow],
+    state: inout PagesLayoutState
+  ) -> StepOutcome? {
+    let tiled = Dictionary(windows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    var order = windows.map(\.id)
+    let outcome = state.take(step, with: window, in: &order)
+    windows = order.compactMap { tiled[$0] }
+    return outcome
+  }
+
+  package func windows(
+    _ side: Side, of index: Int, in windows: [WindowID], state: PagesLayoutState
+  ) -> WindowsBeside {
+    state.column(side, of: index, in: windows).map(WindowsBeside.column) ?? .nothing
+  }
+
   /// The slot a window asks for that was dragged from `own` to `frame`. One wider than its slot
   /// keeps the slot's sides until it is dragged wider still, and then the one not dragged: its
   /// sides aren't the dividers, and dragging it narrower can't work.

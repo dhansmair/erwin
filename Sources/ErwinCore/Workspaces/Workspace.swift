@@ -19,6 +19,7 @@ package struct Workspace: Equatable, Sendable {
     didSet {
       guard layout != oldValue else { return }
       placesWindows = layout.bound.placesWindows
+      stepMemory = StepMemory()
       layoutStates = layout.bound.states(beginningWith: windows, states: layoutStates)
       // Frames remembered for the float layout's windows, so a later return to it starts from
       // where the windows are then, not from where they once floated.
@@ -36,6 +37,8 @@ package struct Workspace: Equatable, Sendable {
   /// Where a scrolling layout's view rests. Kept in every layout, so a scrolling layout comes
   /// back to the view it had.
   package internal(set) var view: ViewAnchor<WindowID>?
+  /// Ended by every other command, the focus moving included; not saved.
+  var stepMemory = StepMemory()
 
   /// `windows` already have their places in `layoutStates`.
   package init(
@@ -294,6 +297,7 @@ package struct Workspace: Equatable, Sendable {
   /// window used since stays the last one used.
   mutating func passFocus(to windowID: WindowID) {
     use(windowID, at: used.firstIndex(where: tiles) ?? used.count)
+    stepMemory = StepMemory()
   }
 
   /// Records that the operating system focused `windowID`. A floating window becomes
@@ -311,6 +315,7 @@ package struct Workspace: Equatable, Sendable {
     let wasFocused = focused == windowID
     use(windowID)
     guard !wasFocused else { return leftFloating }
+    stepMemory = StepMemory()
     refitView()
     return true
   }

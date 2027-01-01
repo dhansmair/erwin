@@ -71,44 +71,22 @@ struct LayoutController {
     return Decision(effects: [.reconcile()])
   }
 
-  func shrink(model: inout Model) throws(Refusal) -> Decision {
-    try changeColumn("shrink", model: &model) { $0.shrink($1, in: $2) }
-  }
-
-  func grow(model: inout Model) throws(Refusal) -> Decision {
-    try changeColumn("grow", model: &model) { $0.grow($1, in: $2) }
-  }
-
-  private func changeColumn(
-    _ command: String, model: inout Model,
-    _ change: (inout StripLayoutState, WindowID, [TiledWindow]) -> ColumnChange
-  ) throws(Refusal) -> Decision {
-    let layout = model.rows.focused.current.layout
-    guard layout == .strip else {
-      throw .message(
-        "\(command) works in the strip layout, and this workspace is \(layout.rawValue)")
-    }
+  /// `grow` or `shrink`, in the layouts that have them.
+  func resize(_ step: LayoutStep, model: inout Model) throws(Refusal) -> Decision {
     guard let windowID = context.registry.focusedID,
       model.rows.focused.current.tiles(windowID)
     else { throw .declined("the focused window is not tiled") }
     let slots = context.focusedArrangement(in: model.rows)
-    let result = model.rows.focused.current.changeColumn(of: windowID, change)
-    if let refusal = Self.refusal(for: result) { throw refusal }
-    let place = model.rows.focused.current.columnPlace(of: windowID)
+    guard let outcome = model.rows.focused.current.take(step, with: windowID) else {
+      throw .message(
+        "\(step == .grow ? "grow" : "shrink") works in the strip and pages layouts, and this "
+          + "workspace is \(model.rows.focused.current.layout.rawValue)")
+    }
+    if let refusal = Refusal(outcome) { throw refusal }
     let effect = context.retiling(
       from: slots, to: context.focusedArrangement(in: model.rows), in: model.rows,
       over: .milliseconds(context.config.animations.swap))
-    return Decision(place?.description, effects: [effect])
-  }
-
-  private static func refusal(for change: ColumnChange) -> Refusal? {
-    switch change {
-    case .changed: nil
-    case .alreadyFull: .message("the window is already as wide as it gets")
-    case .nothingToPullIn: .message("there is no column after this one to pull a window from")
-    case .columnFull:
-      .message("a column holds at most \(StripLayoutState.maxPerColumn) windows")
-    case .notInList: .declined("the focused window is not tiled")
-    }
+    return Decision(
+      model.rows.focused.current.placeDescription(of: windowID), effects: [effect])
   }
 }

@@ -513,12 +513,10 @@ That would change today's strip in small ways, such as what `grow` does first, s
 against `strip-layout.md` before the two are merged. Switching from any
 other layout, the windows fill pages in list order as if opened one after the other.
 
-Two things in the code don't fit yet:
+One thing in the code doesn't fit yet:
 
 - `ScrollingLayout.insertionIndex` lets a layout say where in the list a new window goes, but not
   change its state. Here a new window comes with a break.
-- `window shrink` and `grow` ask for the layout by name (`LayoutController`). They should ask whether
-  the layout can do it.
 
 ## What the matrices show
 

@@ -123,10 +123,23 @@ struct PagesScenarios {
     #expect(scenario.frame(of: 1) == scenario.rect(.leftHalf), "nothing else moves")
   }
 
-  @Test func growIsStillTheStrips() async {
+  @Test func growAndShrinkMoveWindowsBetweenPages() async {
+    let scenario = await pages(3)
+    await scenario.focus(1)
+    await scenario.command("window grow")
+    await scenario.runUntilQuiet()
+    #expect(scenario.frame(of: 1) == scenario.rect(.full))
+    #expect([2, 3].allSatisfy(scenario.isParked))
+    await scenario.command("window shrink")
+    await scenario.runUntilQuiet()
+    #expect(scenario.frame(of: 1) == scenario.rect(.leftHalf))
+    #expect(scenario.frame(of: 3) == scenario.rect(.rightBottom))
+  }
+
+  @Test func shrinkWithNothingToBringSaysSo() async {
     let scenario = await pages(2)
     #expect(
-      await scenario.command("window grow")
-        == .message("grow works in the strip layout, and this workspace is pages"))
+      await scenario.command("window shrink")
+        == .message("there is no window after this column to pull in"))
   }
 }

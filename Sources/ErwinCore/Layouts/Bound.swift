@@ -39,6 +39,31 @@ struct Bound<L: Layout>: BoundLayout {
     layout.openingIndex(at: index, in: windows, state: states[keyPath: state])
   }
 
+  var takesStepsBack: Bool { L.takesStepsBack }
+
+  func take(
+    _ step: LayoutStep, with window: WindowID, in windows: inout [WindowID],
+    states: inout LayoutStates
+  ) -> StepOutcome? {
+    var tiled = states.tiledWindows(windows)
+    let outcome = layout.take(step, with: window, in: &tiled, state: &states[keyPath: state])
+    windows = tiled.map(\.id)
+    return outcome
+  }
+
+  func placeDescription(
+    of window: WindowID, in windows: [WindowID], states: LayoutStates
+  ) -> String? {
+    layout.placeDescription(
+      of: window, in: states.tiledWindows(windows), state: states[keyPath: state])
+  }
+
+  func windows(
+    _ side: Side, of index: Int, in windows: [WindowID], states: LayoutStates
+  ) -> WindowsBeside {
+    layout.windows(side, of: index, in: windows, state: states[keyPath: state])
+  }
+
   func restingViews(
     of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps

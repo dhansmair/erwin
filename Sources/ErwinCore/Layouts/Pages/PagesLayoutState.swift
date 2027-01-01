@@ -66,6 +66,36 @@ package struct PagesLayoutState: LayoutState {
     self.limits = limits
   }
 
+  /// `windows` comes back in its new order.
+  mutating func take(
+    _ step: LayoutStep, with window: WindowID, in windows: inout [WindowID]
+  ) -> StepOutcome {
+    var pages = Pages(windows, shape: shape(for: windows))
+    let outcome = pages.take(step, with: window, limits: limits)
+    guard outcome == .changed else { return outcome }
+    shape = pages.shape
+    windows = pages.windows
+    return .changed
+  }
+
+  /// The places of an earlier step, for as many windows.
+  mutating func restore(_ shape: PagesShape) {
+    self.shape = shape
+  }
+
+  /// The places in the list of the column on that side, on the next page past a page's edge.
+  func column(_ side: Side, of index: Int, in windows: [WindowID]) -> Range<Int>? {
+    var columns: [Range<Int>] = []
+    for column in shape(for: windows).pages.joined() {
+      let start = columns.last?.upperBound ?? 0
+      columns.append(start..<start + column.heights.count)
+    }
+    guard let own = columns.firstIndex(where: { $0.contains(index) }),
+      columns.indices.contains(own + side.step)
+    else { return nil }
+    return columns[own + side.step]
+  }
+
   mutating func resize(page: Int, to weights: ColumnWeights, for windows: [WindowID]) {
     shape = shape(for: windows)
     shape.resize(page: page, to: weights)

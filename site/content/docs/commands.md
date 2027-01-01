@@ -32,8 +32,8 @@ A command that fails prints why and exits with status 1. Run from a hotkey, wher
 | `window demote` | Move the focused window out of the master section of `tall` |
 | `window float on\|off\|toggle` | Float the focused window, or tile it again |
 | `window close` | Close the focused window |
-| `window shrink` | Fit one more window into the focused window's column in the strip layout |
-| `window grow` | Fit one window fewer into the focused window's column in the strip layout |
+| `window shrink` | Bring one more window to the focused one, in `strip` and `pages` |
+| `window grow` | Make room around the focused window, in `strip` and `pages` |
 | `window move-to-workspace prev\|next\|<n> [--follow] [--within display\|all]` | Send the focused window to another workspace |
 | `window move-to-display prev\|next\|<n> [--follow]` | Send the focused window to another display |
 | `workspace focus prev\|next\|<n> [--within display\|all]` | Switch to another workspace |
@@ -254,7 +254,11 @@ erwin window shrink   # full → half → 2, 3, 4 windows in the column
 erwin window grow     # back: one window fewer in the column, then half → full
 ```
 
-Changes the focused window's column in the `strip` layout by one step and prints where the window is now, such as `half, 2nd of 3 in its column` (a width set [with the mouse](features.md#resizing-with-the-mouse) shows as a percentage, `70%`). A column resized with the mouse first steps to the nearest width on the ladder in the direction you go: `shrink` turns a wider column half, `grow` a narrower one half, and only the next press goes on from there. The windows slide into their new places as in a swap, changing size on the way, over `animations.swap` milliseconds, the strip scrolling with them when the step moves the view. Like the strip layout, these commands are experimental and may change.
+In the `strip` and `pages` layouts, `shrink` brings one more window to the focused one and `grow` makes room around it, one step at a time. In another layout both do nothing and say so. The windows slide into their new places as in a swap, changing size on the way, over `animations.swap` milliseconds. Like the two layouts, these commands are experimental and may change.
+
+### In strip
+
+Changes the focused window's column by one step and prints where the window is now, such as `half, 2nd of 3 in its column` (a width set [with the mouse](features.md#resizing-with-the-mouse) shows as a percentage, `70%`). A column resized with the mouse first steps to the nearest width on the ladder in the direction you go: `shrink` turns a wider column half, `grow` a narrower one half, and only the next press goes on from there. The strip scrolls along when the step moves the view.
 
 | The focused window's column | `window shrink` | `window grow` |
 |---|---|---|
@@ -271,7 +275,21 @@ The steps go by the width you see. A window that keeps its own width ([layouts](
 
 The windows of a column are equally high unless you changed their heights with the mouse, in their order in the list, and the focused window keeps its place. A window pulled in takes the column's width. `window swap` moves windows through the columns without changing them, and a new window opens as a column of its own after the focused window's column. `shrink` pulls in the next column's top window whatever its width was; in the last column there is nothing to pull in. `grow` lets out the bottom window, even when it is the focused one, as a column of its own beside the column, half the width.
 
-A window that closes, is minimized or moves to another workspace leaves its column, which gets one shorter; one that floats or whose app is hidden comes back into its column when it tiles again, or starts the next column if that one holds 4 windows by then. A window moved to another workspace arrives as a column of its own, as wide as its column was there. In a layout other than `strip` both commands do nothing and say so; the columns are kept for when the workspace switches back.
+A window that closes, is minimized or moves to another workspace leaves its column, which gets one shorter; one that floats or whose app is hidden comes back into its column when it tiles again, or starts the next column if that one holds 4 windows by then. A window moved to another workspace arrives as a column of its own, as wide as its column was there. The columns are kept while the workspace is in another layout.
+
+### In pages
+
+| | `window grow` | `window shrink` |
+|---|---|---|
+| with a window below the focused one and a column on its right | the bottom window moves to that column | the next column's top window moves below |
+| with a column on its right | the last column moves to a page of its own | the next column's top window moves below |
+| in the last column, with others in it | the bottom window moves to a page of its own | the next page's first window moves below |
+| alone in the last column | the first column moves to a page of its own | the next page's first window moves below |
+| alone on its page | already as wide as it gets: nothing changes | the next page's first column comes in beside it |
+
+With `layouts.pages.max-columns = 3`, a page with a free column uses that one first: `grow` gives it to the bottom window and `shrink` fills it from the next page. Neither leaves a page as one stack of windows, so a step that would goes one window further, and with nothing left to bring in `shrink` does nothing. `shrink` only ever brings windows that come later in the list, and the order of the list stays.
+
+`shrink` takes back the last presses of `grow`, one at a time, and `grow` those of `shrink`, until you use another command or focus another window.
 
 ## window move-to-workspace
 

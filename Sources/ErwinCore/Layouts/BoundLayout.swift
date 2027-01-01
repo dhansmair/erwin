@@ -21,6 +21,21 @@ protocol BoundLayout {
 
   func openingIndex(at index: Int, in windows: [WindowID], states: LayoutStates) -> Int
 
+  func take(
+    _ step: LayoutStep, with window: WindowID, in windows: inout [WindowID],
+    states: inout LayoutStates
+  ) -> StepOutcome?
+
+  var takesStepsBack: Bool { get }
+
+  func placeDescription(
+    of window: WindowID, in windows: [WindowID], states: LayoutStates
+  ) -> String?
+
+  func windows(
+    _ side: Side, of index: Int, in windows: [WindowID], states: LayoutStates
+  ) -> WindowsBeside
+
   func restingViews(
     of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps

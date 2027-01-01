@@ -181,6 +181,9 @@ workspaces.
   (`gestures.scroll`, see [Configuration](configuration.md)). With workspaces one above the other
   (`workspaces.axis = "vertical"`) the two don't compete: a swipe up or down switches workspaces
   and a sideways one turns pages, so that setting goes well with this layout.
+- **Choosing what shares a page.** `erwin window grow` gives the focused window more room, until it
+  has a page to itself. `erwin window shrink` brings the next window to it, from the next page too
+  ([commands](commands.md#in-pages)).
 - **Resizing with the mouse.** Drag the edge or the gap between two columns, or between two
   windows of a column. Each page has its own sizes, and its outer edges don't move.
 - **Windows that can't be narrow.** A window wider than its column covers part of the one beside
@@ -190,7 +193,7 @@ workspaces.
   anew. `erwin restart` keeps them.
 
 `rows` and `max-columns` in the `[layouts.pages]` table of the [config file](configuration.md) set
-how many windows a page takes. `erwin window grow` and `shrink` don't work here yet.
+how many windows a page takes.
 
 ## Gaps
 

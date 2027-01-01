@@ -23,7 +23,7 @@ func snapshot(
 extension Workspace {
   /// Turns a single half column full.
   mutating func makeFull(_ windowID: WindowID) {
-    _ = changeColumn(of: windowID) { $0.grow($1, in: $2) }
+    _ = take(.grow, with: windowID)
   }
 
   mutating func adjustRatio(by delta: Double) {

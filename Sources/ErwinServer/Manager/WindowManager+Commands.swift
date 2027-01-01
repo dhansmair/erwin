@@ -135,12 +135,12 @@ extension WindowManager {
 
   package func shrinkColumn() -> Response {
     if let failure = beginCommand() { return failure }
-    return respond { () throws(Refusal) in try layoutController.shrink(model: &model) }
+    return respond { () throws(Refusal) in try layoutController.resize(.shrink, model: &model) }
   }
 
   package func growColumn() -> Response {
     if let failure = beginCommand() { return failure }
-    return respond { () throws(Refusal) in try layoutController.grow(model: &model) }
+    return respond { () throws(Refusal) in try layoutController.resize(.grow, model: &model) }
   }
 
   func handleWorkspaceRequest(_ request: Request) -> Response {

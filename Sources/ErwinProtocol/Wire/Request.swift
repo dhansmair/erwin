@@ -34,10 +34,10 @@ package enum Request: Codable, Equatable, Sendable {
   /// Moves the focused window from the master section of `tall` to the stack.
   case demote
   case layout(LayoutChoice)
-  /// One step down the strip's ladder for the focused window's column: full to half, then one
-  /// more window in the column.
+  /// Brings one more window to the focused one: in the strip, full to half, then one more window
+  /// in the column.
   case shrink
-  /// One step up the strip's ladder: one window fewer in the column, then half to full.
+  /// The opposite of `shrink`: makes room around the focused window.
   case grow
   /// Changes the master column's share of the width by this amount.
   case ratio(Double)

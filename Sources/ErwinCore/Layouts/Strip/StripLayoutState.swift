@@ -83,7 +83,7 @@ package struct StripLayoutState: LayoutState {
   /// One step down the ladder, over the width shown: a column wider than half turns half; a half or
   /// narrower one pulls in the next column's top window. A step its windows' limits would leave
   /// unseen isn't one: the next is taken.
-  package mutating func shrink(_ windowID: WindowID, in tiled: [TiledWindow]) -> ColumnChange {
+  package mutating func shrink(_ windowID: WindowID, in tiled: [TiledWindow]) -> StepOutcome {
     let windows = tiled.map(\.id)
     guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
     let members = columns.columns[column]
@@ -120,7 +120,7 @@ package struct StripLayoutState: LayoutState {
   /// otherwise it lets its bottom window out as a half column of its own, and a single window
   /// narrower than the view turns full. A step its windows' limits would leave unseen isn't one:
   /// the next is taken.
-  package mutating func grow(_ windowID: WindowID, in tiled: [TiledWindow]) -> ColumnChange {
+  package mutating func grow(_ windowID: WindowID, in tiled: [TiledWindow]) -> StepOutcome {
     let windows = tiled.map(\.id)
     guard let (columns, column) = locate(windowID, in: windows) else { return .notInList }
     let members = columns.columns[column]

@@ -126,6 +126,23 @@ extension StripLayout {
     return columns.windowView(of: fitted)
   }
 
+  package func take(
+    _ step: LayoutStep, with window: WindowID, in windows: inout [TiledWindow],
+    state: inout StripLayoutState
+  ) -> StepOutcome? {
+    switch step {
+    case .grow: state.grow(window, in: windows)
+    case .shrink: state.shrink(window, in: windows)
+    case .move, .swap: nil
+    }
+  }
+
+  package func placeDescription(
+    of window: WindowID, in windows: [TiledWindow], state: StripLayoutState
+  ) -> String? {
+    state.place(of: window, in: windows)?.description
+  }
+
   package func scrollTarget(
     to view: ViewAnchor<Int>, of windows: [TiledWindow], state: StripLayoutState, used: [Int]
   ) -> ScrollTarget? {

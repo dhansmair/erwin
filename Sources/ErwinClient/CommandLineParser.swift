@@ -274,8 +274,8 @@ extension CommandLineParser {
       summary: "float the focused window, or tile it again"
     ) { Invocation(request: .float(try parseChoice($0, for: "window float"))) },
     simple("window close", .close, "close the focused window"),
-    simple("window shrink", .shrink, "fit one more window into the focused strip column"),
-    simple("window grow", .grow, "fit one window fewer into the focused strip column"),
+    simple("window shrink", .shrink, "bring one more window to the focused one (strip, pages)"),
+    simple("window grow", .grow, "make room around the focused window (strip, pages)"),
     CommandSpec(
       name: "window move-to-workspace", arguments: moveToWorkspaceOptions.usage,
       summary: "send the focused window to another workspace", parse: parseMoveToWorkspace),

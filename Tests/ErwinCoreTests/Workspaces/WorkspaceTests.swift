@@ -283,6 +283,7 @@ struct WorkspaceTests {
 
   @Test func resizingAnUnknownWindowOrAnImmovableEdgeChangesNothing() {
     var workspace = makeWorkspace(1, 2, 3)
+    let before = workspace.layoutStates
     let area = CGRect(x: 0, y: 0, width: 1000, height: 600)
     let unknown = workspace.resize(
       WindowID(9), to: CGRect(x: 300, y: 0, width: 700, height: 300), in: area, gaps: LayoutGaps())
@@ -290,7 +291,7 @@ struct WorkspaceTests {
       WindowID(1), to: CGRect(x: 0, y: 40, width: 500, height: 560), in: area, gaps: LayoutGaps())
     #expect(!unknown)
     #expect(!outerEdge)
-    #expect(workspace.layoutStates == LayoutStates())
+    #expect(workspace.layoutStates == before)
   }
 
   @Test func resizingInFullChangesNothing() {

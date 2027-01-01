@@ -166,11 +166,11 @@ struct WorkspaceHiddenTests {
   @Test func hidingAndShowingKeepsTheStripColumns() {
     var workspace = makeWorkspace(1, 2, 3)
     workspace.setColumns([[2, 3]], full: [1])
-    let before = workspace.layoutStates
+    let before = workspace.layoutStates.strip
     workspace.hide(WindowID(2))
     #expect(workspace.stripColumns == [ids(1), ids(3)])
     workspace.show(WindowID(2))
-    #expect(workspace.layoutStates == before)
+    #expect(workspace.layoutStates.strip == before)
     #expect(workspace.stripColumns == [ids(1), ids(2, 3)])
   }
 

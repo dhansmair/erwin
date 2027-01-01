@@ -4,6 +4,9 @@
 package protocol LayoutState: Codable, Equatable, Sendable {
   init()
 
+  /// The workspace switched to this layout, with `windows` tiled.
+  mutating func begin(with windows: [WindowID])
+
   /// `windowID` took a slot: it opened, arrived, or is tiled or shown again. `windows` is the list
   /// it is in now.
   mutating func join(_ windowID: WindowID, in windows: [WindowID])
@@ -23,6 +26,7 @@ package protocol LayoutState: Codable, Equatable, Sendable {
 }
 
 extension LayoutState {
+  package mutating func begin(with windows: [WindowID]) {}
   package mutating func join(_ windowID: WindowID, in windows: [WindowID]) {}
   package mutating func leave(_ windowID: WindowID, from windows: [WindowID]) {}
   package mutating func remove(_ windowID: WindowID, from windows: [WindowID]) {}

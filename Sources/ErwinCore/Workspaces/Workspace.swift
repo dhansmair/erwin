@@ -20,6 +20,7 @@ package struct Workspace: Equatable, Sendable {
     didSet {
       guard layout != oldValue else { return }
       placesWindows = layout.bound.placesWindows
+      layoutStates = layout.bound.states(beginningWith: windows, states: layoutStates)
       // Frames remembered for the float layout's windows, so a later return to it starts from
       // where the windows are then, not from where they once floated.
       if placesWindows {

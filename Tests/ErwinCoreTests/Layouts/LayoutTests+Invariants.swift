@@ -55,8 +55,8 @@ struct LayoutInvariantsTests {
     for gaps in Self.gaps {
       let shown = workspace.placements(on: Self.display, gaps: gaps).map(\.id)
       #expect(shown.contains(WindowID(UInt32(count))))
-      if kind != .strip {
-        #expect(shown == workspace.windows, "only the strip has windows out of view")
+      if !workspace.scrolls {
+        #expect(shown == workspace.windows, "only a layout that scrolls has windows out of view")
       }
     }
   }

@@ -38,6 +38,12 @@ package protocol ScrollingLayout: Layout {
 }
 
 extension ScrollingLayout {
+  package func insertionIndex(
+    for windowID: WindowID, at index: Int, of windows: [TiledWindow], state: State
+  ) -> Int {
+    index
+  }
+
   package func frames(
     of windows: [TiledWindow], state: State, in area: CGRect, gaps: LayoutGaps
   ) -> [CGRect] {

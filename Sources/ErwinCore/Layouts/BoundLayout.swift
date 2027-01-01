@@ -6,6 +6,9 @@ protocol BoundLayout {
   var scrolls: Bool { get }
   var placesWindows: Bool { get }
 
+  /// `states` once a workspace with `windows` switched to this layout.
+  func states(beginningWith windows: [WindowID], states: LayoutStates) -> LayoutStates
+
   func frames(
     of windows: [WindowID], states: LayoutStates, view: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps

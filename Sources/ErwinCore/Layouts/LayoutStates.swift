@@ -9,18 +9,19 @@ package struct LayoutStates: Codable, Equatable, Sendable {
   package var hstack: StackLayoutState
   package var vstack: StackLayoutState
   package var strip: StripLayoutState
+  package var pages: PagesLayoutState
   package var float: FloatLayoutState
   private var learnedWidths = LearnedWidths()
 
   private enum CodingKeys: String, CodingKey {
-    case tall, grid, full, hstack, vstack, strip, float
+    case tall, grid, full, hstack, vstack, strip, pages, float
   }
 
   package init(
     tall: TallLayoutState = .init(), grid: GridLayoutState = .init(),
     full: FullLayoutState = .init(), hstack: StackLayoutState = .init(),
     vstack: StackLayoutState = .init(), strip: StripLayoutState = .init(),
-    float: FloatLayoutState = .init()
+    pages: PagesLayoutState = .init(), float: FloatLayoutState = .init()
   ) {
     self.tall = tall
     self.grid = grid
@@ -28,6 +29,7 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     self.hstack = hstack
     self.vstack = vstack
     self.strip = strip
+    self.pages = pages
     self.float = float
   }
 
@@ -41,6 +43,7 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     hstack = try container.decodeIfPresent(StackLayoutState.self, forKey: .hstack) ?? .init()
     vstack = try container.decodeIfPresent(StackLayoutState.self, forKey: .vstack) ?? .init()
     strip = try container.decodeIfPresent(StripLayoutState.self, forKey: .strip) ?? .init()
+    pages = try container.decodeIfPresent(PagesLayoutState.self, forKey: .pages) ?? .init()
     float = try container.decodeIfPresent(FloatLayoutState.self, forKey: .float) ?? .init()
   }
 
@@ -52,6 +55,7 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     hstack.join(windowID, in: windows)
     vstack.join(windowID, in: windows)
     strip.join(windowID, in: windows)
+    pages.join(windowID, in: windows)
   }
 
   /// `windows` is the list the window gives up its slot in, still holding it.
@@ -62,6 +66,7 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     hstack.leave(windowID, from: windows)
     vstack.leave(windowID, from: windows)
     strip.leave(windowID, from: windows)
+    pages.leave(windowID, from: windows)
   }
 
   /// `windows` is the list the window leaves, still holding it.
@@ -72,12 +77,14 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     hstack.remove(windowID, from: windows)
     vstack.remove(windowID, from: windows)
     strip.remove(windowID, from: windows)
+    pages.remove(windowID, from: windows)
     learnedWidths.forget(windowID)
   }
 
-  /// Only the strip keeps state per window; the others keep it by place in the list.
+  /// Only the strip and the pages name windows; the others keep their state by place in the list.
   mutating func replace(_ old: WindowID, with new: WindowID) {
     strip.replace(old, with: new)
+    pages.replace(old, with: new)
     learnedWidths.replace(old, with: new)
   }
 
@@ -88,6 +95,7 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     hstack.swap(first, second)
     vstack.swap(first, second)
     strip.swap(first, second)
+    pages.swap(first, second)
   }
 
   mutating func adopt(_ windowID: WindowID, from other: LayoutStates) {
@@ -97,6 +105,7 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     hstack.adopt(windowID, from: other.hstack)
     vstack.adopt(windowID, from: other.vstack)
     strip.adopt(windowID, from: other.strip)
+    pages.adopt(windowID, from: other.pages)
     learnedWidths.adopt(windowID, from: other.learnedWidths)
   }
 

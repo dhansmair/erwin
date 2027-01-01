@@ -7,6 +7,12 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
   var scrolls: Bool { true }
   var placesWindows: Bool { L.placesWindows }
 
+  func states(beginningWith windows: [WindowID], states: LayoutStates) -> LayoutStates {
+    var states = states
+    states[keyPath: state].begin(with: windows)
+    return states
+  }
+
   func frames(
     of windows: [WindowID], states: LayoutStates, view: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps

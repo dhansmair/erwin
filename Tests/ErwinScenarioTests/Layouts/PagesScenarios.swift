@@ -70,6 +70,17 @@ struct PagesScenarios {
     #expect(scenario.focused == 2)
   }
 
+  /// The page turns to the app's pick before the close is known, and moving the closed window fails.
+  @Test func theAppsPickOnAnotherPageIsTakenBack() async {
+    let scenario = await pages(5)
+    await scenario.focus(4)
+    scenario.windowSystem.windows.removeAll { $0.id == WindowID(4) }
+    await scenario.focusThenClose(4, next: 5)
+    #expect(scenario.focused == 3)
+    #expect(!scenario.isParked(3))
+    #expect(scenario.isParked(5))
+  }
+
   @Test func theFocusTurnsToThePageOfItsWindow() async {
     let scenario = await pages(5)
     await scenario.command("window focus prev")

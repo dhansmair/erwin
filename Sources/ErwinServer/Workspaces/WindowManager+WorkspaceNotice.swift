@@ -16,6 +16,7 @@ extension WindowManager {
       return
     }
     guard let display = focusedDisplay else { return }
-    screenNotice?.show("Workspace \(number)", in: display.visibleFrame)
+    let text = config.workspaces.names[number] ?? "Workspace \(number)"
+    screenNotice?.show(text, in: display.visibleFrame)
   }
 }

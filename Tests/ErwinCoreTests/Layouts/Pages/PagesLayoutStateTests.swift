@@ -174,8 +174,9 @@ struct PagesLayoutStateTests {
   }
 
   @Test func withOneColumnAllowedTheSecondWindowStillOpensBeside() {
-    var sketch = PagesSketch(opening: 3, limits: PageLimits(minColumns: 1))
-    #expect(sketch.picture == "A B/C")
+    var sketch = PagesSketch(opening: 2, limits: PageLimits(minColumns: 1))
+    #expect(sketch.picture == "A B")
+    sketch.open()
     sketch.close("A")
     #expect(sketch.picture == "B/C", "the others stay in their column")
   }

@@ -176,6 +176,9 @@ workspaces.
   other windows stay in their columns, and a column left empty closes, or takes a window from the
   other one so that the page keeps two columns (`min-columns`). Windows never move from one page to another to fill a gap. The
   focus stays on the page while it has windows, and goes to the page before when its last one closes.
+- **Coming back.** A window you float, send to another workspace or hide with its app takes its
+  old place on its page when it is tiled, sent back or shown again, with the sizes the page had. If the
+  page changed meanwhile, the window joins it where it comes in the list.
 - **Turning pages.** Focusing a window on another page (`erwin window focus`, a click, Cmd-Tab)
   turns to that page. A sideways swipe turns a page too and never switches workspaces. `erwin
   workspace focus` leaves the workspace, or give turning pages a swipe of its own

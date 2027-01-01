@@ -3,8 +3,9 @@
 package struct PagesLayoutState: LayoutState {
   private(set) var shape = PagesShape()
   package private(set) var limits = PageLimits()
-  /// What each tiled window changed on its page when it opened, unless it opened the page.
-  private var openings: [WindowID: PageOpening] = [:]
+  /// For each tiled window that came to a page with others, and each one that left its slot and may
+  /// be back.
+  private var changes: [WindowID: PageChange] = [:]
 
   package init() {}
 
@@ -20,7 +21,7 @@ package struct PagesLayoutState: LayoutState {
   /// The windows fill pages as if opened one after the other.
   package mutating func begin(with windows: [WindowID]) {
     shape = PagesShape()
-    openings = [:]
+    changes = [:]
     for count in windows.indices { join(windows[count], in: Array(windows[...count])) }
   }
 
@@ -28,19 +29,34 @@ package struct PagesLayoutState: LayoutState {
     guard let index = windows.firstIndex(of: windowID) else { return }
     let others = windows.filter { $0 != windowID }
     let before = Pages(others, shape: shape(for: others))
+    let change = changes.removeValue(forKey: windowID)
     var after = before
-    after.insert(windowID, at: index, limits: limits)
+    if change.map({ after.putBack(windowID, at: index, as: $0) }) != true {
+      after.insert(windowID, at: index, with: change?.without.windows ?? [], limits: limits)
+    }
     shape = after.shape
-    guard let opened = after.page(of: windowID),
-      let old = opened.windows.first(where: { $0 != windowID }).flatMap(before.page)
+    guard let page = after.page(of: windowID),
+      let old = page.windows.first(where: { $0 != windowID }).flatMap(before.page)
     else { return }
-    openings[windowID] = PageOpening(before: old, after: opened)
+    changes[windowID] = PageChange(without: old, with: page)
   }
 
   package mutating func leave(_ windowID: WindowID, from windows: [WindowID]) {
     var pages = Pages(windows, shape: shape(for: windows))
-    pages.remove(windowID, undoing: openings.removeValue(forKey: windowID), limits: limits)
+    guard let page = pages.page(of: windowID) else { return }
+    pages.remove(windowID, undoing: changes[windowID], limits: limits)
     shape = pages.shape
+    let rest = page.windows.first { $0 != windowID }.flatMap(pages.page)
+    changes[windowID] = PageChange(without: rest ?? Page(columns: []), with: page)
+  }
+
+  /// The window closed, or comes back as a new one would.
+  mutating func forget(_ windowID: WindowID) {
+    changes[windowID] = nil
+  }
+
+  mutating func forgetAll(except windowIDs: Set<WindowID>) {
+    changes = changes.filter { windowIDs.contains($0.key) }
   }
 
   /// At the end of a full page, so the window gets a page of its own after it.
@@ -64,7 +80,7 @@ package struct PagesLayoutState: LayoutState {
     var pages = Pages(windows, shape: shape(for: windows))
     pages.fit(limits, around: focused)
     shape = pages.shape
-    openings = [:]
+    changes = [:]
     self.limits = limits
   }
 
@@ -104,37 +120,39 @@ package struct PagesLayoutState: LayoutState {
   }
 
   mutating func replace(_ old: WindowID, with new: WindowID) {
-    openings[new] = openings.removeValue(forKey: old)
-    openings = openings.mapValues { $0.replacing(old, with: new) }
+    changes[new] = changes.removeValue(forKey: old)
+    changes = changes.mapValues { $0.replacing(old, with: new) }
   }
 }
 
 extension PagesLayoutState: Codable {
-  private struct SavedOpening: Codable {
+  /// The names in state files, from when only opening a window was kept.
+  private struct SavedChange: Codable {
     let id: WindowID
-    let opening: PageOpening
+    let opening: PageChange
   }
 
   private enum CodingKeys: String, CodingKey {
-    case shape, limits, openings
+    case shape, limits
+    case changes = "openings"
   }
 
   package init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
     shape = try container.decode(PagesShape.self, forKey: .shape)
     limits = try container.decode(PageLimits.self, forKey: .limits)
-    openings = Dictionary(
-      try container.decode([SavedOpening].self, forKey: .openings).map { ($0.id, $0.opening) },
+    changes = Dictionary(
+      try container.decode([SavedChange].self, forKey: .changes).map { ($0.id, $0.opening) },
       uniquingKeysWith: { first, _ in first })
   }
 
-  /// The openings are a list, ordered by window, since JSON keys must be strings.
+  /// The changes are a list, ordered by window, since JSON keys must be strings.
   package func encode(to encoder: any Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
     try container.encode(shape, forKey: .shape)
     try container.encode(limits, forKey: .limits)
     try container.encode(
-      openings.sorted { $0.key < $1.key }.map { SavedOpening(id: $0.key, opening: $0.value) },
-      forKey: .openings)
+      changes.sorted { $0.key < $1.key }.map { SavedChange(id: $0.key, opening: $0.value) },
+      forKey: .changes)
   }
 }

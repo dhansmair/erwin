@@ -1,6 +1,6 @@
 /// What to do about a focus in view that comes from a window that went away: macOS or the app
-/// picked it. Within the close memory (`isAfterClose`), erwind has handed the focus to the window
-/// that took the closed one's place (`handedTo`, or none on a workspace left empty), and another
+/// picked it. Within the close memory (`isAfterClose`), erwind has handed the focus to the closed
+/// one's successor (`handedTo`, or none on a workspace left empty), and another
 /// window on a workspace goes back to it, even one the user picked in that moment: the rule is the
 /// same with every app. A focus on another display goes back whatever window it is on, as
 /// macOS picks across displays and what the user types next belongs on theirs. On the same

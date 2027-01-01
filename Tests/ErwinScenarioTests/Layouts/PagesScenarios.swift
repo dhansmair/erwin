@@ -44,6 +44,43 @@ struct PagesScenarios {
     #expect(scenario.frame(of: 3) == scenario.rect(.rightBottom))
   }
 
+  @Test func closingTheLastWindowOfAPageKeepsThePageWhileOthersAreOnIt() async {
+    let scenario = await pages(5)
+    await scenario.focus(4)
+    await scenario.close(4)
+    #expect(scenario.focused == 3)
+    #expect(!scenario.isParked(3))
+    #expect(scenario.isParked(5))
+  }
+
+  @Test func closingAPagesOnlyWindowGoesBackToTheWindowUsedOnTheOneBefore() async {
+    let scenario = await pages(5)
+    await scenario.focus(2)
+    await scenario.focus(5)
+    await scenario.close(5)
+    #expect(scenario.focused == 2)
+  }
+
+  /// macOS 27 reports the app's pick before the close.
+  @Test func theAppsPickOnThePageBeforeIsNotTheWindowLastUsedThere() async {
+    let scenario = await pages(5)
+    await scenario.focus(2)
+    await scenario.focus(5)
+    await scenario.focusThenClose(5, next: 3)
+    #expect(scenario.focused == 2)
+  }
+
+  /// The page turns to the app's pick before the close is known, and moving the closed window fails.
+  @Test func theAppsPickOnAnotherPageIsTakenBack() async {
+    let scenario = await pages(5)
+    await scenario.focus(4)
+    scenario.windowSystem.windows.removeAll { $0.id == WindowID(4) }
+    await scenario.focusThenClose(4, next: 5)
+    #expect(scenario.focused == 3)
+    #expect(!scenario.isParked(3))
+    #expect(scenario.isParked(5))
+  }
+
   @Test func theFocusTurnsToThePageOfItsWindow() async {
     let scenario = await pages(5)
     await scenario.command("window focus prev")

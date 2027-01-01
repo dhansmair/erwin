@@ -56,6 +56,10 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     Bound(layout: layout, state: state).windows(side, of: index, in: windows, states: states)
   }
 
+  func pages(of windows: [WindowID], states: LayoutStates) -> [Range<Int>] {
+    Bound(layout: layout, state: state).pages(of: windows, states: states)
+  }
+
   func restingViews(
     of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps

@@ -211,13 +211,13 @@ const Model = (() => {
       }
     }
   }
-  // Where the focus goes when `id` leaves: it never leaves the workspace.
+  // Where the focus goes when `id` leaves: to the window after it on its page, which moves into its place, or
+  // the one before. With the page gone, to the window last used on the page before, or after. A strip is one page.
   function successor(ws, id) {
-    const p = pageOf(ws, id), ids = page => page ? idsOn(page) : [], before = ws.used[1], here = ids(ws.pages[p]), i = here.indexOf(id);
-    if (here.length > 1) return here.includes(before) ? before : here[i - 1] ?? here[i + 1];
-    const prev = ids(ws.pages[p - 1]);
-    if (prev.length) return prev.includes(before) ? before : prev.at(-1);
-    return ids(ws.pages[p + 1])[0] ?? null;
+    const p = pageOf(ws, id), here = ws.layout === 'strip' ? shown(ws) : idsOn(ws.pages[p]), i = here.indexOf(id);
+    if (here.length > 1) return here[i + 1] ?? here[i - 1];
+    const beside = ws.layout === 'strip' ? null : ws.pages[p - 1] ?? ws.pages[p + 1], ids = beside ? idsOn(beside) : [];
+    return ws.used.find(x => ids.includes(x)) ?? ids[0] ?? null;
   }
   function leave(ws, id) {
     const next = focused(ws) === id ? successor(ws, id) : focused(ws), { page, c } = find(ws, id);
@@ -495,7 +495,10 @@ const Model = (() => {
     'a window is in one place': s => { const all = s.spaces.flatMap(shown); return new Set(all).size === all.length; },
     'no page or column is empty, and every size is one': s => s.spaces.every(w => w.pages.every(p => idsOn(p).length && p.columns.every(c => c.rows.length && c.w > 0 && c.rows.every(x => x.id && x.h > 0)))),
     'the focus is on a window shown, if there is one': s => s.spaces.every(w => shown(w).length ? shown(w).includes(focused(w)) : focused(w) === null),
-    'open, close: all as before': s => { const o = run(s, 'open').state; return whole(run(o, 'close').state) === whole(s); },
+    'open, close: places as before, and the focus where a window takes the place or on the page before': s => {
+      const o = run(s, 'open').state, back = run(o, 'close').state; if (places(back) !== places(s)) return false;
+      const w = o.spaces[o.current], id = focused(w), to = focused(back.spaces[back.current]), page = w.layout === 'strip' ? shown(w) : idsOn(w.pages[pageOf(w, id)]), i = page.indexOf(id);
+      return page.length > 1 ? to === (page[i + 1] ?? page[i - 1]) : to === focused(s.spaces[s.current]); },
     'float, tile: all as before': s => floats(s.spaces[s.current], focused(s.spaces[s.current])) || whole(run(run(s, 'float').state, 'float').state) === whole(s),
     'send a tiled window away and back: places as before': s => { const w = s.spaces[s.current]; if (!focused(w) || floats(w, focused(w))) return true; const to = (s.current + 1) % 4 + 1; return places(run(run(s, `send ${to}`).state, `send ${s.current + 1}`).state) === places(s); },
     'two windows sent away: places as before if the last to leave is the first back': s => {

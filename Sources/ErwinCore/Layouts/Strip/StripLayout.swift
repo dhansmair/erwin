@@ -131,9 +131,16 @@ extension StripLayout {
     state: inout StripLayoutState
   ) -> StepOutcome? {
     switch step {
-    case .grow: state.grow(window, in: windows)
-    case .shrink: state.shrink(window, in: windows)
-    case .move, .swap: nil
+    case .grow: return state.grow(window, in: windows)
+    case .shrink: return state.shrink(window, in: windows)
+    case .move: return nil
+    case .swap(let side):
+      guard let index = windows.firstIndex(where: { $0.id == window }) else { return .notInList }
+      let other = index + side.step
+      // The far end is out of view, so going round would scroll the whole strip.
+      guard windows.indices.contains(other) else { return .atTheEnd }
+      windows.swapAt(index, other)
+      return .changed
     }
   }
 

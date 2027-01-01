@@ -470,7 +470,7 @@ sees, and most bugs the checker found came from that.
   put the page back in its place.
 - **Several windows that leave come back exactly if the last to leave is the first back.** So an app
   shown again brings its windows back in reverse. erwin's `Departures`, which keeps an order with
-  placeholders, can go if this holds up there.
+  placeholders, stays: it gives the place in the list, and the way back gives the page.
 - A window comes back as it is now, floating or tiled. One that floats goes to the page in use.
 
 In the prototype this took a quarter of the code out of the model, and the check takes a quarter

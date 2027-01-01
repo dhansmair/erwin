@@ -302,7 +302,12 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
 - **The `pages` layout is a shape over the list** (`devdocs/workspace-model.md` has the model and
   why). `PagesLayoutState` keeps a place for every tiled window in list order, and sizes belong to
   the places; the list itself stays the one the other layouts use. What a window changed on its
-  page when it opened is kept with it, so closing it can put the page back. The shape follows the
+  page by coming or leaving is kept with it (`PageChange`: the page without it and with it), so
+  closing it puts the page back, and so does tiling, showing or sending back one that left. It counts
+  only while the page is still one of the two and the place fits the list; else the list decides, and
+  the page of the windows it was with. An app's windows come back in reverse, each to the page as it
+  left it. `Departures` stays: it keeps the place in the list, which every layout needs, and `tall`'s
+  master section. The shape follows the
   list in every layout, and choosing `pages` fills it anew. New limits (`layouts.pages`) forget
   what was kept, as it could bring back a page they don't allow.
 - **A gap is a divider only if the layout follows it.** A page's outer edge lies between a window

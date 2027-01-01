@@ -31,14 +31,18 @@ struct Pages: Equatable {
     pages.first { $0.windows.contains(window) }
   }
 
-  /// Puts `window` at `index` of the list, on the page of the window before it. At the end of a
+  /// Puts `window` at `index` of the list, on the page of the window before it, or on the one of
+  /// the window after it if only that has one of `mates`, which it was with before. At the end of a
   /// full page it gets a page of its own; inside one, a column gets higher.
-  mutating func insert(_ window: WindowID, at index: Int, limits: PageLimits) {
+  mutating func insert(
+    _ window: WindowID, at index: Int, with mates: [WindowID] = [], limits: PageLimits
+  ) {
     var start = 0
     for (number, page) in pages.enumerated() {
       let count = page.windows.count
       let position = index - start
-      guard position <= count else {
+      let isPassed = position == count && belongsAfter(number, with: mates)
+      guard position <= count, !isPassed else {
         start += count
         continue
       }
@@ -53,12 +57,35 @@ struct Pages: Equatable {
     pages.append(Page(window))
   }
 
+  private func belongsAfter(_ number: Int, with mates: [WindowID]) -> Bool {
+    guard number + 1 < pages.count else { return false }
+    return !pages[number].windows.contains(where: mates.contains)
+      && pages[number + 1].windows.contains(where: mates.contains)
+  }
+
+  /// Puts `window` back as it was, at `index` of the list. Returns whether its page is still as it
+  /// left it, or for a window that was alone, whether the place is between two pages.
+  mutating func putBack(_ window: WindowID, at index: Int, as change: PageChange) -> Bool {
+    var back = self
+    if change.without.columns.isEmpty {
+      let starts = [0] + shape.ranges.map(\.upperBound)
+      guard let number = starts.firstIndex(of: index) else { return false }
+      back.pages.insert(change.with, at: number)
+    } else {
+      guard let number = pages.firstIndex(of: change.without) else { return false }
+      back.pages[number] = change.with
+    }
+    guard back.windows.firstIndex(of: window) == index else { return false }
+    self = back
+    return true
+  }
+
   /// Takes `window` off its page, which goes if it was alone there. If the page is still as
-  /// `opening` left it, it is again as it was before.
-  mutating func remove(_ window: WindowID, undoing opening: PageOpening?, limits: PageLimits) {
+  /// with `window` in `change`, it is again as without it.
+  mutating func remove(_ window: WindowID, undoing change: PageChange?, limits: PageLimits) {
     guard let number = pages.firstIndex(where: { $0.windows.contains(window) }) else { return }
-    if let opening, opening.after == pages[number] {
-      pages[number] = opening.before
+    if let change, change.with == pages[number] {
+      pages[number] = change.without
     } else {
       pages[number].remove(window, limits: limits)
     }

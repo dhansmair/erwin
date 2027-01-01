@@ -365,6 +365,7 @@ extension SavedState.SavedWorkspace {
       states.remove(windowID, from: allWindows.filter { remaining.contains($0) || $0 == windowID })
       remaining.removeAll { $0 == windowID }
     }
+    states.keepPlaces(of: Set(allWindows.filter(exists)))
     var workspace = Workspace(layout: layout, layoutStates: states, windows: remaining)
     for windowID in (used ?? []).reversed() { workspace.setFocus(windowID) }
     if let focused { workspace.setFocus(focused) }

@@ -202,6 +202,13 @@ struct PagesLayoutStateTests {
     #expect(try JSONDecoder().decode(PagesLayoutState.self, from: data) == sketch.state)
   }
 
+  /// A file that can't be read loses every workspace.
+  @Test func whatWindowsChangedKeepsItsNamesInAFile() throws {
+    let data = try JSONEncoder().encode(PagesSketch(opening: 2).state)
+    let text = try #require(String(bytes: data, encoding: .utf8))
+    for name in ["openings", "opening", "before", "after"] { #expect(text.contains("\"\(name)\"")) }
+  }
+
   @Test func limitsSavedWithoutAMinimumHaveTwo() throws {
     let limits = try JSONDecoder().decode(
       PageLimits.self, from: Data(#"{"rows": 3, "columns": 3}"#.utf8))

@@ -81,6 +81,21 @@ package struct LayoutStates: Codable, Equatable, Sendable {
     learnedWidths.forget(windowID)
   }
 
+  /// `windowID`, without a slot here, closed, or comes back as a new window would.
+  mutating func forgetPlace(of windowID: WindowID) {
+    pages.forget(windowID)
+  }
+
+  /// Forgets where any other window was.
+  mutating func keepPlaces(of windowIDs: Set<WindowID>) {
+    pages.forgetAll(except: windowIDs)
+  }
+
+  /// A tab group elsewhere shows another tab: the place its window left here is `new`'s.
+  mutating func replaceAway(_ old: WindowID, with new: WindowID) {
+    pages.replace(old, with: new)
+  }
+
   /// Only the strip and the pages name windows; the others keep their state by place in the list.
   mutating func replace(_ old: WindowID, with new: WindowID) {
     strip.replace(old, with: new)

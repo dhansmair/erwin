@@ -70,11 +70,9 @@ extension Workspace {
   /// the slots keep their shape (a strip column its width), flagged members and the view their
   /// places, and the windows move through them. The view isn't fitted to the focus.
   mutating func moveWindow(at index: Int, to destination: Int) {
-    let anchor = view?.flatMap { windows.firstIndex(of: $0) }
     var order = windows
     order.insert(order.remove(at: index), at: destination)
     reorderWindows(order)
-    if let anchor { view = anchor.map { windows[$0] } }
   }
 
   /// Where `windowID`, coming from another workspace, goes in if it is dropped at `point`: the

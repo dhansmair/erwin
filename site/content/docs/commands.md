@@ -225,7 +225,9 @@ erwin window swap master
 
 Swaps the focused window with its neighbour in the list (wrapping around) or with the master, then re-tiles. The two windows slide into each other's slots, changing size on the way, taking `animations.swap` milliseconds (0 swaps them at once). The focused window moves and keeps the focus. If the focused window already is the master, `window swap master` swaps it with the second window. While the focused window floats, nothing changes and `erwin` says so.
 
-In the `pages` layout the two trade places only on the same page. At the page's edge the focused window goes over to the next page alone, and at the ends of the list it stops. The opposite command takes back the last swaps.
+In the `strip` and `pages` layouts, where the other end of the list is out of view, it stops at the ends instead of wrapping around.
+
+In the `pages` layout the two trade places only on the same page. At the page's edge the focused window goes over to the next page alone. The opposite command takes back the last swaps.
 
 ## window move
 

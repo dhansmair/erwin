@@ -327,24 +327,18 @@ package struct Workspace: Equatable, Sendable {
 /// Reordering the list. Here rather than in `Workspace+Order.swift`, so `members` can stay
 /// private to `Workspace`.
 extension Workspace {
-  /// The two windows trade places in the list; flagged members stay where they are.
-  /// The view keeps its place: the windows move through it, as through every other slot.
+  /// The two windows trade places in the list.
   mutating func swapSlots(_ first: Int, _ second: Int) {
-    let anchor = view?.flatMap { windows.firstIndex(of: $0) }
-    layoutStates.swap(windows[first], windows[second])
-    if let firstPosition = members.firstIndex(of: windows[first]),
-      let secondPosition = members.firstIndex(of: windows[second])
-    {
-      members.swapAt(firstPosition, secondPosition)
-    }
-    refreshWindows()
-    if let anchor { view = anchor.map { windows[$0] } }
+    var order = windows
+    order.swapAt(first, second)
+    reorderWindows(order)
     refitView()
   }
 
-  /// Puts the tiled windows in `order`, a reordering of `windows`; flagged members keep their
-  /// places, and the layouts' states go with the slots, as in `swapSlots`.
+  /// Puts the tiled windows in `order`, a reordering of `windows`. Flagged members, the view and
+  /// the layouts' states keep their places: the windows move through them.
   mutating func reorderWindows(_ order: [WindowID]) {
+    let anchor = view?.flatMap { windows.firstIndex(of: $0) }
     var traded = windows
     for (slot, windowID) in order.enumerated() where traded[slot] != windowID {
       guard let other = traded.firstIndex(of: windowID) else { continue }
@@ -354,6 +348,7 @@ extension Workspace {
     let slots = members.indices.filter { flags[members[$0]] == nil }
     for (position, windowID) in zip(slots, order) { members[position] = windowID }
     refreshWindows()
+    if let anchor { view = anchor.map { windows[$0] } }
   }
 }
 

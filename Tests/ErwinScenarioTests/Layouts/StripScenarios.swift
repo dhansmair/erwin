@@ -1,5 +1,6 @@
 import CoreGraphics
 import ErwinCore
+import ErwinProtocol
 import ErwinTestSupport
 import Testing
 
@@ -189,6 +190,18 @@ struct StripScenarios {
     await scenario.command("window swap next")
     #expect(scenario.frame(of: 3)?.minY == scenario.frame(of: 1)?.maxY, "3 takes 2's place below 1")
     #expect(scenario.frame(of: 2) == halves[1], "and 2 the column of its own")
+  }
+
+  @Test func aSwapStopsAtTheEndsOfTheStrip() async {
+    let scenario = await strip()
+    scenario.windowSystem.clearRecordedCalls()
+    let end = Response.message("there is nowhere to go on that side")
+    #expect(await scenario.command("window swap prev") == end)
+    await scenario.command("window focus prev")
+    await scenario.runUntilQuiet()
+    let order = scenario.list(1)
+    #expect(await scenario.command("window swap next") == end)
+    #expect(scenario.list(1) == order)
   }
 
   @Test func aNewWindowOpensAfterTheFocusedColumn() async {

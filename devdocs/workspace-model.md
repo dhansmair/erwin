@@ -50,8 +50,9 @@ each other.
 ### What happens to windows
 
 - **C7, the round trip (rule).** Opening a window and closing it again, with nothing in between,
-  puts back every window's place and frame, the view and the focus. The exception is a window that
-  `[apps]` assigns to another workspace: it takes the focus there, and closing it stays there. In
+  puts back every window's place and frame, the view and the focus. There are two exceptions. A window that
+  `[apps]` assigns to another workspace takes the focus there, and closing it stays there. And where
+  another window moves into the closed one's place, that one gets the focus (Q15). In
   the matrices `~` means the view or the focus would still have to be put back.
 - **C8, nothing leaves unasked.** Opening or closing a window doesn't send another window to a
   different screen.
@@ -99,14 +100,18 @@ each other.
 - **Closing a window never moves the focus off its workspace or its display (Q15)**, in any layout.
   With the workspace's last window gone, the empty workspace stays and nothing has the focus.
   Otherwise the focus goes:
-  1. to a window on the same page, if one is left: the one used just before if it is there, else the
-     one before the closed window in the list, else the one after it;
-  2. with the page gone, to the page before it, by the same order (with no page before, to the one
-     after).
+  1. to a window on the same page, if one is left: the one after the closed window in the list, else
+     the one before it;
+  2. with the page gone, to the window last used on the page before it (with no page before, on the
+     one after), as when a page is turned.
 
-  Layouts without pages count as one page. Today the focus goes to the window after the closed one,
-  so this changes every layout, and `focus.md` with it. It makes C7 hold for the focus too: in
-  `A B/C`, `W`, `D` with A used before W, closing W leads back to A and not to D.
+  Layouts without pages count as one page, so nothing changes there: the window after the closed one
+  moves into its place, and the focus stays at that spot on screen. Considered instead: the window
+  used just before, which makes the next focus depend on what one did and not on what one sees, and
+  the one before in the list, which brings the focus back after a window opened briefly in the middle
+  of the list. The price of today's rule is that there it goes to the window after. A window that
+  opened a page of its own does lead back: in `A B/C`, `W`, `D` with A used before W, closing W goes
+  to A and not to D.
 
 **Where this leads:** workspaces up and down are the groups, with numbers; the pages of the
 workspace's layout lie sideways, without. That is M0 on the vertical axis with the pages layout:
@@ -251,9 +256,9 @@ layout per screen, was accepted (Q4).
 | **C12** neighbours together | - | - | - | - | - | + | + | ~ | - | - |
 | **C16** a contained change | + | ~ | ~ | ~ | ~ | + | ~ | ~ | ~ | ~ |
 
-- **C7.** The marks are for the places of windows. The focus doesn't come back today in any layout
-  when the window wasn't opened at the end of the list (see "Decided for every
-  model" for what is to change). O2 moves no window that was there, so only the focus and the view have to go back. O3 has
+- **C7.** The marks are for the places of windows. The focus doesn't come back in any layout
+  when the window wasn't opened at the end of the list (decided, see "Decided for every
+  model"). O2 moves no window that was there, so only the focus and the view have to go back. O3 has
   to remember where the pushed window came from, and it is unclear what that is worth once
   something else happened in between. In O6 to O8 the windows return by themselves and the view has
   to be put back; whether the strip does that today hasn't been checked.

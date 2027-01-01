@@ -1,9 +1,12 @@
 extension Workspace {
   /// The tiled window the focus goes to once `windowID` leaves its slot: the one after it on its
   /// page, which moves into its place, or the one before. With the page gone, it is the window last
-  /// used on the page before, or after. A window that takes no slot has none.
+  /// used on the page before, or after. A window hidden with the focus keeps the successor it had;
+  /// any other without a slot has none.
   package func successor(of windowID: WindowID) -> WindowID? {
-    guard let index = windows.firstIndex(of: windowID) else { return nil }
+    guard let index = windows.firstIndex(of: windowID) else {
+      return successors[windowID].flatMap { tiles($0) ? $0 : nil }
+    }
     let pages = layout.bound.pages(of: windows, states: layoutStates)
     guard let number = pages.firstIndex(where: { $0.contains(index) }) else { return nil }
     let page = pages[number]

@@ -41,6 +41,31 @@ struct UnlistedWindowScenarios {
     #expect(scenario.list(1) == [1, 2, 3])
   }
 
+  /// TextEdit stops listing a closing window, focuses its most recent one, and only then closes it.
+  @Test(arguments: [LayoutKind.tall, .strip, .pages])
+  func aWindowUnlistedBeforeItClosesHandsTheFocusOn(layout: LayoutKind) async {
+    let scenario = await Scenario(workspaces: [1: [1, 2, 3]], layout: layout)
+    await scenario.focus(1)
+    await scenario.focus(2)
+    await setUnlisted(true, 2, in: scenario)
+    await scenario.focusThenClose(2, next: 1)
+    #expect(scenario.focused == 3)
+    #expect(scenario.windowSystem.focusCalls.last == WindowID(3))
+    #expect(!scenario.isParked(3))
+  }
+
+  /// The user moved on, and the window closes later, or never: erwind focuses nothing.
+  @Test(arguments: [false, true])
+  func anUnlistedWindowLeftLongAgoLeavesTheFocus(closes: Bool) async {
+    let scenario = await Scenario(workspaces: [1: [1, 2, 3]])
+    await scenario.focus(2)
+    await setUnlisted(true, 2, in: scenario)
+    let focusCalls = scenario.windowSystem.focusCalls
+    await scenario.focus(1)
+    if closes { await scenario.close(2) }
+    #expect(scenario.windowSystem.focusCalls == focusCalls)
+  }
+
   /// A hidden tab reported as a window of its own (Ghostty restoring a group at launch).
   @Test func aNewWindowThatIsntListedTakesNoSlot() async {
     let scenario = await Scenario(workspaces: [1: [1]])

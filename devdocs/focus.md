@@ -29,7 +29,8 @@ says who did it. So every rule answers one question, **who chose this window?**,
 - **Did the window the focus just left close?** Then the app picked this one, and erwin hands the
   focus to the window that takes the closed one's place in the list; in `pages`, to one on the same
   page first (`Workspace.successor(of:)`). On macOS 27 the pick arrives before the close, so erwin
-  keeps that window for 60 ms (`focusHandoverMemory`).
+  keeps that window for 60 ms (`focusHandoverMemory`). An app can also stop listing the window
+  before its pick, which takes it out of its slot; the workspace then still knows its successor.
 
 When a clue is wrong, the usual result is a workspace switch nobody asked for. Keys left on a parked
 window is the worse failure, so when in doubt erwin follows the focus. One exception: for 60 ms after
@@ -49,6 +50,7 @@ check have only run on fakes.
 | The same, right after that other window was swiped away | Ends on the remembered window | The app | Asks again, once | `erwindAsksAgainInsteadOfSwitching` | Yes |
 | Close the focused window, a sibling in view | Focuses the app's most recent window, on macOS 27 before the close reaches erwin | The app | Focuses the window that takes the closed one's place | `theAppsPickBeforeTheCloseIsTakenBack` | No |
 | Close the focused window, the app's pick comes after erwin's focus (macOS 26.7) | Focuses the app's most recent window | The app | Takes it back | `theAppsPickAfterErwindsFocusIsTakenBack` | No |
+| Close the focused window, the app stops listing it first (TextEdit) | Focuses the app's most recent window, then closes the other | The app | Focuses the window that takes the closed one's place | `aWindowUnlistedBeforeItClosesHandsTheFocusOn` | No |
 | The app reports the window erwin handed the focus to again | Focuses it | The app | Leaves it | `aRepeatedFocusOfTheNextWindowNeedsNoFocusCall` | No |
 | Close the focused window, then a window on no workspace on the same display takes the focus | Focuses it | The app | Follows | `aWindowOnNoWorkspaceFocusedAfterTheCloseKeepsIt` | No |
 | Close the focused window, then macOS focuses a window on no workspace on another display | Focuses it | macOS | Takes it back to the closed window's display | `aWindowOnNoWorkspaceOnAnotherDisplayIsTakenBack` | No |

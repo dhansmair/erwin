@@ -9,6 +9,8 @@ package struct Workspace: Equatable, Sendable {
   /// Where each floating member was when its workspace last left the screen: where it comes back.
   private var floatingFrames: [WindowID: CGRect] = [:]
   private var departures = Departures()
+  /// For a window hidden with the focus: who took over, should it turn out to be closing.
+  private(set) var successors: [WindowID: WindowID] = [:]
   /// The members without a flag, in order: what the layout places. Stored, so the layouts and
   /// each frame of a slide read it without work; `refreshWindows()` keeps it in step.
   package private(set) var windows: [WindowID] = []
@@ -149,6 +151,7 @@ package struct Workspace: Equatable, Sendable {
   /// at the next window if it started at this one.
   @discardableResult
   package mutating func remove(_ windowID: WindowID) -> Bool {
+    defer { successors[windowID] = nil }
     if flags[windowID] != nil {
       // It leaves the layout states from the place it would take, as it kept its state there.
       layoutStates.remove(windowID, from: members.filter { flags[$0] == nil || $0 == windowID })
@@ -241,6 +244,7 @@ package struct Workspace: Equatable, Sendable {
     guard let index = windows.firstIndex(of: windowID) else { return false }
     let view = view(whenLeaving: index)
     let successor = successor(of: windowID)
+    successors[windowID] = flag == .hidden && focused == windowID ? successor : nil
     layoutStates.leave(windowID, from: windows)
     flags[windowID, default: []].insert(flag)
     refreshWindows()

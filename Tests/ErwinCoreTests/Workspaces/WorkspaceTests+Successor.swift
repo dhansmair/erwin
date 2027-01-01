@@ -81,6 +81,31 @@ struct WorkspaceSuccessorTests {
     #expect(workspace.successor(of: WindowID(2)) == nil)
   }
 
+  // MARK: - Hidden before it closes
+
+  @Test func aWindowHiddenWithTheFocusKeepsItsSuccessorWhateverIsFocusedSince() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.setFocus(WindowID(2))
+    workspace.hide(WindowID(2))
+    workspace.setFocus(WindowID(1))
+    #expect(workspace.successor(of: WindowID(2)) == WindowID(3))
+  }
+
+  @Test func aWindowHiddenWithoutTheFocusHasNone() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.setFocus(WindowID(1))
+    workspace.hide(WindowID(2))
+    #expect(workspace.successor(of: WindowID(2)) == nil)
+  }
+
+  @Test func aSuccessorHiddenTooIsNone() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.setFocus(WindowID(2))
+    workspace.hide(WindowID(2))
+    workspace.hide(WindowID(3))
+    #expect(workspace.successor(of: WindowID(2)) == nil)
+  }
+
   @Test func aFloatingWindowIsSkipped() {
     var workspace = makeWorkspace(1, 2, 3)
     workspace.float(WindowID(2))

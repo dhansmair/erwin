@@ -24,6 +24,19 @@ struct WorkspaceNoticeScenarios {
     #expect(scenario.screenNotice.shown.map(\.area) == [FakeDisplays.main.visibleFrame])
   }
 
+  @Test func aNamedWorkspaceShowsItsNameAlone() async {
+    var config = Self.noticeOn
+    config.workspaces.names = [2: "📬"]
+    let scenario = await Scenario(workspaces: [1: [1], 2: [2]], config: config)
+
+    await scenario.command("workspace focus 2")
+    await scenario.command("workspace focus 1")
+    await scenario.command("config set workspaces.2.name Mail")
+    await scenario.command("workspace focus 2")
+
+    #expect(scenario.screenNotice.shown.map(\.text) == ["📬", "Workspace 1", "Mail"])
+  }
+
   @Test func theOnlyWindowFollowedToAnEmptyWorkspaceShowsIt() async {
     let scenario = await Scenario(workspaces: [1: [1]], config: Self.noticeOn)
     await scenario.focus(1)

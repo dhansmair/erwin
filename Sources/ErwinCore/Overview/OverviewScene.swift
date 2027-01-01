@@ -18,6 +18,8 @@ package struct OverviewScene: Equatable, Sendable {
 
   package struct Card: Equatable, Sendable {
     package let number: Int
+    /// What it is called on screen: its name, or else its number.
+    package let label: String
     package let isCurrent: Bool
     /// The workspace's view: where the border goes.
     package let frame: CGRect
@@ -32,12 +34,13 @@ package struct OverviewScene: Equatable, Sendable {
     /// ones.
     package let windows: [Window]
 
-    /// `reach` nil is `frame`: the windows stay within the card.
+    /// `label` nil is the number, and `reach` nil is `frame`: the windows stay within the card.
     package init(
-      number: Int, isCurrent: Bool, frame: CGRect, reach: CGRect? = nil, viewOffset: CGFloat = 0,
-      windows: [Window]
+      number: Int, label: String? = nil, isCurrent: Bool, frame: CGRect, reach: CGRect? = nil,
+      viewOffset: CGFloat = 0, windows: [Window]
     ) {
       self.number = number
+      self.label = label ?? "\(number)"
       self.isCurrent = isCurrent
       self.frame = frame
       self.reach = reach ?? frame
@@ -148,6 +151,7 @@ package struct OverviewScene: Equatable, Sendable {
       let layout = OverviewLayout(display: display, count: row.count, style: style)
       let cascade = OverviewCascade(layout: layout)
       let cards = zip(row.indices, layout.cards).map { index, frame in
+        let number = row.number(at: index)
         let isCurrent = index == row.currentIndex
         let reachesOut = layout.showsWhole(row[index])
         let placements = stacked(
@@ -163,7 +167,8 @@ package struct OverviewScene: Equatable, Sendable {
             resting: resting[place])
         }
         return Card(
-          number: row.number(at: index), isCurrent: isCurrent, frame: frame,
+          number: number, label: style.label(ofWorkspace: number), isCurrent: isCurrent,
+          frame: frame,
           reach: reachesOut ? frame.insetBy(dx: -layout.reach, dy: 0) : nil,
           viewOffset: reachesOut ? viewOffset(of: row[index], on: display) : 0, windows: windows)
       }

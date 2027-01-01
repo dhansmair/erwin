@@ -33,6 +33,12 @@ struct WorkspaceSuccessorTests {
     #expect(workspace.drawing == "A/*B C/D │ F")
   }
 
+  @Test func aWindowFocusedSinceIsNotTheOneTheUserCameFrom() {
+    var workspace = Workspace(drawn: "A/B C/D │ E")
+    for window: UInt32 in [2, 5, 3] { workspace.setFocus(WindowID(window)) }
+    #expect(workspace.successor(of: WindowID(5)) == WindowID(2))
+  }
+
   @Test func fromTheFirstPageItGoesToTheOneAfter() {
     var workspace = Workspace(drawn: "*A │ B C")
     workspace.remove(WindowID(1))

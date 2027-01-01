@@ -61,6 +61,15 @@ struct PagesScenarios {
     #expect(scenario.focused == 2)
   }
 
+  /// macOS 27 reports the app's pick before the close.
+  @Test func theAppsPickOnThePageBeforeIsNotTheWindowLastUsedThere() async {
+    let scenario = await pages(5)
+    await scenario.focus(2)
+    await scenario.focus(5)
+    await scenario.focusThenClose(5, next: 3)
+    #expect(scenario.focused == 2)
+  }
+
   @Test func theFocusTurnsToThePageOfItsWindow() async {
     let scenario = await pages(5)
     await scenario.command("window focus prev")

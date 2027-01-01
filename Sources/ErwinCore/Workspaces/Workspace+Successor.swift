@@ -12,6 +12,12 @@ extension Workspace {
       return nil
     }
     let others = windows[pages[beside]]
-    return used.first(where: others.contains) ?? others.first
+    return (usedBefore(windowID) + used).first(where: others.contains) ?? others.first
+  }
+
+  /// The app may focus another window of its own just before one closes, and that isn't the one
+  /// the user came from.
+  private func usedBefore(_ windowID: WindowID) -> [WindowID] {
+    used.firstIndex(of: windowID).map { Array(used[$0...]) } ?? []
   }
 }

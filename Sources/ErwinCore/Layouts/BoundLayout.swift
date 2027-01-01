@@ -19,7 +19,7 @@ protocol BoundLayout {
     gaps: LayoutGaps
   ) -> LayoutStates?
 
-  func openingIndex(at index: Int, count: Int, states: LayoutStates) -> Int
+  func openingIndex(at index: Int, in windows: [WindowID], states: LayoutStates) -> Int
 
   func restingViews(
     of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,

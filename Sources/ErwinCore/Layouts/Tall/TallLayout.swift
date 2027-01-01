@@ -33,8 +33,8 @@ package struct TallLayout: Layout {
   }
 
   /// In the stack, never in the master section.
-  package func openingIndex(at index: Int, count: Int, state: TallLayoutState) -> Int {
-    max(index, state.mainCount(for: count))
+  package func openingIndex(at index: Int, in windows: [WindowID], state: TallLayoutState) -> Int {
+    max(index, state.mainCount(for: windows.count))
   }
 
   /// One column for the master section and one for the rest, split by the master ratio.

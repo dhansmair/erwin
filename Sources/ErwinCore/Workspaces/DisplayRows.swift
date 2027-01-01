@@ -158,7 +158,7 @@ package struct DisplayRows: Equatable, Sendable {
     for (index, numbers) in configured.enumerated() {
       for number in numbers where location(ofNumber: number) == nil {
         homes[number] = homes[number] ?? .configured(index + 1)
-        entries[0].row.insert(Workspace(layout: newLayout), number: number)
+        entries[0].row.insert(newWorkspace, number: number)
         added = true
       }
     }
@@ -197,7 +197,7 @@ package struct DisplayRows: Equatable, Sendable {
         kept = [next]
         next += 1
       }
-      entries[position].row.setNumbers(kept, newLayout: newLayout)
+      entries[position].row.setNumbers(kept, newWorkspace: newWorkspace)
     }
     homes = newHomes
     rebuild(on: keys)
@@ -223,7 +223,7 @@ package struct DisplayRows: Equatable, Sendable {
       var workspaces = placed[position] ?? []
       if workspaces.isEmpty {
         homes[next] = .pinned(keys[position])
-        workspaces = [(next, Workspace(layout: newLayout))]
+        workspaces = [(next, newWorkspace)]
         next += 1
       }
       var row = WorkspaceRow(numbers: workspaces.map(\.number))
@@ -237,7 +237,12 @@ package struct DisplayRows: Equatable, Sendable {
       selectCurrent(at: position, before: before[entries[position].key], onScreen: onScreen)
     }
     if position(of: focusedKey) == nil { focusedKey = keys[0] }
-    applyPageLimits()
+  }
+
+  private var newWorkspace: Workspace {
+    var workspace = Workspace(layout: newLayout)
+    workspace.setPageLimits(pageLimits)
+    return workspace
   }
 
   private mutating func applyPageLimits() {

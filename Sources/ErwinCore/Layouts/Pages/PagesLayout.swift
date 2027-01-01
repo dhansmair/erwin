@@ -35,8 +35,10 @@ package struct PagesLayout: ScrollingLayout {
     let columns = Self.columns(of: shape.pages[page])
     let index = resize.index - shape.ranges[page].lowerBound
     let slot = columns.frames(in: area, gaps: gaps)[index]
+    let own = Self.frame(of: windows[resize.index], in: slot, on: area, gaps: gaps)
     let shown = frames(of: windows, state: state, view: resize.view, in: area, gaps: gaps)
-    let dragged = Self.moving(slot, as: shown[resize.index], to: resize.frame)
+    let frame = resize.frame.offsetBy(dx: own.minX - shown[resize.index].minX, dy: 0)
+    let dragged = Self.slot(slot, of: own, draggedTo: frame)
     guard
       let weights = columns.changedWeights(
         afterResizing: index, to: dragged, in: area, gaps: gaps)
@@ -46,17 +48,19 @@ package struct PagesLayout: ScrollingLayout {
     return updated
   }
 
-  package func openingIndex(at index: Int, count: Int, state: PagesLayoutState) -> Int {
-    state.openingIndex(at: index)
+  package func openingIndex(at index: Int, in windows: [WindowID], state: PagesLayoutState) -> Int {
+    state.openingIndex(at: index, in: windows)
   }
 
-  /// `slot` with its edges moved as far as the user dragged those of its window, which can be
-  /// `shown` elsewhere: on another page, or wider than its slot.
-  private static func moving(_ slot: CGRect, as shown: CGRect, to frame: CGRect) -> CGRect {
-    CGRect(
-      x: slot.minX + frame.minX - shown.minX, y: slot.minY + frame.minY - shown.minY,
-      width: slot.width + frame.width - shown.width,
-      height: slot.height + frame.height - shown.height)
+  /// The slot a window asks for that was dragged from `own` to `frame`. One wider than its slot
+  /// keeps the slot's sides until it is dragged wider still, and then the one not dragged: its
+  /// sides aren't the dividers, and dragging it narrower can't work.
+  private static func slot(_ slot: CGRect, of own: CGRect, draggedTo frame: CGRect) -> CGRect {
+    guard own.width > slot.width else { return frame }
+    let isWider = frame.width > own.width + 1
+    let minX = isWider && abs(frame.minX - own.minX) > 1 ? frame.minX : slot.minX
+    let maxX = isWider && abs(frame.maxX - own.maxX) > 1 ? frame.maxX : slot.maxX
+    return CGRect(x: minX, y: frame.minY, width: maxX - minX, height: frame.height)
   }
 
   /// From one page to the next: far enough that the next one lies wholly off the area.

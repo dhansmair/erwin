@@ -27,7 +27,7 @@ extension Workspace {
       if floating.contains(windowID) {
         insert(windowID, flagged: .floating, before: nil)
       } else {
-        insertionPoint = place(windowID, atSlotIndex: insertionPoint) + 1
+        insertionPoint = place(windowID, atSlotIndex: openingIndex(at: insertionPoint)) + 1
       }
       changed = true
     }

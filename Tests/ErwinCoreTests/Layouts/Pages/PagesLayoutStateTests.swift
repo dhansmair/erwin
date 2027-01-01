@@ -25,6 +25,18 @@ struct PagesLayoutStateTests {
     #expect(sketch.picture == picture)
   }
 
+  /// As after a reboot, which drops the places and keeps the list.
+  @Test func aListWithoutPlacesFillsPagesUnderTheLimitsItGets() {
+    let windows = windowIDs(count: 3)
+    var state = PagesLayoutState()
+    state.setLimits(PageLimits(rows: 1, columns: 3), for: windows)
+    #expect(state.shape.pages.map { $0.map(\.heights.count) } == [[1, 1, 1]])
+  }
+
+  @Test func aWindowOpensAfterAFullPageAlsoInAListWithoutPlaces() {
+    #expect(PagesLayoutState().openingIndex(at: 2, in: windowIDs(count: 4)) == 4)
+  }
+
   @Test func aWindowGoesUnderTheOneInUseWhicheverColumnThatIsIn() {
     var sketch = PagesSketch(opening: 2)
     sketch.focus("A")
@@ -213,7 +225,7 @@ struct PagesSketch: Equatable {
 
   mutating func open() {
     opened += 1
-    let index = state.openingIndex(at: focusedIndex.map { $0 + 1 } ?? windows.count)
+    let index = state.openingIndex(at: focusedIndex.map { $0 + 1 } ?? windows.count, in: windows)
     put(WindowID(opened), at: index)
     focused = WindowID(opened)
   }

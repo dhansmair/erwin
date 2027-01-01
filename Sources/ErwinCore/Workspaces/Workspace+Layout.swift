@@ -14,8 +14,11 @@ extension Workspace {
   }
 
   package mutating func setPageLimits(_ limits: PageLimits) {
-    guard limits != layoutStates.pages.limits else { return }
-    update(\.pages) { pages, windows in pages.setLimits(limits, for: windows) }
+    var pages = layoutStates.pages
+    pages.setLimits(limits, for: windows)
+    guard pages != layoutStates.pages else { return }
+    layoutStates.pages = pages
+    refitView()
   }
 
   /// `grow` or `shrink` on the strip column of `windowID`, from the widths its windows have on
@@ -97,9 +100,11 @@ extension Workspace {
   /// Where a window that opens goes: right after the focused one, or at the end, unless the
   /// layout has it elsewhere.
   var insertionIndex: Int {
-    let afterFocused = focusedIndex.map { $0 + 1 } ?? windows.count
-    return layout.bound.openingIndex(
-      at: afterFocused, count: windows.count, states: layoutStates)
+    openingIndex(at: focusedIndex.map { $0 + 1 } ?? windows.count)
+  }
+
+  func openingIndex(at index: Int) -> Int {
+    layout.bound.openingIndex(at: index, in: windows, states: layoutStates)
   }
 
   /// Where `windowID`, joining the list at `index`, goes: the strip moves it out of a column.

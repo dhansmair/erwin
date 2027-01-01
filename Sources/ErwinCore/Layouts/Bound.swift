@@ -35,8 +35,8 @@ struct Bound<L: Layout>: BoundLayout {
     }
   }
 
-  func openingIndex(at index: Int, count: Int, states: LayoutStates) -> Int {
-    layout.openingIndex(at: index, count: count, state: states[keyPath: state])
+  func openingIndex(at index: Int, in windows: [WindowID], states: LayoutStates) -> Int {
+    layout.openingIndex(at: index, in: windows, state: states[keyPath: state])
   }
 
   func restingViews(

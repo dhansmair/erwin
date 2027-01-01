@@ -65,6 +65,16 @@ struct PageLimitsScenarios {
     #expect(fills(13, Self.thirds[2], in: scenario))
   }
 
+  @Test func aNewWorkspaceThatTakesOverWindowsFillsItsPagesUnderTheLimits() async {
+    var config = Self.config(rows: 1, maxColumns: 3)
+    config.layouts.initial = .pages
+    let scenario = await Scenario(workspaces: [4: [1, 2, 3]], config: config)
+    await scenario.command("config set displays.1.workspaces [9]")
+    for (id, third) in zip(UInt32(1)..., Self.thirds) {
+      #expect(fills(id, third, in: scenario))
+    }
+  }
+
   @Test func aRestartTakesTheLimitsOfTheConfigItFinds() async {
     let scenario = await Scenario(
       workspaces: [1: [1, 2, 3]], layout: .pages, config: Self.config(rows: 1, maxColumns: 3))

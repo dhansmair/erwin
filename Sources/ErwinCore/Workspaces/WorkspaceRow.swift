@@ -122,14 +122,14 @@ package struct WorkspaceRow: Equatable, Sendable {
   /// Gives the row the workspaces with these numbers (sorted, without repeats; workspace 1 alone
   /// when empty). Workspaces that keep their number keep their windows; new ones are empty.
   /// Removed ones hand their windows to the new last workspace, appended in order after its own.
-  /// If the current workspace is removed, the new last one becomes current. New workspaces get
-  /// `newLayout`.
-  package mutating func setNumbers(_ newNumbers: [Int], newLayout: LayoutKind = .tall) {
+  /// If the current workspace is removed, the new last one becomes current. Each new workspace
+  /// starts as `newWorkspace`.
+  package mutating func setNumbers(_ newNumbers: [Int], newWorkspace: Workspace = Workspace()) {
     let newNumbers = Self.normalized(newNumbers)
     let currentNumber = numbers[currentIndex]
     let byNumber = Dictionary(uniqueKeysWithValues: zip(numbers, workspaces))
     let gone = numbers.filter { !newNumbers.contains($0) }.compactMap { byNumber[$0] }
-    workspaces = newNumbers.map { byNumber[$0] ?? Workspace(layout: newLayout) }
+    workspaces = newNumbers.map { byNumber[$0] ?? newWorkspace }
     numbers = newNumbers
     for workspace in gone {
       for windowID in workspace.members {

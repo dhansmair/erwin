@@ -34,6 +34,13 @@ struct WorkspacePagesTests {
     #expect(picture(workspace) == [[[1, 2], [3, 4]], [[9]], [[5]]])
   }
 
+  @Test func newWindowsThatFillThePageOfTheFocusedOneLeaveItAtThat() {
+    var workspace = workspace(3)
+    workspace.setFocus(WindowID(1))
+    workspace.sync(eligible: ids(1, 2, 3, 4, 5))
+    #expect(picture(workspace) == [[[1, 4], [2, 3]], [[5]]])
+  }
+
   @Test func severalNewWindowsFillPagesInTheirOrder() {
     var workspace = workspace(3)
     workspace.sync(eligible: ids(1, 2, 3, 4, 5, 6))

@@ -44,16 +44,20 @@ package struct PagesLayoutState: LayoutState {
   }
 
   /// At the end of a full page, so the window gets a page of its own after it.
-  func openingIndex(at index: Int) -> Int {
-    guard let range = shape.ranges.first(where: { $0.contains(index - 1) }),
+  func openingIndex(at index: Int, in windows: [WindowID]) -> Int {
+    guard let range = shape(for: windows).ranges.first(where: { $0.contains(index - 1) }),
       range.count >= limits.windowsPerPage
     else { return index }
     return range.upperBound
   }
 
   /// The pages follow new limits, and what windows changed under the old ones is forgotten, as it
-  /// could bring back a page that isn't allowed any more.
+  /// could bring back a page that isn't allowed any more. A list without places gets them.
   package mutating func setLimits(_ limits: PageLimits, for windows: [WindowID]) {
+    guard shape.count == windows.count else {
+      self.limits = limits
+      return begin(with: windows)
+    }
     guard limits != self.limits else { return }
     var pages = Pages(windows, shape: shape(for: windows))
     pages.limitColumns(to: limits.columns)

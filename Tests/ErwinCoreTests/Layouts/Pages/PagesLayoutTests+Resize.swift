@@ -13,12 +13,9 @@ struct PagesLayoutResizeTests {
   /// The frames after window `index` is dragged to `frame`, with the page of window `view` shown,
   /// or `nil` when nothing follows.
   private func frames(
-    dragging index: Int, to frame: CGRect, view: Int = 0, windows count: Int = 5,
-    minWidths: [Int: Int] = [:]
+    dragging index: Int, to frame: CGRect, view: Int = 0, windows count: Int = 5
   ) -> [CGRect]? {
-    let windows = windowIDs(count: count).enumerated().map { index, id in
-      TiledWindow(id, minWidth: minWidths[index])
-    }
+    let windows = windowIDs(count: count).map { TiledWindow($0) }
     let resize = ResizedWindow(index: index, frame: frame, view: .start(view))
     return layout.state(
       after: resize, of: windows, state: PagesLayoutState(), in: Self.area, gaps: LayoutGaps()
@@ -61,13 +58,24 @@ struct PagesLayoutResizeTests {
     #expect(frames[0].width == 900)
   }
 
-  /// Window 2 reaches 200 points over window 1; its left edge is dragged on from where it shows.
-  @Test func aWindowWiderThanItsColumnMovesTheDividerAsFarAsItsEdge() throws {
-    let frames = try #require(
-      frames(
-        dragging: 1, to: CGRect(x: 250, y: 0, width: 750, height: 600), windows: 2,
-        minWidths: [1: 700]))
-    #expect(frames[0].width == 450)
+  /// Window 2 can't be narrower than 700 points, so it shows 200 points over window 1. Dragged
+  /// wider, its edge is the divider, however many steps the drag reports.
+  @Test(arguments: [(250, 250), (310, 500)])
+  func aWindowWiderThanItsColumnMovesTheDividerOnlyWhenDraggedWider(
+    edge: CGFloat, divider: CGFloat
+  ) {
+    let windows = [TiledWindow(WindowID(1)), TiledWindow(WindowID(2), minWidth: 700)]
+    let frame = CGRect(x: edge, y: 0, width: 1000 - edge, height: 600)
+    var state = PagesLayoutState()
+    for _ in 1...5 {
+      let resize = ResizedWindow(index: 1, frame: frame, view: .start(0))
+      state =
+        layout.state(after: resize, of: windows, state: state, in: Self.area, gaps: LayoutGaps())
+        ?? state
+    }
+    let frames = layout.frames(
+      of: windows, state: state, view: .start(0), in: Self.area, gaps: LayoutGaps())
+    #expect(frames[0].width == divider)
   }
 
   @Test func onALaterPageTheDividerMovesThereOnly() throws {

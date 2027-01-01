@@ -849,6 +849,12 @@ Commands are bound to keys through skhd, Karabiner or Raycast, which throw away 
 - **The client decides whether anyone saw an error.** Only `erwin` knows whether its error output is a terminal (`isatty`): if it isn't, nothing shows what it prints, and it sends erwind a `notice` request with the command and the error (`FailureReport`, ErwinClient, pure). The router answers that request, not the manager, so an error refused for want of the permission is posted too. When erwind can't post (it isn't running, it is a bare `erwind` without a notifier, it is an older build, or `start`/`stop`/`restart` failed), `erwin` posts through `osascript` (`DesktopNotice`): macOS shows it as Script Editor's, and it can't read `notifications.enabled`, but these are failures no running erwind can report. A file next to the log remembers the last one, so the same notice isn't posted again within 10 s. Queries (`window list`, `status`, `ping`, `config get`, `debug`) are never posted: scripts and status bars run them, often every second, and a hotkey doesn't.
 - **Declined is not an error.** A command with nothing to act on ("no window to focus", "need at least two tiled windows to swap") answers `declined`: it exits with status 1 as before, so scripts see the same, but it isn't posted, or a key pressed on an empty workspace would raise a notification each time. `Refusal.declined` in the controllers, `Response.declined` on the wire.
 
+## Workspace names
+
+`[workspaces.<n>] name` is what a workspace is called on screen, in the switch notice and the overview; the number stays its identity in commands, app assignments, the saved state and the overview's keys. A name that commands took as well would have to be unique and never look like a number or `next`, and renaming a workspace would break key bindings. A number no display has can be named: whether a workspace exists depends on `count` and the displays connected, and a config shouldn't stop being readable when those change.
+
+In the overview's column the side margins grow with the longest name, up to a limit, rather than cutting every name to the four letters that fit beside a number. ErwinCore lays the column out and can't measure a font; it estimates the width instead of asking through a port, since being off costs only a little of a strip's room, or a "…".
+
 ## Overview
 
 `erwin overview show` shows every display's row of workspaces as cards, each with its windows in miniature, like Mission Control but keeping erwin's workspaces.

@@ -84,6 +84,6 @@ extension OverviewStyle {
       shrink: config.overview.shrink, spread: config.overview.spread, blur: config.overview.blur,
       pictures: config.overview.pictures, duration: .milliseconds(config.animations.overview),
       wrapAt: config.overview.wrapAt, axis: config.workspaces.axis,
-      columnLength: config.overview.columnLength)
+      columnLength: config.overview.columnLength, names: config.workspaces.names)
   }
 }

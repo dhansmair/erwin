@@ -2,7 +2,7 @@ import CoreGraphics
 
 extension OverviewLayout {
   /// The cards on the vertical axis: one column, top to bottom, centred in the area, within the
-  /// side margins that hold their numbers. The cards are as large as `columnLength` of them fit
+  /// side margins that hold their labels. The cards are as large as `columnLength` of them fit
   /// down the area, with the slivers past the ends when there are more.
   struct Column {
     let cards: [CGRect]
@@ -35,7 +35,7 @@ extension OverviewLayout {
           x: left, y: firstY + CGFloat(index) * (size.height + gap), width: size.width,
           height: size.height)
       }
-      reach = max(0, left - area.minX - Self.side)
+      reach = max(0, left - area.minX - Self.side(style))
       scroll =
         scrolls
         ? OverviewColumnScroll(
@@ -46,14 +46,16 @@ extension OverviewLayout {
     }
 
     /// What a side margin and a fan's overshoot take beside the card.
-    private static let side = OverviewStyle.sideMargin + OverviewStyle.overshoot.width
+    private static func side(_ style: OverviewStyle) -> CGFloat {
+      style.sideMargin + OverviewStyle.overshoot.width
+    }
 
     /// As tall as `down` allows, as the card, centred, fits across the area within the side
     /// margins, and as `heightShare` allows; shaped like the display.
     private static func cardSize(
       down: CGFloat, in area: CGRect, aspect: CGFloat, style: OverviewStyle
     ) -> CGSize {
-      let across = area.width - 2 * side
+      let across = area.width - 2 * side(style)
       let width = max(1, min(across, down * aspect, area.height * style.heightShare * aspect))
       return CGSize(width: width, height: width / aspect)
     }

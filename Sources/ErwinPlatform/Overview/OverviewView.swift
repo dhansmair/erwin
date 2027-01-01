@@ -3,7 +3,7 @@ import ErwinCore
 import ErwinRuntime
 
 /// One display's row of the overview, drawn in layers: the wallpaper behind, sharp at first and
-/// blurred as it opens, then each workspace's windows' pictures with the workspace numbers below.
+/// blurred as it opens, then each workspace's windows' pictures with the workspaces' labels below.
 /// A workspace has no background of its own: its card is where its windows are. Everything is drawn
 /// from a progress between the display as it is (0) and the overview (1), as `OverviewZoom` has
 /// it: it opens by zooming out of the current workspace and closes by zooming into a card, so its
@@ -30,7 +30,7 @@ final class OverviewView: NSView {
   private static let fadeShare = 0.1
   /// Holds the cards with its origin at the top left, as Accessibility's coordinates have it.
   private let root = CALayer()
-  /// Holds the workspaces' numbers, in the view's own coordinates.
+  /// Holds the workspaces' labels, in the view's own coordinates.
   private let labels = CALayer()
   /// Holds `root` and `labels`, cut to the viewport of a column that scrolls, as drawn.
   private let clip = CALayer()
@@ -259,7 +259,7 @@ final class OverviewView: NSView {
 
   /// Draws the row at `progress`: the wallpaper blurring, each card where the camera puts it, its
   /// windows between where they are on the display and where they rest, the current one's
-  /// border, and its number. With a `move` while settled shown, a column that scrolls glides along
+  /// border, and its label. With a `move` while settled shown, a column that scrolls glides along
   /// with the border; during the zoom the cards stay with the camera.
   private func apply(progress: Double, moving move: OverviewHighlightMove? = nil) {
     Self.log.debug(
@@ -276,7 +276,7 @@ final class OverviewView: NSView {
     CATransaction.commit()
   }
 
-  /// Cuts the cards and their numbers to the viewport of a column that scrolls, as the camera
+  /// Cuts the cards and their labels to the viewport of a column that scrolls, as the camera
   /// draws it; `root` and `labels` stay where they are in the view.
   private func placeViewport(camera: OverviewZoom.Camera) {
     guard let viewport = row.viewport else { return }

@@ -71,8 +71,9 @@ icon = "terminal"                # or an SF Symbol
 | `layouts.pages.max-columns` | In the `pages` layout, how many columns a page has at most (2 or 3) | `2` |
 | `layouts.pages.min-columns` | In the `pages` layout, how many columns a page has at least (1 to 3), as far as it has windows. With 1, a page may be one stack; a second window still opens beside the first. Where it is more than `max-columns`, that one counts. Changing any of the three rearranges only pages with too many or too few columns | `2` |
 | `workspaces.count` | How many workspaces each display has (1 to 10) | `4` |
-| `workspaces.notice` | Whether each switch to another workspace (a command, a swipe, focusing a window on another workspace; not in the overview, which shows it already, nor when only the focus moves to another display) briefly shows "Workspace 3" in the middle of the display. It helps where nothing on screen moves, as between two empty workspaces | `false` |
+| `workspaces.notice` | Whether each switch to another workspace (a command, a swipe, focusing a window on another workspace; not in the overview, which shows it already, nor when only the focus moves to another display) briefly shows "Workspace 3", or the workspace's name, in the middle of the display. It helps where nothing on screen moves, as between two empty workspaces | `false` |
 | `workspaces.axis` | How a display's workspaces lie: `"horizontal"`, side by side, or `"vertical"`, one above the other. The order and every command are the same either way. macOS won't let windows leave through the top or bottom of a display, so on the vertical axis the windows jump, and with `slides.mode = "pictures"` pictures of them slide up or down over the display meanwhile. A swipe up or down switches workspaces then, the overview's swipe needs other fingers (`gestures.overview`), and a sideways swipe only scrolls a strip or turns pages (see [Swiping](features.md#swiping-between-workspaces)) | `"horizontal"` |
+| `workspaces.<n>.name` | What workspace `<n>` (1 to 99) is called on screen instead of its number: one line of at most 30 characters, emoji included; `""` is the number | none |
 | `displays.<n>.workspaces` | The numbers of display `<n>`'s workspaces (1 to 99, at most 10 per display) | `count` each, numbered on from the previous display |
 | `gestures.workspaces` | The trackpad swipe that moves between workspaces (see below). Without a direction it runs along the workspaces: sideways, or up and down on [vertical workspaces](features.md#swiping-between-workspaces) | `"swipe-3"` |
 | `gestures.scroll` | The swipe that scrolls a workspace in the [`strip` layout](layouts.md#strip--experimental) and turns the pages of one in the [`pages` layout](layouts.md#pages--experimental). Without a direction it is sideways. Where it is also `gestures.workspaces`' swipe, it does that there and switches workspaces elsewhere | `"swipe-3"` |
@@ -107,6 +108,16 @@ Gaps are whole numbers in points, the unit macOS uses for window positions (on a
 Workspace numbers are shared by all displays: each number belongs to one display. Each `[displays.<n>]` table holds the settings of one display, by display number (1 is the main display, the one with the menu bar). Without a list of `workspaces`, a display gets `workspaces.count` workspaces, numbered on from the previous display: with the default of 4, the main display has 1 to 4 and a second display 5 to 8. With one, it gets those, and a display without one gets `workspaces.count` workspaces numbered after the highest listed one. A display's workspaces are always in number order. Workspaces of a display that isn't connected wait on the main display's row, and go back when it is.
 
 Changing `workspaces.count` or a display's `workspaces` takes effect as soon as you save the file. New workspaces are added in number order. When you remove workspaces, their windows move to the last workspace of their display, after the windows already there; if the workspace on screen was removed, the new last one comes into view.
+
+Each `[workspaces.<n>]` table holds the settings of one workspace, by its number. Its `name` is shown in place of the number when you switch to the workspace (with `workspaces.notice`) and in the overview. Commands, the overview's number keys, `apps.<app>.workspace` and the menu bar items keep using the number.
+
+```toml
+[workspaces.1]
+name = "Mail"
+
+[workspaces.2]
+name = "🌐"
+```
 
 Each `[apps.<app>]` table holds the settings of one app; it lists only what it sets. Name the app as the `APP` column of `erwin window list` shows it, or by its bundle ID (`osascript -e 'id of app "Firefox"'` prints it); both ignore case. Quote names with spaces or dots: `[apps."Google Chrome"]`, `[apps."org.mozilla.firefox"]`. Where an app has a table by bundle ID and one by name, a setting in the bundle ID's table wins.
 

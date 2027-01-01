@@ -2,7 +2,7 @@ import AppKit
 import ErwinCore
 
 /// One workspace's card in the overview: `holder` carries the zoom and a column's scroll, `lift`
-/// grows while the card is selected and holds the windows, and `label` is the workspace's number,
+/// grows while the card is selected and holds the windows, and `label` is the workspace's name or number,
 /// in the view's own coordinates (origin at the bottom left), where text isn't drawn upside down.
 @MainActor
 final class OverviewCardLayers {
@@ -35,11 +35,12 @@ final class OverviewCardLayers {
     holder.addSublayer(lift)
     for window in windows { lift.addSublayer(window.layer) }
     label.string = NSAttributedString(
-      string: "\(card.number)",
+      string: card.label,
       attributes: [
         .font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: NSColor.white,
       ])
     label.alignmentMode = alignment
+    label.truncationMode = .end
     label.contentsScale = scale
   }
 
@@ -61,7 +62,7 @@ final class OverviewCardLayers {
     return mask
   }
 
-  /// The card drawn at `drawn`, in root's coordinates, its number at `labelFrame`, in the view's;
+  /// The card drawn at `drawn`, in root's coordinates, its label at `labelFrame`, in the view's;
   /// gliding there along with the border, or at once.
   func place(at drawn: CGRect, label labelFrame: CGRect, isGliding: Bool) {
     CATransaction.begin()
@@ -85,7 +86,7 @@ final class OverviewCardLayers {
   }
 
   /// Each window between where it is on the display and where it rests, as `zoom` has it at
-  /// `progress`, and the number shown as far.
+  /// `progress`, and the label shown as far.
   func placeWindows(_ zoom: OverviewZoom, at progress: Double) {
     for drawnWindow in windows {
       let window = drawnWindow.window

@@ -20,12 +20,14 @@ struct OverviewLayoutColumnTests {
       height: display.frame.maxY - display.visibleFrame.minY)
   }
 
-  private static func layout(_ display: DisplayInfo, count: Int, columnLength: Int)
+  private static func layout(
+    _ display: DisplayInfo, count: Int, columnLength: Int, names: [Int: String] = [:]
+  )
     -> OverviewLayout
   {
     OverviewLayout(
       display: display, count: count,
-      style: OverviewStyle(wrapAt: 2, axis: .vertical, columnLength: columnLength))
+      style: OverviewStyle(wrapAt: 2, axis: .vertical, columnLength: columnLength, names: names))
   }
 
   @Test(arguments: [laptop, wide], [(1, 3), (3, 3), (4, 3), (6, 3), (9, 3), (5, 1), (4, 6)])
@@ -84,7 +86,7 @@ struct OverviewLayoutColumnTests {
   func aStripReachesOutToTheSideMarginsItsFanWithinThem(display: DisplayInfo, columnLength: Int) {
     let layout = Self.layout(display, count: 3, columnLength: columnLength)
     let below = Self.below(display)
-    let side = OverviewStyle.sideMargin + OverviewStyle.overshoot.width
+    let side = layout.style.sideMargin + OverviewStyle.overshoot.width
     #expect(layout.reach > 0)
     for card in layout.cards {
       let reach = card.insetBy(dx: -layout.reach, dy: 0)
@@ -93,14 +95,29 @@ struct OverviewLayoutColumnTests {
     }
   }
 
-  @Test(arguments: [laptop, wide])
-  func theNumberSitsInTheLeftMarginCentredOnItsCard(display: DisplayInfo) {
-    let layout = Self.layout(display, count: 3, columnLength: 3)
+  @Test(arguments: [
+    ([:], 70), ([1: "📬"], 70), ([1: "Web", 2: "Browser"], 102), ([1: "📬📬📬📬"], 112),
+    ([1: "A name of thirty characters, ok"], 160),
+  ])
+  func theSideMarginsGrowWithTheLongestName(names: [Int: String], margin: Double) {
+    #expect(OverviewStyle(names: names).sideMargin == margin)
+  }
+
+  @Test func aLongNameKeepsAStripOutOfTheWiderMargin() {
+    let plain = Self.layout(Self.laptop, count: 3, columnLength: 3)
+    let named = Self.layout(Self.laptop, count: 3, columnLength: 3, names: [2: "Browser"])
+    #expect(named.cards == plain.cards)
+    #expect(abs(plain.reach - named.reach - 32) < 0.001)
+  }
+
+  @Test(arguments: [laptop, wide], [[:], [1: "Browser"]])
+  func theLabelSitsInTheLeftMarginCentredOnItsCard(display: DisplayInfo, names: [Int: String]) {
+    let layout = Self.layout(display, count: 3, columnLength: 3, names: names)
     let below = Self.below(display)
     for card in layout.cards {
       let label = layout.style.labelFrame(of: card, reach: layout.reach)
       #expect(label.minX >= below.minX)
-      #expect(label.maxX <= below.minX + OverviewStyle.sideMargin)
+      #expect(label.maxX <= below.minX + layout.style.sideMargin)
       #expect(abs(label.midY - card.midY) < 0.001)
     }
   }

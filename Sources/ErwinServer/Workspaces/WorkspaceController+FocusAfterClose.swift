@@ -11,7 +11,10 @@ extension WorkspaceController {
     else { return [] }
     let workspace = model.rows[location.position][location.index]
     let successor = workspace.successor(of: closed.id)
-    guard successor != nil || workspace.shows(closed.id) else { return [] }
+    guard successor != nil || workspace.shows(closed.id) else {
+      context.log.debug("window focus not handed on - #\(closed.id.rawValue) - it was hidden")
+      return []
+    }
     model.focusDisplay(at: location.position)
     guard let successor else {
       let left = model.rows[location.position].current.lastFocused

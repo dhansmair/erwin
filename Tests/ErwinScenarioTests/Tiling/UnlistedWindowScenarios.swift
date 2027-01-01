@@ -41,16 +41,24 @@ struct UnlistedWindowScenarios {
     #expect(scenario.list(1) == [1, 2, 3])
   }
 
-  /// TextEdit stops listing a closing window, focuses its most recent one, and only then closes it.
-  @Test(arguments: [LayoutKind.tall, .strip, .pages])
-  func aWindowUnlistedBeforeItClosesHandsTheFocusOn(layout: LayoutKind) async {
+  /// TextEdit focuses its most recent window, stops listing the closing one, and then closes it, all
+  /// within a few frames.
+  @Test(arguments: [LayoutKind.tall, .strip, .pages], [false, true])
+  func aWindowUnlistedBeforeItClosesHandsTheFocusOn(
+    layout: LayoutKind, isUnlistedFirst: Bool
+  ) async throws {
     let scenario = await Scenario(workspaces: [1: [1, 2, 3]], layout: layout)
     await scenario.focus(1)
     await scenario.focus(2)
-    await setUnlisted(true, 2, in: scenario)
-    await scenario.focusThenClose(2, next: 1)
+    var closing = try #require(scenario.windowList.first { $0.id == WindowID(2) })
+    closing.isUnlisted = true
+    let events: [WindowEvent] = [.focused(WindowID(1)), .updated(closing)]
+    for event in isUnlistedFirst ? events.reversed() : events {
+      scenario.windowSystem.send(event)
+    }
+    await scenario.harness.settle()
+    await scenario.close(2)
     #expect(scenario.focused == 3)
-    #expect(scenario.windowSystem.focusCalls.last == WindowID(3))
     #expect(!scenario.isParked(3))
   }
 

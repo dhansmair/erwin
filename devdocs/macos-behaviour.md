@@ -823,10 +823,10 @@ fixture apps and a separate Ghostty instance, each on a workspace of their own. 
   that closed.
 - **The app picks by recency, not by the list:** in every case where the two differed (9 of 9), the
   fixture focused its most recently focused other window.
-- **TextEdit stops listing the window first** (measured 2027-01-01 on macOS 27.2, 6 closes with
-  `erwin window close`): about 130 ms after the press, `AXWindows` no longer has the closing window;
-  1 ms later the app focuses its most recent one, and `.destroyed` reaches erwind 22 to 53 ms after
-  that, the longer ones while the pick was scrolling the view.
+- **TextEdit drops the window from its list before it closes it** (measured 2027-01-01 on macOS
+  27.2, 17 closes with `erwin window close`): about 140 ms after the press the app focuses its most
+  recent window; `AXWindows` no longer has the closing one in the same read, and `.destroyed`
+  reaches erwind 14 to 55 ms after the focus, the longer ones while the pick was scrolling the view.
 - The two-display cases of the section above weren't repeated: only one display was connected.
 
 ## Synthetic input (for live checks)

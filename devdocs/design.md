@@ -611,7 +611,7 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   otherwise). Apps pick their most recently used window, and macOS
   27 reports that pick before the close, macOS 26.7 about 50 ms after it, and some apps pick
   nothing (`macos-behaviour.md`, "The focus after a close"). So the interpreter keeps the window a
-  focus nobody asked for just left, for 60 ms (`focusHandoverMemory`): a close of it counts as a
+  focus nobody asked for just left, for 100 ms (`focusHandoverMemory`): a close of it counts as a
   close of the focused window. erwind then takes the successor from the list, which still holds
   the closed window (`Workspace.successor(of:)`), and focuses it. For the 60 ms after, a focus in
   view on another listed window is taken back to it (`FocusAfterCloseVerdict`), on the display the

@@ -1,5 +1,5 @@
-/// For each window hidden with the focus, the window that took over: an app can stop listing a
-/// window just before it closes, and the focus then goes where it would have gone from its slot.
+/// For each hidden window, the window the focus would have gone to from its slot: an app can stop
+/// listing a window just before it closes, on either side of focusing its next one.
 struct HiddenSuccessors: Equatable, Sendable {
   private var successors: [WindowID: WindowID] = [:]
 

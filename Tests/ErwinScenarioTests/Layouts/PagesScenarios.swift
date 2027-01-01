@@ -4,6 +4,8 @@ import ErwinCore
 import ErwinTestSupport
 import Testing
 
+@testable import ErwinServer
+
 /// The pages layout on the primary display, as opening, closing and looking at pages show it.
 @Suite("Pages layout: windows on pages")
 @MainActor
@@ -62,12 +64,15 @@ struct PagesScenarios {
   }
 
   /// macOS 27 reports the app's pick before the close.
-  @Test func theAppsPickOnThePageBeforeIsNotTheWindowLastUsedThere() async {
+  @Test(arguments: [UInt32(2), 3])
+  func theAppsPickOnThePageBeforeLeavesTheWindowLastUsedThere(pick: UInt32) async {
     let scenario = await pages(5)
+    await scenario.focus(1)
     await scenario.focus(2)
     await scenario.focus(5)
-    await scenario.focusThenClose(5, next: 3)
-    #expect(scenario.focused == 2)
+    await scenario.focusThenClose(5, next: pick)
+    #expect(scenario.harness.manager.rows.focused.current.lastFocused == WindowID(2))
+    #expect(!scenario.isParked(2))
   }
 
   /// The page turns to the app's pick before the close is known, and moving the closed window fails.

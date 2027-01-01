@@ -15,6 +15,12 @@ extension WindowManager {
       log.debug("window focus lost - \(left) - no window has it now")
     }
     let focusLeftBefore = interpreter.previousFocused
+    if case .updated(let window) = event, let known, known.isTileable != window.isTileable {
+      log.debug(
+        "window \(window.isTileable ? "tileable" : "not tileable") now - \(named(window.id)) - "
+          + "kind \(window.kind.rawValue), unlisted \(window.isUnlisted), "
+          + "hidden \(window.isHidden), minimized \(window.isMinimized)")
+    }
     var shown = model.rows
     for intent in interpreter.intents(for: event, known: known, displays: displays.displays) {
       logLeaving(intent, known: known)

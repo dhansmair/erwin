@@ -33,10 +33,20 @@ struct WorkspaceSuccessorTests {
     #expect(workspace.drawing == "A/*B C/D │ F")
   }
 
-  @Test func aWindowFocusedSinceIsNotTheOneTheUserCameFrom() {
+  @Test(arguments: [UInt32(2), 3])
+  func theAppsPickBeforeTheCloseLeavesTheWindowTheUserCameFrom(pick: UInt32) {
+    var workspace = Workspace(drawn: "A/B C/D │ E")
+    for window: UInt32 in [1, 2, 5, pick, pick] { workspace.setFocus(WindowID(window)) }
+    #expect(workspace.successor(of: WindowID(5)) == WindowID(2))
+    workspace.hide(WindowID(5))
+    #expect(workspace.successor(of: WindowID(5)) == WindowID(2))
+  }
+
+  @Test func aTabTakingThePlaceOfTheWindowTheUserCameFromIsTheSuccessor() {
     var workspace = Workspace(drawn: "A/B C/D │ E")
     for window: UInt32 in [2, 5, 3] { workspace.setFocus(WindowID(window)) }
-    #expect(workspace.successor(of: WindowID(5)) == WindowID(2))
+    workspace.replace(WindowID(2), with: WindowID(9))
+    #expect(workspace.successor(of: WindowID(5)) == WindowID(9))
   }
 
   @Test func fromTheFirstPageItGoesToTheOneAfter() {
@@ -83,7 +93,7 @@ struct WorkspaceSuccessorTests {
 
   // MARK: - Hidden before it closes
 
-  @Test func aWindowHiddenWithTheFocusKeepsItsSuccessorWhateverIsFocusedSince() {
+  @Test func aHiddenWindowKeepsItsSuccessorWhateverIsFocusedSince() {
     var workspace = makeWorkspace(1, 2, 3)
     workspace.setFocus(WindowID(2))
     workspace.hide(WindowID(2))
@@ -117,11 +127,12 @@ struct WorkspaceSuccessorTests {
     #expect(workspace.successor(of: WindowID(2)) == nil)
   }
 
-  @Test func aWindowHiddenWithoutTheFocusHasNone() {
+  @Test func aWindowHiddenAfterTheFocusLeftItHasOneToo() {
     var workspace = makeWorkspace(1, 2, 3)
+    workspace.setFocus(WindowID(2))
     workspace.setFocus(WindowID(1))
     workspace.hide(WindowID(2))
-    #expect(workspace.successor(of: WindowID(2)) == nil)
+    #expect(workspace.successor(of: WindowID(2)) == WindowID(3))
   }
 
   @Test func aSuccessorHiddenTooIsNone() {

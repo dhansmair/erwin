@@ -7,6 +7,12 @@ struct Bound<L: Layout>: BoundLayout {
   var scrolls: Bool { false }
   var placesWindows: Bool { L.placesWindows }
 
+  func states(beginningWith windows: [WindowID], states: LayoutStates) -> LayoutStates {
+    var states = states
+    states[keyPath: state].begin(with: windows)
+    return states
+  }
+
   func frames(
     of windows: [WindowID], states: LayoutStates, view: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps
@@ -27,6 +33,10 @@ struct Bound<L: Layout>: BoundLayout {
       states[keyPath: state] = updated
       return states
     }
+  }
+
+  func openingIndex(at index: Int, in windows: [WindowID], states: LayoutStates) -> Int {
+    layout.openingIndex(at: index, in: windows, state: states[keyPath: state])
   }
 
   func restingViews(

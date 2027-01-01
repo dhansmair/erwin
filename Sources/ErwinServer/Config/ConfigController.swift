@@ -46,11 +46,12 @@ struct ConfigController {
   }
 
   /// `context.config` has just replaced `previous`: new workspaces start with its layout, the
-  /// workspaces and the pointer follow it, and the current workspace re-tiles at once (the others
+  /// workspaces, their pages and the pointer follow it, and the current workspace re-tiles at once (the others
   /// pick the change up when they are shown). A new workspace count takes effect at once (see
   /// `WorkspaceRow.setCount`).
   func apply(replacing previous: Config, summary: String, model: inout Model) -> Decision {
     model.rows.newLayout = context.config.layouts.initial
+    model.rows.pageLimits = PageLimits(context.config.layouts.pages)
     let configured = context.config.workspaceNumbers(displayCount: displayCount)
     if configured != previous.workspaceNumbers(displayCount: displayCount) {
       model.rows.setConfigured(configured)

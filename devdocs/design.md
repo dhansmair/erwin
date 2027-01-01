@@ -9,7 +9,7 @@ it is made, and change it here when it changes.
 - **xmonad-style tiling.** Each workspace is an ordered list of windows: a clear prev and next, and
   a main window (the first). Layouts only decide where each slot goes, so a new layout is a new
   type, not a new model.
-- **Workspaces side by side in a row, like pages**, one row per display. Moving between them slides
+- **Workspaces side by side in a row**, one row per display. Moving between them slides
   and snaps.
 - **Server plus CLI.** `erwind` owns all window state; `erwin` sends one command and prints the
   reply. **No hotkeys in erwind**: skhd, Karabiner-Elements or Raycast bind keys to `erwin`
@@ -201,7 +201,11 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   dispatches. Each layout lives in a folder of its own under `Sources/ErwinCore/Layouts/`.
 - **State kept per window** (the strip's columns) is keyed by `WindowID` and implements
   `LayoutState`'s hooks: `remove(_:from:)` when a window leaves the list, `adopt(_:from:)` when it
-  arrives from another workspace and `swap(_:_:)` when two windows trade slots. A scrolling layout
+  arrives from another workspace and `swap(_:_:)` when two windows trade slots. State kept per slot
+  follows `join(_:in:)` and `leave(_:from:)`, called wherever a window takes a slot or gives one up
+  (`Workspace.place`, `clear`, `takeSlot`, `remove`), so also when it is hidden or floats. Where a
+  window that opens goes is the layout's answer too (`Layout.openingIndex`: `tall` keeps it out of
+  the master section). A scrolling layout
   may also move the place a window joins the list (`ScrollingLayout.insertionIndex`), asked
   in the one place a window joins it (`Workspace.place`). So nothing outside the layout knows
   about it.
@@ -262,7 +266,7 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   resizing by an edge or a gap, and the least share a drag leaves come from the code that already
   does them for the grid. Two `LayoutKind`s bound to two fields of `LayoutStates` keep each
   stack's sizes apart, as the grid's are from `tall`'s.
-- **A layout that scrolls** adopts `ScrollingLayout` (only the strip). The workspace owns the view,
+- **A layout that scrolls** adopts `ScrollingLayout` (the strip and `pages`). The workspace owns the view,
   as it owns focus, and stores it as an anchor at a column edge (`ViewAnchor`: where a window's
   column starts or ends) rather than in points, so it survives display and gap changes. Both edges,
   because a column focused on the right should end the view, not start it: with columns that don't
@@ -280,6 +284,15 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   it: columns wholly out of view must lie wholly off the area. A swap keeps the view in its place in
   the list, whichever window is there after it: the windows move through the view as through every
   other slot. Following the window at its edge instead scrolled the strip a column on a swap.
+- **The `pages` layout is a shape over the list** (`devdocs/workspace-model.md` has the model and
+  why). `PagesLayoutState` keeps a place for every tiled window in list order, and sizes belong to
+  the places; the list itself stays the one the other layouts use. What a window changed on its
+  page when it opened is kept with it, so closing it can put the page back. The shape follows the
+  list in every layout, and choosing `pages` fills it anew. New limits (`layouts.pages`) forget
+  what was kept, as it could bring back a page they don't allow.
+- **A gap is a divider only if the layout follows it.** A page's outer edge lies between a window
+  and one parked beside it, which looks like a gap between two windows; asking the layout what a
+  small drag would change tells them apart without naming a layout.
 - **One retile for every layout.** A change to a workspace on screen (a swap, `shrink`, a focus that
   scrolls the strip, a click on a window out of view) is animated from the workspace's `arrangement`
   before it to the one after (`Transition(retiling:to:on:duration:)`): the frames the layout gives,

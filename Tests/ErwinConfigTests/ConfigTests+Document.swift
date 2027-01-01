@@ -46,6 +46,10 @@ struct ConfigDocumentTests {
     default = "full"
     notice = false
 
+    [layouts.pages]
+    rows = 3
+    max-columns = 3
+
     [log]
     level = "debug"
 

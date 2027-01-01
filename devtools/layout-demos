@@ -18,7 +18,7 @@ from pathlib import Path
 
 CSS = Path(__file__).resolve().parent.parent / "site" / "assets" / "layout-demos.css"
 
-LAYOUTS = ["tall", "grid", "full", "hstack", "vstack", "float", "strip"]
+LAYOUTS = ["tall", "grid", "full", "hstack", "vstack", "float", "strip", "pages"]
 WINDOWS = 5
 
 FIRST = 0.4  # seconds before the first window opens
@@ -72,6 +72,12 @@ def frames(layout, count):
         # Half-width columns in a row that scrolls to keep the newest window in view.
         scroll = max(0, count - 2)
         return [((i - scroll) / 2, 0, 0.5, 1) for i in range(count)]
+    if layout == "pages":
+        # Two columns of two, the fifth window on a page of its own, which the view turns to.
+        page = {1: [1], 2: [1, 1], 3: [1, 2], 4: [2, 2]}[min(count, 4)]
+        if count <= 4:
+            return columns(page)
+        return [(x - 1, y, w, h) for x, y, w, h in columns(page)] + [(0, 0, 1, 1)]
     raise ValueError(layout)
 
 

@@ -20,6 +20,7 @@ package struct Workspace: Equatable, Sendable {
     didSet {
       guard layout != oldValue else { return }
       placesWindows = layout.bound.placesWindows
+      layoutStates = layout.bound.states(beginningWith: windows, states: layoutStates)
       // Frames remembered for the float layout's windows, so a later return to it starts from
       // where the windows are then, not from where they once floated.
       if placesWindows {
@@ -37,10 +38,17 @@ package struct Workspace: Equatable, Sendable {
   /// back to the view it had.
   package internal(set) var view: ViewAnchor<WindowID>?
 
-  package init(layout: LayoutKind = .tall, layoutStates: LayoutStates = LayoutStates()) {
+  /// `windows` already have their places in `layoutStates`.
+  package init(
+    layout: LayoutKind = .tall, layoutStates: LayoutStates = LayoutStates(),
+    windows: [WindowID] = []
+  ) {
     self.layout = layout
     self.layoutStates = layoutStates
     placesWindows = layout.bound.placesWindows
+    members = windows
+    self.windows = windows
+    refitView()
   }
 
   package var count: Int { windows.count }
@@ -145,6 +153,7 @@ package struct Workspace: Equatable, Sendable {
     }
     guard let index = windows.firstIndex(of: windowID) else { return false }
     let view = view(whenLeaving: index)
+    layoutStates.leave(windowID, from: windows)
     layoutStates.remove(windowID, from: windows)
     floatingFrames[windowID] = nil
     members.removeAll { $0 == windowID }
@@ -224,6 +233,7 @@ package struct Workspace: Equatable, Sendable {
   private mutating func takeSlot(of windowID: WindowID, flag: MemberFlags) -> Bool {
     guard let index = windows.firstIndex(of: windowID) else { return false }
     let view = view(whenLeaving: index)
+    layoutStates.leave(windowID, from: windows)
     flags[windowID, default: []].insert(flag)
     refreshWindows()
     vacate(windowID, slot: index, view: view)
@@ -235,6 +245,7 @@ package struct Workspace: Equatable, Sendable {
     flags[windowID]?.remove(flag)
     if flags[windowID]?.isEmpty == true { flags[windowID] = nil }
     refreshWindows()
+    if tiles(windowID) { layoutStates.join(windowID, in: windows) }
     refitView()
     return true
   }
@@ -242,12 +253,13 @@ package struct Workspace: Equatable, Sendable {
   /// Puts a new member where it takes the slot at `index`, or where the layout moves it to:
   /// right after the tiled window before it, so a flagged member stays before the window it came
   /// before. Returns the slot it took.
-  private mutating func place(_ windowID: WindowID, atSlotIndex requested: Int) -> Int {
+  mutating func place(_ windowID: WindowID, atSlotIndex requested: Int) -> Int {
     departures.joined(windowID)
     let index = joiningIndex(of: windowID, at: requested)
     let position = index == 0 ? 0 : (members.firstIndex(of: windows[index - 1]) ?? -1) + 1
     members.insert(windowID, at: position)
     refreshWindows()
+    layoutStates.join(windowID, in: windows)
     return index
   }
 
@@ -261,42 +273,6 @@ package struct Workspace: Equatable, Sendable {
     if focused == id { focused = successor }
     self.view = view
     refitView()
-  }
-
-  /// Makes `eligible` exactly the set of members that aren't hidden and `hiding` the set of
-  /// hidden ones. Windows in neither are dropped, the others keep their order and their flags.
-  /// New ones are inserted as a block after the focused window in the order given, except those
-  /// in `floating`, which join floating at the end. Returns whether anything changed.
-  @discardableResult
-  package mutating func sync(
-    eligible: [WindowID], hiding: Set<WindowID> = [], floating: Set<WindowID> = []
-  ) -> Bool {
-    let wanted = Set(eligible)
-    var changed = false
-    for windowID in hidden where !hiding.contains(windowID) {
-      changed = true
-      if !wanted.contains(windowID) || !show(windowID) { remove(windowID) }
-    }
-    for windowID in members
-    where hiding.contains(windowID) && !flags(of: windowID).contains(.hidden) {
-      hide(windowID)
-      changed = true
-    }
-    for windowID in members where !wanted.contains(windowID) && !hiding.contains(windowID) {
-      remove(windowID)
-      changed = true
-    }
-    var insertionPoint = insertionIndex
-    for windowID in eligible where !holds(windowID) {
-      if floating.contains(windowID) {
-        insert(windowID, flagged: .floating, before: nil)
-      } else {
-        insertionPoint = place(windowID, atSlotIndex: insertionPoint) + 1
-      }
-      changed = true
-    }
-    refitView()
-    return changed
   }
 
   // MARK: - Focus and order
@@ -318,13 +294,6 @@ package struct Workspace: Equatable, Sendable {
     focused = windowID
     refitView()
     return true
-  }
-
-  /// Where a window joining the list goes: right after the focused one, or at the end. In `tall`
-  /// it goes into the stack, never into the master section.
-  private var insertionIndex: Int {
-    let afterFocused = focusedIndex.map { $0 + 1 } ?? windows.count
-    return layout == .tall ? max(afterFocused, mainSectionCount) : afterFocused
   }
 }
 

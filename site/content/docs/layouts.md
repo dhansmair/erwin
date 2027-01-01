@@ -9,7 +9,7 @@ A layout turns a workspace's [tiling list](concepts.md#tiling-list) into window 
 display's visible area (the screen without the menu bar and the Dock). Each workspace has its own
 layout: `erwin layout set` sets it by name, and `erwin layout next` goes to the next layout of
 `layouts.cycle` in the [config file](configuration.md) (by default `tall`, `grid`, then `full`: `hstack`, `vstack`,
-`float` and the experimental `strip` are left out unless you add them). From a layout the cycle doesn't list,
+`float` and the experimental `strip` and `pages` are left out unless you add them). From a layout the cycle doesn't list,
 `layout next` goes to the cycle's first. The menu bar shows the current layout's symbol, and its
 menu follows the cycle too. Choosing a layout also shows its name briefly in the middle of the display
 (`layouts.notice = false` turns that off). A new workspace starts in `layouts.default` (`tall` unless you change
@@ -157,6 +157,40 @@ display.
 
 What the strip doesn't handle yet is in the
 [issues labelled `strip`](https://github.com/dhansmair/erwin/issues?q=is%3Aissue%20is%3Aopen%20label%3Astrip).
+
+## pages (`◫`, experimental)
+
+{{< layout-demo pages >}}
+
+> **Experimental.** The pages are new, parts are still missing, and they may change in any release.
+
+The windows lie on pages as wide as the display, and the display always shows one whole page. Up
+to four windows share a page, in two columns of up to two; the next one starts a page of its own.
+The windows of the other pages wait parked at the edge of the display, like the windows of other
+workspaces.
+
+- **Opening.** A new window opens below the focused one, or beside it while the page has one
+  column. A column that gets too high passes a window on to one with room, on the left first. On
+  a full page nothing moves: the window opens on a page of its own, right after it.
+- **Closing.** Closing a window you just opened puts the page back as it was before. Otherwise the
+  other windows stay in their columns, and a column left empty closes, or takes a window from the
+  other one so that the page keeps two columns. Windows never move from one page to another to fill a gap.
+- **Turning pages.** Focusing a window on another page (`erwin window focus`, a click, Cmd-Tab)
+  turns to that page. A sideways swipe turns a page too and never switches workspaces. `erwin
+  workspace focus` leaves the workspace, or give turning pages a swipe of its own
+  (`gestures.scroll`, see [Configuration](configuration.md)). With workspaces one above the other
+  (`workspaces.axis = "vertical"`) the two don't compete: a swipe up or down switches workspaces
+  and a sideways one turns pages, so that setting goes well with this layout.
+- **Resizing with the mouse.** Drag the edge or the gap between two columns, or between two
+  windows of a column. Each page has its own sizes, and its outer edges don't move.
+- **Windows that can't be narrow.** A window wider than its column covers part of the one beside
+  it, and nothing else moves.
+- **From another layout.** The windows fill pages in the order of the list, as if opened one after
+  the other. Going to another layout and back does the same, so the pages and their sizes start
+  anew. `erwin restart` keeps them.
+
+`rows` and `max-columns` in the `[layouts.pages]` table of the [config file](configuration.md) set
+how many windows a page takes. `erwin window grow` and `shrink` don't work here yet.
 
 ## Gaps
 

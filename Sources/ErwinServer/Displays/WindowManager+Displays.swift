@@ -32,9 +32,16 @@ extension WindowManager {
 
   /// Fresh rows for the connected displays, as the config numbers them.
   func freshRows() -> DisplayRows {
-    DisplayRows(
-      keys: connectedDisplays.map(\.key), configured: configuredNumbers(config),
+    Self.freshRows(on: displays.displays, config: config)
+  }
+
+  static func freshRows(on displays: [DisplayInfo], config: Config) -> DisplayRows {
+    var rows = DisplayRows(
+      keys: DisplayArrangement.ordered(displays).map(\.key),
+      configured: configuredNumbers(config, displayCount: displays.count),
       newLayout: config.layouts.initial)
+    rows.pageLimits = PageLimits(config.layouts.pages)
+    return rows
   }
 
   /// The connected display named `key`, if any.

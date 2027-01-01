@@ -613,8 +613,6 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
 
 ### The pages layout
 
-- **Q18. The word "page" elsewhere:** the docs explain workspaces as "side by side like pages". That
-  has to go once a page is something else.
 - **Q23. How many windows can a column hold?** Today's strip stops at 4. In the prototype new windows stack up to
   the rows per column, and commands as many as one likes. **Leaning: the same in erwin.**
 - **Q28. May a page be one stack?** Ruled out so far, which costs three special cases: grow and shrink

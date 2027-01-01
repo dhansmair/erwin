@@ -39,7 +39,7 @@ A command that fails prints why and exits with status 1. Run from a hotkey, wher
 | `workspace focus prev\|next\|<n> [--within display\|all]` | Switch to another workspace |
 | `workspace move-to-display prev\|next\|<n>` | Move the current workspace to another display |
 | `workspace retile` | Put every tiled window back into its slot |
-| `layout set tall\|grid\|full\|hstack\|vstack\|strip\|float` | Choose the layout |
+| `layout set tall\|grid\|full\|hstack\|vstack\|strip\|pages\|float` | Choose the layout |
 | `layout next` | Switch to the next layout of `layouts.cycle` |
 | `layout ratio +<step>\|-<step>` | Widen or narrow the master column |
 | `display focus prev\|next\|<n>` | Focus another display |
@@ -347,11 +347,12 @@ erwin layout set full
 erwin layout set hstack # side by side
 erwin layout set vstack # above each other
 erwin layout set strip  # experimental
+erwin layout set pages  # experimental
 erwin layout set float
 erwin layout next       # the next layout of layouts.cycle: tall, grid, full, tall, ...
 ```
 
-Sets the layout of the current workspace and prints its name, and briefly shows the name in the middle of the display (`layouts.notice` in the [configuration](configuration.md) turns that off). `strip` is experimental (see [Layouts](layouts.md#strip--experimental)), so `layout next` leaves it out unless `layouts.cycle` in the [configuration](configuration.md) lists it; it leaves out `hstack`, `vstack` and `float` too. From a layout the cycle doesn't list, `layout next` goes to the cycle's first.
+Sets the layout of the current workspace and prints its name, and briefly shows the name in the middle of the display (`layouts.notice` in the [configuration](configuration.md) turns that off). `strip` and `pages` are experimental (see [Layouts](layouts.md#strip--experimental)), so `layout next` leaves them out unless `layouts.cycle` in the [configuration](configuration.md) lists them; it leaves out `hstack`, `vstack` and `float` too. From a layout the cycle doesn't list, `layout next` goes to the cycle's first.
 
 ## layout ratio
 

@@ -28,6 +28,11 @@ package struct TiledWindow: Equatable, Sendable {
     return bounded
   }
 
+  /// The narrowest it was seen to be, in points on `area`.
+  func narrowest(in area: CGRect, gaps: LayoutGaps) -> CGFloat? {
+    minWidth.map { CGFloat(StripGeometry(area: area, gaps: gaps).width(of: $0, at: 0)) }
+  }
+
   /// The window once, asked to be `asked` on `area`, it landed at `landed` in a strip there.
   func learningWidth(
     asked: CGRect, landed: CGRect, in area: CGRect, gaps: LayoutGaps

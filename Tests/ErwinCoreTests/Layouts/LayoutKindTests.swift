@@ -17,7 +17,7 @@ struct LayoutKindTests {
     #expect(layout.next(in: cycle) == next)
   }
 
-  @Test func theDefaultCycleLeavesOutTheExperimentalStrip() {
+  @Test func theDefaultCycleLeavesOutTheExperimentalLayouts() {
     #expect(LayoutKind.defaultCycle == [.tall, .grid, .full])
   }
 

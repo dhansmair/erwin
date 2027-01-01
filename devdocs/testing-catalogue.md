@@ -131,6 +131,15 @@ One display unless the action says otherwise.
 | | LAYOUT-FLOAT | `layout set float` with three windows; move and resize them by hand and with the modifier; switch workspaces and back, once by swipe; open a new window; `layout set tall`; again in `float`, switch away and `erwin restart`, then back; on a display with a neighbour beside it | Choosing `float` moves nothing; each window stays where it is put and comes back there after a switch, a swipe and a restart; a new window stays where it opened; `tall` tiles them in list order; beside a neighbour the switch is instant and nothing shows on the other display | clamp | FloatLayoutScenarios |
 | | LAYOUT-STACK | `layout set hstack` with three windows, then four in a terminal and a browser; drag the edge between two, and the gap with `gaps.inner` set; drag a window onto another slot; again in `vstack`; `erwin restart`, then each stack again | Side by side, then above each other, in list order; each app fills its slot or `window list` shows the width or height it kept; both windows by a dragged edge or gap follow, the others stay; a dropped window takes the slot and the ones between move along; each stack's sizes come back after the restart and apart from the other's | clamp | StackScenarios, MouseResizeScenarios, GapResizeScenarios |
 
+## Pages (experimental)
+
+| Manual | Id | Action | Expected | Why | Logic in |
+|---|---|---|---|---|---|
+| | PAGES-OPEN | `layout set pages`; open six windows one after the other, then close them in another order; `layout set tall` and back; `erwin restart` | Four share the first page, the fifth opens on the next and the first four park; closing the newest puts the page back; back from `tall` the windows fill pages in list order; the restart moves nothing | clamp | PagesScenarios |
+| yes | PAGES-SWIPE | Swipe sideways across two pages and past the last; with `workspaces.axis = "vertical"`, in the overview too | The pages follow the fingers and settle on a whole one; the last one springs back; the workspace never switches | tap | PagesScenarios |
+| | PAGES-RESIZE | With `gaps.inner` and `gaps.outer` set, drag the gap between two columns, between two rows, and the outer edge beside a parked window | Both windows by a divider follow and the other page keeps its sizes; over the outer edge the pointer stays an arrow | tap | PagesResizeScenarios |
+| | PAGES-WIDE | A window that refuses half the width (System Settings) in the right column, beside a display on the right | It stays on its display and covers part of the window beside it, which doesn't move | clamp | PagesScenarios |
+
 ## Strip (experimental)
 
 | Manual | Id | Action | Expected | Why | Logic in |

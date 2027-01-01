@@ -115,15 +115,15 @@ struct CommandLineParserTilingTests {
     (["window", "swap", "up"], "unknown window swap argument 'up' (use next|prev|master)"),
     (
       ["layout", "set"],
-      "layout set takes exactly one argument: tall|grid|full|hstack|vstack|strip|float"
+      "layout set takes exactly one argument: tall|grid|full|hstack|vstack|strip|pages|float"
     ),
     (
       ["layout", "set", "wide"],
-      "unknown layout set argument 'wide' (use tall|grid|full|hstack|vstack|strip|float)"
+      "unknown layout set argument 'wide' (use tall|grid|full|hstack|vstack|strip|pages|float)"
     ),
     (
       ["layout", "set", "next"],
-      "unknown layout set argument 'next' (use tall|grid|full|hstack|vstack|strip|float)"
+      "unknown layout set argument 'next' (use tall|grid|full|hstack|vstack|strip|pages|float)"
     ),
     (["layout", "ratio"], "layout ratio takes exactly one argument, such as +0.05 or -0.05"),
     (["layout", "ratio", "0.05"], "layout ratio must be a signed number such as +0.05 or -0.05"),

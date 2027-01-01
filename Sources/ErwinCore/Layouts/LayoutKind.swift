@@ -6,10 +6,11 @@ package enum LayoutKind: String, Codable, CaseIterable, Sendable {
   case hstack
   case vstack
   case strip
+  case pages
   case float
 
-  /// The layouts `layout next` goes through unless the config says otherwise. The strip is
-  /// left out while it is experimental; `float` and the stacks are there to choose by name.
+  /// The layouts `layout next` goes through unless the config says otherwise. The strip and
+  /// the pages are left out while they are experimental; `float` and the stacks are there to choose by name.
   package static let defaultCycle: [LayoutKind] = [.tall, .grid, .full]
 
   /// The layout after this one in `cycle`, wrapping around; the first of `cycle` when this one
@@ -28,6 +29,7 @@ package enum LayoutKind: String, Codable, CaseIterable, Sendable {
     case .hstack: Bound(layout: StackLayout(axis: .horizontal), state: \.hstack)
     case .vstack: Bound(layout: StackLayout(axis: .vertical), state: \.vstack)
     case .strip: BoundScrolling(layout: StripLayout(), state: \.strip)
+    case .pages: BoundScrolling(layout: PagesLayout(), state: \.pages)
     case .float: Bound(layout: FloatLayout(), state: \.float)
     }
   }
@@ -41,6 +43,7 @@ package enum LayoutKind: String, Codable, CaseIterable, Sendable {
     case .hstack: "⫼"
     case .vstack: "☰"
     case .strip: "↔"
+    case .pages: "◫"
     case .float: "◇"
     }
   }

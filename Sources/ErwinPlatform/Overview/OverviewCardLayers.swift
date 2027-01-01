@@ -2,8 +2,9 @@ import AppKit
 import ErwinCore
 
 /// One workspace's card in the overview: `holder` carries the zoom and a column's scroll, `lift`
-/// grows while the card is selected and holds the windows, and `label` is the workspace's name or number,
-/// in the view's own coordinates (origin at the bottom left), where text isn't drawn upside down.
+/// grows while the card is selected and holds the windows, and `label` is the workspace's
+/// name or number, in the view's own coordinates (origin at the bottom left), where text isn't
+/// drawn upside down.
 @MainActor
 final class OverviewCardLayers {
   private static let labelSize: CGFloat = 15

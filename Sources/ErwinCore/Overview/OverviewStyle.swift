@@ -26,7 +26,10 @@ package struct OverviewStyle: Equatable, Sendable {
   /// How many cards the column shows on the vertical axis; past that, it scrolls.
   package var columnLength: Int
   /// What the workspaces that have a name are called, by number.
-  package var names: [Int: String]
+  package let names: [Int: String]
+  /// The space a column leaves at either side of the display, in points: no strip reaches into
+  /// it, and the left one holds the workspaces' labels, so it grows with the longest name.
+  package let sideMargin: Double
 
   /// How far a fan of windows on top of each other reaches past its card on every side, in
   /// points: further up and down than across, so the fan runs steeper than the card's diagonal.
@@ -65,17 +68,12 @@ package struct OverviewStyle: Equatable, Sendable {
     self.axis = axis
     self.columnLength = columnLength
     self.names = names
+    let widest = names.values.map(Self.estimatedWidth).max() ?? 0
+    sideMargin = (widest + 2 * Self.labelInset).clamped(to: Self.sideMarginRange)
   }
 
   package func label(ofWorkspace number: Int) -> String {
     names[number] ?? "\(number)"
-  }
-
-  /// The space a column leaves at either side of the display, in points: no strip reaches into
-  /// it, and the left one holds the workspaces' labels, so it grows with the longest name.
-  package var sideMargin: Double {
-    let widest = names.values.map(Self.estimatedWidth).max() ?? 0
-    return (widest + 2 * Self.labelInset).clamped(to: Self.sideMarginRange)
   }
 
   /// About how wide `label` is drawn: ErwinCore can't measure a font.

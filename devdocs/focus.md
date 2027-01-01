@@ -27,8 +27,9 @@ says who did it. So every rule answers one question, **who chose this window?**,
 - **Did the window that held the focus go away?** Then macOS picked the next one.
 - **Had erwin just asked that app for another window?** Then the app went to the window it remembers.
 - **Did the window the focus just left close?** Then the app picked this one, and erwin hands the
-  focus to the window that takes the closed one's place in the list. On macOS 27 the pick arrives
-  before the close, so erwin keeps that window for 60 ms (`focusHandoverMemory`).
+  focus to the window that takes the closed one's place in the list; in `pages`, to one on the same
+  page first (`Workspace.successor(of:)`). On macOS 27 the pick arrives before the close, so erwin
+  keeps that window for 60 ms (`focusHandoverMemory`).
 
 When a clue is wrong, the usual result is a workspace switch nobody asked for. Keys left on a parked
 window is the worse failure, so when in doubt erwin follows the focus. One exception: for 60 ms after

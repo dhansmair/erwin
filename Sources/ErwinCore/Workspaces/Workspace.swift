@@ -145,8 +145,8 @@ package struct Workspace: Equatable, Sendable {
     return true
   }
 
-  /// Removes a window. If it had focus, focus moves to the window that took its place (or the
-  /// new last window), and so does the strip's view if it started at that window.
+  /// Removes a window. If it had focus, focus moves to its `successor`, and the strip's view starts
+  /// at the next window if it started at this one.
   @discardableResult
   package mutating func remove(_ windowID: WindowID) -> Bool {
     if flags[windowID] != nil {
@@ -161,12 +161,13 @@ package struct Workspace: Equatable, Sendable {
     }
     guard let index = windows.firstIndex(of: windowID) else { return false }
     let view = view(whenLeaving: index)
+    let successor = successor(of: windowID)
     layoutStates.leave(windowID, from: windows)
     layoutStates.remove(windowID, from: windows)
     floatingFrames[windowID] = nil
     members.removeAll { $0 == windowID }
     refreshWindows()
-    vacate(windowID, slot: index, view: view)
+    vacate(windowID, to: successor, view: view)
     return true
   }
 
@@ -239,10 +240,11 @@ package struct Workspace: Equatable, Sendable {
   private mutating func takeSlot(of windowID: WindowID, flag: MemberFlags) -> Bool {
     guard let index = windows.firstIndex(of: windowID) else { return false }
     let view = view(whenLeaving: index)
+    let successor = successor(of: windowID)
     layoutStates.leave(windowID, from: windows)
     flags[windowID, default: []].insert(flag)
     refreshWindows()
-    vacate(windowID, slot: index, view: view)
+    vacate(windowID, to: successor, view: view)
     return true
   }
 
@@ -274,9 +276,10 @@ package struct Workspace: Equatable, Sendable {
     windows = flags.isEmpty ? members : members.filter { flags[$0] == nil }
   }
 
-  /// Slot `index` lost its window: focus moves to the window that took it, or the new last one.
-  private mutating func vacate(_ id: WindowID, slot index: Int, view: ViewAnchor<WindowID>?) {
-    let successor = windows.isEmpty ? nil : windows[min(index, windows.count - 1)]
+  /// `id` gave up its slot: `successor` takes over its place in the order of use.
+  private mutating func vacate(
+    _ id: WindowID, to successor: WindowID?, view: ViewAnchor<WindowID>?
+  ) {
     if let place = used.firstIndex(of: id) {
       let wasFocused = !used[..<place].contains(where: tiles)
       used.remove(at: place)
@@ -324,24 +327,18 @@ package struct Workspace: Equatable, Sendable {
 /// Reordering the list. Here rather than in `Workspace+Order.swift`, so `members` can stay
 /// private to `Workspace`.
 extension Workspace {
-  /// The two windows trade places in the list; flagged members stay where they are.
-  /// The view keeps its place: the windows move through it, as through every other slot.
+  /// The two windows trade places in the list.
   mutating func swapSlots(_ first: Int, _ second: Int) {
-    let anchor = view?.flatMap { windows.firstIndex(of: $0) }
-    layoutStates.swap(windows[first], windows[second])
-    if let firstPosition = members.firstIndex(of: windows[first]),
-      let secondPosition = members.firstIndex(of: windows[second])
-    {
-      members.swapAt(firstPosition, secondPosition)
-    }
-    refreshWindows()
-    if let anchor { view = anchor.map { windows[$0] } }
+    var order = windows
+    order.swapAt(first, second)
+    reorderWindows(order)
     refitView()
   }
 
-  /// Puts the tiled windows in `order`, a reordering of `windows`; flagged members keep their
-  /// places, and the layouts' states go with the slots, as in `swapSlots`.
+  /// Puts the tiled windows in `order`, a reordering of `windows`. Flagged members, the view and
+  /// the layouts' states keep their places: the windows move through them.
   mutating func reorderWindows(_ order: [WindowID]) {
+    let anchor = view?.flatMap { windows.firstIndex(of: $0) }
     var traded = windows
     for (slot, windowID) in order.enumerated() where traded[slot] != windowID {
       guard let other = traded.firstIndex(of: windowID) else { continue }
@@ -351,6 +348,7 @@ extension Workspace {
     let slots = members.indices.filter { flags[members[$0]] == nil }
     for (position, windowID) in zip(slots, order) { members[position] = windowID }
     refreshWindows()
+    if let anchor { view = anchor.map { windows[$0] } }
   }
 }
 

@@ -10,6 +10,10 @@ extension WindowManager {
       for _ in windows { mover.windowUpdated() }
     }
     registry.apply(event)
+    if case .focused(nil) = event {
+      let left = interpreter.lastFocused.map { named($0.id) } ?? "none"
+      log.debug("window focus lost - \(left) - no window has it now")
+    }
     let focusLeftBefore = interpreter.previousFocused
     var shown = model.rows
     for intent in interpreter.intents(for: event, known: known, displays: displays.displays) {

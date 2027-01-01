@@ -64,6 +64,10 @@ struct Bound<L: Layout>: BoundLayout {
     layout.windows(side, of: index, in: windows, state: states[keyPath: state])
   }
 
+  func pages(of windows: [WindowID], states: LayoutStates) -> [Range<Int>] {
+    layout.pages(of: windows, state: states[keyPath: state])
+  }
+
   func restingViews(
     of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps

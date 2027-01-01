@@ -144,6 +144,8 @@ are in thousandths of the view (`StripColumns.viewWidth = 1000`), from a tenth t
   **slide** the strip to the new view, through the retile every layout uses
   (`Transition(retiling:to:on:duration:)`, which runs a `ScrollPlan`). A swap and a step take
   `animations.swap`, a focus a slide's time.
+- A swap with the next or previous window stops at the ends of the strip: the other end is out of view,
+  so going round scrolled the whole strip.
 - A swap keeps the view where it is; the windows move through it. It scrolls only when the
   focused window would leave the view.
 - Windows in view at both ends change size along the way. One whose size differs by a point (the

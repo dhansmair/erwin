@@ -225,7 +225,9 @@ erwin window swap master
 
 Swaps the focused window with its neighbour in the list (wrapping around) or with the master, then re-tiles. The two windows slide into each other's slots, changing size on the way, taking `animations.swap` milliseconds (0 swaps them at once). The focused window moves and keeps the focus. If the focused window already is the master, `window swap master` swaps it with the second window. While the focused window floats, nothing changes and `erwin` says so.
 
-In the `pages` layout the two trade places only on the same page. At the page's edge the focused window goes over to the next page alone, and at the ends of the list it stops. The opposite command takes back the last swaps.
+In the `strip` and `pages` layouts, where the other end of the list is out of view, it stops at the ends instead of wrapping around.
+
+In the `pages` layout the two trade places only on the same page. At the page's edge the focused window goes over to the next page alone. The opposite command takes back the last swaps.
 
 ## window move
 
@@ -270,7 +272,7 @@ erwin window float toggle  # float it if it is tiled, tile it if it floats
 erwin window close
 ```
 
-Closes the focused window, as its close button does: the app keeps running, and an app with unsaved changes may first ask whether to save them. The rest of the workspace re-tiles once the window is gone, the windows sliding into their new slots over `animations.retile` milliseconds, and the window that takes its place in the list gets the focus (the new last window if it was last), whichever window its app would pick. A floated window hands the focus to its workspace's focused window, and a workspace left empty keeps none. The same goes however the focused window closes: its close button, cmd-W or its app quitting. With tiling off, macOS decides which window gets the focus next. It closes any focused window, tiled, floated or never tiled, and works with tiling off. A window without a close button (some panels) can't be closed this way.
+Closes the focused window, as its close button does: the app keeps running, and an app with unsaved changes may first ask whether to save them. The rest of the workspace re-tiles once the window is gone, the windows sliding into their new slots over `animations.retile` milliseconds, and the window that takes its place in the list gets the focus (the new last window if it was last), whichever window its app would pick. In the `pages` layout, a window left on the same page comes first, and closing a page's only window goes back to the window you used last on the page before (or after, from the first page). A floated window hands the focus to its workspace's focused window, and a workspace left empty keeps none. The same goes however the focused window closes: its close button, cmd-W or its app quitting. With tiling off, macOS decides which window gets the focus next. It closes any focused window, tiled, floated or never tiled, and works with tiling off. A window without a close button (some panels) can't be closed this way.
 
 ## window shrink, window grow
 

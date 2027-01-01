@@ -606,7 +606,9 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   closing as the main window opens on a parked workspace is declined, if the splash is standard.
   **After the focused window closes, the window that takes its place in the list gets the focus**
   (#126), whichever window the app or macOS picks: the same with every app and every macOS, and
-  predictable from the layout, as in xmonad. Apps pick their most recently used window, and macOS
+  predictable from the layout, as in xmonad. A layout that shows the windows page by page keeps the
+  focus on the page while it has a window (`Layout.pages(of:state:)`, one page unless it says
+  otherwise). Apps pick their most recently used window, and macOS
   27 reports that pick before the close, macOS 26.7 about 50 ms after it, and some apps pick
   nothing (`macos-behaviour.md`, "The focus after a close"). So the interpreter keeps the window a
   focus nobody asked for just left, for 60 ms (`focusHandoverMemory`): a close of it counts as a

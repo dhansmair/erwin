@@ -68,6 +68,7 @@ extension FailureReport.Command {
       switch request {
       case .ping, .status, .list, .configGet, .debugAt, .debugWindows: true
       case .reload, .configSet, .configEdit, .retile, .tiling, .overview, .focus, .focusTab,
+        .focusSide, .move,
         .swap, .promote, .demote, .layout, .shrink, .grow, .ratio, .float, .close, .workspace,
         .moveToWorkspace, .display, .moveToDisplay, .moveWorkspaceToDisplay, .notice:
         false

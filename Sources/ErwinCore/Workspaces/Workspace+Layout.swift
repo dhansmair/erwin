@@ -18,23 +18,8 @@ extension Workspace {
     pages.setLimits(limits, for: windows)
     guard pages != layoutStates.pages else { return }
     layoutStates.pages = pages
+    stepMemory = StepMemory()
     refitView()
-  }
-
-  /// `grow` or `shrink` on the strip column of `windowID`, from the widths its windows have on
-  /// screen.
-  package mutating func changeColumn(
-    of windowID: WindowID,
-    _ change: (inout StripLayoutState, WindowID, [TiledWindow]) -> ColumnChange
-  ) -> ColumnChange {
-    let result = change(&layoutStates.strip, windowID, layoutStates.tiledWindows(windows))
-    refitView()
-    return result
-  }
-
-  /// Where `windowID` sits in the strip, its column as wide as placed.
-  package func columnPlace(of windowID: WindowID) -> ColumnPlace? {
-    layoutStates.strip.place(of: windowID, in: layoutStates.tiledWindows(windows))
   }
 
   /// The strip's column widths, as placed.

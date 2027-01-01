@@ -54,17 +54,25 @@ extension Workspace {
   }
 
   func place(of windowID: WindowID) -> ColumnPlace? {
-    columnPlace(of: windowID)
+    layoutStates.strip.place(of: windowID, in: layoutStates.tiledWindows(windows))
   }
 
   @discardableResult
-  mutating func shrink(_ windowID: WindowID) -> ColumnChange {
-    changeColumn(of: windowID) { $0.shrink($1, in: $2) }
+  mutating func shrink(_ windowID: WindowID) -> StepOutcome {
+    changeStrip(.shrink, windowID)
   }
 
   @discardableResult
-  mutating func grow(_ windowID: WindowID) -> ColumnChange {
-    changeColumn(of: windowID) { $0.grow($1, in: $2) }
+  mutating func grow(_ windowID: WindowID) -> StepOutcome {
+    changeStrip(.grow, windowID)
+  }
+
+  /// A step of the strip, whatever the workspace's layout.
+  private mutating func changeStrip(_ step: LayoutStep, _ windowID: WindowID) -> StepOutcome {
+    var tiled = layoutStates.tiledWindows(windows)
+    return update(\.strip) { strip, _ in
+      StripLayout().take(step, with: windowID, in: &tiled, state: &strip) ?? .notInList
+    }
   }
 
   @discardableResult
@@ -81,5 +89,65 @@ extension StripLayoutState {
 
   func widths(of windows: [WindowID]) -> [Int] {
     widths(of: windows.map { TiledWindow($0) })
+  }
+}
+
+/// Workspaces in `pages` as `devdocs/workspace-model.md` draws them: `*A B/C │ D` is A, in use,
+/// beside B above C, and D on a page of its own.
+extension Workspace {
+  init(drawn text: String, limits: PageLimits = PageLimits()) {
+    self.init(layout: .pages)
+    let pages = text.split(separator: "│").map { page in
+      page.split(separator: " ").map { $0.split(separator: "/").map(String.init) }
+    }
+    for name in pages.joined().joined() { append(Self.window(name)) }
+    setPageLimits(limits)
+    update(\.pages) { state, _ in
+      state.restore(
+        PagesShape(
+          pages: pages.map { page in
+            page.map { .init(width: 1, heights: $0.map { _ in 1 }) }
+          }))
+    }
+    for name in pages.joined().joined() where name.hasPrefix("*") { setFocus(Self.window(name)) }
+  }
+
+  var drawing: String {
+    drawnPages.map { page in
+      page.map { $0.map(name).joined(separator: "/") }.joined(separator: " ")
+    }.joined(separator: " │ ")
+  }
+
+  /// Each page's columns of windows.
+  var drawnPages: [[[WindowID]]] {
+    Pages(windows, shape: pagesShape).pages.map { $0.columns.map { $0.rows.map(\.window) } }
+  }
+
+  var pagesShape: PagesShape { layoutStates.pages.shape(for: windows) }
+
+  /// A step with the window in use.
+  @discardableResult
+  mutating func take(_ step: LayoutStep) -> StepOutcome? {
+    focused.flatMap { take(step, with: $0) }
+  }
+
+  private func name(_ window: WindowID) -> String {
+    (window == focused ? "*" : "") + String(UnicodeScalar(UInt8(64 + window.rawValue)))
+  }
+
+  private static func window(_ name: String) -> WindowID {
+    WindowID(UInt32(name.last?.asciiValue ?? 64) - 64)
+  }
+}
+
+/// Park and Miller's generator: random sequences that are the same in every run.
+struct ParkMiller: RandomNumberGenerator {
+  var state: UInt64
+
+  mutating func next() -> UInt64 {
+    (0..<3).reduce(0) { bits, _ in
+      state = state * 16807 % 2_147_483_647
+      return bits << 22 ^ state
+    }
   }
 }

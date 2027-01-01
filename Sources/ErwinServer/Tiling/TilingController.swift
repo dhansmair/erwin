@@ -12,18 +12,6 @@ struct TilingController {
     return Decision(effects: sync.effects + [.reconcile(force: true)])
   }
 
-  func swap(_ target: ListTarget, model: inout Model) throws(Refusal) -> Decision {
-    try refuseWhileFocusedFloats(model)
-    guard model.rows.focused.current.count >= 2 else {
-      throw .declined("need at least two tiled windows to swap")
-    }
-    let slots = context.focusedArrangement(in: model.rows)
-    guard model.rows.focused.current.swap(target) else {
-      throw .declined("no tiled window is focused")
-    }
-    return retiled(from: slots, model.rows, over: swapDuration)
-  }
-
   /// The focused window leaves the stack of `tall` for its master section. The windows move as
   /// in a swap.
   func promote(model: inout Model) throws(Refusal) -> Decision {
@@ -243,10 +231,10 @@ struct TilingController {
     return [.restoreOriginalFrames(restored), .place(floating)]
   }
 
-  private var swapDuration: Duration { .milliseconds(context.config.animations.swap) }
+  var swapDuration: Duration { .milliseconds(context.config.animations.swap) }
 
   /// The windows slide from `slots` into their slots now, taking `duration`.
-  private func retiled(
+  func retiled(
     from slots: [Placement], _ rows: DisplayRows, over duration: Duration
   ) -> Decision {
     retiled(from: slots, to: context.focusedArrangement(in: rows), rows, over: duration)
@@ -261,7 +249,7 @@ struct TilingController {
   /// The slots before a window changes section, once it is clear the focused workspace has one.
   /// The commands on the focused window's place in the list would otherwise move tiled windows
   /// the user isn't looking at.
-  private func refuseWhileFocusedFloats(_ model: Model) throws(Refusal) {
+  func refuseWhileFocusedFloats(_ model: Model) throws(Refusal) {
     guard let windowID = context.registry.focusedID, model.floats(windowID) else { return }
     throw .message("the focused window floats")
   }

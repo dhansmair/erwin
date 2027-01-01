@@ -60,7 +60,7 @@ struct CommandLineParserTests {
   @Test(arguments: [
     (
       ["window"],
-      "missing window command (use list, focus, swap, promote, demote, float, close, shrink, grow, "
+      "missing window command (use list, focus, swap, move, promote, demote, float, close, shrink, grow, "
         + "move-to-workspace, move-to-display)"
     ),
     (["workspace", "3"], "unknown workspace command '3' (use focus, move-to-display, retile)"),
@@ -119,15 +119,16 @@ struct CommandLineParserTests {
       overview show|hide|toggle      show every display's workspaces with their windows, or hide them
 
       window list [--json]           show the windows erwind is tracking
-      window focus next|prev|master|next-tab|prev-tab [--within workspace|display|all]
-                                     move focus within the tiling list, or to another tab
+      window focus next|prev|master|left|right|next-tab|prev-tab [--within workspace|display|all]
+                                     move focus along the tiling list, to a side, or to another tab
       window swap next|prev|master   swap the focused window with another slot
+      window move left|right         move the focused window to the left or right
       window promote                 move the focused window into the master section
       window demote                  move the focused window out of the master section
       window float on|off|toggle     float the focused window, or tile it again
       window close                   close the focused window
-      window shrink                  fit one more window into the focused strip column
-      window grow                    fit one window fewer into the focused strip column
+      window shrink                  bring one more window to the focused one (strip, pages)
+      window grow                    make room around the focused window (strip, pages)
       window move-to-workspace prev|next|<n> [--follow] [--within display|all]
                                      send the focused window to another workspace
       window move-to-display prev|next|<n> [--follow]

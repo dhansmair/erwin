@@ -71,11 +71,6 @@ extension Workspace {
   /// places, and the windows move through them. The view isn't fitted to the focus.
   mutating func moveWindow(at index: Int, to destination: Int) {
     let anchor = view?.flatMap { windows.firstIndex(of: $0) }
-    let moved = windows[index]
-    let step = destination > index ? 1 : -1
-    for slot in stride(from: index + step, through: destination, by: step) {
-      layoutStates.swap(moved, windows[slot])
-    }
     var order = windows
     order.insert(order.remove(at: index), at: destination)
     reorderWindows(order)

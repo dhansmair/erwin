@@ -34,6 +34,28 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
     layout.openingIndex(at: index, in: windows, state: states[keyPath: state])
   }
 
+  var takesStepsBack: Bool { L.takesStepsBack }
+
+  func take(
+    _ step: LayoutStep, with window: WindowID, in windows: inout [WindowID],
+    states: inout LayoutStates
+  ) -> StepOutcome? {
+    Bound(layout: layout, state: state).take(step, with: window, in: &windows, states: &states)
+  }
+
+  func placeDescription(
+    of window: WindowID, in windows: [WindowID], states: LayoutStates
+  ) -> String? {
+    Bound(layout: layout, state: state).placeDescription(
+      of: window, in: windows, states: states)
+  }
+
+  func windows(
+    _ side: Side, of index: Int, in windows: [WindowID], states: LayoutStates
+  ) -> WindowsBeside {
+    Bound(layout: layout, state: state).windows(side, of: index, in: windows, states: states)
+  }
+
   func restingViews(
     of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps
@@ -53,11 +75,11 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
   }
 
   func scrollTarget(
-    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, used: [Int]
   ) -> ScrollTarget? {
     layout.scrollTarget(
       to: view, of: states.tiledWindows(windows), state: states[keyPath: state],
-      focused: focused)
+      used: used)
   }
 
   func view(

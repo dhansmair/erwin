@@ -10,7 +10,8 @@ extension WindowManager {
     case .reload: reload()
     case .configGet(let name): configValue(name)
     case .configSet(let name, let value): setConfig(name, to: value)
-    case .ping, .status, .list, .configEdit, .tiling, .overview, .retile, .focus, .focusTab, .swap,
+    case .ping, .status, .list, .configEdit, .tiling, .overview, .retile, .focus, .focusTab,
+      .focusSide, .move, .swap,
       .promote,
       .demote,
       .layout, .shrink, .grow,

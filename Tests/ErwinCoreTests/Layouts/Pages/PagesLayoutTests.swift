@@ -81,11 +81,10 @@ struct PagesLayoutTests {
         == .start(target))
   }
 
-  @Test(arguments: [(5, 5), (1, 4), (8, 7)])
-  func aTurnedPageTakesTheFocusToTheNearestWindowOnIt(focused: Int, target: Int) {
+  @Test(arguments: [([5, 1], 5), ([1, 8, 6, 5], 6), ([1, 8], 4)])
+  func aTurnedPageTakesTheFocusToTheWindowLastUsedThere(used: [Int], target: Int) {
     #expect(
-      layout.scrollTarget(
-        to: .start(6), of: tiled(9), state: PagesLayoutState(), focused: focused)
+      layout.scrollTarget(to: .start(6), of: tiled(9), state: PagesLayoutState(), used: used)
         == ScrollTarget(view: .start(4), focused: target))
   }
 

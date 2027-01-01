@@ -89,6 +89,7 @@ package struct WorkspaceRow: Equatable, Sendable {
   @discardableResult
   package mutating func select(_ index: Int) -> Bool {
     guard indices.contains(index) else { return false }
+    if index != currentIndex { workspaces[currentIndex].stepMemory = StepMemory() }
     currentIndex = index
     return true
   }

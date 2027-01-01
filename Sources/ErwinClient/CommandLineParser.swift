@@ -119,7 +119,9 @@ package enum CommandLineParser {
     cases.map(\.rawValue).joined(separator: "|")
   }
 
-  private static let focusTargets = choices(ListTarget.allCases) + "|" + choices(TabTarget.allCases)
+  private static let focusTargets = [
+    choices(ListTarget.allCases), choices(Side.allCases), choices(TabTarget.allCases),
+  ].joined(separator: "|")
   private static let workspaceTargets = "prev|next|<n>"
   private static let displayTargets = "prev|next|<n>"
 
@@ -224,6 +226,10 @@ package enum CommandLineParser {
     if let target = TabTarget(rawValue: step.target) {
       return Invocation(request: .focusTab(target, within: step.scope))
     }
+    if let side = Side(rawValue: step.target) {
+      try checkStepping(step, steps: false, for: command)
+      return Invocation(request: .focusSide(side))
+    }
     guard let target = ListTarget(rawValue: step.target) else {
       throw CommandLineError.usage(
         "unknown window focus argument '\(step.target)' (use \(focusTargets))")
@@ -262,11 +268,15 @@ extension CommandLineParser {
     },
     CommandSpec(
       name: "window focus", arguments: focusOptions.usage,
-      summary: "move focus within the tiling list, or to another tab", parse: parseFocus),
+      summary: "move focus along the tiling list, to a side, or to another tab", parse: parseFocus),
     CommandSpec(
       name: "window swap", arguments: choices(ListTarget.allCases),
       summary: "swap the focused window with another slot"
     ) { Invocation(request: .swap(try parseChoice($0, for: "window swap"))) },
+    CommandSpec(
+      name: "window move", arguments: choices(Side.allCases),
+      summary: "move the focused window to the left or right"
+    ) { Invocation(request: .move(try parseChoice($0, for: "window move"))) },
     simple("window promote", .promote, "move the focused window into the master section"),
     simple("window demote", .demote, "move the focused window out of the master section"),
     CommandSpec(
@@ -274,8 +284,8 @@ extension CommandLineParser {
       summary: "float the focused window, or tile it again"
     ) { Invocation(request: .float(try parseChoice($0, for: "window float"))) },
     simple("window close", .close, "close the focused window"),
-    simple("window shrink", .shrink, "fit one more window into the focused strip column"),
-    simple("window grow", .grow, "fit one window fewer into the focused strip column"),
+    simple("window shrink", .shrink, "bring one more window to the focused one (strip, pages)"),
+    simple("window grow", .grow, "make room around the focused window (strip, pages)"),
     CommandSpec(
       name: "window move-to-workspace", arguments: moveToWorkspaceOptions.usage,
       summary: "send the focused window to another workspace", parse: parseMoveToWorkspace),

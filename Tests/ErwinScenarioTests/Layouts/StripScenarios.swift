@@ -170,7 +170,7 @@ struct StripScenarios {
     await scenario.focus(3)
     #expect(
       await scenario.command("window shrink")
-        == .message("there is no column after this one to pull a window from"))
+        == .message("there is no window after this column to pull in"))
   }
 
   @Test func shrinkAndGrowWorkOnlyInTheStrip() async {
@@ -178,7 +178,7 @@ struct StripScenarios {
     await scenario.focus(1)
     #expect(
       await scenario.command("window grow")
-        == .message("grow works in the strip layout, and this workspace is tall"))
+        == .message("grow works in the strip and pages layouts, and this workspace is tall"))
     #expect(scenario.frame(of: 1) == halves[0])
   }
 

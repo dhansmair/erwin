@@ -52,6 +52,25 @@ package struct PagesLayout: ScrollingLayout {
     state.openingIndex(at: index, in: windows)
   }
 
+  package static var takesStepsBack: Bool { true }
+
+  package func take(
+    _ step: LayoutStep, with window: WindowID, in windows: inout [TiledWindow],
+    state: inout PagesLayoutState
+  ) -> StepOutcome? {
+    let tiled = Dictionary(windows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    var order = windows.map(\.id)
+    let outcome = state.take(step, with: window, in: &order)
+    windows = order.compactMap { tiled[$0] }
+    return outcome
+  }
+
+  package func windows(
+    _ side: Side, of index: Int, in windows: [WindowID], state: PagesLayoutState
+  ) -> WindowsBeside {
+    state.column(side, of: index, in: windows).map(WindowsBeside.column) ?? .nothing
+  }
+
   /// The slot a window asks for that was dragged from `own` to `frame`. One wider than its slot
   /// keeps the slot's sides until it is dragged wider still, and then the one not dragged: its
   /// sides aren't the dividers, and dragging it narrower can't work.
@@ -112,14 +131,15 @@ extension PagesLayout {
       ?? .start(0)
   }
 
+  /// The focus goes to the window last used on the page, or its first.
   package func scrollTarget(
-    to view: ViewAnchor<Int>, of windows: [TiledWindow], state: PagesLayoutState, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [TiledWindow], state: PagesLayoutState, used: [Int]
   ) -> ScrollTarget? {
     let shape = state.shape(for: windows.map(\.id))
     guard let range = shape.page(of: view.window).map({ shape.ranges[$0] }) else { return nil }
     return ScrollTarget(
       view: .start(range.lowerBound),
-      focused: focused?.clamped(to: range.lowerBound...(range.upperBound - 1)))
+      focused: used.isEmpty ? nil : used.first(where: range.contains) ?? range.lowerBound)
   }
 
   /// The page keeps the view as long as it has a window; then the one after it does, or the one

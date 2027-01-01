@@ -6,7 +6,7 @@ import Testing
 
 @Suite("CommandLineParser: tiling commands")
 struct CommandLineParserTilingTests {
-  private static let focusTargets = "next|prev|master|next-tab|prev-tab"
+  private static let focusTargets = "next|prev|master|left|right|next-tab|prev-tab"
 
   private static let tilingCommands: [([String], Request)] = [
     (["window", "focus", "next"], Request.focus(.next)),
@@ -24,6 +24,8 @@ struct CommandLineParserTilingTests {
     (
       ["window", "focus", "next", "--within", "workspace"], Request.focus(.next, within: .workspace)
     ),
+    (["window", "focus", "left"], Request.focusSide(.left)),
+    (["window", "move", "right"], Request.move(.right)),
     (["window", "swap", "next"], Request.swap(.next)),
     (["window", "swap", "prev"], Request.swap(.prev)),
     (["window", "swap", "master"], Request.swap(.main)),
@@ -94,7 +96,7 @@ struct CommandLineParserTilingTests {
     (
       ["window", "focus"], "window focus takes one target (\(focusTargets)) and optionally --within"
     ),
-    (["window", "focus", "left"], "unknown window focus argument 'left' (use \(focusTargets))"),
+    (["window", "focus", "up"], "unknown window focus argument 'up' (use \(focusTargets))"),
     (
       ["window", "focus", "next", "prev"],
       "window focus takes one target (\(focusTargets)) and optionally --within"
@@ -111,6 +113,12 @@ struct CommandLineParserTilingTests {
       ["window", "focus", "next", "--within", "everywhere"],
       "unknown window focus --within 'everywhere' (use workspace|display|all)"
     ),
+    (
+      ["window", "focus", "left", "--within", "all"],
+      "window focus takes --within only with prev and next, not 'left'"
+    ),
+    (["window", "move"], "window move takes exactly one argument: left|right"),
+    (["window", "move", "next"], "unknown window move argument 'next' (use left|right)"),
     (["window", "swap"], "window swap takes exactly one argument: next|prev|master"),
     (["window", "swap", "up"], "unknown window swap argument 'up' (use next|prev|master)"),
     (

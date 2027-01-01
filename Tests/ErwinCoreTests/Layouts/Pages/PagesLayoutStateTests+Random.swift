@@ -6,25 +6,13 @@ import Testing
 /// same in every run.
 @Suite("Pages: random sequences")
 struct PagesLayoutStateRandomTests {
-  /// The generator of Park and Miller.
-  private struct Generator: RandomNumberGenerator {
-    var state: UInt64
-
-    mutating func next() -> UInt64 {
-      (0..<3).reduce(0) { bits, _ in
-        state = state * 16807 % 2_147_483_647
-        return bits << 22 ^ state
-      }
-    }
-  }
-
   private static let limits = [1, 2, 3].flatMap { rows in
     [2, 3].map { PageLimits(rows: rows, columns: $0) }
   }
 
   @Test(arguments: limits)
   func theRulesHold(limits: PageLimits) {
-    var generator = Generator(state: UInt64(limits.rows * 10 + limits.columns))
+    var generator = ParkMiller(state: UInt64(limits.rows * 10 + limits.columns))
     for _ in 0..<80 {
       var sketch = PagesSketch(opening: Int.random(in: 0...6, using: &generator), limits: limits)
       for _ in 0..<14 {
@@ -36,7 +24,7 @@ struct PagesLayoutStateRandomTests {
     }
   }
 
-  private func step(_ sketch: inout PagesSketch, using generator: inout Generator) {
+  private func step(_ sketch: inout PagesSketch, using generator: inout ParkMiller) {
     let window = sketch.windows.randomElement(using: &generator)
     switch Int.random(in: 0..<6, using: &generator) {
     case 0, 1: sketch.open()

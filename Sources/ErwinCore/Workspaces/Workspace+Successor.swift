@@ -5,7 +5,7 @@ extension Workspace {
   /// any other without a slot has none.
   package func successor(of windowID: WindowID) -> WindowID? {
     guard let index = windows.firstIndex(of: windowID) else {
-      return successors[windowID].flatMap { tiles($0) ? $0 : nil }
+      return hiddenSuccessors[windowID].flatMap { tiles($0) ? $0 : nil }
     }
     let pages = layout.bound.pages(of: windows, states: layoutStates)
     guard let number = pages.firstIndex(where: { $0.contains(index) }) else { return nil }

@@ -91,6 +91,32 @@ struct WorkspaceSuccessorTests {
     #expect(workspace.successor(of: WindowID(2)) == WindowID(3))
   }
 
+  @Test func aTabTakingTheSuccessorsPlaceIsTheSuccessor() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.setFocus(WindowID(2))
+    workspace.hide(WindowID(2))
+    workspace.replace(WindowID(3), with: WindowID(9))
+    #expect(workspace.successor(of: WindowID(2)) == WindowID(9))
+  }
+
+  @Test func aTabTakingTheHiddenWindowsPlaceKeepsItsSuccessor() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.setFocus(WindowID(2))
+    workspace.hide(WindowID(2))
+    workspace.replace(WindowID(2), with: WindowID(9))
+    #expect(workspace.successor(of: WindowID(9)) == WindowID(3))
+    #expect(workspace.successor(of: WindowID(2)) == nil)
+  }
+
+  @Test func aWindowShownAgainAndFloatedHasNone() {
+    var workspace = makeWorkspace(1, 2, 3)
+    workspace.setFocus(WindowID(2))
+    workspace.hide(WindowID(2))
+    workspace.show(WindowID(2))
+    workspace.float(WindowID(2))
+    #expect(workspace.successor(of: WindowID(2)) == nil)
+  }
+
   @Test func aWindowHiddenWithoutTheFocusHasNone() {
     var workspace = makeWorkspace(1, 2, 3)
     workspace.setFocus(WindowID(1))

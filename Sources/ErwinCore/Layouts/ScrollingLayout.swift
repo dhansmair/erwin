@@ -19,10 +19,11 @@ package protocol ScrollingLayout: Layout {
     of windows: [TiledWindow], state: State, from view: ViewAnchor<Int>, showing focused: Int?
   ) -> ViewAnchor<Int>
 
-  /// `view`, or the nearest the layout's ends allow, and where focus goes: to the nearest window
-  /// in view if the focused one isn't. `nil` if there is no such window.
+  /// `view`, or the nearest the layout's ends allow, and where focus goes if the focused window
+  /// isn't in view. `used` are the windows that had the focus, the focused one first. `nil` if
+  /// there is no such view.
   func scrollTarget(
-    to view: ViewAnchor<Int>, of windows: [TiledWindow], state: State, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [TiledWindow], state: State, used: [Int]
   ) -> ScrollTarget?
 
   /// `view` once the window at `index` leaves the list, by its index in the list before: the

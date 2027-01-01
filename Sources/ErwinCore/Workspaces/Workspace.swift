@@ -12,10 +12,9 @@ package struct Workspace: Equatable, Sendable {
   /// The members without a flag, in order: what the layout places. Stored, so the layouts and
   /// each frame of a slide read it without work; `refreshWindows()` keeps it in step.
   package private(set) var windows: [WindowID] = []
-  /// The tiled window that `swap` and the slots are relative to, and where a new window goes.
-  package internal(set) var focused: WindowID?
-  /// The floating window the focus was on, if it was on one after the tiled `focused`.
-  package private(set) var focusedFloating: WindowID?
+  /// The windows that had the focus, the last one first. One that takes a slot or gives one up
+  /// counts as not used until it has the focus again.
+  package private(set) var used: [WindowID] = []
   package var layout: LayoutKind {
     didSet {
       guard layout != oldValue else { return }
@@ -53,6 +52,12 @@ package struct Workspace: Equatable, Sendable {
 
   package var count: Int { windows.count }
 
+  /// The tiled window that `swap` and the slots are relative to, and where a new window goes.
+  package var focused: WindowID? { used.first { flags[$0] == nil } }
+
+  /// The floating window the focus was on, if it was on one after the tiled `focused`.
+  package var focusedFloating: WindowID? { used.first.flatMap { flags[$0] == nil ? nil : $0 } }
+
   /// Whether the window is on this workspace, flagged or not.
   package func holds(_ windowID: WindowID) -> Bool {
     members.contains(windowID)
@@ -80,7 +85,7 @@ package struct Workspace: Equatable, Sendable {
 
   /// The window that had the focus last, floating or tiled: the one to focus again when the
   /// workspace comes back on screen.
-  package var lastFocused: WindowID? { focusedFloating ?? focused }
+  package var lastFocused: WindowID? { used.first }
 
   package func floatingFrame(of windowID: WindowID) -> CGRect? {
     floatingFrames[windowID]
@@ -146,7 +151,7 @@ package struct Workspace: Equatable, Sendable {
       layoutStates.remove(windowID, from: members.filter { flags[$0] == nil || $0 == windowID })
       flags[windowID] = nil
       floatingFrames[windowID] = nil
-      if focusedFloating == windowID { focusedFloating = nil }
+      used.removeAll { $0 == windowID }
       members.removeAll { $0 == windowID }
       refreshWindows()
       return true
@@ -171,8 +176,7 @@ package struct Workspace: Equatable, Sendable {
     flags[new] = flags.removeValue(forKey: old)
     floatingFrames[new] = floatingFrames.removeValue(forKey: old)
     layoutStates.replace(old, with: new)
-    if focused == old { focused = new }
-    if focusedFloating == old { focusedFloating = new }
+    used = used.map { $0 == old ? new : $0 }
     if view?.window == old { view = view?.map { _ in new } }
     refreshWindows()
     return true
@@ -186,7 +190,7 @@ package struct Workspace: Equatable, Sendable {
     if windows.contains(windowID) { return takeSlot(of: windowID, flag: .hidden) }
     guard flags[windowID] == .floating else { return false }
     flags[windowID]?.insert(.hidden)
-    if focusedFloating == windowID { focusedFloating = nil }
+    used.removeAll { $0 == windowID }
     return true
   }
 
@@ -208,7 +212,6 @@ package struct Workspace: Equatable, Sendable {
   package mutating func tile(_ windowID: WindowID) -> Bool {
     guard clear(.floating, of: windowID) else { return false }
     floatingFrames[windowID] = nil
-    if focusedFloating == windowID { focusedFloating = nil }
     return true
   }
 
@@ -245,6 +248,7 @@ package struct Workspace: Equatable, Sendable {
     flags[windowID]?.remove(flag)
     if flags[windowID]?.isEmpty == true { flags[windowID] = nil }
     refreshWindows()
+    used.removeAll { $0 == windowID }
     if tiles(windowID) { layoutStates.join(windowID, in: windows) }
     refitView()
     return true
@@ -270,12 +274,27 @@ package struct Workspace: Equatable, Sendable {
   /// Slot `index` lost its window: focus moves to the window that took it, or the new last one.
   private mutating func vacate(_ id: WindowID, slot index: Int, view: ViewAnchor<WindowID>?) {
     let successor = windows.isEmpty ? nil : windows[min(index, windows.count - 1)]
-    if focused == id { focused = successor }
+    if let place = used.firstIndex(of: id) {
+      let wasFocused = !used[..<place].contains(where: tiles)
+      used.remove(at: place)
+      if wasFocused, let successor { use(successor, at: place) }
+    }
     self.view = view
     refitView()
   }
 
   // MARK: - Focus and order
+
+  private mutating func use(_ windowID: WindowID, at place: Int = 0) {
+    used.removeAll { $0 == windowID }
+    used.insert(windowID, at: min(place, used.count))
+  }
+
+  /// The tiled window `windowID` takes the focus from the tiled one that has it. A floating
+  /// window used since stays the last one used.
+  mutating func passFocus(to windowID: WindowID) {
+    use(windowID, at: used.firstIndex(where: tiles) ?? used.count)
+  }
 
   /// Records that the operating system focused `windowID`. A floating window becomes
   /// `lastFocused` only, so `focused` stays the tiled window `swap` and the slots go by.
@@ -284,14 +303,14 @@ package struct Workspace: Equatable, Sendable {
   package mutating func setFocus(_ windowID: WindowID) -> Bool {
     if shows(windowID) && !tiles(windowID) {
       guard focusedFloating != windowID else { return false }
-      focusedFloating = windowID
+      use(windowID)
       return true
     }
     guard tiles(windowID) else { return false }
     let leftFloating = focusedFloating != nil
-    focusedFloating = nil
-    guard focused != windowID else { return leftFloating }
-    focused = windowID
+    let wasFocused = focused == windowID
+    use(windowID)
+    guard !wasFocused else { return leftFloating }
     refitView()
     return true
   }

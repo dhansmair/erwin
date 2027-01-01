@@ -112,14 +112,15 @@ extension PagesLayout {
       ?? .start(0)
   }
 
+  /// The focus goes to the window last used on the page, or its first.
   package func scrollTarget(
-    to view: ViewAnchor<Int>, of windows: [TiledWindow], state: PagesLayoutState, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [TiledWindow], state: PagesLayoutState, used: [Int]
   ) -> ScrollTarget? {
     let shape = state.shape(for: windows.map(\.id))
     guard let range = shape.page(of: view.window).map({ shape.ranges[$0] }) else { return nil }
     return ScrollTarget(
       view: .start(range.lowerBound),
-      focused: focused?.clamped(to: range.lowerBound...(range.upperBound - 1)))
+      focused: used.isEmpty ? nil : used.first(where: range.contains) ?? range.lowerBound)
   }
 
   /// The page keeps the view as long as it has a window; then the one after it does, or the one

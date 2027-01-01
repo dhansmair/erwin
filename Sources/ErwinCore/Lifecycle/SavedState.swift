@@ -30,6 +30,8 @@ package struct SavedState: Codable, Equatable, Sendable {
     /// `Workspace.focusedFloating`; missing in files from before floating windows belonged to a
     /// workspace.
     package var focusedFloating: WindowID?
+    /// `Workspace.used`; missing in files from before it was kept.
+    package var used: [WindowID]?
     package var layout: LayoutKind
     /// The window `Workspace.view` starts at; missing in files from before the strip.
     package var firstVisible: WindowID?
@@ -78,6 +80,7 @@ package struct SavedState: Codable, Equatable, Sendable {
           .map { FloatingMember(id: $0, frame: workspace.floatingFrame(of: $0)) }
       focused = workspace.focused
       focusedFloating = workspace.focusedFloating
+      used = workspace.used
       layout = workspace.layout
       switch workspace.view {
       case .start(let window): firstVisible = window
@@ -363,6 +366,7 @@ extension SavedState.SavedWorkspace {
       remaining.removeAll { $0 == windowID }
     }
     var workspace = Workspace(layout: layout, layoutStates: states, windows: remaining)
+    for windowID in (used ?? []).reversed() { workspace.setFocus(windowID) }
     if let focused { workspace.setFocus(focused) }
     if let viewEnd {
       workspace.scroll(to: .end(viewEnd))

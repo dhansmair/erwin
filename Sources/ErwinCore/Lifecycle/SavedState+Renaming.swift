@@ -43,6 +43,7 @@ extension SavedState.SavedWorkspace {
     workspace.floatingWindows = nil
     workspace.focused = focused.flatMap(renamed)
     workspace.focusedFloating = focusedFloating.flatMap(renamed)
+    workspace.used = used?.compactMap(renamed)
     workspace.firstVisible = nil
     workspace.viewEnd = nil
     workspace.layoutStates = nil

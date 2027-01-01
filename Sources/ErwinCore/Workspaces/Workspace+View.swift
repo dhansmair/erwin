@@ -29,16 +29,16 @@ extension Workspace {
   }
 
   /// Scrolls to `anchor`, or as near as the layout's ends allow. If the focused window scrolled
-  /// out of view, focus moves to the nearest window in view. Returns whether focus moved.
+  /// out of view, focus moves to the window in view the layout names. Returns whether focus moved.
   @discardableResult
   package mutating func scroll(to anchor: ViewAnchor<WindowID>) -> Bool {
     guard let indexed = anchor.flatMap({ windows.firstIndex(of: $0) }),
       let target = layout.bound.scrollTarget(
-        to: indexed, of: windows, states: layoutStates, focused: focusedIndex)
+        to: indexed, of: windows, states: layoutStates, used: used.compactMap(windows.firstIndex))
     else { return false }
     view = target.view.map { windows[$0] }
     guard let newFocus = target.focused, newFocus != focusedIndex else { return false }
-    focused = windows[newFocus]
+    passFocus(to: windows[newFocus])
     return true
   }
 

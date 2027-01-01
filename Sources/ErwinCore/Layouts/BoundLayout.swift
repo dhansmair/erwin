@@ -32,7 +32,7 @@ protocol BoundLayout {
   ) -> ViewAnchor<Int>?
 
   func scrollTarget(
-    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, used: [Int]
   ) -> ScrollTarget?
 
   func view(

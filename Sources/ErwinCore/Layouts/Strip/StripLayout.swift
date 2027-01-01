@@ -127,8 +127,9 @@ extension StripLayout {
   }
 
   package func scrollTarget(
-    to view: ViewAnchor<Int>, of windows: [TiledWindow], state: StripLayoutState, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [TiledWindow], state: StripLayoutState, used: [Int]
   ) -> ScrollTarget? {
+    let focused = used.first
     let columns = state.columns(of: windows)
     guard let target = view.flatMap(columns.column(of:)).map(columns.clamped) else { return nil }
     let visible = columns.visible(at: columns.position(of: target))

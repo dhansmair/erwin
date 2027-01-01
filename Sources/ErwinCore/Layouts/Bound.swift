@@ -54,7 +54,7 @@ struct Bound<L: Layout>: BoundLayout {
   }
 
   func scrollTarget(
-    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, used: [Int]
   ) -> ScrollTarget? {
     nil
   }

@@ -53,11 +53,11 @@ struct BoundScrolling<L: ScrollingLayout>: BoundLayout {
   }
 
   func scrollTarget(
-    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, focused: Int?
+    to view: ViewAnchor<Int>, of windows: [WindowID], states: LayoutStates, used: [Int]
   ) -> ScrollTarget? {
     layout.scrollTarget(
       to: view, of: states.tiledWindows(windows), state: states[keyPath: state],
-      focused: focused)
+      used: used)
   }
 
   func view(

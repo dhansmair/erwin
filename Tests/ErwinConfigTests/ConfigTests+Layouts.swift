@@ -31,7 +31,7 @@ struct ConfigLayoutsTests {
 
   @Test func pagesTakeTwoColumnsOfTwoUnlessSetOtherwise() throws {
     #expect(try Config.parse("").layouts.pages == Config.Layouts.Pages(rows: 2, maxColumns: 2))
-    let config = try Config.parse("[layouts.pages]\nrows = 3\nmax_columns = 3")
+    let config = try Config.parse("[layouts.pages]\nrows = 3\nmax-columns = 3")
     #expect(config.layouts.pages == Config.Layouts.Pages(rows: 3, maxColumns: 3))
   }
 
@@ -59,10 +59,10 @@ struct ConfigLayoutsTests {
     ("[layouts]\ncycle = [\"tall\", \"tall\"]", "layouts.cycle lists tall twice"),
     ("[layouts]\nnotice = 1", "layouts.notice must be true or false"),
     ("[layouts.pages]\nrows = 0", "layouts.pages.rows must be a whole number, 1 to 4"),
-    ("[layouts.pages]\nmax_columns = 1", "layouts.pages.max_columns must be 2 or 3"),
+    ("[layouts.pages]\nmax-columns = 1", "layouts.pages.max-columns must be 2 or 3"),
     (
       "[layouts.pages]\ncolumns = 2",
-      "unknown setting 'layouts.pages.columns' (use rows or max_columns)"
+      "unknown setting 'layouts.pages.columns' (use rows or max-columns)"
     ),
     (
       "[layouts]\ndefault = \"wide\"",

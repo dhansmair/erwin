@@ -189,7 +189,7 @@ workspaces.
   the other. Going to another layout and back does the same, so the pages and their sizes start
   anew. `erwin restart` keeps them.
 
-`rows` and `max_columns` in the `[layouts.pages]` table of the [config file](configuration.md) set
+`rows` and `max-columns` in the `[layouts.pages]` table of the [config file](configuration.md) set
 how many windows a page takes. `erwin window grow` and `shrink` don't work here yet.
 
 ## Gaps

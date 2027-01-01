@@ -48,7 +48,7 @@ struct ConfigDocumentTests {
 
     [layouts.pages]
     rows = 3
-    max_columns = 3
+    max-columns = 3
 
     [log]
     level = "debug"

@@ -114,7 +114,7 @@ extension Config.Layouts.Pages {
         pages.rows = try Section.integer(value, name, in: rowsRange)
       }, write: { .integer($0.rows) }),
     Setting(
-      "max_columns",
+      "max-columns",
       read: { pages, value, name throws(ConfigError) in
         pages.maxColumns = try Section.integer(value, name, in: maxColumnsRange)
       }, write: { .integer($0.maxColumns) }),

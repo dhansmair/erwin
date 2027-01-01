@@ -38,7 +38,7 @@ struct PageLimitsScenarios {
   @Test func fewerColumnsTakeEffectAtOnce() async {
     let scenario = await Scenario(
       workspaces: [1: [1, 2, 3]], layout: .pages, config: Self.config(rows: 1, maxColumns: 3))
-    await scenario.command("config set layouts.pages.max_columns 2")
+    await scenario.command("config set layouts.pages.max-columns 2")
     let columns = Set([1, 2, 3].compactMap { scenario.frame(of: $0)?.minX })
     #expect(columns.count == 2)
     #expect(scenario.list(1) == [1, 2, 3])

@@ -120,7 +120,7 @@ package struct PagesLayoutState: LayoutState {
   }
 
   mutating func replace(_ old: WindowID, with new: WindowID) {
-    changes[new] = changes.removeValue(forKey: old)
+    if let change = changes.removeValue(forKey: old) { changes[new] = change }
     changes = changes.mapValues { $0.replacing(old, with: new) }
   }
 }

@@ -273,9 +273,12 @@ package struct Workspace: Equatable, Sendable {
 
   /// Puts a new member where it takes the slot at `index`, or where the layout moves it to:
   /// right after the tiled window before it, so a flagged member stays before the window it came
-  /// before. Returns the slot it took.
-  mutating func place(_ windowID: WindowID, atSlotIndex requested: Int) -> Int {
+  /// before. One returning takes what the layouts kept of its place there. Returns the slot it took.
+  mutating func place(
+    _ windowID: WindowID, atSlotIndex requested: Int, isReturning: Bool = false
+  ) -> Int {
     departures.joined(windowID)
+    if !isReturning { layoutStates.forgetPlace(of: windowID) }
     let index = joiningIndex(of: windowID, at: requested)
     let position = index == 0 ? 0 : (members.firstIndex(of: windows[index - 1]) ?? -1) + 1
     members.insert(windowID, at: position)

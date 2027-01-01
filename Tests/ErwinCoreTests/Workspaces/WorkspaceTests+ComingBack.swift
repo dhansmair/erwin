@@ -102,6 +102,25 @@ struct WorkspaceComingBackTests {
     #expect(workspace.drawing == "*A │ C │ D E")
   }
 
+  /// As one dragged back from another display.
+  @Test func aWindowPutSomewhereElseForgetsWhereItWas() {
+    var workspace = Workspace(drawn: "A *B │ C D")
+    workspace.sendAway(WindowID(3))
+    workspace.insert(WindowID(3))
+    #expect(
+      workspace.drawnPages.map { $0.flatMap(\.self) }
+        == [[1, 2, 3], [4]].map { $0.map { WindowID($0) } })
+  }
+
+  @Test func aTabChangeElsewhereKeepsWhatAWindowChangedHere() {
+    var workspace = Workspace(drawn: "A *B/C")
+    let before = workspace.drawing
+    workspace.insert(WindowID(9))
+    workspace.replaceInDepartures(WindowID(8), with: WindowID(9))
+    workspace.remove(WindowID(9))
+    #expect(workspace.drawing == before)
+  }
+
   @Test func aClosedWindowLeavesNothingBehind() {
     var workspace = Workspace(drawn: "*A B │ C D")
     let others = workspace.layoutStates.pages

@@ -9,7 +9,7 @@ extension Workspace {
   ) -> Bool {
     let wanted = Set(eligible)
     var changed = false
-    // The last one hidden comes back first, so each finds its page as it left it.
+    // An app's windows, hidden in list order, come back in reverse: each finds its page as it left it.
     for windowID in hidden.reversed() where !hiding.contains(windowID) {
       changed = true
       if !wanted.contains(windowID) || !show(windowID) { remove(windowID) }

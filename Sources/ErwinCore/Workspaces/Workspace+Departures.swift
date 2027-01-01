@@ -9,7 +9,7 @@ extension Workspace {
       return insert(windowID)
     }
     let count = count
-    _ = place(windowID, atSlotIndex: returning.index)
+    _ = place(windowID, atSlotIndex: returning.index, isReturning: true)
     if returning.isInMainSection {
       update(\.tall) { state, _ in state.growMainSection(of: count) }
     }

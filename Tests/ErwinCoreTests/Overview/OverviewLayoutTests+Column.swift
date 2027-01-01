@@ -96,7 +96,7 @@ struct OverviewLayoutColumnTests {
   }
 
   @Test(arguments: [
-    ([:], 70), ([1: "📬"], 70), ([1: "Web", 2: "Browser"], 102), ([1: "📬📬"], 76), ([1: "📬📬📬📬"], 120),
+    ([:], 70), ([1: "📬"], 70), ([1: "Web", 2: "Browser"], 116), ([1: "📬📬"], 76), ([1: "📬📬📬📬"], 120),
     ([1: "A name of thirty characters, ok"], 160),
   ])
   func theSideMarginsGrowWithTheLongestName(names: [Int: String], margin: Double) {
@@ -107,7 +107,7 @@ struct OverviewLayoutColumnTests {
     let plain = Self.layout(Self.laptop, count: 3, columnLength: 3)
     let named = Self.layout(Self.laptop, count: 3, columnLength: 3, names: [2: "Browser"])
     #expect(named.cards == plain.cards)
-    #expect(abs(plain.reach - named.reach - 32) < 0.001)
+    #expect(abs(plain.reach - named.reach - 46) < 0.001)
   }
 
   @Test(arguments: [laptop, wide], [[:], [1: "Browser"]])

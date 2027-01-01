@@ -7,7 +7,9 @@ import Testing
 @Suite("Pages: random sequences")
 struct PagesLayoutStateRandomTests {
   private static let limits = [1, 2, 3].flatMap { rows in
-    [2, 3].map { PageLimits(rows: rows, columns: $0) }
+    [(1, 2), (2, 2), (1, 3), (2, 3), (3, 3)].map {
+      PageLimits(rows: rows, columns: $0.1, minColumns: $0.0)
+    }
   }
 
   @Test(arguments: limits)
@@ -40,7 +42,7 @@ struct PagesLayoutStateRandomTests {
     #expect(sketch.pages.flatMap(\.self).flatMap(\.self) == sketch.windows)
     for page in sketch.pages {
       #expect(page.count <= limits.columns, "\(sketch.picture)")
-      #expect(page.count >= min(2, page.joined().count), "\(sketch.picture)")
+      #expect(page.count >= limits.fewestColumns(for: page.joined().count), "\(sketch.picture)")
       #expect(!page.isEmpty && page.allSatisfy { !$0.isEmpty }, "\(sketch.picture)")
     }
   }
@@ -69,11 +71,14 @@ struct PagesLayoutStateRandomTests {
     #expect(closed.windows == sketch.windows.filter { $0 != window }, "\(change)")
     #expect(Self.sharing(closed) == Self.sharing(sketch, of: closed.windows), "\(change)")
     let others = page.map { $0.filter { $0 != window } }.filter { !$0.isEmpty }
-    guard let first = others.first?.first, others.count >= min(2, others.joined().count)
+    guard let first = others.first?.first,
+      others.count >= limits.fewestColumns(for: others.joined().count)
     else { return }
     // Without the pages as they were before a window opened, which other limits forget.
     closed = sketch
-    closed.setLimits(PageLimits(rows: limits.rows + 1, columns: limits.columns))
+    closed.setLimits(
+      PageLimits(
+        rows: limits.rows + 1, columns: limits.columns, minColumns: limits.minColumns))
     closed.setLimits(limits)
     closed.close()
     #expect(Self.page(of: first, in: closed) == others, "\(change)")

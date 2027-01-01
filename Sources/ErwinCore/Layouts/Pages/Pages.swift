@@ -65,8 +65,10 @@ struct Pages: Equatable {
     if pages[number].columns.isEmpty { pages.remove(at: number) }
   }
 
-  mutating func limitColumns(to count: Int) {
-    for number in pages.indices { pages[number].limitColumns(to: count) }
+  /// Every page gets as many columns as `limits` allow and ask for, around the window in use.
+  mutating func fit(_ limits: PageLimits, around window: WindowID?) {
+    for number in pages.indices { pages[number].limitColumns(to: limits.columns) }
+    tidy(around: window, limits: limits)
   }
 }
 
@@ -215,8 +217,8 @@ extension Pages {
   }
 
   /// Every page has enough columns again.
-  private mutating func tidy(around window: WindowID, limits: PageLimits) {
-    let inUse = pages.firstIndex { $0.windows.contains(window) } ?? 0
+  private mutating func tidy(around window: WindowID?, limits: PageLimits) {
+    let inUse = window.flatMap { window in pages.firstIndex { $0.windows.contains(window) } } ?? 0
     for number in pages.indices { pages[number].open(atBottom: number < inUse, limits: limits) }
   }
 

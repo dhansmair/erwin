@@ -94,13 +94,17 @@ extension Config.Layouts {
   package struct Pages: Equatable, Sendable {
     static let rowsRange = 1...4
     static let maxColumnsRange = 2...3
+    static let minColumnsRange = 1...3
 
     package var rows: Int
     package var maxColumns: Int
+    /// `maxColumns` comes first where this is more.
+    package var minColumns: Int
 
-    package init(rows: Int = 2, maxColumns: Int = 2) {
+    package init(rows: Int = 2, maxColumns: Int = 2, minColumns: Int = 2) {
       self.rows = rows
       self.maxColumns = maxColumns
+      self.minColumns = minColumns
     }
   }
 }
@@ -118,11 +122,16 @@ extension Config.Layouts.Pages {
       read: { pages, value, name throws(ConfigError) in
         pages.maxColumns = try Section.integer(value, name, in: maxColumnsRange)
       }, write: { .integer($0.maxColumns) }),
+    Setting(
+      "min-columns",
+      read: { pages, value, name throws(ConfigError) in
+        pages.minColumns = try Section.integer(value, name, in: minColumnsRange)
+      }, write: { .integer($0.minColumns) }),
   ]
 }
 
 extension PageLimits {
   package init(_ pages: Config.Layouts.Pages) {
-    self.init(rows: pages.rows, columns: pages.maxColumns)
+    self.init(rows: pages.rows, columns: pages.maxColumns, minColumns: pages.minColumns)
   }
 }

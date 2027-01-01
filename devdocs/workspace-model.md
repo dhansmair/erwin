@@ -617,8 +617,8 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   going a step further, pages opening into two columns by themselves, and a move trading places for a
   window alone in its column. With stacks allowed all three go, and a move uses the free column at both
   ends. A move off a page then leaves the others in their columns, where it otherwise closes up like
-  a window that closes: `*A B/C` leaves `B/C`, not `B C`. In return a page of wide, low windows is one press away. **Decided: no**, as it adds a stop to most
-  moves.
+  a window that closes: `*A B/C` leaves `B/C`, not `B C`. In return a page of wide, low windows is one press away. **Decided: not by default**, as it adds a
+  stop to most moves; `min-columns = 1` allows it.
 - **Q29. Does a move off a page always go to a page of its own first?** **Decided: no**, only where no
   page follows. Tried as a switch: it made every move the same whatever pages are around, for a press
   more at each page, and was never missed.
@@ -658,7 +658,8 @@ are answered or fell away with the lanes. They are asked one at a time, and an a
   other way round, rows first, as a new column makes every window narrower. Closing them goes back the same way. Widths are
   ratios between neighbours, as heights are. The model has no upper limit; up to 5 are checked.
   Against more than two: another stop for each move and shrink, and narrow windows. **Decided:** two by
-  default, up to three as a setting.
+  default, up to three as a setting (`max-columns`). The minimum is a setting too (`min-columns`, 1 to 3,
+  two by default).
 - **Q24. When does a swipe count as having turned the page?** In the prototype the title follows from
   halfway, which feels faster than at the end. In erwin the menu bar could do that; for the focus it
   is riskier, as apps react to it.

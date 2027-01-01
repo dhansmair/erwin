@@ -53,14 +53,16 @@ package struct PagesLayoutState: LayoutState {
 
   /// The pages follow new limits, and what windows changed under the old ones is forgotten, as it
   /// could bring back a page that isn't allowed any more. A list without places gets them.
-  package mutating func setLimits(_ limits: PageLimits, for windows: [WindowID]) {
+  package mutating func setLimits(
+    _ limits: PageLimits, for windows: [WindowID], around focused: WindowID? = nil
+  ) {
     guard shape.count == windows.count else {
       self.limits = limits
       return begin(with: windows)
     }
     guard limits != self.limits else { return }
     var pages = Pages(windows, shape: shape(for: windows))
-    pages.limitColumns(to: limits.columns)
+    pages.fit(limits, around: focused)
     shape = pages.shape
     openings = [:]
     self.limits = limits

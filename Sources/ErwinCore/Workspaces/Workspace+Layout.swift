@@ -15,7 +15,7 @@ extension Workspace {
 
   package mutating func setPageLimits(_ limits: PageLimits) {
     var pages = layoutStates.pages
-    pages.setLimits(limits, for: windows)
+    pages.setLimits(limits, for: windows, around: focused)
     guard pages != layoutStates.pages else { return }
     layoutStates.pages = pages
     stepMemory = StepMemory()

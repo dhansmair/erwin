@@ -6,7 +6,9 @@ import Testing
 @Suite("Workspace: the rules of steps on pages")
 struct WorkspaceStepRulesTests {
   private static let limits = [1, 2, 3].flatMap { rows in
-    [2, 3].map { PageLimits(rows: rows, columns: $0) }
+    [(1, 2), (2, 2), (1, 3), (2, 3), (3, 3)].map {
+      PageLimits(rows: rows, columns: $0.1, minColumns: $0.0)
+    }
   }
   private static let steps: [LayoutStep] =
     [.grow, .shrink] + Side.allCases.flatMap { [.move($0), .swap($0)] }
@@ -42,7 +44,8 @@ struct WorkspaceStepRulesTests {
         #expect(Set(after.windows) == Set(workspace.windows), "\(change)")
         #expect(after.focused == workspace.focused, "\(change)")
         for page in after.drawnPages {
-          #expect(page.count <= limits.columns && page.count >= min(2, page.joined().count))
+          #expect(page.count <= limits.columns)
+          #expect(page.count >= limits.fewestColumns(for: page.joined().count), "\(change)")
         }
       }
     }

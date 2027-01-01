@@ -24,7 +24,7 @@ extension TilingController {
   private var noWindow: Refusal { .declined("no window to focus") }
 
   /// In a scrolling layout, focusing a window out of view scrolls to it.
-  private func scroll(from before: [Placement], _ rows: DisplayRows) -> [Effect] {
+  func scroll(from before: [Placement], _ rows: DisplayRows) -> [Effect] {
     let after = context.focusedArrangement(in: rows)
     return context.retile(from: before, to: after, in: rows, over: nil).map { [.animate($0)] } ?? []
   }

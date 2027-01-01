@@ -26,8 +26,9 @@ A command that fails prints why and exits with status 1. Run from a hotkey, wher
 | `ping` | Check that erwin is running |
 | `tiling on\|off\|toggle` | Start or stop tiling |
 | `window list [--json]` | Show the windows erwin is tracking |
-| `window focus next\|prev\|master\|next-tab\|prev-tab [--within workspace\|display\|all]` | Move focus along the workspace's list, or to another tab |
+| `window focus next\|prev\|master\|left\|right\|next-tab\|prev-tab [--within workspace\|display\|all]` | Move focus along the workspace's list, to a side, or to another tab |
 | `window swap next\|prev\|master` | Swap the focused window with another one |
+| `window move left\|right` | Move the focused window to the left or right |
 | `window promote` | Move the focused window into the master section of `tall` |
 | `window demote` | Move the focused window out of the master section of `tall` |
 | `window float on\|off\|toggle` | Float the focused window, or tile it again |
@@ -198,6 +199,8 @@ Shows every window erwin knows about, one per row:
 erwin window focus next    # the next window in the list (wraps to the first)
 erwin window focus prev    # the previous window (wraps to the last)
 erwin window focus master  # the first window
+erwin window focus left    # the nearest window on the left
+erwin window focus right   # the nearest window on the right
 erwin window focus next-tab  # the next tab of the focused window's tab group
 erwin window focus prev-tab  # the previous tab
 erwin window focus next --within display  # past the last window, on to the next workspace
@@ -205,6 +208,8 @@ erwin window focus next-tab --within display  # past the last tab, on to the nex
 ```
 
 Focuses a window on the current workspace and brings its app to the front. `next` and `prev` go to the floated windows too, each in its place in the list, unless `focus.floating` in the [configuration](configuration.md) is `"skip"`; they count from the window that had the focus last, floated or tiled, and never go to the windows of a hidden app. A floated window focused this way comes to the front, over a tiled one it overlaps. `master` focuses the first tiled window, or the first window when none is tiled. In the `float` layout no window is tiled, so `next` and `prev` walk every window, floated with `window float` or not, whatever `focus.floating` says.
+
+`left` and `right` go by where the windows are, not by the list, and stop at the last window on that side. In the nearest column there they pick the window whose middle is nearest in height, and of two as near the one you used last. In the [`pages` layout](layouts.md#pages--experimental) they go to the window you used last in the next column, past the page's edge on to the next page. They go to tiled windows only and count from the focused tiled one; in the `float` layout they go from window to window. They take no `--within`.
 
 `next-tab` and `prev-tab` show the tab after or before the one shown in the focused window's native tab group (Ghostty, Finder, TextEdit, Terminal), as clicking it would; the tab takes the group's slot and the focus. Past the group's last tab, `next-tab` moves on to the next window in the list and, if that is a tab group, shows its first tab; past the first tab, `prev-tab` moves to the previous window and shows its last tab. So the two walk every tab of the workspace in order, and `prev-tab` always goes back to where `next-tab` came from. A window without tabs counts as one tab, so there `next-tab` is `next`. `next` and `prev` go from window to window, never through the tabs of a group, unless `focus.tabs` in the [configuration](configuration.md) is `"within"`: then they walk the tabs just as `next-tab` and `prev-tab` do, and one pair of keys goes through every window and tab. `master` never walks tabs.
 
@@ -219,6 +224,26 @@ erwin window swap master
 ```
 
 Swaps the focused window with its neighbour in the list (wrapping around) or with the master, then re-tiles. The two windows slide into each other's slots, changing size on the way, taking `animations.swap` milliseconds (0 swaps them at once). The focused window moves and keeps the focus. If the focused window already is the master, `window swap master` swaps it with the second window. While the focused window floats, nothing changes and `erwin` says so.
+
+In the `pages` layout the two trade places only on the same page. At the page's edge the focused window goes over to the next page alone, and at the ends of the list it stops. The opposite command takes back the last swaps.
+
+## window move
+
+```bash
+erwin window move left
+erwin window move right
+```
+
+Moves the focused window to that side, over `animations.swap` milliseconds. It trades places with the window `window focus left` or `right` would go to by where the windows are; with none there, nothing changes and `erwin` says so. While the focused window floats, or in the `float` layout, it does nothing either.
+
+In the `pages` layout it moves to the column on that side instead, and the other windows of both columns make room:
+
+- It lands at the height it had: from the bottom of a column to the bottom of the next.
+- Alone in its column, it changes sides with a column it can't join without leaving the page as one stack.
+- Past the page's edge it joins the next page there. With no page on that side it gets one of its own; out of a stack at the very left it gets a column first.
+- With `layouts.pages.max-columns = 3`, it takes a free column first.
+
+No other window changes page, and the opposite command takes back the last moves, until you use another command or focus another window. Like the layout, this is experimental.
 
 ## window promote, window demote
 

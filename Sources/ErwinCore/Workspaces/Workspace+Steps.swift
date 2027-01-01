@@ -53,6 +53,19 @@ extension Workspace {
     return .changed
   }
 
+  /// Trades places with the window `target` names, as the layout has it. Where it has no rule of
+  /// its own, `next` and `prev` go round at the ends of the list.
+  package mutating func swap(_ windowID: WindowID, _ target: ListTarget) -> StepOutcome {
+    let side: Side? =
+      switch target {
+      case .next: .right
+      case .prev: .left
+      case .main: nil
+      }
+    if let side, let outcome = take(.swap(side), with: windowID) { return outcome }
+    return swap(target) ? .changed : .notInList
+  }
+
   /// The window the focus goes to on that side of `windowID`: the one last used in the column
   /// there, or the nearest among `placements`, where the windows are.
   package func window(

@@ -28,6 +28,10 @@ package enum Request: Codable, Equatable, Sendable {
   /// last or first tab, focuses the next or previous window, reaching as far as `within` (the
   /// workspace when it is `nil`, optional for the same reason as on `focus`).
   case focusTab(TabTarget, within: StepScope? = nil)
+  /// Focuses the window on that side of the focused one.
+  case focusSide(Side)
+  /// Moves the focused window to that side.
+  case move(Side)
   case swap(ListTarget)
   /// Moves the focused window from the stack into the master section of `tall`.
   case promote

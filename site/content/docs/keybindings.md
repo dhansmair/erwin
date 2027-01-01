@@ -42,6 +42,9 @@ another modifier, such as Option or Ctrl+Option, if you need them.
 | Cmd+Option+, / Cmd+Option+. | `erwin display focus prev` / `erwin display focus next` |
 | Cmd+Option+Shift+, / Cmd+Option+Shift+. | `erwin window move-to-display prev --follow` / `next --follow` |
 
+To go by where the windows are instead of by the list, bind `erwin window focus left` and `right` and
+`erwin window move left` and `right`; in `pages` they reach the windows of the next page too.
+
 `next-tab` and `prev-tab` walk every window of the workspace and every tab of a native tab group;
 a window without tabs counts as one tab. Bind `erwin window focus next` and `prev` instead to go
 from window to window, skipping the tabs. With several displays, add `--within all` to the `prev`

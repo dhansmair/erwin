@@ -3,7 +3,7 @@ import ErwinProtocol
 
 extension WindowManager {
   /// Every switch over requests lists every case, with no `default:`, so the compiler points at
-  /// each one a new request must be added to. (It is split in four to stay within SwiftLint's
+  /// each one a new request must be added to. (It is split up to stay within SwiftLint's
   /// complexity limit.)
   package func handle(_ request: Request) -> Response {
     switch request {
@@ -14,7 +14,8 @@ extension WindowManager {
     case .close: closeWindow()
     case .reload, .configGet, .configSet: handleConfigRequest(request)
     case .tiling(let mode): setTiling(mode)
-    case .retile, .focus, .focusTab, .swap, .promote, .demote, .layout, .shrink, .grow, .ratio,
+    case .retile, .focus, .focusTab, .focusSide, .move, .swap, .promote, .demote, .layout, .shrink,
+      .grow, .ratio,
       .float:
       handleTilingRequest(request)
     case .workspace, .moveToWorkspace, .overview: handleWorkspaceRequest(request)
@@ -41,8 +42,8 @@ extension WindowManager {
   func handleTilingRequest(_ request: Request) -> Response {
     switch request {
     case .retile: retile()
-    case .focus(let target, let scope): focus(target, within: scope ?? .workspace)
-    case .focusTab(let target, let scope): focus(target, within: scope ?? .workspace)
+    case .focus, .focusTab, .focusSide: handleFocusRequest(request)
+    case .move(let side): move(side)
     case .swap(let target): swap(target)
     case .promote: promote()
     case .demote: demote()
@@ -57,6 +58,19 @@ extension WindowManager {
     }
   }
 
+  private func handleFocusRequest(_ request: Request) -> Response {
+    switch request {
+    case .focus(let target, let scope): focus(target, within: scope ?? .workspace)
+    case .focusTab(let target, let scope): focus(target, within: scope ?? .workspace)
+    case .focusSide(let side): focus(side)
+    case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
+      .retile, .move, .swap, .promote, .demote, .layout, .shrink, .grow, .ratio, .float, .close,
+      .workspace, .moveToWorkspace, .display, .moveToDisplay, .moveWorkspaceToDisplay, .debugAt,
+      .debugWindows, .notice:
+      .error("not a focus request")
+    }
+  }
+
   private func handleLayoutRequest(_ request: Request) -> Response {
     switch request {
     case .layout(let choice): setLayout(choice)
@@ -65,7 +79,8 @@ extension WindowManager {
     case .ratio(let delta): adjustRatio(by: delta)
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
       .retile,
-      .focus, .focusTab, .swap, .promote, .demote, .float, .close, .workspace, .moveToWorkspace,
+      .focus, .focusTab, .focusSide, .move, .swap, .promote, .demote, .float, .close, .workspace,
+      .moveToWorkspace,
       .display, .moveToDisplay, .moveWorkspaceToDisplay, .debugAt, .debugWindows, .notice:
       .error("not a layout request")
     }
@@ -94,6 +109,16 @@ extension WindowManager {
     return respond { () throws(Refusal) in
       try tilingController.focus(target, within: scope, tabs: tabs, model: &model)
     }
+  }
+
+  package func focus(_ side: Side) -> Response {
+    if let failure = beginCommand() { return failure }
+    return respond { () throws(Refusal) in try tilingController.focus(side, model: &model) }
+  }
+
+  package func move(_ side: Side) -> Response {
+    if let failure = beginCommand() { return failure }
+    return respond { () throws(Refusal) in try tilingController.move(side, model: &model) }
   }
 
   package func swap(_ target: ListTarget) -> Response {
@@ -151,7 +176,7 @@ extension WindowManager {
     case .overview(let mode): setOverview(mode)
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling,
       .retile,
-      .focus, .focusTab, .swap, .promote, .demote,
+      .focus, .focusTab, .focusSide, .move, .swap, .promote, .demote,
       .layout, .shrink, .grow, .ratio, .float, .close, .display, .moveToDisplay,
       .moveWorkspaceToDisplay,
       .debugAt,
@@ -194,7 +219,7 @@ extension WindowManager {
     case .moveWorkspaceToDisplay(let target): moveWorkspaceToDisplay(target)
     case .ping, .status, .list, .reload, .configGet, .configSet, .configEdit, .tiling, .overview,
       .retile,
-      .focus, .focusTab, .swap, .promote, .demote,
+      .focus, .focusTab, .focusSide, .move, .swap, .promote, .demote,
       .layout, .shrink, .grow, .ratio, .float, .close, .workspace, .moveToWorkspace, .debugAt,
       .debugWindows, .notice:
       .error("not a display request")

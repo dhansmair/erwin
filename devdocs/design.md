@@ -209,7 +209,8 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   may also move the place a window joins the list (`ScrollingLayout.insertionIndex`), asked
   in the one place a window joins it (`Workspace.place`). So nothing outside the layout knows
   about it.
-- **A step is asked of the layout** (`LayoutStep`: `grow`, `shrink`). `Workspace.take(_:with:)`
+- **A step is asked of the layout** (`LayoutStep`: `grow`, `shrink`, `move` to a side,
+  `swap` along the list). `Workspace.take(_:with:)`
   passes it to the layout in use, which answers `nil` if the step means nothing in it: the server
   then refuses, or does what the other layouts do, and names no layout. `layout ratio`, for one
   layout only, changes that layout's state through `Workspace.update(_:_:)` and refuses elsewhere.
@@ -218,6 +219,11 @@ Spaces). `site/content/docs/concepts.md` defines the user-facing terms.
   grow into the same one, so no rule that looks at the arrangement alone leads back to each. The
   memory holds the arrangement the last step left, so whatever changes the windows since ends it.
   It isn't saved.
+- **Left and right go by the frames, unless the layout has columns of its own** (`NearestBeside`,
+  `Layout.windows(_:of:in:state:)`). One rule covers every layout: the nearest column on that side,
+  in it the nearest height, and of two as near the last used. `pages` names its columns, as the
+  next one can be on a page that isn't in view and the window last used there is the one wanted.
+  A move in the other layouts trades places, since they have no column to join.
 - **The order of use is one list** (`Workspace.used`): the tiled window with the focus and the
   floating one in front follow from it. Turning a page focuses the window last used there. It is
   saved, so a restart keeps it.

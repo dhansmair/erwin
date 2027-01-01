@@ -670,7 +670,7 @@ const onKeys = text => state.opts.moves ? text.replace(/^swap (?=next|prev)/, 'm
 function act(command) {
   command = onKeys(command);
   swiping = false; before = null;
-  if (command === 'undo') { if (past.length) { state = { ...past.pop(), opts: state.opts }; fit(); } return render('undone'); }
+  if (command === 'undo') { if (past.length) { const { opts } = state, old = past.pop(); state = { ...old, opts }; fit(old.opts); } return render('undone'); }
   if (command === 'other') { $('[data-opt=moves]').click(); return render(`ctrl+shift+j and k: ${state.opts.moves ? 'move' : 'swap'}`); }
   if (command === 'reset') { past.push(state); state = Model.initial(state.opts); return render(); }
   const r = Model.run(state, command);
@@ -684,9 +684,10 @@ const rests = ({ stops, width }) => stops.map(t => Math.min(t.x, width - 1));
 const nearest = (list, x) => list.reduce((best, r) => Math.abs(r - x) < Math.abs(best - x) ? r : best, list[0] ?? 0);
 
 // Brings every page to the numbers of columns allowed now.
-function fit() {
-  const open = Model.run(state, 'columns').state;
-  if (JSON.stringify(open.spaces.map(w => w.pages)) !== JSON.stringify(state.spaces.map(w => w.pages))) state = open;
+// After a rule changed the pages follow it, and what was remembered under the old one is forgotten: it could
+// bring back a page that isn't allowed any more.
+function fit(old) {
+  if (Object.keys(Model.defaults).some(rule => old[rule] !== state.opts[rule])) state = Model.run(state, 'columns').state;
 }
 
 function render(note = '') {
@@ -807,7 +808,7 @@ for (const e of inputs) {
   const name = e.dataset.opt, value = stored[name], box = e.type === 'checkbox';
   if (box ? typeof value === 'boolean' : [...e.options].some(o => +o.value === value)) state.opts[name] = value;
   if (box) e.checked = state.opts[name]; else e.value = state.opts[name];
-  e.onchange = () => { state = structuredClone(state); state.opts[name] = box ? e.checked : +e.value; together(name); state.spaces.forEach(w => { delete w.steps; }); fit(); store(); render(); e.blur(); };
+  e.onchange = () => { const old = state.opts; state = structuredClone(state); state.opts[name] = box ? e.checked : +e.value; together(name); fit(old); store(); render(); e.blur(); };
 }
 
 // The fewest columns can't be more than the most: the one not just changed gives way.

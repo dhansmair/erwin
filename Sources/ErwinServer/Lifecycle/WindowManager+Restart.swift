@@ -154,6 +154,7 @@ extension WindowManager {
     }
     rows = saved.rows(count: config.workspaces.count) { known.contains($0) }
     rows.newLayout = config.layouts.initial
+    rows.pageLimits = PageLimits(config.layouts.pages)
     rows.setConfigured(configuredNumbers(config))
     bookkeeping = WindowBookkeeping(restoring: saved, known: known)
     mover.adopt(saved, known: known)

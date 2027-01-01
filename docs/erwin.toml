@@ -9,9 +9,13 @@ inner = 0   # points between neighbouring tiled windows
 outer = 0   # points between the tiled windows and the edge of the display
 
 [layouts]
-cycle = ["tall", "grid", "full"]   # what `erwin layout next` goes through; add "hstack", "vstack", "float" or "strip" (experimental)
-default = "tall"                   # the layout new workspaces start with: "tall", "grid", "full", "hstack", "vstack", "float" or "strip"
+cycle = ["tall", "grid", "full"]   # what `erwin layout next` goes through; add "hstack", "vstack", "float", "strip" or "pages" (both experimental)
+default = "tall"                   # the layout new workspaces start with: "tall", "grid", "full", "hstack", "vstack", "float", "strip" or "pages"
 notice = true                      # briefly show a layout's name in the middle of the display when you choose it
+
+[layouts.pages]   # the experimental pages layout
+rows = 2          # windows on top of each other in a column before the next column takes one, 1 to 4
+max_columns = 2   # columns on a page, 2 or 3
 
 [workspaces]
 count = 4        # workspaces per display, 1 to 10

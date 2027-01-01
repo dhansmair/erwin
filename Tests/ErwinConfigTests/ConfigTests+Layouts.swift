@@ -29,12 +29,21 @@ struct ConfigLayoutsTests {
     #expect(try !Config.parse("[layouts]\nnotice = false").layouts.showsNotice)
   }
 
+  @Test func pagesTakeTwoColumnsOfTwoUnlessSetOtherwise() throws {
+    #expect(try Config.parse("").layouts.pages == Config.Layouts.Pages(rows: 2, maxColumns: 2))
+    let config = try Config.parse("[layouts.pages]\nrows = 3\nmax_columns = 3")
+    #expect(config.layouts.pages == Config.Layouts.Pages(rows: 3, maxColumns: 3))
+  }
+
   @Test(arguments: [
     (
       "layouts = 1",
-      "layouts must be a table: write [layouts] and put cycle, default and notice below it"
+      "layouts must be a table: write [layouts] and put cycle, default, notice and pages below it"
     ),
-    ("[layouts]\norder = []", "unknown setting 'layouts.order' (use cycle, default or notice)"),
+    (
+      "[layouts]\norder = []",
+      "unknown setting 'layouts.order' (use cycle, default, notice or pages)"
+    ),
     (
       "[layouts]\ncycle = []",
       cycleRefusal
@@ -49,6 +58,12 @@ struct ConfigLayoutsTests {
     ),
     ("[layouts]\ncycle = [\"tall\", \"tall\"]", "layouts.cycle lists tall twice"),
     ("[layouts]\nnotice = 1", "layouts.notice must be true or false"),
+    ("[layouts.pages]\nrows = 0", "layouts.pages.rows must be a whole number, 1 to 4"),
+    ("[layouts.pages]\nmax_columns = 1", "layouts.pages.max_columns must be 2 or 3"),
+    (
+      "[layouts.pages]\ncolumns = 2",
+      "unknown setting 'layouts.pages.columns' (use rows or max_columns)"
+    ),
     (
       "[layouts]\ndefault = \"wide\"",
       "layouts.default must be one of \"tall\", \"grid\", \"full\", \"hstack\", \"vstack\", "

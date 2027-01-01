@@ -13,6 +13,11 @@ extension Workspace {
     return result
   }
 
+  package mutating func setPageLimits(_ limits: PageLimits) {
+    guard limits != layoutStates.pages.limits else { return }
+    update(\.pages) { pages, windows in pages.setLimits(limits, for: windows) }
+  }
+
   /// `grow` or `shrink` on the strip column of `windowID`, from the widths its windows have on
   /// screen.
   package mutating func changeColumn(
@@ -121,7 +126,7 @@ extension Workspace {
     arrangement(in: display.visibleFrame, gaps: gaps).filter { display.shows($0.frame) }
   }
 
-  /// The windows out of view: only in the strip layout.
+  /// The windows out of view: only in a layout that scrolls.
   package func offView(on display: DisplayInfo, gaps: LayoutGaps) -> [WindowID] {
     arrangement(in: display.visibleFrame, gaps: gaps).filter { !display.shows($0.frame) }.map(\.id)
   }

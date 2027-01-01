@@ -64,6 +64,22 @@ struct PagesScenarios {
     #expect(scenario.shown == [1], "it never leaves the workspace")
   }
 
+  @Test func inTheOverviewASidewaysSwipeTurnsThePageOfAColumnOfWorkspaces() async {
+    var config = Config()
+    config.workspaces.axis = .vertical
+    let scenario = await Scenario(
+      workspaces: [1: [1, 2, 3, 4, 5]], layout: .pages, config: config)
+    await scenario.focus(1)
+    await scenario.command("overview show")
+    for update in [SwipeUpdate.began, .moved(offset: -0.2), .ended(velocity: 0)] {
+      scenario.pointer.swipe(update)
+    }
+    await scenario.harness.settle()
+    #expect(scenario.overview.isShown)
+    #expect(scenario.frame(of: 5) == scenario.rect(.full))
+    #expect(scenario.isParked(1))
+  }
+
   @Test func aRestartKeepsThePagesAndTheOneInView() async {
     let scenario = await pages(5)
     await scenario.focus(2)

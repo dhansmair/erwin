@@ -26,6 +26,10 @@ package struct DisplayRows: Equatable, Sendable {
   package private(set) var rememberedCurrent: [DisplayKey: Int] = [:]
   /// The layout of every workspace created from now on (the config's `layouts.default`).
   package var newLayout: LayoutKind = .tall
+  /// The limits of every workspace's pages (the config's `layouts.pages`).
+  package var pageLimits = PageLimits() {
+    didSet { applyPageLimits() }
+  }
   /// The display commands act on.
   package private(set) var focusedKey: DisplayKey
 
@@ -233,6 +237,15 @@ package struct DisplayRows: Equatable, Sendable {
       selectCurrent(at: position, before: before[entries[position].key], onScreen: onScreen)
     }
     if position(of: focusedKey) == nil { focusedKey = keys[0] }
+    applyPageLimits()
+  }
+
+  private mutating func applyPageLimits() {
+    for position in entries.indices {
+      for index in entries[position].row.indices {
+        entries[position].row[index].setPageLimits(pageLimits)
+      }
+    }
   }
 
   /// Moves a window from its workspace to the one numbered `number`, on any display, where it

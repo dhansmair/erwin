@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// The workspaces of one display, side by side in a row like pages. Exactly one is current (on
+/// The workspaces of one display, side by side in a row. Exactly one is current (on
 /// screen) and the others are parked. A window belongs to at most one workspace.
 ///
 /// Each workspace has a number, the one commands and the menu bar use. Numbers are global across

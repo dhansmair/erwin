@@ -187,11 +187,7 @@ package final class WindowManager {
     stateSaving = StateSaving(store: stateStore, clock: clock)
     widthRetile = WidthRetile(clock: clock)
     restoreTimers = RestoreTimers(clock: clock)
-    model = Model(
-      rows: DisplayRows(
-        keys: DisplayArrangement.ordered(displays.displays).map(\.key),
-        configured: Self.configuredNumbers(config, displayCount: displays.displays.count),
-        newLayout: config.layouts.initial))
+    model = Model(rows: Self.freshRows(on: displays.displays, config: config))
     updateIndicator()
     if let configSource {
       configFileWatch?.start(path: configSource.path) { [weak self] in self?.configFileChanged() }

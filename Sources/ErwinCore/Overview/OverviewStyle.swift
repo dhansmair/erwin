@@ -80,7 +80,7 @@ package struct OverviewStyle: Equatable, Sendable {
 
   /// About how wide `label` is drawn: ErwinCore can't measure a font.
   private static func estimatedWidth(of label: String) -> Double {
-    label.reduce(0) { $0 + ($1.isASCII ? 10 : 20) }
+    label.reduce(0) { $0 + ($1.isASCII ? 10 : 22) }
   }
 
   /// Where the label of the workspace whose card is drawn at `card` goes: below it, or on the

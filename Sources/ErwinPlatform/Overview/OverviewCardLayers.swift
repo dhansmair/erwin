@@ -6,6 +6,8 @@ import ErwinCore
 /// in the view's own coordinates (origin at the bottom left), where text isn't drawn upside down.
 @MainActor
 final class OverviewCardLayers {
+  private static let labelSize: CGFloat = 15
+
   let card: OverviewScene.Card
   let holder = CALayer()
   let lift = CALayer()
@@ -34,11 +36,12 @@ final class OverviewCardLayers {
     lift.frame = CGRect(origin: .zero, size: frame.size)
     holder.addSublayer(lift)
     for window in windows { lift.addSublayer(window.layer) }
-    label.string = NSAttributedString(
-      string: card.label,
-      attributes: [
-        .font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: NSColor.white,
-      ])
+    // Not an attributed string: the layer draws the "…" in its own font, 36 points unless set,
+    // which pushes a shortened label out of its frame.
+    label.string = card.label
+    label.font = NSFont.systemFont(ofSize: Self.labelSize, weight: .semibold)
+    label.fontSize = Self.labelSize
+    label.foregroundColor = NSColor.white.cgColor
     label.alignmentMode = alignment
     label.truncationMode = .end
     label.contentsScale = scale

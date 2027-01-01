@@ -96,7 +96,7 @@ struct OverviewLayoutColumnTests {
   }
 
   @Test(arguments: [
-    ([:], 70), ([1: "📬"], 70), ([1: "Web", 2: "Browser"], 102), ([1: "📬📬📬📬"], 112),
+    ([:], 70), ([1: "📬"], 70), ([1: "Web", 2: "Browser"], 102), ([1: "📬📬"], 76), ([1: "📬📬📬📬"], 120),
     ([1: "A name of thirty characters, ok"], 160),
   ])
   func theSideMarginsGrowWithTheLongestName(names: [Int: String], margin: Double) {

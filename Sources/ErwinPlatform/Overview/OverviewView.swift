@@ -23,9 +23,6 @@ final class OverviewView: NSView {
   var onClick: (CGPoint) -> Void = { _ in }
   private(set) var row: OverviewScene.Row
   private let style: OverviewStyle
-  /// `row.reach` as it opened, as `style` is: a workspace named while it is shown changes the
-  /// reach, and the labels stay where they are.
-  private let reach: CGFloat
   /// Its first frame isn't the display as it is: everything fades in as it opens.
   private let fadesIn: Bool
   /// The share of the opening the fade takes, so the outlines and the real windows show through
@@ -66,7 +63,6 @@ final class OverviewView: NSView {
   init(row: OverviewScene.Row, style: OverviewStyle, opening: OverviewOpening) {
     self.row = row
     self.style = style
-    reach = row.reach
     fadesIn = opening.fadesIn
     scroll = row.scroll(at: nil)
     zoom = OverviewZoom(row: row, target: nil, scroll: scroll)
@@ -285,7 +281,8 @@ final class OverviewView: NSView {
   private func placeViewport(camera: OverviewZoom.Camera) {
     guard let viewport = row.viewport else { return }
     let drawn = local(camera.apply(viewport))
-    clip.frame = drawn.flipped(inHeight: bounds.height)
+    clip.frame = CGRect(
+      x: drawn.minX, y: bounds.height - drawn.maxY, width: drawn.width, height: drawn.height)
     let inClip = CGRect(
       origin: CGPoint(x: -clip.frame.minX, y: -clip.frame.minY), size: bounds.size)
     root.frame = inClip
@@ -295,9 +292,12 @@ final class OverviewView: NSView {
   private func placeCards(camera: OverviewZoom.Camera, isGliding: Bool) {
     for card in cards {
       let drawn = local(camera.apply(card.card.frame.offsetBy(dx: 0, dy: -scroll)))
-      let label = style.labelFrame(of: drawn, reach: reach * camera.scale)
+      let label = style.labelFrame(of: drawn, reach: row.reach * camera.scale)
       card.place(
-        at: drawn, label: label.flipped(inHeight: bounds.height), isGliding: isGliding)
+        at: drawn,
+        label: CGRect(
+          x: label.minX, y: bounds.height - label.maxY, width: label.width, height: label.height),
+        isGliding: isGliding)
       card.placeWindows(zoom, at: progress)
     }
   }
@@ -338,12 +338,5 @@ final class OverviewView: NSView {
     let drawn = CGPoint(
       x: row.display.frame.minX + point.x, y: row.display.frame.minY + bounds.height - point.y)
     return zoom.camera(at: progress).point(drawnAt: drawn)
-  }
-}
-
-extension CGRect {
-  /// Measured from the bottom of an area `height` tall instead of its top.
-  fileprivate func flipped(inHeight height: CGFloat) -> CGRect {
-    CGRect(x: minX, y: height - maxY, width: width, height: self.height)
   }
 }

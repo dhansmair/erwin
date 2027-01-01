@@ -44,6 +44,23 @@ struct PagesScenarios {
     #expect(scenario.frame(of: 3) == scenario.rect(.rightBottom))
   }
 
+  @Test func closingTheLastWindowOfAPageKeepsThePageWhileOthersAreOnIt() async {
+    let scenario = await pages(5)
+    await scenario.focus(4)
+    await scenario.close(4)
+    #expect(scenario.focused == 3)
+    #expect(!scenario.isParked(3))
+    #expect(scenario.isParked(5))
+  }
+
+  @Test func closingAPagesOnlyWindowGoesBackToTheWindowUsedOnTheOneBefore() async {
+    let scenario = await pages(5)
+    await scenario.focus(2)
+    await scenario.focus(5)
+    await scenario.close(5)
+    #expect(scenario.focused == 2)
+  }
+
   @Test func theFocusTurnsToThePageOfItsWindow() async {
     let scenario = await pages(5)
     await scenario.command("window focus prev")

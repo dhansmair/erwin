@@ -35,6 +35,9 @@ package protocol Layout: Sendable {
   /// Whether the opposite of the last steps takes them back.
   static var takesStepsBack: Bool { get }
 
+  /// The places in the list that are in view together, page by page.
+  func pages(of windows: [WindowID], state: State) -> [Range<Int>]
+
   /// Where `window` is among its neighbours, for the answer to a step.
   func placeDescription(of window: WindowID, in windows: [TiledWindow], state: State) -> String?
 
@@ -56,6 +59,8 @@ extension Layout {
   }
 
   package static var takesStepsBack: Bool { false }
+
+  package func pages(of windows: [WindowID], state: State) -> [Range<Int>] { [windows.indices] }
 
   package func placeDescription(
     of window: WindowID, in windows: [TiledWindow], state: State

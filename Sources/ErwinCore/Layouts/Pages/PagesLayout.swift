@@ -54,6 +54,10 @@ package struct PagesLayout: ScrollingLayout {
 
   package static var takesStepsBack: Bool { true }
 
+  package func pages(of windows: [WindowID], state: PagesLayoutState) -> [Range<Int>] {
+    state.shape(for: windows).ranges
+  }
+
   package func take(
     _ step: LayoutStep, with window: WindowID, in windows: inout [TiledWindow],
     state: inout PagesLayoutState

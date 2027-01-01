@@ -36,6 +36,8 @@ protocol BoundLayout {
     _ side: Side, of index: Int, in windows: [WindowID], states: LayoutStates
   ) -> WindowsBeside
 
+  func pages(of windows: [WindowID], states: LayoutStates) -> [Range<Int>]
+
   func restingViews(
     of windows: [WindowID], states: LayoutStates, current: ViewAnchor<Int>, in area: CGRect,
     gaps: LayoutGaps

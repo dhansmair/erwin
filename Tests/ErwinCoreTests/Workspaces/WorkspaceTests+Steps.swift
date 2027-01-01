@@ -127,6 +127,15 @@ struct WorkspaceStepsTests {
     #expect(workspace.drawing == "A *B/C │ D")
   }
 
+  /// The way back could lead to a page they don't allow.
+  @Test func newLimitsEndThat() {
+    var workspace = Workspace(drawn: "*A B C", limits: PageLimits(rows: 2, columns: 3))
+    workspace.take(.grow)
+    workspace.setPageLimits(PageLimits())
+    workspace.take(.shrink)
+    #expect(workspace.drawing == "*A/B C")
+  }
+
   @Test func anotherLayoutTakesNoStepsBack() {
     var workspace = Workspace(drawn: "A/*B C")
     workspace.take(.grow)

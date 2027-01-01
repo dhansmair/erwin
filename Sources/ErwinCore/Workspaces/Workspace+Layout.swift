@@ -18,6 +18,7 @@ extension Workspace {
     pages.setLimits(limits, for: windows)
     guard pages != layoutStates.pages else { return }
     layoutStates.pages = pages
+    stepMemory = StepMemory()
     refitView()
   }
 

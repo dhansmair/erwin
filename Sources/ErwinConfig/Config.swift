@@ -100,7 +100,7 @@ package struct Config: Equatable, Sendable {
 
 extension Config {
   /// Every setting the file accepts, by its full name (`gaps.inner`), and the tables keyed by
-  /// app or display (`apps`, `displays`). Keep in step with `parse`.
+  /// app, display or workspace (`apps.*`, `displays.*`, `workspaces.*`). Keep in step with `parse`.
   static var settingNames: [String] {
     func names<Value>(_ section: String, _ settings: [Setting<Value>]) -> [String] {
       settings.map { "\(section).\($0.key)" }
@@ -116,6 +116,7 @@ extension Config {
       + names("notifications", Notifications.settings)
       + names("overview", Overview.settings) + names("slides", Slides.settings)
       + names("workspaces", Workspaces.settings)
+      + names("workspaces.*", Workspaces.Entry.settings)
       + names("displays.*", Display.settings) + names("apps.*", App.settings)
   }
 
@@ -195,7 +196,7 @@ extension Config {
     Setting(
       "workspaces",
       read: { config, value, _ throws(ConfigError) in config.workspaces = try Workspaces(value) },
-      write: { Section.document($0.workspaces, Workspaces.settings) }),
+      write: { $0.workspaces.document }),
   ]
 
   /// `[displays]`, then `[apps]`, whose workspaces are checked against the displays' lists.

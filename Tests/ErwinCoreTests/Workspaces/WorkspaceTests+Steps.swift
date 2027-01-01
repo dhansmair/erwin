@@ -136,6 +136,18 @@ struct WorkspaceStepsTests {
     #expect(workspace.drawing == "*A/B C")
   }
 
+  /// The columns stay at their places in the list, as after a swap in any other layout.
+  @Test(arguments: [LayoutStep.swap(.right), .move(.right)])
+  func theStripsColumnsStayWhereTheyAre(step: LayoutStep) {
+    var workspace = Workspace(drawn: "A/*B C")
+    workspace.setColumns([[1, 2]])
+    workspace.take(step)
+    #expect(workspace.windows != ids(1, 2, 3))
+    #expect(workspace.stripColumns.map(\.count) == [2, 1])
+    workspace.take(step.opposite)
+    #expect(workspace.stripColumns == [ids(1, 2), ids(3)])
+  }
+
   @Test func anotherLayoutTakesNoStepsBack() {
     var workspace = Workspace(drawn: "A/*B C")
     workspace.take(.grow)

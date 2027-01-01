@@ -340,8 +340,14 @@ extension Workspace {
   }
 
   /// Puts the tiled windows in `order`, a reordering of `windows`; flagged members keep their
-  /// places, as in `swapSlots`.
+  /// places, and the layouts' states go with the slots, as in `swapSlots`.
   mutating func reorderWindows(_ order: [WindowID]) {
+    var traded = windows
+    for (slot, windowID) in order.enumerated() where traded[slot] != windowID {
+      guard let other = traded.firstIndex(of: windowID) else { continue }
+      layoutStates.swap(traded[slot], windowID)
+      traded.swapAt(slot, other)
+    }
     let slots = members.indices.filter { flags[members[$0]] == nil }
     for (position, windowID) in zip(slots, order) { members[position] = windowID }
     refreshWindows()

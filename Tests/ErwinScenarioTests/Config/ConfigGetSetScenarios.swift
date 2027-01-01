@@ -150,6 +150,11 @@ struct ConfigGetSetScenarios {
     ("apps.firefox.workspace", "apps.firefox.workspace is not set"),
     ("apps.slack", "apps.slack is not set"),
     ("displays.2.workspaces", "displays.2.workspaces is not set"),
+    ("workspaces.2.name", "workspaces.2.name is not set"),
+    (
+      "workspaces.cuont",
+      "unknown setting 'workspaces.cuont' (`erwin config get` lists every setting)"
+    ),
     ("gaps.middle", "unknown setting 'gaps.middle' (`erwin config get` lists every setting)"),
     ("gaps.inner.x", "unknown setting 'gaps.inner.x' (`erwin config get` lists every setting)"),
   ])

@@ -81,6 +81,12 @@ struct ConfigDocumentTests {
     notice = true
     axis = "vertical"
 
+    [workspaces.2]
+    name = "Mail"
+
+    [workspaces.12]
+    name = "👩‍💻"
+
     [displays.1]
     workspaces = [1, 2, 3]
 

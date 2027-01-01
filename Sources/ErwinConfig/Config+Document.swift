@@ -4,7 +4,7 @@ import Foundation
 /// The config as an `erwin.toml` document: what `erwin config get` shows and `set` changes.
 extension Config {
   /// Every setting as the file would set it, defaults included, so `parse(document:)` reads it
-  /// back as this config. Only the apps and displays the config names have a table.
+  /// back as this config. Only the apps, displays and workspaces the config names have a table.
   package var document: [String: TOMLValue] {
     guard case .table(var document) = Section.document(self, Self.sections) else { return [:] }
     if !displays.isEmpty {
@@ -71,7 +71,9 @@ extension Config {
     settingNames.contains { name in
       let pattern = name.split(separator: ".")
       return path.count <= pattern.count
-        && zip(path, pattern).allSatisfy { part, expected in expected == "*" || expected == part }
+        && zip(path, pattern).allSatisfy { part, expected in
+          expected == part || expected == "*" && (path[0] == "apps" || Int(part) != nil)
+        }
     }
   }
 

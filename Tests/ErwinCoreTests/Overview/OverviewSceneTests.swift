@@ -33,10 +33,12 @@ struct OverviewSceneTests {
     return rows
   }
 
-  private func scene(connected: [DisplayInfo]? = nil) -> OverviewScene {
+  private func scene(
+    connected: [DisplayInfo]? = nil, style: OverviewStyle = OverviewStyle()
+  ) -> OverviewScene {
     OverviewScene(
       rows: rows, displays: DisplayArrangement.sided(connected ?? [laptop, external]), gaps: gaps,
-      style: OverviewStyle(), stackingOrder: [], windows: window(withID:))
+      style: style, stackingOrder: [], windows: window(withID:))
   }
 
   /// Window 8 is where `floatingNow` has it; each window's app's process is 100 more than its
@@ -56,6 +58,11 @@ struct OverviewSceneTests {
     #expect(scene.rows.map(\.display.key) == [laptop.key, external.key])
     #expect(scene.rows.map { $0.cards.map(\.number) } == [[1, 2], [3, 4]])
     #expect(scene.rows.map { $0.cards.map(\.isCurrent) } == [[true, false], [true, false]])
+  }
+
+  @Test func aCardIsLabelledWithItsWorkspacesNameOrElseItsNumber() {
+    let scene = scene(style: OverviewStyle(names: [2: "Mail", 3: "📬"]))
+    #expect(scene.rows.map { $0.cards.map(\.label) } == [["1", "Mail"], ["📬", "4"]])
   }
 
   @Test func aDisplayNotConnectedIsLeftOut() {

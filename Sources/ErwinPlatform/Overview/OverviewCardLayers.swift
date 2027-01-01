@@ -2,10 +2,13 @@ import AppKit
 import ErwinCore
 
 /// One workspace's card in the overview: `holder` carries the zoom and a column's scroll, `lift`
-/// grows while the card is selected and holds the windows, and `label` is the workspace's number,
-/// in the view's own coordinates (origin at the bottom left), where text isn't drawn upside down.
+/// grows while the card is selected and holds the windows, and `label` is the workspace's
+/// name or number, in the view's own coordinates (origin at the bottom left), where text isn't
+/// drawn upside down.
 @MainActor
 final class OverviewCardLayers {
+  private static let labelSize: CGFloat = 15
+
   let card: OverviewScene.Card
   let holder = CALayer()
   let lift = CALayer()
@@ -34,12 +37,14 @@ final class OverviewCardLayers {
     lift.frame = CGRect(origin: .zero, size: frame.size)
     holder.addSublayer(lift)
     for window in windows { lift.addSublayer(window.layer) }
-    label.string = NSAttributedString(
-      string: "\(card.number)",
-      attributes: [
-        .font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: NSColor.white,
-      ])
+    // Not an attributed string: the layer draws the "…" in its own font, 36 points unless set,
+    // which pushes a shortened label out of its frame.
+    label.string = card.label
+    label.font = NSFont.systemFont(ofSize: Self.labelSize, weight: .semibold)
+    label.fontSize = Self.labelSize
+    label.foregroundColor = NSColor.white.cgColor
     label.alignmentMode = alignment
+    label.truncationMode = .end
     label.contentsScale = scale
   }
 
@@ -61,7 +66,7 @@ final class OverviewCardLayers {
     return mask
   }
 
-  /// The card drawn at `drawn`, in root's coordinates, its number at `labelFrame`, in the view's;
+  /// The card drawn at `drawn`, in root's coordinates, its label at `labelFrame`, in the view's;
   /// gliding there along with the border, or at once.
   func place(at drawn: CGRect, label labelFrame: CGRect, isGliding: Bool) {
     CATransaction.begin()
@@ -85,7 +90,7 @@ final class OverviewCardLayers {
   }
 
   /// Each window between where it is on the display and where it rests, as `zoom` has it at
-  /// `progress`, and the number shown as far.
+  /// `progress`, and the label shown as far.
   func placeWindows(_ zoom: OverviewZoom, at progress: Double) {
     for drawnWindow in windows {
       let window = drawnWindow.window

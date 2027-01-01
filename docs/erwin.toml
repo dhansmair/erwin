@@ -23,6 +23,10 @@ count = 4        # workspaces per display, 1 to 10
 notice = false   # briefly show "Workspace 3" in the middle of the display at each switch
 axis = "horizontal"   # "vertical": a display's workspaces lie one above the other, and a swipe up or down switches; a switch jumps, or slides as pictures (see [slides])
 
+# Settings for one workspace, by its number, each in a table of its own.
+# [workspaces.1]
+# name = "Mail"   # shown instead of the number at a switch (see notice) and in the overview; emoji work too
+
 [focus]
 tabs = "skip"   # "within": `erwin window focus next`/`prev` also walk the tabs of a native tab group
 floating = "within"   # "skip": `erwin window focus next`/`prev` go by tiled windows only
